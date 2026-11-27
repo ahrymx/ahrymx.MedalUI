@@ -372,7 +372,6 @@ function ns.ConsoleUnitLook(b)
         if fs ~= b.levelText then fs:SetTextColor(unpack(C.text)) end
     end
 end
-for _, unit in ipairs({ "player", "target" }) do ns.ConsoleUnitLook(ns.units and ns.units[unit]) end
 
 -- A unit cell, the suite's one rectangle: health, a seam, power under it;
 -- the name and the health's value on the band at the health's foot, the
@@ -652,3 +651,11 @@ fade:SetScript("OnUpdate", function(_, elapsed)
         end
     end
 end)
+
+-- (2026-11-27) the console's player and target in the look, last: a fault
+-- in it once ended this file's load before ns.GroupVisibility, taking the
+-- party box and the Reticule's exp bar (ApplyLightProfile) with it
+for _, unit in ipairs({ "player", "target" }) do
+    local ok, err = pcall(ns.ConsoleUnitLook, ns.units and ns.units[unit])
+    if not ok then geterrorhandler()(err) end
+end
