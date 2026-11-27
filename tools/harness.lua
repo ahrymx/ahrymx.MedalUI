@@ -4808,7 +4808,8 @@ if lfgPass or cdmPass or ccPass then (function()
         [11] = { info = { searchResultID = 11, activityIDs = { 796 }, leaderName = "Thalric", numMembers = 3, age = 120,
                 comment = "need a healer, then go", generalPlaystyle = 2, voiceMode = 2, newPlayerFriendly = true },
             people = { person("Thalric", 21, "WARRIOR", "Warrior", "TANK", { tank = true }, true),
-                person("Wenna", 20, "MAGE", "Mage", "DAMAGER", { dps = true }),
+                -- (2026-11-27) a name too long for the room before the level
+                person("Wennabelladonna Starwhisper", 20, "MAGE", "Mage", "DAMAGER", { dps = true }),
                 person("Corvo", 22, "ROGUE", "Rogue", "DAMAGER", { dps = true }) }, counts = counts(0, 1, 0) },
         [12] = { info = { searchResultID = 12, activityIDs = { 800 }, leaderName = "Mirae", numMembers = 2, age = 300,
                 comment = "LFM tank & dps", generalPlaystyle = 3, voiceMode = 0, newPlayerFriendly = false },
@@ -29870,7 +29871,8 @@ if lfgPass then (function()
             else
                 local m = {}
                 for _, x in ipairs(r.people) do
-                    if x.shown then table.insert(m, x.icon.role:sub(1, 1) .. ":" .. x.name.text .. "(" .. x.what.text .. ")") end
+                    if x.shown then table.insert(m, x.icon.role:sub(1, 1) .. ":" .. x.name.text
+                        .. (x.tag and x.tag.text ~= "" and " " .. x.tag.text or "") .. "(" .. x.what.text .. ")") end
                 end
                 local style = r.style.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
                 table.insert(out, string.format("%s %s%s / %s / %s%s [%s] %s%s%s%s", r.name.text, tostring(r.lvl.text),
@@ -29979,6 +29981,22 @@ if lfgPass then (function()
     -- 5. a group opened: its members, Send message; no invite for a group
     click(G.browse.list, "name", "Thalric")
     results("lfg group open")
+    -- (2026-11-27, the user's) a member's name stops short of its level and
+    -- class (under Activity): a long one cut, "(leader)" kept after it
+    do
+        local r = row(G.browse.list, "name", "Thalric")
+        local out = {}
+        for _, x in ipairs(r.people) do
+            if x.shown then
+                local p = x.what.points.LEFT
+                local right = 20 + (x.name.w and x.name.w > 0 and x.name.w or x.name:GetStringWidth())
+                    + (x.tag.text ~= "" and 6 + x.tag:GetStringWidth() or 0)
+                table.insert(out, string.format("%s w=%s ends=%d level at=%d clear=%s", x.name.text,
+                    tostring(x.name.w), right, p[3], tostring(right + 8 <= p[3])))
+            end
+        end
+        print("lfg member names", table.concat(out, " | "))
+    end
     print("lfg group band", seg(G.band))
     press(row(G.browse.list, "name", "Thalric").actions, "message")
     click(G.browse.list, "name", "Thalric", "RightButton")

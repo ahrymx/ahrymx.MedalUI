@@ -598,6 +598,11 @@ local function Member(r, i)
     m.icon:SetPoint("LEFT", 0, 0)
     m.name = ns.PlainText(m, 12)
     m.name:SetPoint("LEFT", 20, 0)
+    m.name:SetJustifyH("LEFT")
+    m.name:SetWordWrap(false)
+    -- "(leader)" after the name, kept whole while a long name is cut (2026-11-27)
+    m.tag = ns.PlainText(m, 12)
+    m.tag:SetPoint("LEFT", m.name, "RIGHT", 6, 0)
     m.what = ns.PlainText(m, 11)
     m.what:SetPoint("LEFT", LEDGER.act - 28, 0)
     m.what:SetTextColor(unpack(DIM))
@@ -785,8 +790,17 @@ local function FillResult(r, item, n)
             m:SetPoint("TOPLEFT", 28, -(RESULT + (i - 1) * MEMBER))
             m:SetPoint("RIGHT", -8, 0)
             m.icon:Set(who.role or "DAMAGER", "on")
-            m.name:SetText((who.name or "?") .. (who.leader and "  " .. Tr["(leader)"] or ""))
-            m.name:SetTextColor(unpack(ClassColour(who.class)))
+            -- (2026-11-27, the user's) the name cut short of the level and
+            -- class under the Activity column, as the leader's row above is
+            local colour = ClassColour(who.class)
+            m.name:SetText(who.name or "?")
+            m.name:SetTextColor(unpack(colour))
+            m.tag:SetText(who.leader and Tr["(leader)"] or "")
+            m.tag:SetTextColor(unpack(colour))
+            local tagW = who.leader and (m.tag:GetStringWidth() or 0) + 6 or 0
+            local room = (LEDGER.act - 28) - 20 - 8 - tagW
+            m.name:SetWidth(0)
+            if (m.name:GetStringWidth() or 0) > room then m.name:SetWidth(room) end
             m.what:SetText(((who.level and who.level .. "  ") or "") .. (who.className or ""))
             m:Show()
         end
