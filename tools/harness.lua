@@ -8180,6 +8180,38 @@ if sidePass then
                 orow.scripts.OnClick(orow, "LeftButton")
                 print("zone objective click", "page=" .. tostring(ns.questPage.Current()))
                 orow.scripts.OnClick(orow, "LeftButton")
+                -- (2026-11-27, the user's) an item objective's drop rate before
+                -- its words, as the tracker's (quests/drops.lua); none once done,
+                -- none on a row of another kind after it
+                local qd = ns.questDrops
+                local wasFor = qd.For
+                qd.For = function(_, text) return text == orow.line.objective.text and { lo = 12, hi = 18, rates = {} } or nil end
+                local function rate(tag)
+                    local r
+                    for i = 2, 8 do
+                        local x = row(i)
+                        if x and x.line and x.line.objective and x.line.objective.text == orow.line.objective.text then r = x break end
+                    end
+                    if not r then print("zone objective rate " .. tag, "no row") return end
+                    local p = r.text.points and r.text.points.LEFT
+                    print("zone objective rate " .. tag, "rate=" .. tostring(r.rate.shown and r.rate.text or "hidden"),
+                        "words at=" .. tostring(p and p[3]), "words=" .. tostring(r.text.text))
+                end
+                fold(1) fold(1)
+                rate("wanted")
+                log[3].objectives[1].finished = true   -- (the game's log: the row's objective is read again)
+                fold(1) fold(1)
+                rate("done")
+                log[3].objectives[1].finished = false
+                qd.For = wasFor
+                fold(1) fold(1)
+                rate("no questiedb")
+                local others = {}
+                for i = 1, 8 do
+                    local x = row(i)
+                    if x and not (x.line and x.line.objective) and x.rate.shown then others[#others + 1] = i end
+                end
+                print("zone objective rate other rows", #others == 0 and "none" or table.concat(others, ","))
             end
             fold(1)
             ChatFrame_OpenChat, ChatFrameUtil = open, util

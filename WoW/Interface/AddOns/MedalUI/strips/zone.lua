@@ -467,6 +467,11 @@ local function Row()
     r.text = ns.Text(r, 11)
     r.text:SetJustifyH("LEFT")
     r.text:SetWordWrap(false)
+    -- (2026-11-27, the user's) an item objective's drop rate, before its
+    -- words (quests/drops.lua), as the tracker and the quest page have it
+    r.rate = ns.Text(r, 10)
+    r.rate:SetPoint("LEFT", 20, 0)
+    r.rate:SetTextColor(unpack(GOLD_D))
     r:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
     r:SetScript("OnClick", function(self, mouse)
         local q = self.line and self.line.quest
@@ -544,6 +549,7 @@ local function Fill(r, line, odd, top)
     r.far = nil
     r.icon:SetShown(item and true or false)
     r.sword:Hide()
+    r.rate:Hide()
     if item then
         local n = ItemCount(item)
         r:SetHeight(ROW)
@@ -587,11 +593,16 @@ local function Fill(r, line, odd, top)
         r.stripe:Hide()
         r.fold:SetText("")
         r.tick:Hide()
-        r.text:SetPoint("LEFT", 20, 0)
+        -- an item still wanted: its drop rate first, the words after it
+        local drop = not o.done and ns.questDrops and ns.questDrops.For(q.id, o.text, o.kind)
+        r.rate:SetText(drop and ns.questDrops.Range(drop) or "")
+        r.rate:SetShown(drop and true or false)
+        local lead = drop and (r.rate:GetStringWidth() or 0) + 5 or 0
+        r.text:SetPoint("LEFT", 20 + lead, 0)
         r.text:SetPoint("RIGHT", r.count, "LEFT", -6, 0)
         r.count:SetText(o.text:match("%d+%s*/%s*%d+") and (a .. "/" .. b) or "")
         r.count:SetTextColor(unpack(DIM))
-        local room = (list:GetWidth() or 0) - 20 - 6 - 3 - (r.count:GetStringWidth() or 0)
+        local room = (list:GetWidth() or 0) - 20 - lead - 6 - 3 - (r.count:GetStringWidth() or 0)
         local words, kill = Short(Words(o), room, r.text, o.kind)
         r.text:SetText(words)
         r.text:SetTextColor(unpack(DIM))
