@@ -192,6 +192,7 @@ local lightPass = args[2] == "light"
 -- bars/free.lua): each piece on its holder, the bars' shapes, the movers, the
 -- minimap in its corner
 unboundPass = args[2] == "unbound"
+availablePass = args[2] == "available"
 -- "profiles" loads a saved table from before profiles (flat, every option at
 -- the top, the light profile's forced rows) and plays the layers: a choice
 -- per profile (the console's) and global (the rest) through profile switches,
@@ -14076,6 +14077,165 @@ local function KeybindPass()
     inCombat = false
 end
 
+-- ------------------------------------------------------------ available
+-- (2026-11-28) Quests to take on the world map (quests/available.lua): a
+-- QuestieDB of givers on two maps; which quests show at level 30 (done, in
+-- the log, locked, too high, grey, repeatable, another race's); one marker
+-- per giver's place; their places and size at two zooms; the options; a
+-- click's waypoint; Questie's own stepping them aside; the options page.
+function AvailablePass()
+    local A, W = ns.mapQuests, ns.waypoint
+    local quests = {
+        [401] = { name = "Open Road", questLevel = 30, requiredLevel = 26, startedBy = { { 3001 } } },
+        [402] = { name = "Second Errand", questLevel = 31, requiredLevel = 27, startedBy = { { 3001 } } },
+        [403] = { name = "Done Already", questLevel = 30, startedBy = { { 3001 } } },
+        [404] = { name = "In The Log", questLevel = 30, startedBy = { { 3002 } } },
+        [405] = { name = "Locked", questLevel = 30, startedBy = { { 3002 } }, preQuestSingle = { 999 } },
+        [406] = { name = "Too High", questLevel = 35, requiredLevel = 32, startedBy = { { 3002 } } },
+        [407] = { name = "Grey One", questLevel = 12, requiredLevel = 8, startedBy = { { 3003 } } },
+        [408] = { name = "Daily Hunt", questLevel = 30, specialFlags = 1, startedBy = { { 3003 } } },
+        [409] = { name = "Orcs Only", questLevel = 30, startedBy = { { 3002 } }, requiredRaces = 8589934770 },
+        [410] = { name = "Board Notice", questLevel = 29, startedBy = { nil, { 5001 } } },
+        [411] = { name = "Trade Work", questLevel = 30, startedBy = { { 3002 } }, requiredSkill = { 164, 50 } },
+        [412] = { name = "Other Zone", questLevel = 30, startedBy = { { 3004 } } },
+    }
+    local npcs = {
+        [3001] = { name = "Ranger Hale", spawns = { [10] = { { 40, 50 } } } },
+        [3002] = { name = "Quartermaster", spawns = { [10] = { { 60, 20 } } } },
+        [3003] = { name = "Old Widow", spawns = { [10] = { { 20, 80 }, { 22, 82 } } } },
+        [3004] = { name = "Far Scout", spawns = { [11] = { { 50, 50 } } } },
+    }
+    local objects = { [5001] = { name = "Wanted Board", spawns = { [10] = { { 45, 55 } } } } }
+    local ids = {}
+    for id in pairs(quests) do ids[#ids + 1] = id end
+    table.sort(ids)
+    local hadLog = C_QuestLog
+    C_QuestLog = C_QuestLog or {}
+    local was = { LibQuestieDB, QuestDB, NpcDB, ObjectDB, ItemDB, WorldMapFrame, MapCanvasDataProviderMixin,
+        CreateFromMixins, C_QuestLog.IsQuestFlaggedCompleted, Questie, ns.questSource.Log, UnitLevel, UnitRace }
+    LibQuestieDB = { RequireContract = function(v) return v == 4 end, Support = { Get = function(n)
+        if n == "ZoneDB" then return { private = { areaIdToUiMapId = "return { [10] = 47, [11] = 48 }" } } end
+    end } }
+    QuestDB = { GetAllIds = function() return ids end, Exists = function(id) return quests[id] ~= nil end,
+        Get = function(id, k)
+            local q = quests[id]
+            if not q then return nil end
+            if k == "startedBy" or k == "finishedBy" or k == "objectives" then return q[k] or {} end
+            if k == "requiredLevel" or k == "specialFlags" or k == "requiredRaces"
+                or k == "requiredClasses" then return q[k] or 0 end
+            return q[k]
+        end }
+    NpcDB = { Get = function(id, k) return npcs[id] and npcs[id][k] end }
+    ObjectDB = { Get = function(id, k) return objects[id] and objects[id][k] end }
+    ItemDB = { Get = function() return nil end }
+    C_QuestLog.IsQuestFlaggedCompleted = function(id) return id == 403 end
+    ns.questSource.Log = function() return { { id = 404 } } end
+    UnitLevel = function() return 30 end
+    UnitRace = function() return "Human", "Human", 1 end
+    -- the world map: its canvas 1000 by 600, at a zoom
+    local canvas = CreateFrame("Frame", nil, UIParent)
+    canvas:SetSize(1000, 600)
+    local providers, zoom, mapID = {}, 1, 47
+    local map = CreateFrame("Frame", "WorldMapFrame", UIParent)
+    map.shown = true
+    function map:AddDataProvider(p) providers[#providers + 1] = p; p.owningMap = self; if p.OnAdded then p:OnAdded(self) end end
+    map.GetMapID = function() return mapID end
+    map.GetCanvas = function() return canvas end
+    map.GetCanvasScale = function() return zoom end
+    WorldMapFrame = map
+    MapCanvasDataProviderMixin = { OnAdded = function(self, m) self.owningMap = m end,
+        GetMap = function(self) return self.owningMap end, OnMapChanged = function(self) self:RefreshAllData() end }
+    CreateFromMixins = CreateFromMixins or function(...)
+        local o = {}
+        for _, m in ipairs({ ... }) do for k, v in pairs(m) do o[k] = v end end
+        return o
+    end
+    ns.questGuide.Reset()
+    print("available ready", "guide=" .. tostring(ns.questGuide.Ready()), "on=" .. tostring(A.On()),
+        "attached=" .. tostring(A.Attach()), "providers=" .. #providers)
+    local function show(tag)
+        providers[1]:RefreshAllData()
+        local pins, used = A.Pins()
+        local o = {}
+        for i = 1, used do
+            local p = pins[i]
+            local qs = {}
+            for _, q in ipairs(p.at.quests) do qs[#qs + 1] = q.id .. (q.daily and "d" or "") end
+            local pt = p.points.CENTER
+            o[#o + 1] = string.format("%s@%g,%g[%s] %s %gx%g s=%.2f at=%.1f,%.1f", tostring(p.at.name), p.at.x,
+                p.at.y, table.concat(qs, ","), (p.icon.texture or "?"):match("([^\\]+)$"), p.w, p.h,
+                p.scale or 1, pt and pt[3] or 0, pt and pt[4] or 0)
+        end
+        print("available " .. tag, used .. " pins", table.concat(o, " | "))
+    end
+    show("level 30")
+    -- the options
+    ns.SetOption("mapQuestsTrivial", true)
+    show("low-level too")
+    ns.SetOption("mapQuestsTrivial", false)
+    ns.SetOption("mapQuestsRepeatable", false)
+    show("no repeatable")
+    ns.SetOption("mapQuestsRepeatable", true)
+    -- a zoom: the same size on the screen, at the same place
+    zoom = 2
+    ns.SetOption("mapQuestsSize", 24)
+    providers[1]:OnCanvasScaleChanged()
+    show("zoom 2, size 24")
+    zoom = 1
+    ns.SetOption("mapQuestsSize", 18)
+    -- another map: its own giver only
+    mapID = 48
+    providers[1]:OnMapChanged()
+    show("map 48")
+    mapID = 47
+    -- a click: the waypoint at the giver
+    providers[1]:RefreshAllData()
+    local pins = A.Pins()
+    local said
+    local point = W.Point
+    W.Point = function(m, x, y) said = m .. " " .. x .. "," .. y return true end
+    pins[1].scripts.OnClick(pins[1], "LeftButton")
+    W.Point = point
+    local tip = {}
+    local add, text = GameTooltip.AddLine, GameTooltip.SetText
+    GameTooltip.AddLine = function(_, t) tip[#tip + 1] = tostring(t) end
+    GameTooltip.SetText = function(_, t) tip[#tip + 1] = tostring(t) end
+    pins[1].scripts.OnEnter(pins[1])
+    GameTooltip.AddLine, GameTooltip.SetText = add, text
+    print("available click", "waypoint=" .. tostring(said), "tip=" .. table.concat(tip, " / "))
+    -- Questie with its own: these step aside, unless asked
+    Questie = { db = { profile = { enableAvailable = true } } }
+    show("beside Questie")
+    ns.SetOption("mapQuestsWithQuestie", true)
+    show("with Questie too")
+    ns.SetOption("mapQuestsWithQuestie", false)
+    Questie = was[10]
+    ns.SetOption("mapQuests", false)
+    show("off")
+    ns.SetOption("mapQuests", true)
+    -- the page: Extensions > QuestieDB
+    for _, pg in ipairs(ns.OptionPages()) do
+        if pg.id == "questiedb" then
+            local o = {}
+            for _, g in ipairs(pg.groups) do
+                local items = {}
+                for _, it in ipairs(g.items or {}) do items[#items + 1] = tostring(it.key) end
+                o[#o + 1] = tostring(g.title) .. "[" .. table.concat(items, ",") .. "]"
+            end
+            print("available page", "name=" .. tostring(pg.name), "master=" .. tostring(pg.master and pg.master.key),
+                "enabled=" .. tostring(pg.enabled and pg.enabled()), table.concat(o, " | "))
+        end
+    end
+    for _, cat in ipairs(ns.OptionCategories()) do
+        if cat.name == "Extensions" then
+            print("available category", tostring(cat.note), table.concat(cat.items, ","))
+        end
+    end
+    LibQuestieDB, QuestDB, NpcDB, ObjectDB, ItemDB, WorldMapFrame, MapCanvasDataProviderMixin, CreateFromMixins,
+        C_QuestLog.IsQuestFlaggedCompleted, Questie, ns.questSource.Log, UnitLevel, UnitRace = unpack(was, 1, 13)
+    C_QuestLog = hadLog
+end
+
 -- ------------------------------------------------------------ unbound
 -- (2026-11-27) The Unbound profile (console/unbound.lua, bars/free.lua):
 -- every piece on its own holder, in screen units (the screen's top left at
@@ -21192,6 +21352,7 @@ inCombat, threatOf = false, nil
 if keybindPass then KeybindPass() end
 if pagingPass then PagingPass() end
 if unboundPass then UnboundPass() end
+if availablePass then AvailablePass() end
 if editorPass then EditorPass() end
 
 if dispelPass then

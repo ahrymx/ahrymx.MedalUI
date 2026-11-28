@@ -1770,6 +1770,31 @@ function ns.OptionPages()
             },
         },
         {
+            -- (2026-11-28) quests to take on the world map, from QuestieDB
+            -- (quests/available.lua)
+            id = "questiedb", name = Tr["QuestieDB (ext)"], intro = Tr["Shared by every profile."],
+            more = Tr["Enable the QuestieDB addon in your AddOns list: MedalUI reads it for the quests you can "
+                .. "take and where they are given."],
+            enabled = function() return ns.questGuide and ns.questGuide.Ready() end,
+            master = Check("mapQuests", Tr["Quests to take on the map"],
+                Tr["A \"!\" on the world map at each place a quest you can take now is given: its quests "
+                .. "in its tooltip, a click for a waypoint there. Quests in your log, done, or not yet open "
+                .. "to you are left out."]),
+            groups = {
+                Group(Tr["World map"],
+                    Needs("mapQuests", Check("mapQuestsTrivial", Tr["Low-level quests"],
+                        Tr["Quests grey to you: too low for much experience."])),
+                    Needs("mapQuests", Check("mapQuestsRepeatable", Tr["Repeatable quests"],
+                        Tr["Quests you can take again and again, with a blue marker."])),
+                    Needs("mapQuests", Slider("mapQuestsSize", Tr["Marker size"], 12, 32, 1,
+                        Tr["A marker's size on the screen, the same at every zoom."]))),
+                Group(Tr["Questie"],
+                    Needs("mapQuests", Check("mapQuestsWithQuestie", Tr["Also beside Questie's"],
+                        Tr["Questie marks quests to take on the map itself. While it is loaded with them on, "
+                        .. "MedalUI's step aside; tick this to show both."]))),
+            },
+        },
+        {
             id = "radial", name = Tr["Radial menu (ext)"],
             intro = Tr["Provided by the optional mdlui_RadialMenu companion addon."],
             more = Tr["Enable mdlui_RadialMenu in your AddOns list to build radial menus: hold a key, sweep the mouse "
@@ -1828,6 +1853,6 @@ function ns.OptionCategories()
                 "units/arena" } },
         { name = Tr["Interface"], glyph = "view-full", scope = Tr["Shared by every profile"],
             items = { "chat", "side", "quests", "tray", "windows", "tooltips" } },
-        { name = Tr["Extensions"], glyph = "misc", note = Tr["Companion addons"], items = { "radial" } },
+        { name = Tr["Extensions"], glyph = "misc", note = Tr["Other addons"], items = { "questiedb", "radial" } },
     }
 end

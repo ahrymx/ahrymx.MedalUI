@@ -112,6 +112,7 @@ quests\drop.lua
 quests\givers.lua
 quests\chains.lua
 quests\guide.lua
+quests\available.lua
 quests\page.lua
 npc\window.lua
 npc\gossip.lua

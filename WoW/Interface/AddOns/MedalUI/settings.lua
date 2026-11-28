@@ -92,6 +92,12 @@ local DEFAULTS = {
                             -- (its button too)
     zoneGuideWaypoint = true, -- the Guide's waypoint follows the head of its list (quests/guide.lua)
     zoneGuidePicks = true,  -- the Guide lists quests to take near you, not only the log's (its control too)
+    -- Extensions > QuestieDB (quests/available.lua): quests to take on the world map
+    mapQuests = true,       -- a "!" at each giver of a quest you can take now
+    mapQuestsTrivial = false, -- and the low-level ones (grey to you)
+    mapQuestsRepeatable = true, -- and the repeatable ones, in blue
+    mapQuestsWithQuestie = false, -- drawn while Questie draws its own too
+    mapQuestsSize = 18,     -- a marker's size on the screen
     zoneCoords = true,      -- where you stand after the Zone tab's subzone (its control too)
     zoneFontSize = 11,      -- the Zone tab's list text, in points, 9 to 14 (its controls too)
     zoneControls = false,   -- the Zone tab's controls drawer left open (not on the page: its button)

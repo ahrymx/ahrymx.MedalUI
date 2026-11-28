@@ -96,6 +96,7 @@ local function DB()
     return db
 end
 function G.Ready() return DB() ~= nil end
+G.DB = DB   -- (quests/available.lua's map markers read it too)
 
 local function Get(t, id, key)
     if not (t and t.Get) then return nil end
@@ -125,6 +126,7 @@ local function AreaMap(area)
     local map = areas[area]
     return map and map > 0 and map or nil
 end
+G.AreaMap = AreaMap
 
 -- ---------------------------------------------------------------- places
 -- A place on a map (x, y out of 100) in the world: continent, and yards.
