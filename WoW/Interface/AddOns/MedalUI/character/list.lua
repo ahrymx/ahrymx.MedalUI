@@ -4,9 +4,10 @@
 --
 --   ns.character.List(body) -> list
 --     list:Set(rows)   draws them; each row is
---       { header = true, label, collapsed, depth, click(), bright }   a heading: ± at its
---                                                     right; bright, a stronger band
---       { label, depth, icon, value, bar = { min, max, cur, color, text },
+--       { header = true, label, collapsed, depth, click(), bright, count }   a heading: ± at its
+--                                                     right; bright, a stronger band; count, its
+--                                                     plate's number (else its entries')
+--       { label, depth, icon, value, bar = { min, max, cur, color, text, nums },
 --         selected, click(button), enter(row), dim, color, inset }   an entry; inset,
 --                                                     how far short of the right its label stops
 --     an entry may also have (the quest tracker's):
@@ -25,34 +26,41 @@
 --     list:Draw()      again, at the same scroll (after the body's height changes)
 --     list.plain = true  headings a flat band with a +/- at their right,
 --                       entries bare (the quest tracker's, over the world);
---                       otherwise a heading is an engraved plate (Plate,
---                       below), a margin above and below it, so rows are not
---                       all as tall, and the entries under it are striped
---                       every other row and tied to it by a thread (Thread)
+--                       otherwise a ledger (2026-11-28): a heading is a
+--                       bronze plate (Plate, below) with its entries' count,
+--                       a margin above it, its entries on glass hanging from
+--                       it (Card), every other one faintly lit (Thread), in
+--                       Forum (Face); an entry's value at its right, dots
+--                       running to it from its label; its bar under its name,
+--                       full width, the bar's words over it at the right and
+--                       bar.nums (optional) under it. So rows are not all as tall.
 --     list.fade = true  a plain list's headings fade out to the right, where
 --                       the client has gradients
---     list.row          a row's height (22)
+--     list.row          a plain list's row height (22)
 --
---   ns.character.Plate(frame, title) -> plate   a heading's engraved plate
---     on frame (the talents' plans have one too): a gold metal rim, a soft
---     gold wash, a shine under its lit edge, a fold triangle and a diamond
---     before title (a font string the caller places on the right)
---     plate:Set{ inset, x, folded, foldable, bright, depth }   inset: the
---       band's room above and below; x: where the fold starts; folded: the
---       triangle turned to point at the title; foldable false: no triangle
+--   ns.character.Plate(frame, title) -> plate   a heading's bronze plate
+--     on frame (the talents' plans have one too), as the quest log's zones:
+--     its art in three slices, a fold chevron before title (a font string
+--     the caller places on the right), a count's chip after it
+--     plate:Set{ inset, x, folded, foldable, bright, depth, count, room }
+--       inset: the band's room above and below; x: where the chevron starts;
+--       folded: the chevron turned to point right; foldable false: none;
+--       depth over 0: darkened (a sub-heading) unless bright; count: the
+--       chip's number (nil: no chip); room: the title's widest
 --     plate:Hide()
---   ns.character.Thread(row) -> thread   an entry's stripe and thread
---     thread:Set(x, striped, last)   the thread at x (nil: none), down the
---       row and a tick across to its content, or to its middle for the last
---   ns.character.Card(frame) -> card   a slice of a group's parchment card
---     (the spellbook's parchment, in a thin metal rim): each row of a plated
---     list paints its own slice, so a card scrolls by row; the talents'
---     plans wrap each plan in one whole
---     card:Set{ top, h, first, last, plate }   top: the slice's y in the
---       whole list (the grain runs on from slice to slice); h: its height,
---       the frame's and a foot below it on the last; first/last: the card's
---       top or bottom edge here; plate: a heading's slice, its plate the rim
+--   ns.character.Thread(row) -> thread   an entry's stripe
+--     thread:Set(x, striped, last)   (x ignored: the threads are gone)
+--   ns.character.Card(frame) -> card   a slice of a group's glass: each
+--     row of a plated list paints its own slice, so a card scrolls by row;
+--     the talents' plans wrap each plan in one whole
+--     card:Set{ top, h, first, last, plate, under }   top: the slice's y in
+--       the whole list; h: its height, the frame's and a foot below it on
+--       the last (the glass fading out there); first/last: the card's top
+--       or bottom here; plate: a heading's slice (glass from the plate's
+--       middle, none when it is also the last); under: the plate's shadow
+--       across its top
 --     card:Hide()
+--   ns.character.Face() -> the entries' font file; ns.character.entrySize
 --
 --   ns.character.Details(foot, ticks, nothing, lines) -> details
 --     details:Set{ title, sub, bar, text, lines }   (nil hides the lot; empty says so)
@@ -69,15 +77,13 @@ local ROW, INDENT, BAR_W, BAR_H, ICON = 22, 12, 150, 16, 18
 local LEAD, STEM, DOT = 12, 1, 4        -- a lead's room, its stem's width, a bullet's size
 local MARGIN = 6                        -- the gap above a plated heading, between cards
 local FOOT = 6                          -- a card's room under its last entry
-local PAGE = 256                        -- the parchment's tile (as the spellbook's)
-local METAL_LIT = ns.Themed({ 0.98, 0.88, 0.58 })  -- the rim's lit edge
-local METAL_DARK = ns.Themed({ 0.36, 0.27, 0.10 }) -- its shadowed edge
 local LIT = ns.Themed({ 1, 0.89, 0.6 })         -- a bar's lit share
 local GOLD = ns.gold.light
 local GOLD_D = ns.gold.dark
-local FOLD, DIAMOND = 12, 5             -- a plate's fold triangle, its diamond
-local TITLE_SIZE = 14                   -- a plated heading's title
-local STRIPE = 0.12                     -- an entry's stripe, every other row (dark, on parchment)
+local TITLE_SIZE = 13                   -- a plated heading's title (the quest log's zone)
+local LEDGER = 24                       -- a plated entry's row
+local BAR_LINE, NUMS_LINE = 36, 46      -- an entry with its bar under its name, and its numbers under that
+local THIN = 10                         -- that bar's height
 
 local function Well(f, inset)
     local edge = f:CreateTexture(nil, "BACKGROUND", nil, 1)
@@ -178,93 +184,114 @@ end
 ns.character.Bar = Bar
 
 -- ---------------------------------------------------------------- plate
+-- (2026-11-28, the user's pick A on the canvas "List windows: a new look":
+-- the quest log's ledger on leather, quests/log.lua) A heading is a bronze
+-- plate with cut corners (the quest log's art), its entries on smoked glass
+-- hanging from it, in from its ends by its cut corners, its sides faintly
+-- gold; the glass fades out under the last entry. No threads: every other
+-- entry faintly lit.
 -- a heading's plate keeps the gold as drawn, whatever the theme
 local PLATE_L, PLATE_D = ns.goldKept.light, ns.goldKept.dark
-local PLATE_LIT, PLATE_DARK = { 0.98, 0.88, 0.58 }, { 0.36, 0.27, 0.10 }
+local PLATE_H, CUT = 28, 14             -- a heading's plate, its cut ends' width
+local CHEV, CHIP = 14, 16               -- its fold chevron, its count's chip (the quest log's)
+local SIDE = 7                          -- the glass, in from the plate's ends by its cut corners
+local PAD = SIDE + 6                    -- an entry's contents, in from the row's sides
+local SUNK = 0.72                       -- a sub-heading's plate, darkened
+local GLASS = { fill = 0.45, edge = 0.3 }
+local SHADOW = { 5, 0.5 }               -- the plate's shadow on the glass: its height, its darkest
+local STRIPE_C = { 1, 0.93, 0.75, 0.045 }
+local LEADER = { 0.84, 0.73, 0.47, 0.4 }
+
+-- a texture in colour c, a at its top falling to b at its foot (flat at
+-- their middle where the client has no gradients)
+local function Fall(t, c, a, b)
+    if t.SetGradient and CreateColor then
+        t:SetColorTexture(1, 1, 1, 1)
+        t:SetGradient("VERTICAL", CreateColor(c[1], c[2], c[3], b), CreateColor(c[1], c[2], c[3], a))
+    else
+        t:SetColorTexture(c[1], c[2], c[3], (a + b) / 2)
+    end
+end
+
 local function Plate(f, title)
-    local plate = { title = title }
-    plate.wash = f:CreateTexture(nil, "BACKGROUND", nil, 1)
-    -- lit along the top, shadowed along the bottom, the sides running from
-    -- one to the other; a shine inside, under the top
-    plate.rim = {}
-    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-        plate.rim[side] = f:CreateTexture(nil, "BORDER")
+    local plate = { title = title, slices = {} }
+    -- the art in three slices: its two cut ends, its middle stretched
+    for k, part in ipairs({ { 0, 0.25 }, { 0.25, 0.75 }, { 0.75, 1 } }) do
+        local t = f:CreateTexture(nil, "BORDER", nil, -1)
+        t:SetTexture(ns.media .. "quests\\plate")
+        t:SetTexCoord(part[1], part[2], 0, 1)
+        plate.slices[k] = t
     end
-    plate.shine = f:CreateTexture(nil, "BORDER")
+    -- (2026-11-28, the user's: the quest log's headings are the example; a
+    -- lift of light along the middle read as a faint white box, gone) its
+    -- fold chevron, then the title, then the count on a chip: a dark well,
+    -- a lip of light under it
     plate.fold = f:CreateTexture(nil, "ARTWORK")
-    plate.diamond = f:CreateTexture(nil, "ARTWORK")
-    -- a folding heading: in gold whatever the theme (theme.lua)
-    ns.KeepGold(plate.wash, plate.shine, plate.fold, plate.diamond, title)
-    for _, t in pairs(plate.rim) do ns.KeepGold(t) end
-    plate.fold:SetTexture(ns.media .. "character\\fold")
-    plate.fold:SetSize(FOLD, FOLD)
+    plate.fold:SetSize(CHEV, CHEV)
+    plate.fold:SetTexture(ns.media .. "strips\\chevron-down")
     plate.fold:SetVertexColor(PLATE_L[1], PLATE_L[2], PLATE_L[3])
-    plate.diamond:SetColorTexture(PLATE_D[1], PLATE_D[2], PLATE_D[3], 1)
-    plate.diamond:SetSize(DIAMOND, DIAMOND)
-    if plate.diamond.SetRotation then plate.diamond:SetRotation(math.pi / 4) end
+    plate.well = f:CreateTexture(nil, "ARTWORK", nil, 1)
+    plate.well:SetHeight(CHIP)
+    plate.well:SetColorTexture(0.07, 0.06, 0.035, 1)
+    plate.lip = f:CreateTexture(nil, "ARTWORK", nil, 2)
+    plate.lip:SetHeight(1)
+    plate.lip:SetPoint("TOPLEFT", plate.well, "BOTTOMLEFT", 0, 0)
+    plate.lip:SetPoint("TOPRIGHT", plate.well, "BOTTOMRIGHT", 0, 0)
+    plate.lip:SetColorTexture(1, 0.91, 0.67, 0.15)
+    plate.count = ns.PlainText(f, 10)
+    plate.count:SetPoint("CENTER", plate.well, "CENTER")
+    plate.count:SetTextColor(PLATE_D[1], PLATE_D[2], PLATE_D[3])
+    -- a folding heading: in gold whatever the theme (theme.lua)
+    ns.KeepGold(plate.fold, title, plate.count)
+    local parts = { plate.fold, plate.well, plate.lip, plate.count }
     function plate:Hide()
-        for _, t in ipairs({ self.wash, self.shine, self.fold, self.diamond }) do t:Hide() end
-        for _, t in pairs(self.rim) do t:Hide() end
+        for _, t in ipairs(self.slices) do t:Hide() end
+        for _, t in ipairs(parts) do t:Hide() end
     end
+    -- o.count: the number on the chip after the title (none: no chip)
     function plate:Set(o)
-        local inset, x = o.inset or 0, o.x or 6
-        local a = o.bright and 0.55 or (o.depth or 0) == 0 and 0.30 or 0.15
-        local wash = self.wash
-        wash:ClearAllPoints()
-        wash:SetPoint("TOPLEFT", 0, -inset)
-        wash:SetPoint("BOTTOMRIGHT", 0, inset)
-        if wash.SetGradient and CreateColor then
-            wash:SetColorTexture(1, 1, 1, 1)
-            wash:SetGradient("VERTICAL", CreateColor(PLATE_D[1], PLATE_D[2], PLATE_D[3], a * 0.5),
-                CreateColor(PLATE_D[1], PLATE_D[2], PLATE_D[3], a * 1.5))
-        else
-            wash:SetColorTexture(PLATE_D[1], PLATE_D[2], PLATE_D[3], a)
+        local inset, x = o.inset or 0, o.x or 9
+        local depth = o.depth or 0
+        local s = self.slices
+        for _, t in ipairs(s) do t:ClearAllPoints() end
+        s[1]:SetPoint("TOPLEFT", 0, -inset)
+        s[1]:SetPoint("BOTTOMLEFT", 0, inset)
+        s[1]:SetWidth(CUT)
+        s[3]:SetPoint("TOPRIGHT", 0, -inset)
+        s[3]:SetPoint("BOTTOMRIGHT", 0, inset)
+        s[3]:SetWidth(CUT)
+        s[2]:SetPoint("TOPLEFT", s[1], "TOPRIGHT")
+        s[2]:SetPoint("BOTTOMRIGHT", s[3], "BOTTOMLEFT")
+        local v = depth > 0 and not o.bright and SUNK or 1
+        for _, t in ipairs(s) do
+            t:SetVertexColor(v, v, v)
+            t:Show()
         end
-        local rim = self.rim
-        rim.TOP:ClearAllPoints()
-        rim.TOP:SetPoint("TOPLEFT", 0, -inset)
-        rim.TOP:SetPoint("TOPRIGHT", 0, -inset)
-        rim.TOP:SetHeight(1)
-        rim.TOP:SetColorTexture(PLATE_LIT[1], PLATE_LIT[2], PLATE_LIT[3], 1)
-        rim.BOTTOM:ClearAllPoints()
-        rim.BOTTOM:SetPoint("BOTTOMLEFT", 0, inset)
-        rim.BOTTOM:SetPoint("BOTTOMRIGHT", 0, inset)
-        rim.BOTTOM:SetHeight(1)
-        rim.BOTTOM:SetColorTexture(PLATE_DARK[1], PLATE_DARK[2], PLATE_DARK[3], 1)
-        for _, side in ipairs({ "LEFT", "RIGHT" }) do
-            local t = rim[side]
-            t:ClearAllPoints()
-            t:SetPoint("TOP" .. side, 0, -inset)
-            t:SetPoint("BOTTOM" .. side, 0, inset)
-            t:SetWidth(1)
-            if t.SetGradient and CreateColor then
-                t:SetColorTexture(1, 1, 1, 1)
-                t:SetGradient("VERTICAL", CreateColor(PLATE_DARK[1], PLATE_DARK[2], PLATE_DARK[3], 1),
-                    CreateColor(PLATE_LIT[1], PLATE_LIT[2], PLATE_LIT[3], 1))
-            else
-                t:SetColorTexture(PLATE_D[1], PLATE_D[2], PLATE_D[3], 1)
-            end
-        end
-        self.shine:ClearAllPoints()
-        self.shine:SetPoint("TOPLEFT", 1, -(inset + 1))
-        self.shine:SetPoint("TOPRIGHT", -1, -(inset + 1))
-        self.shine:SetHeight(1)
-        self.shine:SetColorTexture(PLATE_LIT[1], PLATE_LIT[2], PLATE_LIT[3], 0.35)
-        -- the fold, pointing down open and at the title folded; the diamond
-        -- after it, then the title
+        -- the chevron points down when open, right (a quarter turn) when folded
         local foldable = o.foldable ~= false
         self.fold:SetShown(foldable)
         self.fold:ClearAllPoints()
-        self.fold:SetPoint("LEFT", wash, "LEFT", x, 0)
-        if self.fold.SetRotation then self.fold:SetRotation(o.folded and -math.pi / 2 or 0) end
-        local after = foldable and x + FOLD + 4 or x
-        self.diamond:ClearAllPoints()
-        self.diamond:SetPoint("CENTER", wash, "LEFT", after + 3, 0)
+        self.fold:SetPoint("LEFT", s[1], "LEFT", x, 0)
+        if self.fold.SetRotation then self.fold:SetRotation(o.folded and math.pi / 2 or 0) end
+        local at = foldable and x + CHEV + 7 or x
         self.title:ClearAllPoints()
-        self.title:SetPoint("LEFT", wash, "LEFT", after + 3 + DIAMOND + 4, 0)
+        self.title:SetPoint("LEFT", s[1], "LEFT", at, 0)
         self.title:SetTextColor(PLATE_L[1], PLATE_L[2], PLATE_L[3])
-        for _, t in ipairs({ wash, self.shine, self.diamond }) do t:Show() end
-        for _, t in pairs(rim) do t:Show() end
+        self.title:SetShadowColor(0, 0, 0, 1)
+        self.title:SetShadowOffset(0, -1)
+        local n = o.count
+        local chip = n ~= nil
+        for _, t in ipairs({ self.well, self.lip, self.count }) do t:SetShown(chip) end
+        if chip then
+            -- after the title's words (no further than the room it has)
+            local words = math.ceil(self.title:GetStringWidth() or 0)
+            local room = o.room
+            if room and room > 0 then words = math.min(words, room) end
+            self.count:SetText(tostring(n))
+            self.well:ClearAllPoints()
+            self.well:SetPoint("LEFT", s[1], "LEFT", at + words + 7, 0)
+            self.well:SetWidth(math.max(18, math.ceil(self.count:GetStringWidth() or 0) + 10))
+        end
     end
     plate:Hide()
     return plate
@@ -272,30 +299,18 @@ end
 ns.character.Plate = Plate
 
 -- --------------------------------------------------------------- thread
+-- An entry's stripe, every other row, on the glass. (Its thread and tick,
+-- down from the heading, are gone with the parchment, 2026-11-28; x is
+-- taken and ignored.)
 local function Thread(r)
     local t = {}
     t.stripe = r:CreateTexture(nil, "BACKGROUND", nil, 0)
-    t.stripe:SetColorTexture(0, 0, 0, STRIPE)
-    t.stem = r:CreateTexture(nil, "ARTWORK")
-    t.stem:SetWidth(1)
-    t.stem:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.9)
-    t.tick = r:CreateTexture(nil, "ARTWORK")
-    t.tick:SetSize(5, 1)
-    t.tick:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.9)
-    function t:Set(x, striped, last)
-        self.striped, self.last, self.x = striped and true or false, last and true or false, x
-        self.stripe:SetShown(striped and true or false)
-        self.stripe:ClearAllPoints()
-        self.stripe:SetPoint("TOPLEFT", x and x + 6 or 0, 0)
-        self.stripe:SetPoint("BOTTOMRIGHT")
-        self.stem:SetShown(x ~= nil)
-        self.tick:SetShown(x ~= nil)
-        if not x then return end
-        self.stem:ClearAllPoints()
-        self.stem:SetPoint("TOPLEFT", x, 0)
-        self.stem:SetPoint("BOTTOMLEFT", x, last and math.floor(r:GetHeight() / 2) or 0)
-        self.tick:ClearAllPoints()
-        self.tick:SetPoint("LEFT", r, "LEFT", x, 0)
+    t.stripe:SetColorTexture(STRIPE_C[1], STRIPE_C[2], STRIPE_C[3], STRIPE_C[4])
+    t.stripe:SetPoint("TOPLEFT", SIDE + 1, 0)
+    t.stripe:SetPoint("BOTTOMRIGHT", -(SIDE + 1), 0)
+    function t:Set(_, striped, last)
+        self.striped, self.last = striped and true or false, last and true or false
+        self.stripe:SetShown(self.striped)
     end
     t:Set(nil, false, false)
     return t
@@ -303,88 +318,87 @@ end
 ns.character.Thread = Thread
 
 -- ----------------------------------------------------------------- card
+-- A slice of a group's glass (c.paper, by its old name): in from the
+-- frame's sides, its sides faintly gold; at the card's foot it fades out,
+-- no rim across it. A heading's slice is its plate's lower half (the glass
+-- shows only past its cut corners), none while the heading is folded; the
+-- slice under a plate wears its shadow.
 local function Card(f)
-    local c = {}
+    local c = { rim = {} }
+    local ink = ns.colors.ink
     c.paper = f:CreateTexture(nil, "BACKGROUND", nil, -8)
-    c.paper:SetTexture(ns.media .. "spellbook\\parchment", "REPEAT", "REPEAT")
-    -- black fading in from the left edge, and up from the foot
-    c.shadeL = f:CreateTexture(nil, "BACKGROUND", nil, -7)
-    c.shadeB = f:CreateTexture(nil, "BACKGROUND", nil, -7)
-    for _, e in ipairs({ { c.shadeL, "HORIZONTAL", 0.35 }, { c.shadeB, "VERTICAL", 0.3 } }) do
-        local t, dir, a = e[1], e[2], e[3]
-        if t.SetGradient and CreateColor then
-            t:SetColorTexture(1, 1, 1, 1)
-            t:SetGradient(dir, CreateColor(0, 0, 0, a), CreateColor(0, 0, 0, 0))
-        else
-            t:SetColorTexture(0, 0, 0, a / 2)
-        end
+    c.paper:SetColorTexture(ink[1], ink[2], ink[3], GLASS.fill)
+    c.foot = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+    Fall(c.foot, ink, GLASS.fill, 0)
+    c.shadow = f:CreateTexture(nil, "BACKGROUND", nil, -3)
+    c.shadow:SetHeight(SHADOW[1])
+    Fall(c.shadow, { 0, 0, 0 }, SHADOW[2], 0)
+    for _, side in ipairs({ "LEFT", "RIGHT" }) do
+        local t = f:CreateTexture(nil, "BORDER", nil, -2)
+        t:SetWidth(1)
+        t:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], GLASS.edge)
+        c.rim[side] = t
+        local fade = f:CreateTexture(nil, "BORDER", nil, -2)
+        fade:SetWidth(1)
+        Fall(fade, GOLD_D, GLASS.edge, 0)
+        c.rim[side .. "FOOT"] = fade
     end
-    c.shadeL:SetWidth(10)
-    c.shadeB:SetHeight(10)
-    c.rim = {}
-    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do c.rim[side] = f:CreateTexture(nil, "BORDER") end
-    c.rim.TOP:SetColorTexture(METAL_LIT[1], METAL_LIT[2], METAL_LIT[3], 1)
-    c.rim.BOTTOM:SetColorTexture(METAL_DARK[1], METAL_DARK[2], METAL_DARK[3], 1)
-    c.rim.LEFT:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
-    c.rim.RIGHT:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
-    -- the grain from the slice's place in the whole: across the frame's
-    -- width, down from top
-    local function Coords()
-        if not c.top then return end
-        local w = f:GetWidth() or 0
-        c.paper:SetTexCoord(0, w / PAGE, c.top / PAGE, (c.top + c.h) / PAGE)
-    end
-    f:HookScript("OnSizeChanged", Coords)
+    local parts = { c.paper, c.foot, c.shadow }
     function c:Hide()
         self.top = nil
-        for _, t in ipairs({ self.paper, self.shadeL, self.shadeB }) do t:Hide() end
+        for _, t in ipairs(parts) do t:Hide() end
         for _, t in pairs(self.rim) do t:Hide() end
     end
     function c:Set(o)
         self.top, self.h = o.top or 0, o.h or (f:GetHeight() or 0)
         self.first, self.last = o.first and true or false, o.last and true or false
-        local below = math.max(0, self.h - (f:GetHeight() or 0))      -- the foot, past the frame
+        local frameH = f:GetHeight() or 0
+        local below = math.max(0, self.h - frameH)      -- the foot, past the frame
+        local plate = o.plate and true or false
+        -- a heading's glass: from its plate's middle, while it has entries
+        local shown = not plate or not self.last
+        local from = plate and -math.floor(frameH / 2) or 0
         local p = self.paper
         p:ClearAllPoints()
-        p:SetPoint("TOPLEFT")
-        p:SetPoint("BOTTOMRIGHT", 0, -below)
-        p:Show()
-        Coords()
-        -- a heading's plate is the card's rim there; an entry's slice has
-        -- the sides, and the top or bottom edge where the card starts or ends
-        local plate = o.plate and true or false
-        local rim = self.rim
+        p:SetPoint("TOPLEFT", SIDE, from)
+        p:SetPoint("BOTTOMRIGHT", -SIDE, 0)
+        p:SetShown(shown)
+        local foot = self.foot
+        foot:ClearAllPoints()
+        foot:SetPoint("TOPLEFT", f, "BOTTOMLEFT", SIDE, 0)
+        foot:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -SIDE, 0)
+        foot:SetHeight(math.max(1, below))
+        foot:SetShown(shown and self.last and below > 0)
         for _, side in ipairs({ "LEFT", "RIGHT" }) do
-            local t = rim[side]
+            local t, fade = self.rim[side], self.rim[side .. "FOOT"]
+            local dx = side == "LEFT" and SIDE or -SIDE
             t:ClearAllPoints()
-            t:SetPoint("TOP" .. side)
-            t:SetPoint("BOTTOM" .. side, 0, -below)
-            t:SetWidth(1)
-            t:SetShown(not plate)
+            t:SetPoint("TOP" .. side, dx, from)
+            t:SetPoint("BOTTOM" .. side, dx, 0)
+            t:SetShown(shown)
+            fade:ClearAllPoints()
+            fade:SetPoint("TOP" .. side, f, "BOTTOM" .. side, dx, 0)
+            fade:SetHeight(math.max(1, below))
+            fade:SetShown(shown and self.last and below > 0)
         end
-        rim.TOP:ClearAllPoints()
-        rim.TOP:SetPoint("TOPLEFT")
-        rim.TOP:SetPoint("TOPRIGHT")
-        rim.TOP:SetHeight(1)
-        rim.TOP:SetShown(self.first and not plate)
-        rim.BOTTOM:ClearAllPoints()
-        rim.BOTTOM:SetPoint("BOTTOMLEFT", 0, -below)
-        rim.BOTTOM:SetPoint("BOTTOMRIGHT", 0, -below)
-        rim.BOTTOM:SetHeight(1)
-        rim.BOTTOM:SetShown(self.last and not plate)
-        self.shadeL:ClearAllPoints()
-        self.shadeL:SetPoint("TOPLEFT", 1, 0)
-        self.shadeL:SetPoint("BOTTOMLEFT", 1, -below)
-        self.shadeL:SetShown(not plate)
-        self.shadeB:ClearAllPoints()
-        self.shadeB:SetPoint("BOTTOMLEFT", 1, -below + 1)
-        self.shadeB:SetPoint("BOTTOMRIGHT", -1, -below + 1)
-        self.shadeB:SetShown(self.last and not plate)
+        local s = self.shadow
+        s:ClearAllPoints()
+        s:SetPoint("TOPLEFT", SIDE + 1, 0)
+        s:SetPoint("TOPRIGHT", -(SIDE + 1), 0)
+        s:SetShown(o.under and true or false)
     end
     c:Hide()
     return c
 end
 ns.character.Card = Card
+
+-- an entry's face on a plated list (and the talents' plans): Forum, the
+-- carved capitals' lower-case companion, where the client's letters allow
+-- it (core.lua's faces), else MedalUI's
+local ENTRY_SIZE = 14
+local function Face() return ns.faceChoosable and ns.FACES and ns.FACES.forum or ns.font end
+ns.character.Face = Face
+ns.character.entrySize = ENTRY_SIZE
 
 -- ----------------------------------------------------------------- rows
 local function Row(list)
@@ -394,17 +408,25 @@ local function Row(list)
     r.fill:SetAllPoints()
     r.mark = r:CreateTexture(nil, "BACKGROUND", nil, 2)
     r.mark:SetAllPoints()
-    r.mark:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.35)
-    -- the selected entry's band, a gold hairline along each edge
-    r.markEdges = {}
+    -- the selected entry's band: on a plain list a gold hairline along each
+    -- edge; on a plated one a gold wash fading to the right from a gold edge
+    -- at its left (r.markEdges, whichever the list's)
+    r.edgesPlain = {}
     for i, point in ipairs({ "TOP", "BOTTOM" }) do
         local t = r:CreateTexture(nil, "BACKGROUND", nil, 2)
         t:SetHeight(1)
         t:SetPoint(point .. "LEFT", r.mark, point .. "LEFT")
         t:SetPoint(point .. "RIGHT", r.mark, point .. "RIGHT")
         t:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.4)
-        r.markEdges[i] = t
+        r.edgesPlain[i] = t
     end
+    local left = r:CreateTexture(nil, "BACKGROUND", nil, 3)
+    left:SetWidth(2)
+    left:SetPoint("TOPLEFT", r.mark, "TOPLEFT")
+    left:SetPoint("BOTTOMLEFT", r.mark, "BOTTOMLEFT")
+    left:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+    r.edgesPlated = { left }
+    r.markEdges = r.edgesPlain
     r.glow = r:CreateTexture(nil, "HIGHLIGHT")
     r.glow:SetAllPoints()
     r.glow:SetColorTexture(1, 1, 1, 0.06)
@@ -431,7 +453,15 @@ local function Row(list)
     r.thread = Thread(r)
     r.card = Card(r)
     r.value = ns.Text(r, 12)
-    r.value:SetPoint("RIGHT", -6, 0)
+    -- a plated entry's dots from its label to its value, its bar's numbers
+    -- under the bar
+    r.leader = r:CreateTexture(nil, "ARTWORK")
+    r.leader:SetTexture(ns.media .. "character\\leader", "REPEAT", "REPEAT")
+    if r.leader.SetHorizTile then r.leader:SetHorizTile(true) end
+    r.leader:SetHeight(4)
+    r.leader:SetVertexColor(LEADER[1], LEADER[2], LEADER[3], LEADER[4])
+    r.nums = ns.PlainText(r, 10)
+    r.nums:SetTextColor(0.62, 0.58, 0.48)
     r.sign = ns.Text(r, 14)
     r.sign:SetPoint("RIGHT", -6, 0)
     r.sign:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
@@ -497,23 +527,50 @@ local function Lead(r, d, x, w, c)
     r.branch:SetPoint("RIGHT", r, "LEFT", x + w - 2, 0)
 end
 
+-- the row's washes (its fill, mark, group light and glow): the whole row,
+-- or inside the glass
+local function Inside(r, inside)
+    if r.inside == inside then return end
+    r.inside = inside
+    for _, t in ipairs({ r.fill, r.mark, r.lit, r.glow }) do
+        t:ClearAllPoints()
+        if inside then
+            t:SetPoint("TOPLEFT", SIDE + 1, 0)
+            t:SetPoint("BOTTOMRIGHT", -(SIDE + 1), 0)
+        else
+            t:SetAllPoints()
+        end
+    end
+end
+
+local function Font(t, face, size)
+    if t.face ~= face .. size then
+        t:SetFont(face, size, "")
+        t.face = face .. size
+    end
+end
+
 -- meta: the row's place in its group and card (List:Place): { striped,
--- thread, first, last, top, h }
+-- first, last, under, top, h, count }
 local function Paint(r, d, list, meta)
     r.data = d
-    local plated = d.header and not list.plain and true or false
+    local plain = list.plain and true or false
+    local plated = d.header and not plain
+    local entry = not d.header and not plain
     if meta then
-        r.card:Set({ top = meta.top, h = meta.h, first = meta.first, last = meta.last, plate = d.header })
+        r.card:Set({ top = meta.top, h = meta.h, first = meta.first, last = meta.last, plate = d.header,
+            under = meta.under })
     else
         r.card:Hide()
     end
+    Inside(r, entry)
     local depth = d.depth or 0
-    local x = 6 + depth * INDENT + (d.pad or 0)
-    local font = plated and { ns.font, TITLE_SIZE } or d.font or { ns.font, 12 }
-    if r.font ~= font[1] .. font[2] then
-        r.label:SetFont(font[1], font[2], "")
-        r.font = font[1] .. font[2]
-    end
+    local x = entry and PAD + math.max(0, depth - 1) * INDENT + (d.pad or 0)
+        or 6 + depth * INDENT + (d.pad or 0)
+    local font = plated and { ns.font, TITLE_SIZE } or d.font or entry and { Face(), ENTRY_SIZE } or { ns.font, 12 }
+    Font(r.label, font[1], font[2])
+    -- a plated entry with a bar wears it under its name, full width
+    local tall = entry and d.bar ~= nil
     r.icon:SetShown(d.icon ~= nil)
     if d.icon then
         r.icon:SetTexture(d.icon)
@@ -535,13 +592,16 @@ local function Paint(r, d, list, meta)
     if d.lead then x = x + lead end
     r.lit:SetShown(d.group ~= nil and d.group == list.lit)
     r.label:ClearAllPoints()
-    r.label:SetPoint("LEFT", x, 0)
+    if tall then r.label:SetPoint("TOPLEFT", x, -5) else r.label:SetPoint("LEFT", x, 0) end
     r.label:SetText(d.label or "")
-    r.thread:Set(meta and meta.thread, meta and meta.striped, meta and meta.last)
+    r.thread:Set(nil, meta and meta.striped, meta and meta.last)
+    -- (a plate's title shadows straight down, the quest log's; the rest as made)
+    r.label:SetShadowOffset(1, -1)
     if plated then
         r.fill:SetColorTexture(0, 0, 0, 0)
-        r.plate:Set({ x = x, folded = d.collapsed, foldable = d.click ~= nil, bright = d.bright,
-            depth = depth })
+        local n = d.count or meta and meta.count
+        r.plate:Set({ folded = d.collapsed, foldable = d.click ~= nil, bright = d.bright, depth = depth,
+            count = n and n > 0 and n or nil, room = r.label:GetWidth() })
         r.sign:SetText("")
     elseif d.header then
         r.plate:Hide()
@@ -562,17 +622,80 @@ local function Paint(r, d, list, meta)
         r.label:SetTextColor(unpack(d.color or d.dim and ns.colors.dim or ns.colors.text))
         r.sign:SetText("")
     end
-    r.mark:SetShown(d.selected and true or false)
-    for _, t in ipairs(r.markEdges) do t:SetShown(d.selected and true or false) end
-    -- a heading with a bar of its own (a reputation's) shows it at its right,
-    -- left of its sign on a plain list
+    -- the selected entry's band
+    local on = d.selected and true or false
+    local edges = entry and r.edgesPlated or r.edgesPlain
+    local other = entry and r.edgesPlain or r.edgesPlated
+    r.markEdges = edges
+    for _, t in ipairs(other) do t:Hide() end
+    for _, t in ipairs(edges) do t:SetShown(on) end
+    r.mark:SetShown(on)
+    if entry then
+        if r.mark.SetGradient and CreateColor then
+            r.mark:SetColorTexture(1, 1, 1, 1)
+            r.mark:SetGradient("HORIZONTAL", CreateColor(GOLD[1], GOLD[2], GOLD[3], 0.26),
+                CreateColor(GOLD[1], GOLD[2], GOLD[3], 0.05))
+        else
+            r.mark:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.16)
+        end
+    else
+        r.mark:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.35)
+    end
+    -- the bar: under a plated entry's name; else at the row's right (a
+    -- heading's, a reputation's, left of its sign on a plain list)
     r.bar:SetShown(d.bar ~= nil)
     r.bar:ClearAllPoints()
-    r.bar:SetPoint("RIGHT", d.header and not plated and -20 or -4, 0)
+    r.nums:SetShown(tall and d.bar.nums ~= nil)
+    r.value:ClearAllPoints()
+    if tall then
+        r.bar:SetPoint("TOPLEFT", x, -24)
+        r.bar:SetPoint("TOPRIGHT", -PAD, -24)
+        r.bar:SetHeight(THIN)
+        r.bar:Fill(d.bar)
+        r.bar.text:SetText("")
+        r.nums:ClearAllPoints()
+        r.nums:SetPoint("TOPRIGHT", r.bar, "BOTTOMRIGHT", 0, -2)
+        r.nums:SetText(d.bar.nums or "")
+        -- the standing (or the rank) at its right, over the bar
+        Font(r.value, ns.font, 12)
+        r.value:SetPoint("TOPRIGHT", -PAD, -6)
+        r.value:SetTextColor(0.80, 0.75, 0.61)
+        r.value:SetText(d.bar.text or "")
+        r.value:Show()
+        r.label:SetPoint("RIGHT", r.value, "LEFT", -8, 0)
+        r.leader:Hide()
+        return
+    end
+    r.bar:SetHeight(BAR_H)
+    r.bar:SetWidth(BAR_W)
+    r.bar:SetPoint("RIGHT", plated and -CUT or d.header and -20 or -4, 0)
     if d.bar then r.bar:Fill(d.bar) end
     r.value:SetShown(d.bar == nil and d.value ~= nil)
     r.value:SetText(d.value or "")
-    r.label:SetPoint("RIGHT", r, "RIGHT", d.inset and -d.inset or d.bar and -(BAR_W + 10) or d.value and -60 or -24, 0)
+    if entry then
+        Font(r.value, Face(), ENTRY_SIZE)
+        r.value:SetPoint("RIGHT", -PAD, 0)
+        r.value:SetTextColor(unpack(d.dim and ns.colors.dim or ns.colors.text))
+    else
+        r.value:SetPoint("RIGHT", -6, 0)
+    end
+    local right = d.inset and -d.inset or d.bar and -(BAR_W + 10) or d.value and -60 or -24
+    if entry and d.value and not d.inset then
+        r.label:SetPoint("RIGHT", r.value, "LEFT", -8, 0)
+    else
+        r.label:SetPoint("RIGHT", r, "RIGHT", right, 0)
+    end
+    -- the dots from the label's words to the value
+    local dots = entry and d.value ~= nil and d.value ~= ""
+    if dots then
+        local words = r.label:GetStringWidth() or 0
+        local room = r.label:GetWidth() or 0
+        if room > 0 then words = math.min(words, room) end
+        r.leader:ClearAllPoints()
+        r.leader:SetPoint("LEFT", r, "LEFT", x + math.ceil(words) + 6, -4)
+        r.leader:SetPoint("RIGHT", r.value, "LEFT", -6, -4)
+    end
+    r.leader:SetShown(dots)
 end
 
 -- ----------------------------------------------------------------- list
@@ -588,13 +711,23 @@ function List:Light(group)
     end
 end
 
--- the room row k takes: a plated heading's the gap above it too, a card's
--- last entry its foot
+-- row k's own height (its frame's): a plain list's all one; a plated
+-- heading's its plate, an entry's its line, or its bar's under its name
+function List:Line(k)
+    if self.plain then return self.row end
+    local d = self.data[k]
+    if d.header then return PLATE_H end
+    if d.bar then return d.bar.nums and NUMS_LINE or BAR_LINE end
+    return LEDGER
+end
+
+-- the room row k takes: a plated heading's the gap above it too (not the
+-- first's), a card's last entry its foot
 function List:Height(k)
     if self.plain then return self.row end
     local d, m = self.data[k], self.meta[k]
-    if d.header then return self.row + MARGIN end
-    return self.row + (m and m.last and FOOT or 0)
+    if d.header then return self:Line(k) + (k > 1 and MARGIN or 0) end
+    return self:Line(k) + (m and m.last and FOOT or 0)
 end
 
 -- the furthest the list scrolls: the first row from which the rest fit
@@ -631,8 +764,8 @@ function List:DrawPlated()
         end
         -- the row's frame is its line: a heading's below its gap, an
         -- entry's foot painted past it by its card
-        local gap = d.header and MARGIN or 0
-        r:SetHeight(self.row)
+        local gap = d.header and k > 1 and MARGIN or 0
+        r:SetHeight(self:Line(k))
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", 0, -(y + gap))
         r:SetPoint("TOPRIGHT", -6, -(y + gap))
@@ -685,32 +818,34 @@ function List:Draw()
 end
 
 -- Each row's place in its group, on a plated list: an entry striped every
--- other row from its heading, its thread under the heading's indent. A card
--- starts at a heading (or at the first row, before any heading) and ends at
--- the row before the next heading or the end. Entries before any heading
--- are striped but have no thread. top and h: the row's slice of its card,
--- in the whole list (a heading's below its gap, a last entry's with its
--- foot).
+-- other row from its heading (the first not), the one under a heading
+-- shadowed by its plate. A card starts at a heading (or at the first row,
+-- before any heading) and ends at the row before the next heading or the
+-- end. A heading's count: the entries under it before the next heading.
+-- top and h: the row's slice of its card, in the whole list (a heading's
+-- below its gap, a last entry's with its foot).
 function List:Place()
     self.meta = {}
     if self.plain then return end
-    local n, under, y = 0, false, 0
+    local n, y, head = 0, 0, nil
     for k, d in ipairs(self.data) do
         local nextOne = self.data[k + 1]
         local last = nextOne == nil or nextOne.header == true
         local m = { last = last }
         if d.header then
-            n, under = 0, true
-            m.first = true
+            n = 0
+            m.first, m.count = true, 0
+            head = m
         else
             n = n + 1
             m.first = k == 1
-            m.striped = n % 2 == 1
-            m.thread = under and 3 + math.max(0, (d.depth or 1) - 1) * INDENT or nil
+            m.striped = n % 2 == 0
+            m.under = k > 1 and self.data[k - 1].header == true
+            if head then head.count = head.count + 1 end
         end
         self.meta[k] = m
         local h = self:Height(k)
-        local gap = d.header and MARGIN or 0
+        local gap = d.header and k > 1 and MARGIN or 0
         m.top, m.h = y + gap, h - gap
         y = y + h
     end

@@ -89,6 +89,8 @@ end
 
 page = {
     key = "statistics", label = Tr["Statistics"], frame = "StatisticsFrame", order = 6,
+    -- the quest log's leather for the linen (window/shell.lua, 2026-11-28)
+    leather = true,
     height = 0, flex = true,
     events = { "CRITERIA_UPDATE" },
     Build = Build, Refresh = function() Refresh() end,

@@ -861,15 +861,15 @@ function harnessSign(r)
     return (fold.rotation or 0) ~= 0 and "+" or "-"
 end
 function harnessWash(r)
-    local wash = r.plate and r.plate.wash
-    return wash and wash.shown and wash.gradient or r.fill.gradient
+    return r.fill.gradient
 end
 
 -- A shared list's look, row by row: a plated heading "H" with its fold
--- (- open, + folded) and "r" when its rim shows, a plain one "h"; an entry
--- its stripe ("s", or ".") and its thread ("|" down the row, "`" the last,
--- nothing without one), "*" when selected with its hairlines. Its card:
--- "[" where one starts, "]" where one ends, "p" with no parchment.
+-- (- open, + folded) and "#n" its count's chip when shown, a plain one "h"; an
+-- entry its stripe ("s", or "."), "^" under a plate's shadow, ":" with its
+-- dots to its value, "=" with its bar under its name, "*" when selected with
+-- its band's edge. Its card: "[" where one starts, "]" where one ends, "p"
+-- with no glass (a folded heading's, or a plain list's).
 function harnessLook(list)
     local out = {}
     for _, r in ipairs(list.rows) do
@@ -880,13 +880,25 @@ function harnessLook(list)
             if not c.paper.shown and not list.plain then open = "p" end
             table.insert(out, open)
             if r.data.header then
-                local plated = r.plate and r.plate.wash.shown
-                table.insert(out, plated and ("H" .. harnessSign(r) .. (r.plate.rim.TOP.shown and "r" or "")
-                    .. (r.plate.diamond.shown and "d" or "")) or "h")
+                local plated = r.plate and r.plate.slices[1].shown
+                -- "!" a light laid over the plate (2026-11-28: one read as a
+                -- faint white box across every heading)
+                local lift = ""
+                for _, t in ipairs(r.all_ or {}) do
+                    if t.kind == "Texture" and t.shown and t.blend == "ADD" then lift = "!" end
+                end
+                table.insert(out, plated and ("H" .. harnessSign(r) .. (r.plate.well.shown and "#" .. r.plate.count.text
+                    or "") .. lift)
+                    or "h")
             else
                 local t = r.thread
-                table.insert(out, (t.stripe.shown and "s" or ".") .. (not t.stem.shown and "" or t.last and "`" or "|")
-                    .. (r.mark.shown and (r.markEdges[1].shown and "*" or "*?") or ""))
+                table.insert(out, (t.stripe.shown and "s" or ".") .. (c.shadow.shown and "^" or "")
+                    .. (r.leader.shown and ":" or "") .. (r.nums.shown and "=" or "")
+                    -- the band's edges the list's own: a plated list's its left
+                    -- edge alone, a plain one's its hairlines ("*!" the other's)
+                    .. (r.mark.shown and (r.markEdges[1].shown and (r.markEdges == (list.plain and r.edgesPlain
+                        or r.edgesPlated) and not (list.plain and r.edgesPlated or r.edgesPlain)[1].shown
+                        and "*" or "*!") or "*?") or ""))
             end
             out[#out] = out[#out] .. shut
             table.remove(out, #out - 1)
@@ -20909,6 +20921,7 @@ if characterPass then
                         tostring(r.bar.bar.max))
                 end
                 if r.value.shown then bit = bit .. " =" .. r.value.text end
+                if r.nums.shown then bit = bit .. " #" .. r.nums.text end
                 if r.mark.shown then bit = bit .. " *" end
                 if d.dim then bit = bit .. " dim" end
                 table.insert(out, bit)
@@ -21366,6 +21379,9 @@ if characterPass then
             return "shown=" .. tostring(ln.shown == true) .. " coords=" .. string.format("%.2f,%.2f",
                 c[2] or -1, c[4] or -1) .. " want=" .. string.format("%.2f,%.2f", w.w / 128, w.h / 128)
                 .. " dye=" .. (ln.dye and string.format("%.2f,%.2f,%.2f", ln.dye[1], ln.dye[2], ln.dye[3]) or "-")
+                -- (2026-11-28) the list pages' leather, under its vignette
+                .. " leather=" .. tostring(w.chrome.leather.shown == true) .. "/"
+                .. tostring(w.chrome.vignette.shown == true)
         end
         local was = current()
         C.Select(pd)
@@ -21381,8 +21397,18 @@ if characterPass then
         -- stand-in)
         local keep = ns.gold.linen
         ns.gold.linen = { 0.2, 0.4, 0.6 }
-        C.Select(rp)
-        print("char.linen themed", "reputation " .. weave())
+        C.Select(pd)
+        print("char.linen themed", "character " .. weave())
+        -- every page's ground: the lists' leather, the rest linen
+        local grounds = {}
+        for _, p in ipairs(C.pages) do
+            if p.available then
+                C.Select(p)
+                grounds[#grounds + 1] = p.key .. "=" .. (w.chrome.leather.shown and "leather" or "")
+                    .. (w.chrome.linen.shown and "linen" or "")
+            end
+        end
+        print("char.grounds", table.concat(grounds, " "))
         -- (2026-11-26) the joined panel (the name's banner): no linen (the
         -- user's), a matte shade over its ink, light at the top only, untinted;
         -- its foot's diamond and faint rule
@@ -24191,6 +24217,7 @@ if talentPass then
             if page.available then
                 W.Select(page)
                 woven[#woven + 1] = page.key .. "=" .. tostring(W.window.chrome.linen.shown == true)
+                    .. (W.window.chrome.leather.shown and " leather" or "")
             end
         end
         if was then W.Select(was) end
@@ -24717,16 +24744,23 @@ if talentPass then
         local look = {}
         for _, h in ipairs(p.heads) do
             if h.shown then
-                table.insert(look, { -h.points.TOPLEFT[4], "H" .. ((h.fold.rotation or 0) ~= 0 and "+" or "-")
-                    .. (h.plate.rim.TOP.shown and "r" or "") .. (h.plate.diamond.shown and "d" or "") })
+                table.insert(look, { -h.points.TOPLEFT[4], "H" .. ((h.fold.rotation or 0) ~= 0 and "+" or "-") })
             end
         end
         for _, r in ipairs(p.rows) do
             if r.shown then
                 local t = r.thread
                 table.insert(look, { -r.points.TOPLEFT[4], (t.stripe.shown and "s" or ".")
-                    .. (not t.stem.shown and "" or t.last and "`" or "|")
                     .. (r.mark.shown and (r.markEdges[1].shown and "*" or "*?") or "") })
+            end
+        end
+        -- the learned checkpoints' one line: its words, how many icons
+        for _, f in ipairs(p.dones or {}) do
+            if f.shown then
+                local n = 0
+                for _, t in ipairs(f.icons) do if t.shown then n = n + 1 end end
+                table.insert(look, { -f.points.TOPLEFT[4], "{" .. f.text.text .. " icons=" .. n
+                    .. ((f.fold.rotation or 0) ~= 0 and " folded" or " open") .. "}" })
             end
         end
         for _, c in ipairs(p.cards) do
@@ -26179,7 +26213,7 @@ if profPass then
                     local c = r.card
                     local v = c.paper.coords or { 0, 0, 0, 0 }
                     table.insert(o, string.format("%s@%d h%d%s card%d+%d v%.3f-%.3f", r.label.text, -y, r.h,
-                        r.plate.rim.TOP.shown and " rim" or "", c.top or -1, c.h or -1, v[3], v[4]))
+                        r.plate.slices[1].shown and " plate" or "", c.top or -1, c.h or -1, v[3], v[4]))
                 end
             end
             print(tag, "offset=" .. list.offset, "track=" .. tostring(list.track.shown), table.concat(o, " | "))

@@ -486,6 +486,10 @@ L["No plan yet: Create Plan, click talents, Checkpoint each, then Save plan."] =
 L["Press Use on a plan to make it the active one."] = "Нажмите «Выбрать» у плана, чтобы сделать его активным."
 L["Next: level %d. Click a checkpoint to open its talent."] =
     "Далее: уровень %d. Нажмите на шаг, чтобы открыть его талант."
+L["Next: level %d, %s."] = "Далее: уровень %d, %s."
+L["Levels %s · %d |4talent:talents; learned"] = "Уровни %s · изучено: %d |4талант:таланта:талантов;"
+L["Show the learned talents, one a row."] = "Показать изученные таланты, по одному в строке."
+L["Fold the learned talents away."] = "Свернуть изученные таланты."
 L["Every talent in the plan is learned."] = "Все таланты плана изучены."
 L["The plan is empty."] = "План пуст."
 L["Draw a plan from nothing: the order to learn talents in."] =

@@ -51,6 +51,14 @@ local function Standing(f)
         color = Color(f.reaction), text = words }, words
 end
 
+-- the numbers under a faction's bar: how far into its standing, of how
+-- far it runs (none at the top, where the bar is full)
+local function Nums(bar)
+    local lo, hi, cur = bar.min or 0, bar.max or 0, bar.cur or 0
+    if hi <= lo or (lo == 0 and hi == 1 and cur == 1) then return nil end
+    return format("%s / %s", BreakUpLargeNumbers(cur - lo), BreakUpLargeNumbers(hi - lo))
+end
+
 local Refresh
 
 local function Rows()
@@ -69,6 +77,7 @@ local function Rows()
             else
                 row.depth = f.isChild and 2 or 1
                 row.bar = Standing(f)
+                row.bar.nums = Nums(row.bar)
                 row.selected = f.factionID == selected
                 row.click = function()
                     selected = f.factionID
@@ -148,6 +157,8 @@ end
 
 page = {
     key = "reputation", label = Tr["Reputation"], frame = "ReputationFrame", order = 2,
+    -- the quest log's leather for the linen (window/shell.lua, 2026-11-28)
+    leather = true,
     height = 0, flex = true,
     events = { "UPDATE_FACTION", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "MAJOR_FACTION_UNLOCKED" },
     Build = Build, Refresh = function() Refresh() end,

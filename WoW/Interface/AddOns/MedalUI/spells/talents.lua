@@ -1584,6 +1584,8 @@ end
 -- and the rank it reaches, its tree; learned ones ticked and dim, the
 -- active plan's next marked. A checkpoint is a run of one talent in it.
 local LINE, GUTTER, HEADER, GAP, LABELS = 24, 10, 28, 6, 20
+local DONE, CHAIN = 26, 16              -- the learned checkpoints' line, an icon in its strip
+local GLASS_IN = 8                      -- a row's washes, in from its sides (inside the plan's glass)
 
 -- a plan's card: the parchment behind its head, labels and rows, as a
 -- group's on the character window's lists (ns.character.Card), under them
@@ -1601,7 +1603,7 @@ end
 local function Head(p, i)
     local h = CreateFrame("Button", nil, p.list.child)
     h:SetHeight(HEADER)
-    h.name = ns.Text(h, 14)
+    h.name = ns.Text(h, 13)            -- the quest log's zone's size
     h.name:SetJustifyH("LEFT")
     h.name:SetWordWrap(false)
     h.plate = ns.character.Plate(h, h.name)
@@ -1674,22 +1676,28 @@ end
 local function Row(p, i)
     local r = CreateFrame("Button", nil, p.list.child)
     r:SetHeight(LINE)
-    -- the next checkpoint's band, a gold hairline along each edge; under
-    -- it, every other row's stripe and the thread to the plan's head
+    -- the next checkpoint's band, a gold wash fading to the right from a
+    -- gold edge at its left (the lists' chosen entry's); under it, every
+    -- other row's stripe (2026-11-28, the user's pick A)
     r.mark = r:CreateTexture(nil, "BACKGROUND", nil, 2)
-    r.mark:SetAllPoints()
-    r.mark:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.35)
-    r.markEdges = {}
-    for k, point in ipairs({ "TOP", "BOTTOM" }) do
-        local t = r:CreateTexture(nil, "BACKGROUND", nil, 2)
-        t:SetHeight(1)
-        t:SetPoint(point .. "LEFT", r.mark, point .. "LEFT")
-        t:SetPoint(point .. "RIGHT", r.mark, point .. "RIGHT")
-        t:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.4)
-        r.markEdges[k] = t
+    r.mark:SetPoint("TOPLEFT", GLASS_IN, 0)
+    r.mark:SetPoint("BOTTOMRIGHT", -GLASS_IN, 0)
+    if r.mark.SetGradient and CreateColor then
+        r.mark:SetColorTexture(1, 1, 1, 1)
+        r.mark:SetGradient("HORIZONTAL", CreateColor(GOLD[1], GOLD[2], GOLD[3], 0.28),
+            CreateColor(GOLD[1], GOLD[2], GOLD[3], 0.06))
+    else
+        r.mark:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.17)
     end
+    local edge = r:CreateTexture(nil, "BACKGROUND", nil, 3)
+    edge:SetWidth(2)
+    edge:SetPoint("TOPLEFT", r.mark, "TOPLEFT")
+    edge:SetPoint("BOTTOMLEFT", r.mark, "BOTTOMLEFT")
+    edge:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+    r.markEdges = { edge }
     r.thread = ns.character.Thread(r)
     Columns(r)
+    r.name:SetFont(ns.character.Face(), ns.character.entrySize, "")
     r.at:SetTextColor(unpack(ns.colors.dim))
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(LINE - 4, LINE - 4)
@@ -1724,6 +1732,70 @@ local function Row(p, i)
     return r
 end
 
+-- The learned checkpoints, folded into one line (2026-11-28, the user's
+-- pick A): a tick, the levels they span and how many, their icons in a grey
+-- strip at its right. A click opens them under it, or folds them again
+-- (for the session: p.learned[plan]).
+local function Done(p, i)
+    local f = CreateFrame("Button", nil, p.list.child)
+    f:SetHeight(DONE)
+    f.tick = f:CreateTexture(nil, "ARTWORK")
+    f.tick:SetSize(14, 14)
+    f.tick:SetPoint("RIGHT", f, "LEFT", LVLS, 0)
+    f.tick:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+    f.fold = f:CreateTexture(nil, "ARTWORK")
+    f.fold:SetSize(12, 12)
+    f.fold:SetPoint("RIGHT", f.tick, "LEFT", -4, 0)
+    f.fold:SetTexture(ns.media .. "strips\\chevron-down")
+    f.fold:SetVertexColor(0.66, 0.61, 0.5)
+    f.text = ns.Text(f, 13)
+    f.text:SetFont(ns.character.Face(), 14, "")
+    f.text:SetPoint("LEFT", LVLS + 8, 0)
+    f.text:SetJustifyH("LEFT")
+    f.text:SetWordWrap(false)
+    f.text:SetTextColor(0.66, 0.61, 0.5)
+    f.icons = {}
+    local glow = f:CreateTexture(nil, "HIGHLIGHT")
+    glow:SetPoint("TOPLEFT", GLASS_IN, 0)
+    glow:SetPoint("BOTTOMRIGHT", -GLASS_IN, 0)
+    glow:SetColorTexture(1, 1, 1, 0.06)
+    f:SetScript("OnClick", function(self)
+        p.learned[self.plan] = not p.learned[self.plan] or nil
+        W.Refresh()
+    end)
+    f:SetScript("OnEnter", function(self)
+        ns.Tip(self, ns.window.Outside, { title = p.learned[self.plan] and Tr["Fold the learned talents away."]
+            or Tr["Show the learned talents, one a row."], color = GOLD })
+    end)
+    f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    p.dones[i] = f
+    return f
+end
+
+-- the line's icons, from its right, as many as fit after its words
+local function Chain(f, icons, width)
+    local room = width - (LVLS + 8 + math.ceil(f.text:GetStringWidth() or 0) + 12 + GLASS_IN)
+    local fit = math.max(0, math.floor(room / (CHAIN + 2)))
+    local n = math.min(#icons, fit)
+    for k = 1, n do
+        local t = f.icons[k]
+        if not t then
+            t = f:CreateTexture(nil, "ARTWORK")
+            t:SetSize(CHAIN, CHAIN)
+            t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            t:SetDesaturated(true)
+            t:SetVertexColor(0.8, 0.8, 0.8)
+            f.icons[k] = t
+        end
+        t:ClearAllPoints()
+        t:SetPoint("RIGHT", -(GLASS_IN + 4 + (n - k) * (CHAIN + 2)), 0)
+        -- the last ones learned nearest the right
+        t:SetTexture(icons[#icons - n + k])
+        t:Show()
+    end
+    for k = n + 1, #f.icons do f.icons[k]:Hide() end
+end
+
 -- the walk's checkpoints: each run of one talent, its first and last
 -- places and the rank it reaches
 local function Checkpoints(kept)
@@ -1748,7 +1820,7 @@ local function RefreshPlans(p)
     local icons = {}
     for _, g in ipairs(Groups()) do icons[g.groupID] = g.icon end
     local width = W.width - GUTTER
-    local nh, nr, nl, y = 0, 0, 0, 0
+    local nh, nr, nl, nd, y = 0, 0, 0, 0, 0
     local summary
     for k, kept in ipairs(b.list) do
         local active = k == b.active
@@ -1765,7 +1837,7 @@ local function RefreshPlans(p)
         h:SetWidth(width)
         h:Show()
         y = y + HEADER
-        h.plate:Set({ x = 8, folded = kept.collapsed, bright = active })
+        h.plate:Set({ folded = kept.collapsed, bright = active })
         h.name:SetPoint("RIGHT", h.count, "LEFT", -8, 0)
         h.name:SetText(kept.name)
         local c = active and GOLD or ns.colors.text
@@ -1783,12 +1855,37 @@ local function RefreshPlans(p)
             l:Show()
             y = y + LABELS
         end
-        local learned = 0
+        -- the learned ones: one line, unless opened
+        local learned, lo, hi, chain = 0, nil, nil, {}
+        for _, step in ipairs(steps) do
+            local t = m[step.id]
+            if t.node.ranksPurchased >= step.rank then
+                learned = learned + 1
+                lo, hi = math.min(lo or step.from, step.from), math.max(hi or step.to, step.to)
+                table.insert(chain, Entry(config, t.node).icon)
+            end
+        end
+        local opened = p.learned[k]
+        if not kept.collapsed and learned > 0 then
+            nd = nd + 1
+            local f = p.dones[nd] or Done(p, nd)
+            f.plan = k
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT", 0, -y)
+            f:SetWidth(width)
+            f:Show()
+            y = y + DONE
+            f.text:SetText(format(Tr["Levels %s · %d |4talent:talents; learned"],
+                lo == hi and tostring(lo + 9) or format("%d–%d", lo + 9, hi + 9), learned))
+            if f.fold.SetRotation then f.fold:SetRotation(opened and 0 or math.pi / 2) end
+            Chain(f, opened and {} or chain, width)
+        end
+        local drawn = 0
         for n, step in ipairs(steps) do
             local t = m[step.id]
             local done = t.node.ranksPurchased >= step.rank
-            if done then learned = learned + 1 end
-            if not kept.collapsed then
+            if not kept.collapsed and (opened or not done) then
+                drawn = drawn + 1
                 nr = nr + 1
                 local r = p.rows[nr] or Row(p, nr)
                 local ahead = place and place >= step.from and place <= step.to
@@ -1815,25 +1912,29 @@ local function RefreshPlans(p)
                 r:SetAlpha(done and 0.45 or 1)
                 r.mark:SetShown(ahead and true or false)
                 for _, e in ipairs(r.markEdges) do e:SetShown(ahead and true or false) end
-                r.thread:Set(3, n % 2 == 1, n == #steps)
+                r.thread:Set(nil, drawn % 2 == 0, n == #steps)
             end
         end
         -- the card from the head down, a foot under an open plan's rows
         if not kept.collapsed then y = y + CARD_FOOT end
         card:ClearAllPoints()
         card:SetPoint("TOPLEFT", 0, -top)
-        card:SetSize(width, y - top)
+        -- (its frame stops at its foot, where the glass fades out; a folded
+        -- plan's is its plate alone)
+        card:SetSize(width, y - top - (kept.collapsed and 0 or CARD_FOOT))
         card:Show()
-        card.card:Set({ top = top, h = y - top, first = true, last = true })
+        card.card:Set({ top = top, h = y - top, first = true, last = true, plate = kept.collapsed })
         y = y + GAP
         if active then
-            summary = { steps = #steps, place = place }
+            local at = place and walk.kept[place]
+            summary = { steps = #steps, place = place, next = at and m[at] and Entry(config, m[at].node).name }
         end
     end
     for k = nh + 1, #p.heads do p.heads[k]:Hide() end
     for k = nh + 1, #p.cards do p.cards[k]:Hide() end
     for k = nr + 1, #p.rows do p.rows[k]:Hide() end
     for k = nl + 1, #p.labels do p.labels[k]:Hide() end
+    for k = nd + 1, #p.dones do p.dones[k]:Hide() end
     p.list.child:SetSize(width, math.max(1, y))
     p.list.To(p.list.target)
     p.edit:SetShown(summary and true or false)
@@ -1841,6 +1942,7 @@ local function RefreshPlans(p)
     p.hint:SetText(p.notice or #b.list == 0
         and Tr["No plan yet: Create Plan, click talents, Checkpoint each, then Save plan."]
         or not summary and Tr["Press Use on a plan to make it the active one."]
+        or summary.place and summary.next and format(Tr["Next: level %d, %s."], summary.place + 9, summary.next)
         or summary.place and format(Tr["Next: level %d. Click a checkpoint to open its talent."], summary.place + 9)
         or summary.steps > 0 and Tr["Every talent in the plan is learned."]
         or Tr["The plan is empty."])
@@ -1852,8 +1954,10 @@ end
 -- hint
 do
     local p = { key = "plans", tabless = true, order = TREES + 1, label = Tr["Plans"], frame = "TalentsFrame" }
-    p.rows, p.heads, p.labels, p.cards = {}, {}, {}, {}
+    p.rows, p.heads, p.labels, p.cards, p.dones, p.learned = {}, {}, {}, {}, {}, {}
     p.flex, p.height, p.bandUsed, p.bandFlush = true, 0, true, true
+    -- the quest log's leather, as the character window's lists (2026-11-28)
+    p.leather = true
     p.events = { "TRAIT_CONFIG_UPDATED", "TRAIT_NODE_CHANGED", "PLAYER_TALENT_UPDATE",
         "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }
     function p.Available() return C_Traits and C_SpecializationInfo and Groups()[1] ~= nil end

@@ -119,6 +119,8 @@ end
 
 page = {
     key = "currency", label = Tr["Currency"], frame = "TokenFrame", order = 3,
+    -- the quest log's leather for the linen (window/shell.lua, 2026-11-28)
+    leather = true,
     height = 0, flex = true,
     events = { "CURRENCY_DISPLAY_UPDATE" },
     Build = Build, Refresh = function() Refresh() end,

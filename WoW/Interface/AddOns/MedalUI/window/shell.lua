@@ -143,7 +143,8 @@ local BRONZE = {
 -- a page's own as page.linen, a function), its alpha at the foot and at
 -- the top. (2026-11-26, the user's: every page wears it but one with its
 -- own ground, which says page.linen = false: the spellbook's floor, the
--- talent trees' clouds)
+-- talent trees' clouds); page.leather = true wears the quest log's
+-- leather instead (the list pages, 2026-11-28)
 local LINEN, LINEN_PX = "character\\linen", 128
 local LINEN_INK, LINEN_A = { 0.95, 0.88, 0.72 }, { 0.06, 0.12 }
 local GEM, GEM_RULE = 6, 90         -- the joined panel's foot: its diamond, the faint rule over it
@@ -1663,10 +1664,13 @@ function ns.Window(spec)
             Remark(p, p == page)
         end
         if drop.Paint then drop.Paint() end
-        -- the page's backdrop, behind it alone
+        -- the page's backdrop, behind it alone: the linen, or leather
         if chrome.linen then
-            local woven = page.linen ~= false
+            local leather = page.leather == true
+            local woven = page.linen ~= false and not leather
             chrome.linen:SetShown(woven)
+            chrome.leather:SetShown(leather)
+            chrome.vignette:SetShown(leather)
             -- its colour: the page's own (a function), or the theme's
             if woven then
                 chrome.Dye(type(page.linen) == "function" and page.linen() or ns.gold and ns.gold.linen or nil)
@@ -2616,6 +2620,23 @@ function ns.Window(spec)
         end
         chrome.Weave = Weave
         window:HookScript("OnSizeChanged", Weave)
+        -- (2026-11-28, the user's pick A, "List windows: a new look") the
+        -- list pages' ground, page.leather = true: the quest log's
+        -- leather (quests/log.lua) under its vignette, edge to edge
+        local leather = window:CreateTexture(nil, "BACKGROUND", nil, 3)
+        leather:SetAllPoints(bg)
+        leather:SetTexture(ns.media .. "quests\\leather", "REPEAT", "REPEAT")
+        if leather.SetHorizTile then
+            leather:SetHorizTile(true)
+            leather:SetVertTile(true)
+        end
+        leather:Hide()
+        local vignette = window:CreateTexture(nil, "BACKGROUND", nil, 4)
+        vignette:SetAllPoints(bg)
+        vignette:SetTexture(ns.media .. "character\\vignette")
+        vignette:SetVertexColor(0, 0, 0, 0.6)
+        vignette:Hide()
+        chrome.leather, chrome.vignette = leather, vignette
         -- floating: the head's quiet band, and a lit line along the top
         chrome.head = window:CreateTexture(nil, "BACKGROUND", nil, 3)
         chrome.head:SetPoint("TOPLEFT", 1, -1)

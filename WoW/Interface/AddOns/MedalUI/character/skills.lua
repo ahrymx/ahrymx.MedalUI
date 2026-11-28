@@ -169,6 +169,8 @@ end
 
 page = {
     key = "skills", label = Tr["Skills"], frame = "SkillsFrame", order = 4,
+    -- the quest log's leather for the linen (window/shell.lua, 2026-11-28)
+    leather = true,
     height = 0, flex = true,
     events = { "SKILL_LINES_CHANGED" },
     Build = Build, Refresh = function() Refresh() end,
