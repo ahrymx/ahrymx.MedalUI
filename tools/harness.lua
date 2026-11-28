@@ -9734,14 +9734,16 @@ if sidePass then
             for _, b in ipairs(R.cats) do
                 if b:IsShown() then
                     local p = b.points.TOPLEFT
-                    print("", string.format("kind@%.0f %s", p and p[3] or 0, b.kind), plain(b.word.text),
+                    print("", string.format("kind@%.0f,%.0f %s", p and p[3] or 0, p and -(p[4] or 0) or 0, b.kind),
+                        plain(b.word.text),
                         b.badge.n and ("owes " .. b.badge.n) or "", b.on and "on" or "", b.open and "open" or "",
                         b.any and "" or "dark", string.format("w=%.0f fill=%.2f", b:GetWidth(),
                             b.fill.color and b.fill.color[1] or -1), b.under.shown and "under" or "")
                 end
             end
-            print("", "top", plain(R.top.title.text), R.top.badge.n and ("owes " .. R.top.badge.n) or "",
-                plain(R.top.tail.text or ""))
+            -- (2026-11-28) the title band: the name alone, the boxed cross
+            print("", "top", plain(R.top.title.text), string.format("band=%.0f close=%dx%d",
+                R.top.band:GetHeight(), R.top.close:GetWidth(), R.top.close:GetHeight()))
             local menu = R.menu()
             if menu and menu:IsShown() then
                 local mp = menu.points.TOPRIGHT
@@ -9793,11 +9795,15 @@ if sidePass then
                 end
             end
             local h = R.head
-            if h.prev:IsShown() then
-                local off = 0
-                for _, tb in ipairs(R.tabs) do if tb.item and not tb:IsShown() then off = off + 1 end end
-                print("", "rail", "prev=" .. (h.prev.on and "on" or "off"), "next=" .. (h.next.on and "on" or "off"),
-                    "off-rail=" .. off)
+            -- (2026-11-28) the rail wraps: its rows, and any item not shown
+            do
+                local tops, rows, off = {}, 0, 0
+                for _, tb in ipairs(R.tabs) do
+                    if tb.item and not tb:IsShown() then off = off + 1 end
+                    local p = tb:IsShown() and tb.points.TOPLEFT
+                    if p and not tops[p[4]] then tops[p[4]] = true; rows = rows + 1 end
+                end
+                if rows > 0 then print("", "rail", "rows=" .. rows, "off-rail=" .. off) end
             end
             print("", "head" .. y(h), string.format("h=%.0f", h:GetHeight()),
                 R.foot:IsShown() and string.format("fold rot=%.2f", R.foot.fold.arrow.rotation or 0) or "-",
@@ -10211,6 +10217,21 @@ if sidePass then
             tick(61)
             press("rolls.again")
             rolls("rolls sim four owed, the bosses kept, elites and trash from the start")
+            -- (2026-11-28) the rail has no chevrons: more items than a row
+            -- holds wrap onto a second, every one shown
+            for k = 1, 5 do
+                local id = 40 + k
+                loot.rolls[id] = { link = "|cffa335ee|Hitem:3101" .. k .. "::|h[Wrap Relic " .. k .. "]|h|r", left = 30000,
+                    info = { "iconRelic" .. k, "Wrap Relic " .. k, 1, 4, true, true, true, false,
+                        nil, nil, nil, nil, false } }
+                fire("START_LOOT_ROLL", id, 30000)
+            end
+            rolls("rolls sim five real rolls more: the rail wraps")
+            for k = 1, 5 do
+                loot.rolls[40 + k] = nil
+                fire("CANCEL_LOOT_ROLL", 40 + k)
+            end
+            rolls("rolls sim the five taken back: one row again")
             -- (2026-11-28) a kind's button opens its menu; again shuts it;
             -- another kind's swaps it; a dark (empty) kind opens nothing
             do
@@ -10267,23 +10288,6 @@ if sidePass then
             rolls("rolls sim the second decided boss clicked: its items, its last listed")
             click(tabOf("decided", 2), "second decided item")
             rolls("rolls sim its second item clicked: its rolls listed")
-            -- (2026-11-28) the rail's chevrons: a lit one moves it a tile and
-            -- the viewed item stays viewed off the rail; a dark one does nothing
-            do
-                local h = R.head
-                local lit = h.next.on and h.next or h.prev.on and h.prev
-                local dark = h.next.on and h.prev or h.next
-                if lit then
-                    dark.scripts.OnClick(dark)
-                    rolls("rolls sim the dark chevron clicked: nothing moved")
-                    lit.scripts.OnClick(lit)
-                    rolls("rolls sim the lit chevron clicked: the rail a tile on")
-                    local back = lit == h.next and h.prev or h.next
-                    back.scripts.OnClick(back)
-                else
-                    print("rolls sim no chevron lit")
-                end
-            end
             -- (2026-11-22) the card's icon, an owed tab, a decided tab and
             -- the log's head: Shift links the item, Ctrl tries it on; a
             -- plain click does what it did (the card's icon nothing, a tab
