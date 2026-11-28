@@ -9701,6 +9701,16 @@ if sidePass then
         local tip = {}
         GameTooltip.SetText = function(_, t) tip = { tostring(t) } end
         GameTooltip.AddLine = function(_, t) table.insert(tip, tostring(t)) end
+        -- (2026-11-28) where the tooltip stands: beside the window or its
+        -- menu, never over it
+        local function place()
+            local pts = GameTooltip.points or {}
+            local p = pts.TOPLEFT or pts.TOPRIGHT
+            if GameTooltip.anchor ~= "ANCHOR_NONE" or not p then return "tip " .. tostring(GameTooltip.anchor) end
+            local rel = p[1] == win and "window" or (R.menu and p[1] == R.menu()) and "menu" or tostring(p[1])
+            return string.format("tip %s of the %s x=%.0f y=%.0f", pts.TOPLEFT and "right" or "left",
+                rel, p[3] or 0, p[4] or 0)
+        end
         local function rollDie()
             for i, b in ipairs(L.paint) do
                 if b.glyph and tostring(b.glyph.texture):match("side%-roll") then return i end
@@ -9994,7 +10004,7 @@ if sidePass then
         print("rollsFolded", tostring(ns.db.rollsFolded))
         tip = {}
         R.foot.fold.scripts.OnEnter(R.foot.fold)
-        print("rolls fold tip", table.concat(tip, " / "))
+        print("rolls fold tip", table.concat(tip, " / "), place())
         R.foot.fold.scripts.OnLeave(R.foot.fold)
         R.foot.fold.scripts.OnClick(R.foot.fold, "LeftButton")
         -- the title band's cross closes it; the die goes out
@@ -10251,7 +10261,7 @@ if sidePass then
                 if live then
                     tip = {}
                     live.close.scripts.OnEnter(live.close)
-                    print("rolls sim a live source's cross", table.concat(tip, " / "))
+                    print("rolls sim a live source's cross", table.concat(tip, " / "), place())
                     live.close.scripts.OnClick(live.close)
                     print("rolls sim the live cross clicked", R.cleared[tostring(live.id)] and "cleared" or "kept")
                 else
@@ -10332,11 +10342,30 @@ if sidePass then
                     if not b then print("rolls sim no " .. what) return end
                     tip = {}
                     b.scripts.OnEnter(b)
-                    print("rolls sim tip " .. what, table.concat(tip, " / "), "clicks=" .. table.concat(b.clicks or {}, ","))
+                    print("rolls sim tip " .. what, table.concat(tip, " / "), place(),
+                        "clicks=" .. table.concat(b.clicks or {}, ","))
                     b.scripts.OnLeave(b)
                 end
                 tipOf(tabOf("decided", 2), "decided tab")
                 tipOf(tabOf("owed", 1), "owed tab")
+                -- (2026-11-28) every tooltip of the window stands outside
+                -- it, towards the screen's middle, whichever half it is in;
+                -- the menu's at the menu's left; with the menu open, the
+                -- window's left ones past the menu
+                do
+                    local was = { win:GetPoint(1) }
+                    harnessBeside("rolls window tooltips, the window left", win)
+                    win:ClearAllPoints()
+                    win:SetPoint("RIGHT", UIParent, "RIGHT", -40, 0)
+                    harnessBeside("rolls window tooltips, the window right", win)
+                    R.Menu("boss")
+                    harnessBeside("rolls menu tooltips", R.menu())
+                    harnessBeside("rolls window tooltips, past the open menu", R.menu(), nil, win)
+                    R.Menu(nil)
+                    win:ClearAllPoints()
+                    win:SetPoint(unpack(was))
+                    ns.rolls.Redraw()
+                end
                 right(tabOf("decided", 2), "second decided item")
                 rolls("rolls sim the second decided item right-clicked: gone, the log on another")
                 local lastTab

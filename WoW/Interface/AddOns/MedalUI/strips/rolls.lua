@@ -491,9 +491,26 @@ local function Edge(t, link, quality)
     if L.QualityColor then t:SetColorTexture(L.QualityColor(q)) end
 end
 
+-- (2026-11-28) a tooltip of the window's stands outside it, never over
+-- it: beside the window on the side towards the screen's middle, its top
+-- level with the owner's (ns.window.Beside places it). On the left it
+-- stands past the sources' menu when that is open (the menu hangs off the
+-- window's left); the menu's own always stand at the menu's left. Not
+-- marked with ns.window.Mark: a mark stands beside one frame only.
+local function Outside(owner)
+    local m = _G.MedalUIRollsSources
+    local inMenu, p = false, owner
+    while m and p and not inMenu do inMenu = p == m; p = p:GetParent() end
+    local l, r, w = frame:GetLeft(), frame:GetRight(), UIParent:GetWidth()
+    local left = inMenu or (l and r and w and w > 0
+        and (l + r) / 2 * frame:GetEffectiveScale() > w * UIParent:GetEffectiveScale() / 2)
+    local box = left and m and m:IsShown() and m or frame
+    ns.window.Beside(box, owner, left and 1 or -1)  -- its side: the half the box is in
+end
+
 local function Tip(owner, link)
     if not link or Secret(link) then return end
-    GameTooltip:SetOwner(owner, "ANCHOR_TOP")
+    Outside(owner)
     GameTooltip:SetHyperlink(link)
     GameTooltip:Show()
     return true
@@ -573,7 +590,7 @@ local function ChoiceButton(parent, c)
     b:SetScript("OnClick", function(self) ns.rolls.Choose(card.roll, self.choice.type) end)
     b:SetScript("OnEnter", function(self)
         Look(self, true)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        Outside(self)
         GameTooltip:SetText(Button(self.choice.word))
         if not self:IsEnabled() and card.roll then
             GameTooltip:AddLine(Reason(card.roll, self.choice), RED[1], RED[2], RED[3], true)
@@ -1177,7 +1194,7 @@ function H.Source(i)
     r.close:SetScript("OnEnter", function(self)
         local row = self:GetParent()
         if row.decided then self.icon:SetVertexColor(0.9, 0.3, 0.25) end
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        Outside(self)
         GameTooltip:SetText(row.decided and Tr["Clear this source's rolls from the list."]
             or Tr["Still rolling: it can be cleared once decided."])
         GameTooltip:Show()
@@ -1204,7 +1221,7 @@ function H.Source(i)
     r:SetScript("OnEnter", function(self)
         self.hover:Show()
         if self.cut then
-            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+            Outside(self)
             GameTooltip:SetText(self.name)
             GameTooltip:Show()
         end
@@ -1917,7 +1934,7 @@ local function Start()
         Draw()
     end)
     foot.fold:HookScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        Outside(self)
         GameTooltip:SetText(ns.db.rollsFolded and Tr["Show everyone's rolls."] or Tr["Hide everyone's rolls."])
         GameTooltip:Show()
     end)
