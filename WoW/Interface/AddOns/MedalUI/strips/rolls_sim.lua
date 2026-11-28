@@ -37,6 +37,15 @@ local ITEMS = {
 local BOSSES = { Tr["Lucifron"], Tr["Magmadar"], Tr["Gehennas"], Tr["Garr"], Tr["Baron Geddon"],
     Tr["Shazzrah"], Tr["Sulfuron Harbinger"], Tr["Golemagg the Incinerator"], Tr["Majordomo Executus"],
     Tr["Ragnaros"] }
+-- (2026-11-28) decided sources of the other kinds, there from the start:
+-- elites and trash, minutes old (ids from -1001 down)
+local OTHERS = {
+    { "elite", Tr["Ancient Core Hound"], 4, 2 },
+    { "elite", Tr["Molten Giant"], 9, 1 },
+    { "misc", Tr["Lava Spawn"], 2, 1 },
+    { "misc", Tr["Flamewaker"], 12, 2 },
+    { "misc", Tr["Core Rager"], 75, 1 },
+}
 local NAMES = { "Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel", "India", "Juliett",
     "Kilo", "Lima", "Mike", "November", "Oscar", "Papa", "Quebec", "Romeo", "Sierra" }
 local CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
@@ -48,6 +57,7 @@ local rolls = {}                -- by id: { item, start, drop, queue, next, canc
 local boss                      -- this deal's boss: the history's encounter
 local past = {}                 -- earlier deals, newest first: { info, drops }
 local deal = 0                  -- deals so far: each starts one item further on the list
+local others = {}               -- the OTHERS, as the history has them: { info, drops, kind }
 
 -- ------------------------------------------------------------- the items
 local function ItemOf(i)
@@ -176,6 +186,7 @@ function SIM.Encounters()
     local list = {}
     if boss then table.insert(list, boss) end
     for _, p in ipairs(past) do table.insert(list, p.info) end
+    for _, p in ipairs(others) do table.insert(list, p.info) end
     if G.history then
         for _, info in ipairs(G.Encounters() or {}) do table.insert(list, info) end
     end
@@ -190,7 +201,42 @@ function SIM.Drops(id)
         return list
     end
     for _, p in ipairs(past) do if p.info.encounterID == id then return p.drops end end
+    for _, p in ipairs(others) do if p.info.encounterID == id then return p.drops end end
     return {}
+end
+
+-- a source's kind: ours by what dropped it (every deal a boss), the game's
+-- left to rolls.lua
+function SIM.Kind(info)
+    local id = info.encounterID
+    if id == nil or id >= 0 then return nil end
+    for _, p in ipairs(others) do if p.info.encounterID == id then return p.kind end end
+    return "boss"
+end
+
+-- the OTHERS, every roll settled: a winner, or all passed
+local function Others()
+    others = {}
+    local now = GetTime()
+    for k, o in ipairs(OTHERS) do
+        local at = now - o[3] * 60
+        local drops = {}
+        for i = 1, o[4] do
+            local item = ItemOf(k + i)
+            local d = { lootListKey = i, itemHyperlink = item.link, startTime = at, duration = LENGTH,
+                rollInfos = Members(), allPassed = false }
+            for _, r in ipairs(d.rollInfos) do
+                local pick = math.random(100)
+                Answer(d, r, pick <= 30 and 0 or pick <= 70 and 3 or PASS)
+            end
+            d.currentLeader = nil
+            local w = Leader(d)
+            if w then w.isWinner = true; d.winner = w else d.allPassed = true end
+            table.insert(drops, d)
+        end
+        table.insert(others, { kind = o[1], drops = drops,
+            info = { encounterID = -1000 - k, encounterName = o[2], startTime = at } })
+    end
 end
 
 -- ----------------------------------------------------------------- deal
@@ -211,7 +257,7 @@ local function Deal()
     end
     rolls = {}
     deal = deal + 1
-    -- above the game's bosses: the newest
+    -- above the game's bosses: the newest (how long ago is read off its drops)
     boss = { encounterID = -deal, encounterName = BOSSES[(deal - 1) % #BOSSES + 1], startTime = 1e12 + deal }
     ns.rolls.Use(SIM)
     local now = GetTime()
@@ -244,13 +290,14 @@ local function Start()
         end)
     end
     ticker:Show()
+    Others()
     Deal()
 end
 
 local function Stop()
     running = false
     if ticker then ticker:Hide() end
-    rolls, past, boss = {}, {}, nil
+    rolls, past, boss, others = {}, {}, nil, {}
     ns.rolls.Use(nil)
 end
 

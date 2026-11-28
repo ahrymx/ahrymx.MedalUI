@@ -9572,6 +9572,7 @@ if sidePass then
     now = now + 300
     clock = "21:14"
     loot.encounters[2] = { encounterID = 602, encounterName = "Gurtogg Bloodboil", startTime = 9 }
+    fire("ENCOUNTER_END", 602, "Gurtogg Bloodboil", 14, 25, 1)
     loot.drops[602] = { { lootListKey = 1, itemHyperlink = itemLink(30002, "Shoulderpads of Renewed Life", 4),
         allPassed = false, rollInfos = {} } }
     fire("LOOT_HISTORY_UPDATE_ENCOUNTER", 602)
@@ -9719,18 +9720,41 @@ if sidePass then
             return (tostring(t or ""):gsub("|T[^|]-([%w%-]+):%d+:%d+|t", "<%1>"):gsub("|c%x%x%x%x%x%x%x%x", "")
                 :gsub("|r", ""))
         end
+        -- a bar's colour: its gradient's end where it has one (the card's), else its fill
+        local function barRed(t)
+            local g = t.gradient and t.gradient[3]
+            local c = g and { g[1], g[2] } or t.color
+            return c and c[1] > 0.75 and c[2] < 0.3
+        end
         local function rolls(tag)
             if win:IsShown() then update() end
             print(tag, win:IsShown() and "shown" or "hidden", string.format("h=%.0f", win:GetHeight()),
                 "owed=" .. #R.owed(), "chosen=" .. #R.chosen(), "rolled=" .. table.concat(loot.rolled, ","))
-            if R.top.title:IsShown() then print("", "top", plain(R.top.title.text)) end
-            for _, b in ipairs(R.sources) do
-                if b:IsShown() and b.id then
+            -- (2026-11-28) the kinds' buttons, the title line, the open menu
+            for _, b in ipairs(R.cats) do
+                if b:IsShown() then
                     local p = b.points.TOPLEFT
-                    print("", string.format("src@%.0f,%.0f", p and p[3] or 0, p and -(p[4] or 0) or 0),
-                        plain(b.text.text), b.count.text ~= "" and ("owes " .. b.count.text) or "",
-                        b.line:IsShown() and "lit" or "", b.close:IsShown() and "x" or "",
-                        string.format("w=%.0f name=%.0f", b:GetWidth(), b.text:GetWidth()))
+                    print("", string.format("kind@%.0f %s", p and p[3] or 0, b.kind), plain(b.word.text),
+                        b.badge.n and ("owes " .. b.badge.n) or "", b.on and "on" or "", b.open and "open" or "",
+                        b.any and "" or "dark", string.format("w=%.0f fill=%.2f", b:GetWidth(),
+                            b.fill.color and b.fill.color[1] or -1), b.under.shown and "under" or "")
+                end
+            end
+            print("", "top", plain(R.top.title.text), R.top.badge.n and ("owes " .. R.top.badge.n) or "",
+                plain(R.top.tail.text or ""))
+            local menu = R.menu()
+            if menu and menu:IsShown() then
+                local mp = menu.points.TOPRIGHT
+                print("", "menu", plain(menu.word.text), plain(menu.note.text),
+                    string.format("h=%.0f at=%.0f,%.0f", menu:GetHeight(), mp and mp[3] or 0, mp and mp[4] or 0),
+                    menu.more.shown and plain(menu.more.text) or "")
+                for _, b in ipairs(R.sources) do
+                    if b:IsShown() and b.id then
+                        print("", "", "src " .. plain(b.text.text), plain(b.count.text),
+                            b.badge.n and ("owes " .. b.badge.n) or "", plain(b.ago.text),
+                            b.isLit and "lit" or "", b.decided and "x" or "x-off",
+                            string.format("name=%.0f", b.text:GetWidth()))
+                    end
                 end
             end
             print("", "top h=" .. string.format("%.0f", R.top:GetHeight()))
@@ -9746,7 +9770,7 @@ if sidePass then
                 print("", "card" .. y(c), c.link.text, "|", c.meta.text, "|", tostring(c.way), c.up.text,
                     c.arrow:IsShown() and tostring(c.arrow.texture):match("[^\\]+$") or "-")
                 print("", "", table.concat(bs, " "), c.sec.text, red(c.sec), string.format("bar=%.0f", c.bar:GetWidth()),
-                    c.bar.color and c.bar.color[1] > 0.75 and c.bar.color[2] < 0.3 and "red bar" or "")
+                    barRed(c.bar) and "red bar" or "")
             end
             for _, tb in ipairs(R.tabs) do
                 if tb:IsShown() and tb.item then
@@ -9755,7 +9779,10 @@ if sidePass then
                     print("", string.format("tab@%.0f,%.0f", p and p[3] or 0, p and -(p[4] or 0) or 0),
                         it.roll and it.roll.name or tostring(it.link):match("%[(.-)%]") or "?",
                         it.roll and (it.chosen and "chosen" or "owed") or it.done and "decided" or "rolling",
-                        tb.ring.shown ~= false and tb.ring:IsShown() and "lit" or "",
+                        tb.lit and ("pill=" .. tostring(tb.name.text) .. string.format(" w=%.0f", tb:GetWidth())
+                            .. (tb.pedge:IsShown() and "" or " NOEDGE")) or "",
+                        tb.bglyph:IsShown() and ("mine=" .. tostring(tb.bglyph.texture):match("[^\\]+$")
+                            .. (tb.won and " won" or "")) or "",
                         tb.bar:IsShown() and string.format("bar=%.1f", tb.bar:GetWidth()) or "",
                         "icon=" .. tostring(tb.icon.texture))
                 end
@@ -9766,19 +9793,39 @@ if sidePass then
                 end
             end
             local h = R.head
+            if h.prev:IsShown() then
+                local off = 0
+                for _, tb in ipairs(R.tabs) do if tb.item and not tb:IsShown() then off = off + 1 end end
+                print("", "rail", "prev=" .. (h.prev.on and "on" or "off"), "next=" .. (h.next.on and "on" or "off"),
+                    "off-rail=" .. off)
+            end
             print("", "head" .. y(h), string.format("h=%.0f", h:GetHeight()),
                 h.chevron:IsShown() and string.format("rot=%.2f", h.chevron.rotation or 0) or "-",
                 R.empty:IsShown() and "empty" or "", h.drop and tostring(h.drop.itemHyperlink):match("%[(.-)%]") or "")
-            for _, r in ipairs(R.rows) do
-                if r:IsShown() then
-                    print("", "row" .. y(r), r.who.text, "roll>" .. tostring(r.roll.points.RIGHT
-                        and r.roll.points.RIGHT[3]) .. " w=" .. tostring(r.roll.w),
-                        r.who.textColor and string.format("(%.2f,%.2f,%.2f)", unpack(r.who.textColor)) or "",
-                        r.how.text, r.die:IsShown() and tostring(r.die.texture):match("[^\\]+$") or "-", r.roll.text,
-                        r.mark.text, r.lit:IsShown() and "lit" or "", r.me:IsShown() and "me" or "",
-                        string.format("a=%.1f", r:GetAlpha()))
+            if R.pane:IsShown() then print("", "pane" .. y(R.pane), string.format("h=%.0f", R.pane:GetHeight())) end
+            -- the log: a heading per choice, then its rows: the roll as a bar
+            -- (gold for the leader or winner), or what they are doing
+            local drawn = {}
+            for _, g in ipairs(R.heads) do
+                if g:IsShown() then
+                    table.insert(drawn, { at = -g.points.TOPLEFT[4], line = { "", "group" .. y(g), plain(g.text.text),
+                        g.glyph:IsShown() and tostring(g.glyph.texture):match("[^\\]+$") or "-" } })
                 end
             end
+            for _, r in ipairs(R.rows) do
+                if r:IsShown() then
+                    local gr = r.bar.gradient
+                    local gold = gr and gr[3] and gr[3][2] and gr[3][2] > 0.6
+                    local bar = r.bar:IsShown() and string.format("bar=%.0f%s", r.bar:GetWidth(),
+                        gold and "*" or "") or ("how=" .. tostring(r.how.text))
+                    table.insert(drawn, { at = -r.points.TOPLEFT[4], line = { "", "row" .. y(r), r.who.text,
+                        r.who.textColor and string.format("(%.2f,%.2f,%.2f)", unpack(r.who.textColor)) or "",
+                        bar, r.roll.text, r.first and "first" or "", r.me:IsShown() and "me" or "",
+                        string.format("a=%.1f", r:GetAlpha()) } })
+                end
+            end
+            table.sort(drawn, function(a, b) return a.at < b.at end)
+            for _, l in ipairs(drawn) do print(unpack(l.line)) end
             if R.more:IsShown() then print("", "more" .. y(R.more), R.more.text) end
             if R.foot:IsShown() then
                 print("", "foot" .. y(R.foot), plain(R.foot.text.text), "|", plain(R.foot.state.text))
@@ -9809,14 +9856,28 @@ if sidePass then
         click(L, rollDie())
         column(L)
         rolls("rolls opened by hand")
+        -- (2026-11-28) a kind with no source is dark: its button opens nothing
+        for _, c in ipairs(R.cats) do
+            if c:IsShown() and not c.any then
+                c.scripts.OnClick(c)
+                print("rolls a dark kind clicked", c.kind, R.menu() and R.menu():IsShown() and "open" or "shut",
+                    c.open and "button open" or "button shut", c.under.shown and "underlined" or "")
+            end
+        end
         -- every decided boss cleared, nothing rolling: no cleared drop comes
         -- back to the log; then the clears undone for the cases below
-        for _ = 1, 20 do
+        for _ = 1, 40 do
             local x
-            for _, b in ipairs(R.sources) do if b:IsShown() and b.close:IsShown() then x = b; break end end
+            for _, c in ipairs(R.cats) do
+                if not x and c:IsShown() and c.any then
+                    R.Menu(c.kind)
+                    for _, b in ipairs(R.sources) do if b:IsShown() and b.decided then x = b; break end end
+                end
+            end
             if not x then break end
             x.close.scripts.OnClick(x.close)
         end
+        R.Menu(nil)
         rolls("rolls opened by hand, every boss cleared")
         for k in pairs(R.cleared) do R.cleared[k] = nil end
         ns.rolls.Redraw()
@@ -9828,6 +9889,7 @@ if sidePass then
         -- passed, Alfa leading, you still choosing
         local t0 = now
         table.insert(loot.encounters, { encounterID = 603, encounterName = "Supremus", startTime = 900 })
+        fire("ENCOUNTER_END", 603, "Supremus", 14, 25, 1)
         local blade = itemLink(30002, "Supremus Blade", 4)
         loot.rolls[11] = { link = blade, left = 30000,
             info = { "iconBlade", "Supremus Blade", 1, 4, true, true, true, false, nil, nil, nil, nil, false } }
@@ -10133,18 +10195,38 @@ if sidePass then
             press("rolls.again")
             tick(61)
             press("rolls.again")
-            rolls("rolls sim four owed, six bosses kept, a grid of three by two")
+            rolls("rolls sim four owed, the bosses kept, elites and trash from the start")
+            -- (2026-11-28) a kind's button opens its menu; again shuts it;
+            -- another kind's swaps it; a dark (empty) kind opens nothing
             do
-                local b = R.sources[3]
-                tip = {}
-                b.scripts.OnEnter(b)
-                print("rolls sim a boss's tip", table.concat(tip, " / "))
-                b.scripts.OnLeave(b)
+                local cat = {}
+                for _, c in ipairs(R.cats) do cat[c.kind] = c end
+                cat.boss.scripts.OnClick(cat.boss)
+                rolls("rolls sim Bosses clicked: its menu")
+                cat.elite.scripts.OnClick(cat.elite)
+                rolls("rolls sim Elites clicked: its menu instead")
+                cat.elite.scripts.OnClick(cat.elite)
+                print("rolls sim Elites again", R.menu():IsShown() and "open" or "shut")
+                cat.misc.scripts.OnClick(cat.misc)
+                -- a live source's cross does nothing: the boss menu's first row
+                cat.boss.scripts.OnClick(cat.boss)
+                local live
+                for _, b in ipairs(R.sources) do if b:IsShown() and not b.decided then live = b; break end end
+                if live then
+                    tip = {}
+                    live.close.scripts.OnEnter(live.close)
+                    print("rolls sim a live source's cross", table.concat(tip, " / "))
+                    live.close.scripts.OnClick(live.close)
+                    print("rolls sim the live cross clicked", R.cleared[tostring(live.id)] and "cleared" or "kept")
+                else
+                    print("rolls sim no live source")
+                end
+                R.Menu(nil)
             end
             local function tabOf(kind, n)
                 local k = 0
                 for _, tb in ipairs(R.tabs) do
-                    local it = tb:IsShown() and tb.item
+                    local it = tb.item -- on the rail or scrolled off it
                     if it and ((kind == "decided" and it.done) or (kind == "owed" and it.roll and not it.chosen)) then
                         k = k + 1
                         if k == n then return tb end
@@ -10153,8 +10235,9 @@ if sidePass then
             end
             local function srcOf(n)
                 local k = 0
+                R.Menu("boss")
                 for _, b in ipairs(R.sources) do
-                    if b:IsShown() and b.id and b.close:IsShown() then
+                    if b:IsShown() and b.id and b.decided then
                         k = k + 1
                         if k == n then return b end
                     end
@@ -10169,6 +10252,23 @@ if sidePass then
             rolls("rolls sim the second decided boss clicked: its items, its last listed")
             click(tabOf("decided", 2), "second decided item")
             rolls("rolls sim its second item clicked: its rolls listed")
+            -- (2026-11-28) the rail's chevrons: a lit one moves it a tile and
+            -- the viewed item stays viewed off the rail; a dark one does nothing
+            do
+                local h = R.head
+                local lit = h.next.on and h.next or h.prev.on and h.prev
+                local dark = h.next.on and h.prev or h.next
+                if lit then
+                    dark.scripts.OnClick(dark)
+                    rolls("rolls sim the dark chevron clicked: nothing moved")
+                    lit.scripts.OnClick(lit)
+                    rolls("rolls sim the lit chevron clicked: the rail a tile on")
+                    local back = lit == h.next and h.prev or h.next
+                    back.scripts.OnClick(back)
+                else
+                    print("rolls sim no chevron lit")
+                end
+            end
             -- (2026-11-22) the card's icon, an owed tab, a decided tab and
             -- the log's head: Shift links the item, Ctrl tries it on; a
             -- plain click does what it did (the card's icon nothing, a tab
@@ -10185,7 +10285,7 @@ if sidePass then
                     function() return "card=" .. tostring(R.card.roll and R.card.roll.name) end)
                 local dt = tabOf("decided", 1)
                 harnessItemClicks("rolls decided tab", function(b) dt.scripts.OnClick(dt, b) end,
-                    function() return dt.ring:IsShown() and "listed" or nil end,
+                    function() return dt.lit and "listed" or nil end,
                     function() click(tabOf("decided", 2), "second decided item") end)
                 local h = R.head
                 harnessItemClicks("rolls log head", function(b) h.scripts.OnClick(h, b) end,
@@ -10251,7 +10351,7 @@ if sidePass then
             -- with the time, no redraw between
             choose("Need")
             local ch
-            for _, b in ipairs(R.tabs) do if b:IsShown() and b.item and b.item.chosen then ch = b end end
+            for _, b in ipairs(R.tabs) do if b.item and b.item.chosen then ch = b end end
             click(ch, "chosen tab")
             rolls("rolls sim a needed item's tab: its log, the clock in the foot")
             now = now + 7
