@@ -435,7 +435,7 @@ local function Adopt(btn, slot, parent, isExtra)
     parent = parent or ns.actionBar
     btn:SetParent(parent)
     btn:SetFrameStrata(parent:GetFrameStrata())
-    btn:SetFrameLevel(slot[3] < 0 and (ns.levels.art + 2) or ns.levels.actionButtons)
+    btn:SetFrameLevel(not slot.piece and slot[3] < 0 and (ns.levels.art + 2) or ns.levels.actionButtons)
     ns.PlaceOnBar(btn, slot)
     if ns.db.bareIcons then Style(btn) end
     table.insert(buttons, btn)
@@ -580,8 +580,16 @@ local ROWS = {
 
 -- Secure buttons only move out of combat; a /reload in combat waits. The
 -- tray is not secure, so it is drawn at once.
+-- Unbound's bars (bars/free.lua) adopt their buttons as these rows do
+ns.AdoptButton = Adopt
+
 ns.On("PLAYER_LOGIN", function()
     if not ns.db.actionBar then return end
+    if ns.unbound then
+        if ns.BuildFreeBars then ns.BuildFreeBars() end
+        ticker:Show()
+        return
+    end
     local rows = math.max(1, math.min(#ROWS, tonumber(ns.db.rows) or 1))
     local tray, slots, extra = ns.BuildBar(rows)
     ns.OutOfCombat(function()

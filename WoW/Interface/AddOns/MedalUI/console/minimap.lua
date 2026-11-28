@@ -49,6 +49,8 @@ end
 
 function ns.MinimapInCorner()
     if not ns.MinimapMoves() then return false end
+    -- Unbound has no bay: the corner always
+    if ns.unbound then return true end
     if pin then return pin == "corner" end
     return Auto()
 end
@@ -60,6 +62,13 @@ function ns.MinimapPinned() return pin end
 -- the place chosen for the load, held as the load holds it (until rule 3
 -- changes its answer), or, "As it moves", where rule 3 puts it (no pin).
 function ns.ToggleMinimap()
+    if ns.unbound then
+        if UIErrorsFrame then
+            UIErrorsFrame:AddMessage(Tr["MedalUI: Unbound has no console: its minimap stays in the corner."], 1, 0.82,
+                0)
+        end
+        return
+    end
     if not ns.MinimapMoves() then
         if UIErrorsFrame then
             UIErrorsFrame:AddMessage(Tr["MedalUI: only the Reticule profile's minimap moves."], 1, 0.82, 0)

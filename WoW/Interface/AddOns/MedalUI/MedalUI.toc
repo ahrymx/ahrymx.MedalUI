@@ -24,6 +24,7 @@ console\windows.lua
 console\layout.lua
 console\light_profile.lua
 console\frame.lua
+console\unbound.lua
 console\units.lua
 console\auras.lua
 console\xp.lua
@@ -44,6 +45,7 @@ groups\enemies.lua
 bars\windows.lua
 bars\bar.lua
 bars\buttons.lua
+bars\free.lua
 bars\paging.lua
 bars\power.lua
 bars\lowrow.lua

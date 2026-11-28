@@ -140,6 +140,10 @@ ns.PlayerRegenerating = Regenerating
 
 -- The pointer over the console or anything that hangs off it.
 local function Over()
+    -- Unbound's console is no frame to point at: its pieces are
+    if ns.unbound then
+        return ns.UnboundOver() or ns.drawer and ns.drawer:IsShown() and ns.drawer:IsMouseOver() or false
+    end
     for _, f in ipairs({ console, ns.actionBar, ns.extraBars }) do
         if f and f:IsVisible() and f:IsMouseOver() then return true end
     end

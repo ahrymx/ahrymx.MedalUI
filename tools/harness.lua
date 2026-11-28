@@ -188,6 +188,10 @@ local savedNoChat = args[3] == "nochat"
 local savedBeam = args[3] == "beamcast"
 local savedSimParty = args[2] == "simparty" or args[3] == "simparty" or args[4] == "simparty"
 local lightPass = args[2] == "light"
+-- "unbound" (2026-11-27): the profile with nothing docked (console/unbound.lua,
+-- bars/free.lua): each piece on its holder, the bars' shapes, the movers, the
+-- minimap in its corner
+unboundPass = args[2] == "unbound"
 -- "profiles" loads a saved table from before profiles (flat, every option at
 -- the top, the light profile's forced rows) and plays the layers: a choice
 -- per profile (the console's) and global (the rest) through profile switches,
@@ -1097,6 +1101,15 @@ for i = 1, 12 do
     ActionButton("ActionButton" .. i, MainMenuBar, i)
     ActionButton("MultiBarBottomLeftButton" .. i, MainMenuBar, 60 + i)
     ActionButton("MultiBarBottomRightButton" .. i, MainMenuBar, 48 + i)
+end
+-- bars 4 and 5, for Unbound's (bars 6 to 8 are missing here: skipped)
+if unboundPass then
+    MultiBarRight = new("Frame", UIParent, "MultiBarRight")
+    MultiBarLeft = new("Frame", UIParent, "MultiBarLeft")
+    for i = 1, 12 do
+        ActionButton("MultiBarRightButton" .. i, MultiBarRight, 24 + i)
+        ActionButton("MultiBarLeftButton" .. i, MultiBarLeft, 36 + i)
+    end
 end
 StanceBar = new("Frame", UIParent, "StanceBar")
 PetActionBar = new("Frame", UIParent, "PetActionBar")
@@ -2583,6 +2596,10 @@ MedalUIDB = args[2] == "face" and { global = { medaluiFace = "forum" } }
     -- (the light pass tests the minimap's moves: ticked on, as a player
     -- would, since the Reticule ships with them off; the profiles pass
     -- prints that default)
+    or unboundPass and { consoleProfile = "unbound", global = {}, profiles = { unbound = { bar5On = true,
+        bar2Slots = 8, bar2Rows = 2, bar3X = 40, bar3Y = -10, playerScale = 1.2,
+        -- the load's place a player chose: there is no console to load it in
+        minimapStart = "console" } } }
     or lightPass and { consoleProfile = "light", bareIcons = true, simParty = grouped,
         minimapStart = savedStart, minimapAuto = true }
     or barOff and { actionBar = false } or savedRows and { rows = savedRows }
@@ -14053,6 +14070,144 @@ local function KeybindPass()
     inCombat = false
 end
 
+-- ------------------------------------------------------------ unbound
+-- (2026-11-27) The Unbound profile (console/unbound.lua, bars/free.lua):
+-- every piece on its own holder, in screen units (the screen's top left at
+-- 0, 0); the bars' shapes, parked slots and live re-lays; the movers; the
+-- minimap in its corner; the bars' paging.
+function UnboundPass()
+    UIParent.fixed = { -612, -916, 1308, 164 }
+    local H = ns.unboundHolders
+    local function fire(e, ...)
+        for _, f in ipairs(events[e] or {}) do f.scripts.OnEvent(f, e, ...) end
+    end
+    local function at(f)
+        if not f then return "none" end
+        local r = resolve(f)
+        return string.format("%.1f,%.1f %.1fx%.1f", r[1] + 612, r[2] + 916, r[3] - r[1], r[4] - r[2])
+    end
+    local function holders(tag)
+        local o = {}
+        for _, id in ipairs({ "player", "target", "xp", "cast", "power", "bar1", "bar2", "bar3", "bar4", "bar5",
+            "bar6", "bar7", "bar8" }) do
+            table.insert(o, id .. "=" .. at(H[id]))
+        end
+        print("unbound holders " .. tag, table.concat(o, " | "))
+    end
+    print("unbound built", "profile=" .. tostring(ns.db.consoleProfile), "built=" .. tostring(ns.consoleBuilt),
+        "unbound=" .. tostring(ns.unbound), "art=" .. tostring(ns.consoleArtFrame.shown),
+        "bar7=" .. tostring(ns.bar7Frame ~= nil), "minimal=" .. tostring(ns.ConsoleMinimal()))
+    holders("at login")
+    local bars = {}
+    for n = 1, 8 do bars[#bars + 1] = n .. "=" .. tostring(ns.freeBars[n]) end
+    print("unbound bars built", table.concat(bars, " "), "exists6=" .. tostring(ns.FreeBarExists(6)))
+    -- the pieces on their holders: the unit windows, the halves, the lower row
+    print("unbound player", "unit=" .. at(ns.units.player), "holder=" .. at(H.player),
+        "scale=" .. tostring(H.player.scale))
+    print("unbound target", "unit=" .. at(ns.units.target), "holder=" .. at(H.target))
+    print("unbound xp", "xp=" .. at(ns.xpBar), "rep=" .. at(ns.repBar), "holder=" .. at(H.xp))
+    print("unbound low row", "cast=" .. at(ns.barCast), "power=" .. at(ns.barPower),
+        "castParent=" .. tostring(ns.barCast.parent == H.cast), "powerParent=" .. tostring(ns.barPower.parent == H.power))
+    -- bar 1: 12 across, its drawer left and its pager right
+    print("unbound bar1", "b1=" .. at(ActionButton1), "b12=" .. at(ActionButton12),
+        "drawer=" .. at(ns.drawerToggle), "pager=" .. at(ns.pager), "fade=" .. tostring(ns.actionBar == H.bar1))
+    local function bar2(tag)
+        local o = {}
+        for _, i in ipairs({ 1, 4, 5, 8, 9, 12 }) do
+            local b = _G["MultiBarBottomLeftButton" .. i]
+            o[#o + 1] = i .. "=" .. (b.parent == ns.hidden and "parked" or at(b))
+        end
+        print("unbound bar2 " .. tag, "holder=" .. at(H.bar2), table.concat(o, " "))
+    end
+    bar2("8 in 2 rows")
+    print("unbound bar5", "b1=" .. at(MultiBarLeftButton1), "b12=" .. at(MultiBarLeftButton12),
+        "bar=" .. tostring(MultiBarLeft.parent == ns.hidden), "bar4 kept=" .. tostring(MultiBarRight.parent ~= ns.hidden))
+    -- shapes changed: at once out of combat
+    ns.SetOption("bar2Slots", 12)
+    bar2("12 in 2 rows")
+    ns.SetOption("bar2Rows", 5)
+    bar2("12 in 5 rows (4)")
+    ns.SetOption("bar2Size", 30)
+    ns.SetOption("bar2Gap", 6)
+    bar2("size 30 gap 6")
+    -- in combat: waits for its end
+    inCombat = true
+    ns.SetOption("bar2Rows", 1)
+    bar2("1 row, in combat")
+    inCombat = false
+    fire("PLAYER_REGEN_ENABLED")
+    bar2("1 row, combat over")
+    for _, k in ipairs({ "bar2Slots", "bar2Rows", "bar2Size", "bar2Gap" }) do ns.SetOption(k, ns.OptionBase(k)) end
+    bar2("defaults")
+    -- the movers: the pieces', not the console's
+    ns.ShowConsoleMovers(true)
+    local o = {}
+    for _, id in ipairs({ "console", "minimap", "player", "target", "xp", "cast", "power", "bar1", "bar2", "bar3",
+        "bar4", "bar5", "bar6" }) do
+        local m = ns.consoleMovers[id]
+        o[#o + 1] = id .. "=" .. (m and tostring(m.shown) or "none")
+    end
+    print("unbound movers", table.concat(o, " "))
+    print("unbound mover bar2", "at=" .. at(ns.consoleMovers.bar2), "holder=" .. at(H.bar2))
+    -- clicked: its popup, with the bar's shape beside its place
+    local m = ns.consoleMovers.bar2
+    m.scripts.OnMouseDown(m, "LeftButton")
+    m.scripts.OnMouseUp(m, "LeftButton")
+    local popup, keys = _G.MedalUIMoverPopup, {}
+    for _, ctl in ipairs(popup.controls or {}) do
+        if ctl.shown ~= false then keys[#keys + 1] = tostring(ctl.spec and ctl.spec.key) end
+    end
+    print("unbound mover popup", "title=" .. tostring(popup.title.text), "shown=" .. tostring(popup.shown),
+        table.concat(keys, ","))
+    ns.ShowConsoleMovers(false)
+    ns.SetOption("bar1X", 30)
+    ns.SetOption("bar1Y", 20)
+    print("unbound bar1 moved", "holder=" .. at(H.bar1), "b1=" .. at(ActionButton1))
+    ns.ResetConsolePlace("bar1")
+    ns.ResetConsolePlace("player")
+    print("unbound reset", "bar1=" .. at(H.bar1), "player=" .. at(H.player), "x=" .. tostring(ns.db.bar1X),
+        "scale=" .. tostring(ns.db.playerScale))
+    -- the minimap: in its corner, whatever happens; the key says why not
+    local said = {}
+    local errors = UIErrorsFrame
+    UIErrorsFrame = { AddMessage = function(_, text) said[#said + 1] = text end }
+    hasTarget = false
+    fire("PLAYER_TARGET_CHANGED")
+    local before = ns.MinimapInCorner()
+    ns.ToggleMinimap()
+    print("unbound minimap", "corner=" .. tostring(before) .. "," .. tostring(ns.MinimapInCorner()),
+        "pin=" .. tostring(ns.MinimapPinned()), "said=" .. tostring(said[1]),
+        "bezel=" .. tostring(Minimap.points.CENTER and Minimap.points.CENTER[1] == _G.MedalUIMinimapBezel))
+    UIErrorsFrame = errors
+    -- paging: each bar built has its header, on its own page
+    local p = {}
+    for _, key in ipairs({ "bar1Paging", "row2Paging", "row3Paging", "bar4Paging", "bar5Paging", "gridPaging" }) do
+        local h = ns.pagingHeaders[key]
+        p[#p + 1] = key .. "=" .. (h and tostring(h.conditional) or "none")
+    end
+    print("unbound paging", table.concat(p, " "))
+    -- the console's fade asks the holders, not the console
+    print("unbound over", "over=" .. tostring(ns.UnboundOver()))
+    -- the pages: each bar's shape on Action Bars > Bars, the bars' paging,
+    -- no Rows, no console place, no minimap moves
+    for _, pg in ipairs(ns.OptionPages()) do
+        if pg.id == "console" then
+            for _, tab in ipairs(pg.tabs) do
+                if tab.id == "bar" or tab.id == "paging" or tab.id == "minimap" or tab.id == "general" then
+                    local groups = {}
+                    for _, g in ipairs(tab.groups) do
+                        local items = {}
+                        for _, it in ipairs(g.items or {}) do items[#items + 1] = it.key or it.label or "?" end
+                        groups[#groups + 1] = tostring(g.sheet) .. ":" .. tostring(g.title) .. "["
+                            .. table.concat(items, ",") .. "]"
+                    end
+                    print("unbound page " .. tab.id, table.concat(groups, " | "))
+                end
+            end
+        end
+    end
+end
+
 -- ------------------------------------------------------------ paging
 local function PagingPass()
     local S = page.settings
@@ -21030,6 +21185,7 @@ inCombat, threatOf = false, nil
 
 if keybindPass then KeybindPass() end
 if pagingPass then PagingPass() end
+if unboundPass then UnboundPass() end
 if editorPass then EditorPass() end
 
 if dispelPass then

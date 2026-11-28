@@ -46,14 +46,29 @@ ns.levels.barPager = PAGER
 -- Blizzard's buttons are laid out at this size.
 local BUTTON = 45
 
+-- What a piece's boxes ({ left, right, top, bottom }) are measured from:
+-- the console's top centre, x right and y up. Unbound's pieces each stand on
+-- a holder of their own (bars/free.lua, console/unbound.lua): their boxes
+-- are measured from a point of it, named by ns.barRefs[piece] = { holder,
+-- point }. The pieces: "bar1" .. "bar8" (their buttons), "drawer" and
+-- "pager" (bar 1's two ends), "cast" and "power" (the lower row's).
+ns.barRefs = {}
+function ns.BarRef(piece)
+    local ref = ns.barRefs[piece]
+    if ref then return ref[1], ref[2] end
+    return console, "TOP"
+end
+
 -- Anchor one of Blizzard's widgets over a window ({ left, right, top,
--- bottom }, heights above the console's top), scaling it from its own size
--- to the window's. Offsets are in the widget's own scale.
+-- bottom }, heights above the console's top, or above its piece's point:
+-- w.piece), scaling it from its own size to the window's. Offsets are in
+-- the widget's own scale.
 local function Fit(region, w, size)
     local k = (w[2] - w[1]) / size
+    local ref, point = ns.BarRef(w.piece)
     region:SetScale(k)
     region:ClearAllPoints()
-    region:SetPoint("CENTER", console, "TOP", (w[1] + w[2]) / 2 / k, (w[3] + w[4]) / 2 / k)
+    region:SetPoint("CENTER", ref, point, (w[1] + w[2]) / 2 / k, (w[3] + w[4]) / 2 / k)
     return k
 end
 
@@ -66,7 +81,7 @@ local plate, hybridPlate
 local wingPlates = {}
 local function Tint(hex)
     local r, g, b = ns.HexColor(hex)
-    plate:SetVertexColor(r, g, b)
+    if plate then plate:SetVertexColor(r, g, b) end
     if hybridPlate then hybridPlate:SetVertexColor(r, g, b) end
     for _, w in ipairs(wingPlates) do w:SetVertexColor(r, g, b) end
 end
@@ -146,9 +161,10 @@ end
 -- Anchor a region over a box ({ left, right, top, bottom }), inset by a
 -- pixel for the box's rim.
 local function InBox(region, w)
+    local ref, point = ns.BarRef("pager")
     region:ClearAllPoints()
-    region:SetPoint("TOPLEFT", console, "TOP", w[1] + 1, w[3] - 1)
-    region:SetPoint("BOTTOMRIGHT", console, "TOP", w[2] - 1, w[4] + 1)
+    region:SetPoint("TOPLEFT", ref, point, w[1] + 1, w[3] - 1)
+    region:SetPoint("BOTTOMRIGHT", ref, point, w[2] - 1, w[4] + 1)
 end
 
 local function Chevron(btn, w, name)
@@ -171,6 +187,7 @@ local function Pager(tray)
     end
     ns.OutOfCombat(function()
         local boxes = ns.barPager
+        local ref, point = ns.BarRef("pager")
         pager:SetParent(tray)
         pager:SetScale(1)       -- MainActionBar shrinks it with the bar's icon size
         pager:SetFrameLevel(PAGER)
@@ -179,7 +196,7 @@ local function Pager(tray)
         Chevron(pager.DownButton, boxes.down, "down")
         if pager.Text then
             pager.Text:ClearAllPoints()
-            pager.Text:SetPoint("CENTER", console, "TOP", (boxes.number[1] + boxes.number[2]) / 2,
+            pager.Text:SetPoint("CENTER", ref, point, (boxes.number[1] + boxes.number[2]) / 2,
                 (boxes.number[3] + boxes.number[4]) / 2)
         end
         pager:Show()
@@ -293,10 +310,21 @@ function ns.BuildBar(rows)
     ns.extraBars = extra
     ns.barWingPlates = wingPlates       -- the combat aura follows them (console/frame.lua)
 
+    ns.FinishBar(tray, extra, lowParent, lowParent, function()
+        return extra:IsMouseOver() or (row3 and row3:IsMouseOver())
+    end)
+    return tray, windows, extra
+end
+
+-- What every bar has, the console's or Unbound's (bars/free.lua): the pager
+-- and drawer on bar 1, the lower row's resource and cast bar (each on its
+-- own parent: Unbound's stand apart), the tint, and the fades. over: whether
+-- the pointer is over the extra bars' frames.
+function ns.FinishBar(tray, extra, powerParent, castParent, over)
     ns.pager = Pager(tray)
-    if ns.BuildPower then ns.BuildPower(lowParent) end
-    if ns.BuildLowRow then ns.BuildLowRow(lowParent) end
-    if ns.BuildCast then ns.BuildCast(lowParent) end
+    if ns.BuildPower then ns.BuildPower(powerParent) end
+    if ns.BuildLowRow then ns.BuildLowRow(powerParent) end
+    if ns.BuildCast then ns.BuildCast(castParent) end
     if ns.BuildDrawer then ns.BuildDrawer(tray) end
     Tint(ns.db.artColor)
     ns.OnSetting("artColor", Tint)
@@ -304,11 +332,10 @@ function ns.BuildBar(rows)
         return tray:IsMouseOver() or (ns.drawer and ns.drawer:IsShown() and ns.drawer:IsMouseOver())
     end, function() return Driving() or ns.DrawerOpen() end)
     ns.extraBarFade = MakeFade(extra, "extraVisibility", function()
-        if extra:IsMouseOver() or (row3 and row3:IsMouseOver()) then return true end
+        if over() then return true end
         for _, btn in ipairs(ns.extraButtons or {}) do
             if (not ns.db.hideEmpty or btn:GetAlpha() > 0) and btn:IsMouseOver() then return true end
         end
         return false
     end)
-    return tray, windows, extra
 end

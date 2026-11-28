@@ -835,31 +835,62 @@ function ns.OptionPages()
 
     local paging = {}
     for _, pb in ipairs(ns.PAGING_BARS or {}) do
-        local items = {
-            Needs("actionBar", Choice(pb.key, Tr["Pages"], ns.PagingChoices(pb),
-                Tr["Which action page the bar shows. A page is 12 slots: page n holds slots (n-1)x12+1 to nx12."])),
-        }
-        -- the grid's Forms, stealth, flying, a switch per condition, while it is picked
-        if pb.grid then
-            for _, p in ipairs(ns.GRID_PARTS or {}) do
-                local check = Check(p.key, format(Tr["%s  \194\183  page %d"], p.name, p.page), p.note
-                    .. " " .. Tr["Off: the grid stays on page 7 there."])
-                check.line = p.note
-                check.can = function() return ns.db[pb.key] == "default" end
-                check.hide = true
-                table.insert(items, Needs("actionBar", check))
+        -- Unbound's bars 4 to 8 on Unbound alone (where the client has them),
+        -- the centre grid on the Reticule alone
+        local here = pb.free and ns.unbound and ns.FreeBarExists(pb.free)
+            or not pb.free and not (pb.grid and ns.unbound)
+        if here then
+            local items = {
+                Needs("actionBar", Choice(pb.key, Tr["Pages"], ns.PagingChoices(pb),
+                    Tr["Which action page the bar shows. A page is 12 slots: page n holds slots (n-1)x12+1 to nx12."])),
+            }
+            -- the grid's Forms, stealth, flying, a switch per condition, while it is picked
+            if pb.grid then
+                for _, p in ipairs(ns.GRID_PARTS or {}) do
+                    local check = Check(p.key, format(Tr["%s  \194\183  page %d"], p.name, p.page), p.note
+                        .. " " .. Tr["Off: the grid stays on page 7 there."])
+                    check.line = p.note
+                    check.can = function() return ns.db[pb.key] == "default" end
+                    check.hide = true
+                    table.insert(items, Needs("actionBar", check))
+                end
             end
+            table.insert(items, Needs("actionBar", Button(Tr["Edit conditional"], function() ns.EditPaging(pb) end,
+                Tr["A macro conditional naming the page, e.g. [mod:shift] 2; [stealth] 7; 1. \"possess\" is the "
+                .. "bar the game puts up for a vehicle, an override or a possessed unit. Saving it picks Custom."])))
+            table.insert(paging, {
+                -- Unbound has no rows: bars 1 to 8
+                title = ns.unbound and not pb.grid and format(Tr["Bar %d"], tonumber(pb.name:match("%d"))) or pb.label,
+                tip = pb.grid and Tr["The Reticule's 2x5 grid in the centre bay."]
+                    or pb.free and Tr["Shown on Action Bars > Bars."]
+                    or ns.unbound and (pb.base and Tr["Shown on Action Bars > Bars."] or Tr["Action bar 1."])
+                    or pb.base and format(Tr["Shown with Rows at %s or more."], pb.name:match("%d"))
+                    or Tr["Action bar 1, in the bar's frame."],
+                items = items,
+            })
         end
-        table.insert(items, Needs("actionBar", Button(Tr["Edit conditional"], function() ns.EditPaging(pb) end,
-            Tr["A macro conditional naming the page, e.g. [mod:shift] 2; [stealth] 7; 1. \"possess\" is the "
-            .. "bar the game puts up for a vehicle, an override or a possessed unit. Saving it picks Custom."])))
-        table.insert(paging, {
-            title = pb.label,
-            tip = pb.grid and Tr["The Reticule's 2x5 grid in the centre bay."]
-                or pb.base and format(Tr["Shown with Rows at %s or more."], pb.name:match("%d"))
-                or Tr["Action bar 1, in the bar's frame."],
-            items = items,
-        })
+    end
+
+    -- Unbound's bars (bars/free.lua): each one's shape, and its place back
+    local freeBars = {}
+    for n = 1, ns.unbound and #ns.FREE_BARS or 0 do
+        if ns.FreeBarExists(n) then
+            local specs = ns.FreeBarSpecs(n)
+            local reset = Button(Tr["Reset place"], function() ns.ResetConsolePlace("bar" .. n) end,
+                Tr["Back to where Unbound draws it, at its own size. Edit Mode moves and scales it."])
+            local g
+            if n == 1 then
+                g = Group(Tr["Bar 1"], specs[1], specs[2], specs[3], specs[4], reset)
+                g.tip = Tr["Always shown: it wears the minimap buttons' drawer on its left end and the page "
+                    .. "arrows on its right."]
+            else
+                local on = Check("bar" .. n .. "On", Tr["Shown"], format(Tr["MedalUI's bar %d, on its own. Off, "
+                    .. "Blizzard's own action bar %d stays as it was."], n, n), true)
+                for _, spec in ipairs(specs) do spec.needs = on.key end
+                g = Group(format(Tr["Bar %d"], n), on, specs[1], specs[2], specs[3], specs[4], reset)
+            end
+            table.insert(freeBars, On("position", g))
+        end
     end
 
     local list = {
@@ -964,7 +995,17 @@ function ns.OptionPages()
                             Check("repCast", Tr["Target casts on the reputation bar"],
                                 Tr["The reputation bar under your target becomes its cast bar while it casts, and goes "
                                 .. "back to reputation when it stops or you change target."])),
-                    }), AllOn("position", Placed("console", Tr["Position"],
+                    }), AllOn("position", ns.unbound and { Tip(Tr["Unbound has no console: open Edit Mode and "
+                        .. "drag each frame and bar where you want it, and click one for its scale (a bar's also "
+                        .. "for its shape). Without Edit Mode, /mdlui move."],
+                        Group(Tr["Position"], Button(Tr["Reset every place"], function()
+                            for _, c in ipairs(ns.CONSOLE_MOVERS) do
+                                if c.shown and c.id ~= "minimap" and not c.look and c.shown() then
+                                    ns.ResetConsolePlace(c.id)
+                                end
+                            end
+                        end, Tr["The frames and bars back where Unbound draws them, each at its own size."]))) }
+                        or Placed("console", Tr["Position"],
                         Tr["Or open Edit Mode: drag a console anywhere, and click it for its scale. Without Edit "
                         .. "Mode, /mdlui move. The corner strips keep their own size and place."])),
                     AllOn("visibility", Concat({
@@ -1026,7 +1067,14 @@ function ns.OptionPages()
                     master = Check("actionBar", Tr["Action bar"],
                         Tr["MedalUI's bar on top of the console, holding action bar 1. Untick it to keep Blizzard's "
                         .. "bars or use another action-bar addon."], true),
-                    groups = {
+                    sheetNames = ns.unbound and { position = Tr["Bars"] } or nil,
+                    groups = Concat(freeBars, {
+                        ns.unbound and On("look", Group(Tr["Bar"],
+                            Check("bareIcons", Tr["Bare icons"],
+                                Tr["Square icons with a thin black edge, the cooldown time on the icon and range as a "
+                                .. "red tint, instead of Blizzard's button art."], true),
+                            Check("hideEmpty", Tr["Hide empty buttons"],
+                                Tr["Hides empty buttons and their keybind text on bars 2 to 8."]))) or
                         On("look", Group(Tr["Bar"],
                             Choice("rows", Tr["Rows"], {
                                 { 1, Tr["1 row"], Tr["Action bar 1."] },
@@ -1077,7 +1125,7 @@ function ns.OptionPages()
                                 { ns.DRAWER.UP, Tr["Open up"], Tr["One column, up from the bar's left end."] },
                             }, Tr["The addons' minimap buttons gather in a drawer behind the box on the bar's left "
                                 .. "end. This is the way it opens."]))),
-                    },
+                    }),
                 },
                 {
                     -- under Action Bars in the sidebar; greyed while the bar is off
@@ -1158,7 +1206,9 @@ function ns.OptionPages()
                     more = Tr["It is in the screen's corner while the 2x5 grid takes the bay. Arena's stays "
                         .. "in its ring: of this page, only Area name is for it too."],
                     enabled = function() return ns.MinimapMoves and ns.MinimapMoves() end,
-                    groups = Concat(AllOn("behaviour", {
+                    -- Unbound has no bay: its minimap stays in the corner, so
+                    -- nothing here moves it (console/minimap.lua)
+                    groups = Concat(AllOn("behaviour", ns.unbound and {} or {
                         Group(Tr["Switching"],
                             { kind = "key", label = Tr["Minimap key"], command = "MEDALUI_MINIMAP",
                                 tip = Tr["Puts the minimap back where the game loads it (When the game loads), "

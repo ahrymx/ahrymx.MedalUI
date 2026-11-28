@@ -18,6 +18,10 @@ local DEFAULTS = {
     bareIcons = false,      -- WeakAuras-style icons instead of Blizzard's button art
     artColor = "ffffffff",  -- AARRGGBB, as the colour swatch stores it; white leaves the art as drawn
     hideEmpty = true,       -- hide empty buttons on extra bars (action bars 2 and 3)
+    -- (2026-11-27) Unbound's bars, each on its own (bars/free.lua): shown,
+    -- its slots and rows, its buttons' size and the gap between them
+    bar1On = true, bar2On = true, bar3On = true, bar4On = false, bar5On = false, bar6On = false, bar7On = false,
+    bar8On = false,
     -- the bar's lower row, under the cast bar (bars/lowrow.lua): "resource"
     -- (the class's), "swing" (the swing timer, Forever only) or "mana"
     barLowRow = "resource",
@@ -41,6 +45,10 @@ local DEFAULTS = {
     minimapAuto = true,
     minimapAutoCombat = true, minimapAutoTarget = true, minimapAutoSkyriding = true,
     minimapScale = 1, minimapX = 0, minimapY = 0,
+    -- Unbound's free pieces (console/unbound.lua): each placed and scaled
+    -- on its own, from where the profile draws it (movers.lua)
+    playerScale = 1, playerX = 0, playerY = 0, targetScale = 1, targetX = 0, targetY = 0,
+    castScale = 1, castX = 0, castY = 0, powerScale = 1, powerX = 0, powerY = 0, xpScale = 1, xpX = 0, xpY = 0,
     -- where it is when the game loads: "auto" (rule 3 decides), "console" or
     -- "corner", held until rule 3's answer changes or the key is pressed
     minimapStart = "auto",
@@ -277,6 +285,9 @@ local DEFAULTS = {
     bar1Paging = "default", bar1PagingCustom = "",
     row2Paging = "default", row2PagingCustom = "",
     row3Paging = "default", row3PagingCustom = "",
+    bar4Paging = "default", bar4PagingCustom = "", bar5Paging = "default", bar5PagingCustom = "",
+    bar6Paging = "default", bar6PagingCustom = "", bar7Paging = "default", bar7PagingCustom = "",
+    bar8Paging = "default", bar8PagingCustom = "",
     gridPaging = "default", gridPagingCustom = "",
     -- the grid's Forms, stealth, flying, condition by condition (bars/paging.lua's GRID_PARTS)
     gridPageFlying = true, gridPageForm1 = true, gridPageForm2 = true, gridPageForm3 = true, gridPageStealth = true,
@@ -371,6 +382,14 @@ ns.METER_METRICS = {
 ns.LOOT_QUALITIES = { { 0, Tr["Poor"] }, { 1, Tr["Common"] }, { 2, Tr["Uncommon"] }, { 3, Tr["Rare"] }, { 4,
     Tr["Epic"] } }
 
+-- Unbound's bars' shapes and places (bars/free.lua, movers.lua)
+for n = 1, 8 do
+    -- bars 4 to 8 upright, on the screen's edges (console/unbound.lua)
+    DEFAULTS["bar" .. n .. "Slots"], DEFAULTS["bar" .. n .. "Rows"] = 12, n >= 4 and 12 or 1
+    DEFAULTS["bar" .. n .. "Size"], DEFAULTS["bar" .. n .. "Gap"] = 36, 2
+    DEFAULTS["bar" .. n .. "Scale"], DEFAULTS["bar" .. n .. "X"], DEFAULTS["bar" .. n .. "Y"] = 1, 0, 0
+end
+
 -- The built-in profiles. Each is a look the console starts from: what it
 -- changes from DEFAULTS. The art the Reticule draws is
 -- console/light_profile.lua; this is only what it means for the options.
@@ -383,6 +402,9 @@ local PROFILES = {
     -- the user's) a new install has it in the screen's corner, not docked
     -- in the console (an older one keeps its place: Migrate)
     reticule = { rows = 3, minimapAuto = false, minimapStart = "corner" },
+    -- (2026-11-27) nothing docked: the frames and bars each on their own,
+    -- moved in Edit Mode (console/unbound.lua); the minimap in its corner
+    unbound = { minimapAuto = false, minimapStart = "corner" },
 }
 -- Arena is set aside (2026-11-17): not chosen, and an install on it moved to
 -- the Reticule once (Migrate), each character's bars with it at its next
@@ -398,6 +420,9 @@ ns.PROFILE_NAMES = {
     { "arena", Tr["Arena (WIP)"], Tr["The classic round medallion console with integrated party wings, and a large "
         .. "player and target. Out of date, and to be redesigned after 1.0, so it cannot be chosen."],
         wip = not Open("arena") or nil },
+    { "unbound", Tr["Unbound"], Tr["No console: the player and target frames, up to eight action bars, the cast "
+        .. "bar, the class resource and the experience bar each stand on their own, moved in Edit Mode. The "
+        .. "minimap stays in its corner."] },
 }
 -- the ids the profiles had, and what they are now
 local OLD_IDS = { default = "arena", light = "reticule" }
@@ -429,6 +454,8 @@ for _, key in ipairs({
     "actionBar", "rows", "bareIcons", "artColor", "hideEmpty", "barLowRow", "visibility", "extraVisibility", "drawer",
     "hotkeySize", "cooldownText", "cooldownTextSize", "cooldownSwipe", "cooldownEdge", "cooldownBling",
     "consoleScale", "consoleX", "consoleY",
+    "playerScale", "playerX", "playerY", "targetScale", "targetX", "targetY", "castScale", "castX", "castY",
+    "powerScale", "powerX", "powerY", "xpScale", "xpX", "xpY",
     "minimapAuto", "minimapAutoCombat", "minimapAutoTarget", "minimapAutoSkyriding",
     "minimapScale", "minimapX", "minimapY", "minimapAreaTime", "minimapStart", "minimapMoverHover",
     "consoleFade", "consoleShowCombat", "consoleShowTarget", "consoleShowHurt", "consoleShowGroup",
@@ -445,6 +472,8 @@ for _, key in ipairs({
 -- the Cooldown Manager's viewers: placed and dressed per profile, as the console is
 for key in pairs(DEFAULTS) do
     if key:match("^cdm[EUBT]%u") then PER_PROFILE[key] = true end
+    -- Unbound's bars
+    if key:match("^bar%d%u") and not key:match("Paging") then PER_PROFILE[key] = true end
 end
 ns.PER_PROFILE = PER_PROFILE
 
@@ -454,7 +483,8 @@ ns.PER_PROFILE = PER_PROFILE
 -- starts from what the profile held, where paging was kept until 2026-11-19.
 local PER_CLASS = {}
 for _, key in ipairs({ "bar1Paging", "bar1PagingCustom", "row2Paging", "row2PagingCustom", "row3Paging",
-    "row3PagingCustom", "gridPaging", "gridPagingCustom", "gridPageFlying", "gridPageForm1", "gridPageForm2",
+    "row3PagingCustom", "bar4Paging", "bar4PagingCustom", "bar5Paging", "bar5PagingCustom", "bar6Paging",
+    "bar6PagingCustom", "bar7Paging", "bar7PagingCustom", "bar8Paging", "bar8PagingCustom", "gridPaging", "gridPagingCustom", "gridPageFlying", "gridPageForm1", "gridPageForm2",
     "gridPageForm3", "gridPageStealth" }) do PER_CLASS[key] = true end
 ns.PER_CLASS = PER_CLASS
 
@@ -923,8 +953,12 @@ ns.On("ADDON_LOADED", function(_, name)
     -- the console built, until the next reload: a switch asks for one, and
     -- the settings window describes this one until it is
     ns.consoleBuilt = ns.db.consoleProfile
-    if ns.consoleBuilt == "reticule" and ns.ApplyLightProfile then
+    -- Unbound is the Reticule's frames and bars, each taken off the console
+    -- (console/unbound.lua)
+    ns.unbound = ns.consoleBuilt == "unbound"
+    if (ns.consoleBuilt == "reticule" or ns.unbound) and ns.ApplyLightProfile then
         ns.ApplyLightProfile()
+        if ns.unbound and ns.Unbind then ns.Unbind() end
     end
 end)
 

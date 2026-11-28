@@ -23,7 +23,6 @@
 local _, ns = ...
 local Tr = ns.L
 
-local console = ns.console
 local PARTS = ns.media .. "bar\\"
 local NAMES = { [1] = "left", [2] = "up" }      -- ns.DRAWER, by value
 
@@ -79,7 +78,8 @@ function ns.BuildDrawer(tray)
     local toggle = CreateFrame("Button", "MedalUIDrawerButton", tray)
     toggle:SetFrameLevel(ns.levels.barToggle)   -- under the plate, which covers its rim
     toggle:SetSize(ns.barDrawerToggle, ns.barDrawerToggle)
-    toggle:SetPoint("CENTER", console, "TOP", (box[1] + box[2]) / 2, (box[3] + box[4]) / 2)
+    local ref, point = ns.BarRef("drawer")
+    toggle:SetPoint("CENTER", ref, point, (box[1] + box[2]) / 2, (box[3] + box[4]) / 2)
     toggle:SetNormalTexture(PARTS .. "toolkit")
     toggle:SetPushedTexture(PARTS .. "toolkit-pushed")
     toggle:SetHighlightTexture(PARTS .. "chevron-highlight", "ADD")
@@ -137,10 +137,10 @@ function ns.BuildDrawer(tray)
         panel:ClearAllPoints()
         if dir == "left" then
             panel:SetSize(long, short)
-            panel:SetPoint("RIGHT", console, "TOP", c.left, (box[3] + box[4]) / 2)
+            panel:SetPoint("RIGHT", ref, point, c.left, (box[3] + box[4]) / 2)
         else
             panel:SetSize(short, long)
-            panel:SetPoint("BOTTOM", console, "TOP", (box[1] + box[2]) / 2, c.up)
+            panel:SetPoint("BOTTOM", ref, point, (box[1] + box[2]) / 2, c.up)
         end
         for i, b in ipairs(shown) do Place(b, i, dir) end
     end

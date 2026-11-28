@@ -72,6 +72,7 @@ local tex = artFrame:CreateTexture(nil, "ARTWORK")
 tex:SetAllPoints()
 tex:SetTexCoord(0, art.width / art.texWidth, 0, art.height / art.texHeight)
 ns.consoleTex = tex
+ns.consoleArtFrame = artFrame       -- Unbound hides it (console/unbound.lua)
 
 -- The combat colour code: glowing lava veins through the art's grey stone
 -- surface (never its gold trim), as a white mask drawn by art/console/export.py,
@@ -138,7 +139,8 @@ end
 
 function ns.UpdateConsoleAura()
     local spec = ns.art.aura
-    if not spec then return end
+    -- Unbound has no console to glow round
+    if not spec or ns.unbound then return end
     if not auras then
         auras = {}
         for _, key in ipairs({ "explore", "combat", "bar1", "hybrid", "wing" }) do
@@ -221,6 +223,18 @@ ns.On("PLAYER_ENTERING_WORLD", UpdateGroup)
 ns.On("ADDON_LOADED", UpdateGroup)
 ns.OnSetting("simParty", UpdateGroup)
 
+-- Each window's backing on its window, or hidden where the console has none.
+function ns.RelayBackings()
+    for _, entry in ipairs(backings.byName) do
+        if ns.windows[entry.name] then
+            ns.PlaceOn(entry.tex, console, entry.name, entry.side)
+            entry.tex:Show()
+        else
+            entry.tex:Hide()
+        end
+    end
+end
+
 -- Switch the console, unit windows, XP/Rep slots and action bar tables to the
 -- built-in Reticule profile when MedalUIDB.consoleProfile == "reticule".
 function ns.ApplyLightProfile()
@@ -245,14 +259,7 @@ function ns.ApplyLightProfile()
     tex:SetTexCoord(0, art.width / art.texWidth, 0, art.height / art.texHeight)
     tint:SetTexCoord(0, art.width / art.texWidth, 0, art.height / art.texHeight)
 
-    for _, entry in ipairs(backings.byName) do
-        if ns.windows[entry.name] then
-            ns.PlaceOn(entry.tex, console, entry.name, entry.side)
-            entry.tex:Show()
-        else
-            entry.tex:Hide()
-        end
-    end
+    ns.RelayBackings()
     UpdateGroup()
     if ns.RelayoutUnits then ns.RelayoutUnits() end
     if ns.RelayoutXP then ns.RelayoutXP() end

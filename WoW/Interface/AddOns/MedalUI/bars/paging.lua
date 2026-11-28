@@ -57,6 +57,21 @@ ns.PAGING_BARS = {
         .. "mount, the page bar 1 flies on, so skyriding skills can go on the grid. Each one can be switched "
         .. "off below."] },
 }
+-- (2026-11-27) Unbound's bars 4 to 8 (bars/free.lua), each on its own page
+-- by default, the one Blizzard's own bar shows; only there
+for _, b in ipairs({ { 4, 3, Tr["Action bar 4 (page 3)"] }, { 5, 4, Tr["Action bar 5 (page 4)"] },
+    { 6, 13, Tr["Action bar 6 (page 13)"] }, { 7, 14, Tr["Action bar 7 (page 14)"] },
+    { 8, 15, Tr["Action bar 8 (page 15)"] } }) do
+    table.insert(ns.PAGING_BARS, { key = "bar" .. b[1] .. "Paging", name = "Bar " .. b[1],
+        label = format(Tr["Bar %d"], b[1]), base = b[2], free = b[1],
+        defaultLabel = b[3], defaultTip = format(Tr["What Blizzard's action bar %d shows."], b[1]) })
+end
+-- the paging of Unbound's bar n (bars 1 to 3 are the console's rows')
+function ns.FreePaging(n)
+    for _, bar in ipairs(ns.PAGING_BARS) do
+        if n <= 3 and bar == ns.PAGING_BARS[n] or bar.free == n then return bar end
+    end
+end
 -- The grid's default, a condition at a time, each switched on or off by its
 -- own option (the Paging page's switches): off, the grid stays on page 7
 -- there. Skyriding first, as on bar 1 (MAIN): a druid flying in a form flies.
@@ -180,9 +195,15 @@ end
 local ROWS = { "ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton" }
 
 -- After bars/buttons.lua has adopted the rows (both wait out combat, in
--- the order they were asked).
+-- the order they were asked). Unbound's: each bar it built (ns.freeBars).
 ns.On("PLAYER_LOGIN", function()
     if not ns.db.actionBar then return end
+    if ns.unbound then
+        ns.OutOfCombat(function()
+            for n, prefix in pairs(ns.freeBars or {}) do Header(ns.FreePaging(n), prefix) end
+        end)
+        return
+    end
     local rows = math.max(1, math.min(#ROWS, tonumber(ns.db.rows) or 1))
     ns.OutOfCombat(function()
         for r = 1, rows do Header(ns.PAGING_BARS[r], ROWS[r]) end

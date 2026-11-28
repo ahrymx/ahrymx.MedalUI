@@ -35,6 +35,8 @@ local CONSOLES = {
         place = function() if ns.PlaceConsole then ns.PlaceConsole() end end,
         -- the bottom console rises from the screen's foot
         minY = -200, maxY = REACH_Y,
+        -- Unbound has none: its pieces each have their own (below)
+        shown = function() return not ns.unbound end,
     },
     {
         id = "overhead", name = Tr["Overhead"],
@@ -73,6 +75,25 @@ for _, v in ipairs(viewers) do
         place = function() if ns.cooldownDisplay then ns.cooldownDisplay.Place() end end,
         minY = -REACH_Y, maxY = REACH_Y,
         shown = function() return ns.cooldownDisplay and ns.cooldownDisplay.On() end,
+    })
+end
+-- Unbound's pieces, each on its own holder (console/unbound.lua): placed
+-- from where the profile draws it, and scaled. A bar's popup also shapes it
+-- (bars/free.lua's specs).
+local UNBOUND = {
+    { "player", Tr["Player"] }, { "target", Tr["Target"] }, { "cast", Tr["Cast bar"] },
+    { "power", Tr["Class resource"] }, { "xp", Tr["Experience bar"] },
+}
+for n = 1, 8 do table.insert(UNBOUND, { "bar" .. n, format(Tr["Bar %d"], n), n }) end
+for _, u in ipairs(UNBOUND) do
+    local id, bar = u[1], u[3]
+    table.insert(CONSOLES, {
+        id = id, name = u[2],
+        frame = function() return ns.unboundHolders and ns.unboundHolders[id] end,
+        place = function() if ns.PlaceUnbound then ns.PlaceUnbound(id) end end,
+        minY = -REACH_Y, maxY = REACH_Y,
+        shown = function() return ns.unbound and true or false end,
+        looks = bar and function() return ns.FreeBarSpecs and ns.FreeBarSpecs(bar) end,
     })
 end
 ns.CONSOLE_MOVERS = CONSOLES
@@ -318,7 +339,7 @@ function Popup(c)
     popup.console = c
     popup.title:SetText(format(Tr["MedalUI %s"], c.name:lower()))
     -- a viewer's popup is wider: its look beside its place
-    local looks = c.look and ns.CdmLookSpecs and ns.CdmLookSpecs(c.look)
+    local looks = c.looks and c.looks() or c.look and ns.CdmLookSpecs and ns.CdmLookSpecs(c.look)
     if looks then popup:SetSize(LOOK_X + LOOK_W + 12, LOOK_H) else popup:SetSize(POPUP_W, POPUP_H) end
     -- each console's sliders are built once, and shown while it is selected
     for id, set in pairs(popup.byConsole) do
