@@ -273,6 +273,7 @@ local function readUnit(tooltip, data, game)
                 elseif (LINE.QuestObjective and line.type == LINE.QuestObjective)
                     or (LINE.QuestPlayer and line.type == LINE.QuestPlayer) then
                     tooltipData.add(model.quests, left, right)
+                    model.quests[#model.quests].player = LINE.QuestPlayer and line.type == LINE.QuestPlayer or nil
                     if not isSecret(line.completed) then
                         model.quests[#model.quests].completed = line.completed == true
                     end
@@ -413,6 +414,98 @@ local function skinningRows(skin)
 end
 
 -- What the panel shows, for Panel/Render.lua to draw.
+-- An objective's line as its goal and count: "0/10 Shadowshard Fragment"
+-- and "Shadowshard Fragment: 0/10" alike; the goal alone without a count.
+local function objectiveCount(text)
+    local name = trim(util.uncolored(text)):gsub("^%-%s*", "")
+    local goal, have, need = name:match("^(.-):%s*(%d+)%s*/%s*(%d+)$")
+    if not goal then have, need, goal = name:match("^(%d+)%s*/%s*(%d+)%s+(.+)$") end
+    if goal then return trim(goal), tonumber(have), tonumber(need) end
+    return name
+end
+
+-- A party member's name in the class's colour: the party's and the player's.
+local function classColors()
+    local byName = {}
+    local function add(unit, name)
+        local _, classFile = get(UnitClass, unit)
+        local c = classFile and RAID_CLASS_COLORS and RAID_CLASS_COLORS[classFile]
+        if type(name) == "string" and c then byName[name] = { c.r, c.g, c.b } end
+    end
+    add("player", get(UnitName, "player"))
+    for _, member in ipairs(ns.Game.partyMembers and ns.Game.partyMembers() or {}) do
+        add(member.unit, member.short)
+        add(member.unit, member.name)
+    end
+    return byName
+end
+
+-- The quest lines under a unit. The player's own: a quest, its objectives
+-- under it. (2026-11-28, the user's screenshot of a party's: "The objective
+-- shouldn't repeat each time, it should look like a hierarchy") A party's
+-- (the game's lines are a member's name and then their objectives, member
+-- after member): each objective once, under the quest, and the members
+-- under it, the furthest on first, their count at the right.
+function ns.unitQuestRows(list)
+    local rows, i, colorsOf = {}, 1, nil
+    while i <= #list do
+        local row = list[i]
+        if row.title then
+            rows[#rows + 1] = { left = row.left, right = row.right, color = colors.quest }
+            i = i + 1
+        else
+            local j, players = i, false
+            while list[j] and not list[j].title do
+                players = players or list[j].player == true
+                j = j + 1
+            end
+            if not players then
+                for k = i, j - 1 do
+                    local r = list[k]
+                    rows[#rows + 1] = { left = r.left, right = r.right,
+                        color = r.completed and colors.done or colors.objective, indent = 8 }
+                end
+            else
+                colorsOf = colorsOf or classColors()
+                local order, byGoal, who = {}, {}, nil
+                for k = i, j - 1 do
+                    local r = list[k]
+                    if r.player then
+                        who = trim(util.uncolored(r.left))
+                    else
+                        local goal, have, need = objectiveCount(r.left)
+                        local g = byGoal[goal]
+                        if not g then
+                            g = { goal = goal, members = {} }
+                            byGoal[goal], order[#order + 1] = g, g
+                        end
+                        local done = r.completed == true or (have ~= nil and need ~= nil and have >= need)
+                        g.members[#g.members + 1] = { name = who or "", have = have, need = need, done = done,
+                            at = #g.members }
+                    end
+                end
+                for _, g in ipairs(order) do
+                    local all = true
+                    for _, m in ipairs(g.members) do all = all and m.done end
+                    rows[#rows + 1] = { left = g.goal, color = all and colors.done or colors.objective, indent = 8 }
+                    table.sort(g.members, function(a, b)
+                        local x, y = a.have or (a.done and 1 or 0), b.have or (b.done and 1 or 0)
+                        if x ~= y then return x > y end
+                        return a.at < b.at
+                    end)
+                    for _, m in ipairs(g.members) do
+                        rows[#rows + 1] = { left = m.name, right = m.have and (m.have .. "/" .. m.need) or "",
+                            color = colorsOf[m.name] or colors.objective,
+                            rightColor = m.done and colors.done or colors.objective, indent = 20 }
+                    end
+                end
+            end
+            i = j
+        end
+    end
+    return rows
+end
+
 local function unitView(panel, model, healthBar)
     local styles = {}
     for _, key in ipairs(PARTS) do styles[key] = ui.styleOf(key) end
@@ -445,14 +538,8 @@ local function unitView(panel, model, healthBar)
             rows = skinningRows(skin), style = styles.unitSkinning, color = DETAIL_COLOR, gap = 2 }
     end
     if #model.quests > 0 then
-        local quests = {}
-        for index, row in ipairs(model.quests) do
-            quests[index] = row.title and { left = row.left, right = row.right, color = colors.quest }
-                or { left = row.left, right = row.right, color = row.completed and colors.done or colors.objective,
-                    indent = 8 }
-        end
         sections[#sections + 1] = { separator = { divider = ui.GOLD_RULE },
-            kind = "rows", rows = quests, style = styles.unitQuests, gap = 2 }
+            kind = "rows", rows = ns.unitQuestRows(model.quests), style = styles.unitQuests, gap = 2 }
     end
     local extras = ui.withID(panel, model.extras, L["NPC ID: %s"], npcID(model.guid))
     if #extras > 0 then

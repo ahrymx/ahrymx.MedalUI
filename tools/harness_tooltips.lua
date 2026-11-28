@@ -421,6 +421,79 @@ for _, sample in ipairs(byKey.unit.samples) do
     end
 end
 
+-- (2026-11-28) a unit's quest lines in a party (the user's screenshot):
+-- each objective once, the members under it, furthest on first; the
+-- player's own lines alone stay a quest and its objectives
+do
+    local function rows(label, list)
+        local out = {}
+        for _, r in ipairs(ns.unitQuestRows(list)) do
+            local c = r.color or {}
+            out[#out + 1] = string.format("%s%s%s@%d(%.2f)", r.left, (r.right or "") ~= "" and "=" or "", r.right or "",
+                r.indent or 0, c[1] or -1)
+        end
+        print("tooltips unit quests " .. label, table.concat(out, " | "))
+    end
+    local function P(name) return { left = name, right = "", player = true } end
+    local function O(text, done) return { left = text, right = "", completed = done } end
+    local party = { { left = "Shadowshard Fragments", right = "", title = true },
+        P("Ahry Medalluin"), O("0/10 Shadowshard Fragment", false),
+        P("Doctor Shiv"), O("2/10 Shadowshard Fragment", false),
+        P("|cffffffffMakkara Chudston|r"), O("Shadowshard Fragment: 10/10", true),
+        P("Bobbi Albright"), O("1/10 Shadowshard Fragment", false), O("Slay the Smasher", true),
+        P("Badie Rockandstone"), O("1/10 Shadowshard Fragment", false),
+        { left = "Another Quest", right = "", title = true }, O("3/8 Other Thing", false) }
+    rows("party", party)
+    -- a member's name in their class's colour
+    local pmWas, classWas = ns.Game.partyMembers, UnitClass
+    ns.Game.partyMembers = function() return { { unit = "party1", name = "Doctor Shiv", short = "Doctor Shiv" } } end
+    UnitClass = function(u) if u == "party1" then return "Mage", "MAGE" end return classWas(u) end
+    local colorsWas = RAID_CLASS_COLORS
+    RAID_CLASS_COLORS = { MAGE = { r = .25, g = .78, b = .92 } }
+    rows("class", party)
+    ns.Game.partyMembers, UnitClass, RAID_CLASS_COLORS = pmWas, classWas, colorsWas
+    rows("solo", { { left = "Shadowshard Fragments", right = "", title = true }, O("0/10 Shadowshard Fragment", false),
+        O("Find it", true) })
+    -- read from the game's lines: a member's name line is marked as one
+    do
+        local read = ns.TooltipTypes[byKey.unit.dataType].read
+        -- (the line types are read once at load, before the harness has them)
+        local function find(fn, depth)
+            for k = 1, 80 do
+                local nm, v = debug.getupvalue(fn, k)
+                if not nm then return end
+                if nm == "LINE" then return v end
+                if type(v) == "function" and depth > 0 then
+                    local got = find(v, depth - 1)
+                    if got then return got end
+                end
+            end
+        end
+        local LINE = assert(find(read, 2), "LINE")
+        local was = { LINE.QuestTitle, LINE.QuestObjective, LINE.QuestPlayer }
+        LINE.QuestTitle, LINE.QuestObjective, LINE.QuestPlayer = 17, 8, 18
+        local tip = { GetName = function() end, NumLines = function() return 0 end, GetUnit = function() end }
+        local data = { lines = {
+            { lineIndex = 1, type = 0, leftText = "Shadowshard Smasher", rightText = "" },
+            { lineIndex = 2, type = 17, leftText = "Shadowshard Fragments", rightText = "" },
+            { lineIndex = 3, type = 18, leftText = "Doctor Shiv", rightText = "" },
+            { lineIndex = 4, type = 8, leftText = "2/10 Shadowshard Fragment", rightText = "", completed = false },
+            { lineIndex = 5, type = 18, leftText = "Bobbi Albright", rightText = "" },
+            { lineIndex = 6, type = 8, leftText = "4/10 Shadowshard Fragment", rightText = "", completed = false } } }
+        local ok, m = pcall(read, tip, data, ns.Game)
+        rows("read", ok and m and m.quests or { { left = "failed: " .. tostring(m), title = true } })
+        LINE.QuestTitle, LINE.QuestObjective, LINE.QuestPlayer = was[1], was[2], was[3]
+    end
+    local panel = ui.getPanel(GameTooltip)
+    local model = ui.unitModel({ name = "Shadowshard Smasher", level = 41, reaction = 2, quests = party })
+    ns.TooltipTypes[byKey.unit.dataType].render(panel, GameTooltip, model)
+    local seen = {}
+    for _, t in ipairs(texts(panel)) do
+        if t.text and (t.text:find("Shadowshard") or t.text:find("/10")) then seen[#seen + 1] = plain(t.text) .. "@" .. (t.x or -1) end
+    end
+    print("tooltips unit quests drawn", table.concat(seen, " | "))
+end
+
 -- the editor's preview going from a unit to a quest: the sample's words go
 do
     local unit = render("unit", "Enemy")
