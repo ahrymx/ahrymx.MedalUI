@@ -8,20 +8,22 @@
 --   [Need] [Greed] [Mog] [Pass]                          <- unavailable ones greyed, in place
 --   ==============---------------             0:24       <- red in the last LATE seconds
 --   (icon) [Ashtongue Signet]  You chose Greed   0:18    <- a roll chosen, still running
---   v < (icon)[Supremus Blade] (icon)(icon) >            <- the rail: the viewed item a pill,
+--   [<] (icon)[Supremus Blade] (icon)(icon) [>]          <- the rail: the viewed item a pill,
 --                                                           your choice on each icon's corner
 --     (dice) need · 1 -------------------------          <- the log, grouped by choice
 --      Alfa        ==================------  87             (the leader's or winner's bar gold)
 --     choosing · 1 ----------------------------
 --    |Ahrymx (you) choosing...                           <- your row: a pip in your colour
---   (c) 2 greed   1 choosing           Alfa wins · 87    <- the foot: the tally; the clock or winner
+--   (c) 2 greed   1 choosing                  0:12 [^]   <- the foot: the tally; the clock; the fold
 --   ----------                                           <- the linger running out
 --
 -- It pops up as a roll starts (in place of the game's frames, unless the
 -- Roll window option is off). The card holds the first roll owed, or the
 -- chip clicked; a choice turns it into a stamp until the game ends the
--- roll. Once every roll is chosen and the item decided, a box that popped
--- up by itself closes after LINGER seconds. The Loot tab's die (loot.lua)
+-- roll. It stays until closed; with "Close when decided" ticked
+-- (rollsAutoClose, 2026-11-28: off by default), once every roll is chosen
+-- and the item decided, a box that popped up by itself closes after
+-- rollsCloseAfter seconds. The Loot tab's die (loot.lua)
 -- shows and hides it by hand; shown so, it stays. Dragged anywhere, its
 -- place kept in rollsPlace. No secure frame: in combat too.
 local _, ns = ...
@@ -45,7 +47,7 @@ local WIDTH, PAD = 270, 6
 -- (2026-11-28, look C "Scoreboard") a pane under the head that
 -- holds the card and the stamps; tile buttons, glyph over word; a thick
 -- timer with its clock inside; the log grouped by choice under headings,
--- each roll a bar out of 100 (who leads reads off the bars); who won said in the foot
+-- each roll a bar out of 100 (who leads or won reads off the bars)
 local TOP, ICON, BUTTON, BAR = 22, 40, 34, 12   -- the title band, the card's icon, a choice, the time bar
 local TAB, XW, CHIP, STAMP = 20, 8, 24, 32                -- an item's tab (its icon), its cross; a chosen roll's stamp
 local SEG_H, LINE_H = 22, 20                    -- the kinds' buttons; the title line under them
@@ -55,7 +57,7 @@ local CARD = 9 + ICON + 8 + BUTTON + 8 + BAR + 9  -- the card: its item, its but
 -- (2026-11-28, rail look B "Named pill") the item rail: one row between two
 -- chevrons that move it a tile at a time; the viewed item opens into a pill
 -- with its name; each item wears your choice as a disc on its corner
-local NAV, PILL_MAX, BADGE = 14, 112, 13
+local NAV, PILL_MAX, BADGE = 16, 112, 13
 local CROWN = "Interface\\GroupFrame\\UI-Group-LeaderIcon"
 -- the pane under the lit boss tab; a tab's and the pane's edges
 local PANE, PANE_EDGE = ns.Themed({ 0.137, 0.110, 0.071 }), ns.Themed({ 0.357, 0.290, 0.173 })
@@ -65,7 +67,8 @@ local PLAIN_BAR = { 0.420, 0.353, 0.227 }       -- a roll's bar; the leader's is
 local LIGHT = { 1, 0.95, 0.80 }                 -- the clock inside the timer
 local MAX_ROWS = 10                             -- members listed while a card is up; the rest counted
 local LATE = 10                                 -- seconds left when the time turns red
-local LINGER = 8                                -- seconds the box stays once all is decided
+-- seconds the box stays once all is decided, when it closes by itself
+local function Linger() return math.max(1, tonumber(ns.db.rollsCloseAfter) or 8) end
 local WAIT, PASS = 4, 5                         -- Enum.EncounterLootDropRollState: not chosen, passed
 local ORDER = { [0] = 1, 2, 3, 4, 5, 6 }        -- need first, pass last
 local GOLD = ns.gold.light
@@ -1415,50 +1418,50 @@ local function Title(d, info)
     top.title:SetText(tail and (name .. "  |cffb3a88c· " .. tail .. "|r") or name)
 end
 
--- the log's head: fold chevron, the item, its state
+-- a square button with a chevron in it (chevron-down turned by turn): an
+-- edge, a dark fill, the edge gold under the pointer while it is on
+local function Square(parent, size, turn)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(size, size)
+    b.edge = b:CreateTexture(nil, "ARTWORK", nil, 1)
+    b.edge:SetAllPoints()
+    Fill(b.edge, PANE_EDGE)
+    b.fill = b:CreateTexture(nil, "ARTWORK", nil, 2)
+    b.fill:SetPoint("TOPLEFT", 1, -1)
+    b.fill:SetPoint("BOTTOMRIGHT", -1, 1)
+    Fill(b.fill, { 0.090, 0.075, 0.051 })
+    b.arrow = b:CreateTexture(nil, "ARTWORK", nil, 3)
+    b.arrow:SetSize(size - 6, size - 6)
+    b.arrow:SetPoint("CENTER")
+    b.arrow:SetTexture(ns.media .. "strips\\chevron-down")
+    -- chevron-down turned: a quarter counter-clockwise points it right
+    if turn and b.arrow.SetRotation then b.arrow:SetRotation(turn) end
+    b.on = true
+    b:SetScript("OnEnter", function(self) if self.on then Fill(self.edge, GOLD) end end)
+    b:SetScript("OnLeave", function(self) Fill(self.edge, PANE_EDGE) end)
+    return b
+end
+
+-- the log's head: the item rail (2026-11-28: its fold moved to the foot)
 local function MakeHead()
     local h = CreateFrame("Button", nil, frame)
     h:SetSize(WIDTH - 2, HEAD)
-    h.chevron = h:CreateTexture(nil, "ARTWORK")
-    h.chevron:SetSize(10, 10)
-    h.chevron:SetTexture(ns.media .. "strips\\chevron-down")
     h:RegisterForClicks("LeftButtonUp")
     h:SetScript("OnClick", function(self)
         local link = self.drop and self.drop.itemHyperlink
-        if ns.ItemClick(link) then return end
-        ns.SetOption("rollsFolded", not ns.db.rollsFolded)
-        ns.rolls.Draw()
+        ns.ItemClick(link)
     end)
     h:RegisterForDrag("LeftButton")
     h:SetScript("OnDragStart", function() frame:StartMoving() end)
     h:SetScript("OnDragStop", function() ns.rolls.Dropped() end)
-    -- the rail's chevrons: round buttons that move it a tile either way
+    -- the rail's chevrons: square buttons (2026-11-28, were round) that
+    -- move it a tile either way
     local function Nav(step)
-        local b = CreateFrame("Button", nil, h)
-        b:SetSize(NAV, NAV)
+        local b = Square(h, NAV, step > 0 and math.pi / 2 or -math.pi / 2)
         b:SetFrameLevel(h:GetFrameLevel() + 3)
-        b.ring = b:CreateTexture(nil, "ARTWORK", nil, 1)
-        b.ring:SetAllPoints()
-        b.ring:SetTexture(ns.media .. "strips\\round")
-        b.ring:SetVertexColor(unpack(PANE_EDGE))
-        b.disc = b:CreateTexture(nil, "ARTWORK", nil, 2)
-        b.disc:SetPoint("TOPLEFT", 1, -1)
-        b.disc:SetPoint("BOTTOMRIGHT", -1, 1)
-        b.disc:SetTexture(ns.media .. "strips\\round")
-        b.disc:SetVertexColor(0.090, 0.075, 0.051)
-        b.arrow = b:CreateTexture(nil, "ARTWORK", nil, 3)
-        b.arrow:SetSize(8, 8)
-        b.arrow:SetPoint("CENTER")
-        b.arrow:SetTexture(ns.media .. "strips\\chevron-down")
-        -- chevron-down turned: a quarter counter-clockwise points it right
-        if b.arrow.SetRotation then b.arrow:SetRotation(step > 0 and math.pi / 2 or -math.pi / 2) end
         b.step = step
         -- a dark one's step is undone by Draw's clamps: no guard needed
         b:SetScript("OnClick", function(self) ns.rolls.Rail(self.step) end)
-        b:SetScript("OnEnter", function(self)
-            if self.on then self.ring:SetVertexColor(unpack(GOLD)) end
-        end)
-        b:SetScript("OnLeave", function(self) self.ring:SetVertexColor(unpack(PANE_EDGE)) end)
         return b
     end
     h.prev, h.next = Nav(-1), Nav(1)
@@ -1468,11 +1471,12 @@ end
 -- a chevron lit or dark: whether there is more of the rail that way
 local function NavOn(b, on)
     b.on = on and true or false
-    b.arrow:SetVertexColor(unpack(on and GOLD or { 0.29, 0.247, 0.173 }))
+    b.arrow:SetVertexColor(unpack(on and GOLD or { 0.36, 0.31, 0.21 }))
 end
 
 -- the foot's right end: the clock while rolling (none while the card above
--- shows the same item's), then the winner and their roll, or passed
+-- shows the same item's); decided, nothing (2026-11-28: the winner reads
+-- off the ledger's gold bar, "all passed" off the tally)
 local function State(h, d, info)
     if Rolling(d) then
         local left = Left(d, info)
@@ -1480,17 +1484,7 @@ local function State(h, d, info)
         Paint(h.state, DIM)
         return
     end
-    local w = d.winner
-    if w and not Secret(w) then
-        local roll = w.roll
-        if roll ~= nil and not Secret(roll) then roll = tostring(roll) elseif roll ~= nil then roll = "?" end
-        local name = string.format(Tr["%s wins"], Short(w.playerName) or "?")
-        h.state:SetText(roll and (name .. " · " .. roll) or name)
-        Paint(h.state, GOLD_B)
-        return
-    end
-    h.state:SetText(Tr["passed"])
-    Paint(h.state, DIM)
+    h.state:SetText("")
 end
 
 -- A choice's heading over its rows: its glyph, its word and count, a
@@ -1651,7 +1645,7 @@ local function Draw()
     logHead.drop, logHead.info = d, info
     logHead:ClearAllPoints()
     logHead:SetPoint("TOPLEFT", 1, -y)
-    local x0 = INDENT + 4 + NAV + 5
+    local x0 = PAD + NAV + 5
     local x1 = WIDTH - 2 - PAD - NAV - 5
     local widths, litI = {}, nil
     for i, item in ipairs(items) do
@@ -1699,17 +1693,14 @@ local function Draw()
     if #items > 0 then
         local mid = -(7 + TAB / 2)
         logHead.prev:ClearAllPoints()
-        logHead.prev:SetPoint("CENTER", logHead, "TOPLEFT", INDENT + 4 + NAV / 2, mid)
+        logHead.prev:SetPoint("CENTER", logHead, "TOPLEFT", PAD + NAV / 2, mid)
         logHead.next:ClearAllPoints()
         logHead.next:SetPoint("CENTER", logHead, "TOPLEFT", WIDTH - 2 - PAD - NAV / 2, mid)
         NavOn(logHead.prev, railFirst > 1)
         NavOn(logHead.next, shownTo < #items)
     end
     local headH = #items > 0 and (7 + TAB + 3 + 5) or HEAD
-    local at = 7
     logHead:SetHeight(headH)
-    logHead.chevron:ClearAllPoints()
-    logHead.chevron:SetPoint("TOPLEFT", PAD - 1, #items > 0 and -(at + (TAB - 10) / 2) or -(HEAD - 10) / 2)
     y = y + headH
     local n, hidden, g = 0, 0, 0
     logHead.same = d ~= nil and r ~= nil and d.itemHyperlink ~= nil and not Secret(d.itemHyperlink)
@@ -1717,8 +1708,8 @@ local function Draw()
     foot.same = logHead.same
     empty:SetShown(d == nil and #items == 0)
     if d then
-        if logHead.chevron.SetRotation then logHead.chevron:SetRotation(open and 0 or math.pi / 2) end
-        logHead.chevron:Show()
+        -- the foot's fold: up to fold the ledger away, down to open it
+        if foot.fold.arrow.SetRotation then foot.fold.arrow:SetRotation(open and math.pi or 0) end
         if open then
             -- under a card a long list stops short, the rest counted
             local members = Members(d)
@@ -1754,8 +1745,6 @@ local function Draw()
                 end
             end
         end
-    else
-        logHead.chevron:Hide()
     end
     for i = n + 1, #rows do rows[i]:Hide() end
     for i = g + 1, #heads do heads[i]:Hide() end
@@ -1766,13 +1755,13 @@ local function Draw()
         more:SetPoint("TOPLEFT", INDENT + 1, -y - 2)
         y = y + ROW
     end
-    -- the foot: the tally of choices; the clock, or the winner
+    -- the foot: the tally of choices; the clock while rolling; the fold
     foot:SetShown(d ~= nil)
     if d then
         State(foot, d, info)
         -- the words while they fit beside the state, else the glyphs alone
         foot.text:SetText(Tally(d))
-        local room = WIDTH - 2 - INDENT - (PAD + 3) - 6 - foot.state:GetStringWidth()
+        local room = WIDTH - 2 - INDENT - PAD - NAV - 6 - 6 - foot.state:GetStringWidth()
         if foot.text:GetStringWidth() > room then foot.text:SetText(Tally(d, true)) end
         foot:ClearAllPoints()
         foot:SetPoint("TOPLEFT", 1, -y - 4)
@@ -1784,7 +1773,7 @@ local function Draw()
     else
         decidedAt = nil
     end
-    local lingering = decidedAt ~= nil and not byHand
+    local lingering = decidedAt ~= nil and not byHand and ns.db.rollsAutoClose == true
     linger:SetShown(lingering)
     if lingering then
         linger:ClearAllPoints()
@@ -1807,8 +1796,8 @@ local function Tick()
     if ran then Draw() end
     for i, s in ipairs(stamps) do if s:IsShown() and chosen[i] then FillStamp(s, chosen[i]) end end
     if logHead.drop and Rolling(logHead.drop) then State(foot, logHead.drop, logHead.info) end
-    if decidedAt and not byHand then
-        local share = 1 - (GetTime() - decidedAt) / LINGER
+    if decidedAt and not byHand and ns.db.rollsAutoClose == true then
+        local share = 1 - (GetTime() - decidedAt) / Linger()
         linger:SetWidth(math.max(0.01, (WIDTH - 2 * PAD) * math.max(0, share)))
         if share <= 0 then frame:Hide() end
     end
@@ -1983,8 +1972,22 @@ local function Start()
     footRule:SetPoint("TOPRIGHT", -PAD, 0)
     footRule:SetHeight(1)
     Fill(footRule, TAB_EDGE)
+    -- (2026-11-28) the ledger's fold, at the foot's right end
+    foot.fold = Square(foot, NAV)
+    foot.fold:SetPoint("RIGHT", -PAD, -1)
+    foot.fold:SetScript("OnClick", function()
+        ns.SetOption("rollsFolded", not ns.db.rollsFolded)
+        Draw()
+    end)
+    foot.fold:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(ns.db.rollsFolded and Tr["Show everyone's rolls."] or Tr["Hide everyone's rolls."])
+        GameTooltip:Show()
+    end)
+    foot.fold:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    NavOn(foot.fold, true)
     foot.state = Forum(foot, 10)
-    foot.state:SetPoint("RIGHT", -PAD - 3, -1)
+    foot.state:SetPoint("RIGHT", foot.fold, "LEFT", -6, 0)
     foot.text = Forum(foot, 10)
     foot.text:SetPoint("LEFT", INDENT, -1)
     foot.text:SetPoint("RIGHT", foot.state, "LEFT", -6, 0)
@@ -2060,6 +2063,13 @@ local function Start()
         for _, c in ipairs(cats) do if c:IsShown() and c:IsMouseOver() then return end end
         menu:Hide()
     end)
+    -- the close timer, from now: ticked over a decided box, it runs anew
+    for _, key in ipairs({ "rollsAutoClose", "rollsCloseAfter" }) do
+        ns.OnSetting(key, function()
+            decidedAt = nil
+            if frame:IsShown() then Draw() end
+        end)
+    end
     ns.OnSetting("rollsScale", Place)
     ns.OnSetting("rollsTextSize", function()
         Resize()

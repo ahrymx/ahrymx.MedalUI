@@ -9800,7 +9800,7 @@ if sidePass then
                     "off-rail=" .. off)
             end
             print("", "head" .. y(h), string.format("h=%.0f", h:GetHeight()),
-                h.chevron:IsShown() and string.format("rot=%.2f", h.chevron.rotation or 0) or "-",
+                R.foot:IsShown() and string.format("fold rot=%.2f", R.foot.fold.arrow.rotation or 0) or "-",
                 R.empty:IsShown() and "empty" or "", h.drop and tostring(h.drop.itemHyperlink):match("%[(.-)%]") or "")
             if R.pane:IsShown() then print("", "pane" .. y(R.pane), string.format("h=%.0f", R.pane:GetHeight())) end
             -- the log: a heading per choice, then its rows: the roll as a bar
@@ -9828,7 +9828,8 @@ if sidePass then
             for _, l in ipairs(drawn) do print(unpack(l.line)) end
             if R.more:IsShown() then print("", "more" .. y(R.more), R.more.text) end
             if R.foot:IsShown() then
-                print("", "foot" .. y(R.foot), plain(R.foot.text.text), "|", plain(R.foot.state.text))
+                print("", "foot" .. y(R.foot), plain(R.foot.text.text), "|", plain(R.foot.state.text),
+                    "| fold " .. string.format("%dx%d", R.foot.fold:GetWidth(), R.foot.fold:GetHeight()))
             end
             if R.linger:IsShown() then print("", "linger" .. y(R.linger), string.format("w=%.0f", R.linger:GetWidth())) end
         end
@@ -9959,6 +9960,13 @@ if sidePass then
         loot.rolls[11].left = 0
         fire("LOOT_HISTORY_UPDATE_DROP", 603, 1)
         rolls("rolls the blade won")
+        -- (2026-11-28) by default it stays: no closing, no bar running out
+        now = now + 20
+        update()
+        print("rolls 20s after, closing off (the default)", win:IsShown() and "shown" or "hidden",
+            "linger=" .. tostring(R.linger:IsShown()))
+        -- ticked: the timer starts from the tick, rollsCloseAfter long (8)
+        ns.SetOption("rollsAutoClose", true)
         now = now + 5
         update()
         print("rolls 5s after", win:IsShown() and "shown" or "hidden", string.format("linger=%.0f", R.linger:GetWidth()))
@@ -9971,11 +9979,18 @@ if sidePass then
         now = now + 30
         update()
         print("rolls by hand, 30s on", win:IsShown() and "shown" or "hidden", R.linger:IsShown() and "linger" or "")
-        -- the log folds by its head, and stays folded
+        -- (2026-11-28) the head folds nothing now; the log folds by the
+        -- foot's button, and stays folded
         R.head.scripts.OnClick(R.head, "LeftButton")
+        print("rolls head clicked", "folded=" .. tostring(ns.db.rollsFolded))
+        R.foot.fold.scripts.OnClick(R.foot.fold, "LeftButton")
         rolls("rolls log folded")
         print("rollsFolded", tostring(ns.db.rollsFolded))
-        R.head.scripts.OnClick(R.head, "LeftButton")
+        tip = {}
+        R.foot.fold.scripts.OnEnter(R.foot.fold)
+        print("rolls fold tip", table.concat(tip, " / "))
+        R.foot.fold.scripts.OnLeave(R.foot.fold)
+        R.foot.fold.scripts.OnClick(R.foot.fold, "LeftButton")
         -- the title band's cross closes it; the die goes out
         R.top.close.scripts.OnClick(R.top.close)
         print("rolls closed by its cross", win:IsShown() and "shown" or "hidden")
