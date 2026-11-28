@@ -3288,3 +3288,6 @@ L["Join a group to share quests."] = "Вступите в группу, чтоб
 L["Offer the ticked quests to your group."] = "Предложить отмеченные задания группе."
 L["Pick quests to share with your group, and share them in one go."] = "Выбрать задания и поделиться ими с группой разом."
 L["Share %d |4quest:quests;"] = "Поделиться: %d |4задание:задания:заданий;"
+L["Hold Shift: the party's objectives."] = "Удерживайте Shift: цели группы."
+L["Not on the quest"] = "Не выполняет"
+L["On the quest"] = "Выполняет"

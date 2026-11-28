@@ -261,8 +261,13 @@ end
 -- (2026-11-22) The party members on the quest and how far each has got:
 -- the game's own account first (its synced party progress), then Questie's
 -- party sharing, then only whether a member has the quest. Each member is
--- { name, classFile, objectives = { objective rows }, done, total, ready };
--- nil when no one in the party is on it.
+-- { name, classFile, objectives = { objective rows }, done, total, ready,
+-- absent }; nil out of a party. (2026-11-28, the user's: "add party member
+-- quest status to all quest tooltips") A member the game says lacks it
+-- (game.unitOnQuest: Retail's answer alone) is there too, absent; one the
+-- client can say nothing of is left out. (Not Questie's sharing: it drops
+-- a member's quest once its objectives are done, and shares nothing for a
+-- member without Questie.)
 function partyOf(model, id, game)
     local members = game.partyMembers()
     if #members == 0 then return end
@@ -283,6 +288,21 @@ function partyOf(model, id, game)
             if member then found[member] = current end
         elseif current then
             current.objectives[#current.objectives + 1] = objectiveOf(trim(line.text), "", line.completed)
+        end
+    end
+    -- (2026-11-28) MedalUI's own sharing (quests/share.lua): a member's
+    -- whole log, so a quest missing from it is one they lack
+    for _, member in ipairs(game.sharedQuest and members or {}) do
+        local shared
+        if not found[member] then shared = game.sharedQuest(member.name, member.short, id) end
+        if shared == false then
+            found[member] = { objectives = {}, absent = true }
+        elseif type(shared) == "table" then
+            local entry = { objectives = {}, complete = shared.state == 1 }
+            for _, o in ipairs(shared.objectives or {}) do
+                entry.objectives[#entry.objectives + 1] = objectiveOf(trim(o.text or ""), "", o.done == true)
+            end
+            found[member] = entry
         end
     end
     -- Questie's: counts by objective, named as the quest names them
@@ -309,8 +329,15 @@ function partyOf(model, id, game)
     local list = {}
     for _, member in ipairs(members) do
         local entry = found[member]
-        -- on the quest, and nothing more known
-        if not entry and game.unitOnQuest(member.unit, id) then entry = { objectives = {} } end
+        -- on the quest, and nothing more known; or known not to be
+        if not entry then
+            local on = game.unitOnQuest(member.unit, id)
+            if on then
+                entry = { objectives = {} }
+            elseif on == false then
+                entry = { objectives = {}, absent = true }
+            end
+        end
         if entry then
             local done = 0
             for _, objective in ipairs(entry.objectives) do
@@ -318,11 +345,17 @@ function partyOf(model, id, game)
             end
             entry.name, entry.classFile = member.short, member.classFile
             entry.done, entry.total = done, #entry.objectives
-            entry.ready = entry.total > 0 and done == entry.total
+            entry.ready = entry.complete or (entry.total > 0 and done == entry.total)
             list[#list + 1] = entry
         end
     end
     if #list > 0 then return list end
+end
+
+-- (2026-11-28) MedalUI's own quest tooltips (quests/party.lua): the same
+-- party, for a quest and its objectives as { left, right, completed }.
+ns.questParty = function(id, objectives)
+    return partyOf({ objectives = objectives or {} }, id, ns.Game)
 end
 
 -- The text after a label, trimmed: "" for the label alone; nil without it.
@@ -561,13 +594,17 @@ end
 
 -- (2026-11-22) The party under its own band: each member in the class's
 -- colour, with how far they have got on the right (Ready, the objectives
--- done of all, or only that they have it), and the objectives of one not
--- yet done under the name, each with its checkbox.
-local function partyRows(model)
-    local rows = {}
+-- done of all, only that they have it, or that they do not), and the
+-- objectives of one not yet done under the name, each with its checkbox:
+-- (2026-11-28, the user's: "shift expands the objectives for them") those
+-- only with the details key held. held: whether any were left out.
+local function partyRows(model, details)
+    local rows, held = {}, false
     for _, member in ipairs(model.party) do
         local right, rightColor
-        if member.ready then
+        if member.absent then
+            right, rightColor = L["Not on the quest"], colors.caption
+        elseif member.ready then
             right, rightColor = L["Ready"], DONE_COLOR
         elseif member.total > 0 then
             right, rightColor = member.done .. "/" .. member.total, QUEST_GOLD
@@ -578,20 +615,24 @@ local function partyRows(model)
         local color = game and (game.customClassColor(member.classFile) or game.classColor(member.classFile))
         rows[#rows + 1] = { row = { left = member.name, right = right, color = color or colors.title,
             rightColor = rightColor } }
-        if not member.ready then
-            for _, objective in ipairs(member.objectives) do rows[#rows + 1] = { row = objective, objective = true } end
+        if not member.ready and #member.objectives > 0 then
+            if details then
+                for _, objective in ipairs(member.objectives) do rows[#rows + 1] = { row = objective, objective = true } end
+            else
+                held = true
+            end
         end
     end
-    return rows
+    return rows, held
 end
 
-local function partySection(model, styles, after)
+local function partySection(model, styles, after, details)
     local style = styles.questObjectives
     return {
         kind = "custom",
         measure = function(panel)
             local need = 0
-            for _, entry in ipairs(partyRows(model)) do
+            for _, entry in ipairs((partyRows(model, details))) do
                 need = math.max(need, ui.rowWidth(panel, entry.row, style) + (entry.objective and OBJECTIVE_INDENT or 0))
             end
             return need
@@ -599,7 +640,7 @@ local function partySection(model, styles, after)
         draw = function(panel, y)
             y = ui.band(panel, y, PARTY or L["Party"], styles.questCaption, SECTION_HUES.party,
                 after and BAND_BEFORE or 0)
-            for _, entry in ipairs(partyRows(model)) do
+            for _, entry in ipairs((partyRows(model, details))) do
                 local row = entry.row
                 if entry.objective then
                     checkbox(panel, y, row.completed, style.size)
@@ -650,16 +691,18 @@ local function questView(model, details, page)
     if #model.objectives > 0 then
         sections[#sections + 1] = objectivesSection(model, styles, #sections > 0)
     end
-    -- the party's progress, always (not held back with the details)
+    -- the party's progress, always; their objectives with the details
+    local partyHeld = false
     if model.party and #model.party > 0 then
-        sections[#sections + 1] = partySection(model, styles, #sections > 0)
+        sections[#sections + 1] = partySection(model, styles, #sections > 0, details)
+        partyHeld = select(2, partyRows(model, details))
     end
     -- where it is, and the quests either side of it, each under its caption
     local function captioned(label, hue)
         return { band = label, style = styles.questCaption, color = hue, before = #sections > 0 and BAND_BEFORE or 0 }
     end
     -- where, the chain and the reputation only with the details key held
-    local held = 0
+    local held = partyHeld and 1 or 0
     local function shown(count)
         if count == 0 then return false end
         if details then return true end

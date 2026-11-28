@@ -276,6 +276,9 @@ local function Tip(pin)
         if q.daily then text = text .. "  " .. Tr["(repeatable)"] end
         if q.high then text = text .. "  " .. Tr["(above your level)"] end
         spec[#spec + 1] = { "body", text, Color(q.level) }
+        -- (2026-11-28) who in the party has it already (quests/party.lua)
+        local party = ns.questParty and ns.questParty.Brief(q.id)
+        if party then spec[#spec + 1] = { "body", "    " .. party } end
         high = high or q.high
     end
     if high then spec[#spec + 1] = { "hint", Tr["Above your level: yours to take now, for a group or a few "

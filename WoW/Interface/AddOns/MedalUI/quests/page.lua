@@ -184,6 +184,8 @@ local function Take(kind)
         p:SetScript("OnEnter", function(self)
             if not self.id then return end
             local spec = { title = self.title, wrap = true, { "body", self.where, DIM } }
+            -- (2026-11-28) the party's status on it (quests/party.lua)
+            if ns.questParty then ns.questParty.Add(spec, self.id) end
             if self.go then table.insert(spec, { "hint", self.go }) end
             ns.Tip(self, ns.window.Outside, spec)
         end)

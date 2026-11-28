@@ -1275,6 +1275,73 @@ do
                     { left = "Grave Moss", right = "1/3", completed = false } } }
         end
         party("all three", ui.questModel(lines(), 253))
+        -- (2026-11-28) a panel as the game draws it: the members' objectives
+        -- only with Shift held, the hint to hold it in their place
+        do
+            local shiftWas = IsShiftKeyDown
+            local function held(label, id)
+                local preview = anchor.prettyTooltipPreview
+                preview.isPreview = false
+                local p = ui.renderPreview(anchor, ui.questModel(lines(), id or 253), byKey.quest.dataType)
+                preview.isPreview = true
+                local words, after = {}, false
+                for _, t in ipairs(texts(p)) do
+                    local w = t.text and plain(t.text) or ""
+                    if w == "PARTY" or w == (PARTY or "Party") then after = true
+                    elseif w == "WHERE" or w == "Where" then after = false end
+                    if (after or w == "Hold Shift") and w ~= "" then words[#words + 1] = w end
+                end
+                print("tooltips quest party held " .. label, table.concat(words, " | "))
+            end
+            IsShiftKeyDown = function() return false end
+            held("up")
+            -- a quest Questie knows nothing of: only the party is held back
+            held("up, nothing else held", 999)
+            IsShiftKeyDown = function() return true end
+            held("down")
+            -- MedalUI's own quest tooltips (quests/party.lua): a row a member,
+            -- their objectives with Shift, written again when it changes
+            local QP = M.questParty
+            -- (earlier passes leave GameTooltip without its own GetOwner)
+            local getOwnerWas = rawget(GameTooltip, "GetOwner")
+            GameTooltip.GetOwner = function(self) return self.owner end
+            -- (the panel drawn on Show asks for a timer)
+            local timerWas = C_Timer
+            C_Timer = C_Timer or { After = function() end, NewTimer = function() return { Cancel = function() end } end }
+            local owner = CreateFrame("Button", nil, UIParent)
+            local drawn = 0
+            owner:SetScript("OnEnter", function(self)
+                drawn = drawn + 1
+                M.Tip(self, "ANCHOR_RIGHT", QP.Add({ title = "Bride of the Embalmer" }, 253,
+                    { { text = "Embalmer's Heart: 0/1" }, { text = "Grave Moss: 1/3" } }))
+            end)
+            local function spec(label)
+                local sp = MedalUI_TooltipSpec(GameTooltip) or {}
+                local out = {}
+                for _, part in ipairs(sp) do
+                    if part then out[#out + 1] = part[1] .. ":" .. plain(tostring(part[2])) .. (part[3] and type(part[3]) == "string"
+                        and ("=" .. plain(part[3])) or "") end
+                end
+                print("tooltips medalui party " .. label, "drawn=" .. drawn, "redraw=" .. tostring(sp.redraw),
+                    table.concat(out, " / "))
+            end
+            IsShiftKeyDown = function() return false end
+            owner.scripts.OnEnter(owner)
+            spec("up")
+            IsShiftKeyDown = function() return true end
+            for _, f in ipairs(events.MODIFIER_STATE_CHANGED or {}) do
+                f.scripts.OnEvent(f, "MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+            end
+            spec("down, redrawn")
+            IsShiftKeyDown = function() return false end
+            print("tooltips medalui party brief", plain(tostring(QP.Brief(253))))
+            P.grouped = false
+            print("tooltips medalui party solo", tostring(QP.Of(253)), tostring(QP.Brief(253)))
+            P.grouped = true
+            GameTooltip:Hide()
+            GameTooltip.GetOwner, C_Timer = getOwnerWas, timerWas
+            IsShiftKeyDown = shiftWas
+        end
         for _, sample in ipairs(byKey.quest.samples) do
             if sample.label == "Active" then party("sample Active", sample.build()) end
         end
@@ -1287,7 +1354,76 @@ do
         party("on only", ui.questModel(lines(), 253))
         -- no one on it, and out of a party
         P.on = {}
+        local retailWas = ns.Game.isRetail
+        ns.Game.isRetail = true
         party("no one", ui.questModel(lines(), 253))
+        -- (2026-11-28) Forever: its "no" is wrong (the user's probe), so no
+        -- one is marked off it; its "yes" still counts
+        ns.Game.isRetail = false
+        party("classic, game says no", ui.questModel(lines(), 253))
+        P.on = { party3 = true }
+        party("classic, on only", ui.questModel(lines(), 253))
+        P.on = {}
+        -- (2026-11-28) MedalUI's own sharing (quests/share.lua): what a
+        -- member sent is their progress, and a list without the quest is
+        -- "not on it", on every client
+        do
+            local S = M.questShare
+            local function fire(e, ...)
+                for _, f in ipairs(events[e] or {}) do f.scripts.OnEvent(f, e, ...) end
+            end
+            fire("CHAT_MSG_ADDON", "MedalUI", "1\nL\t7,253\nQ\t253\t0\t2\nO\t253\t1\t1\tEmbalmer's Heart: 1/1"
+                .. "\nO\t253\t2\t0\tGrave Moss: 2/3", "PARTY", "Mira-Realm")
+            fire("CHAT_MSG_ADDON", "MedalUI", "1\nL\t7", "PARTY", "Osk")
+            fire("CHAT_MSG_ADDON", "MedalUI", "1\nL\t253\nQ\t253\t1\t0", "PARTY", "Thalric")
+            -- not ours: another prefix, another version, our own echo
+            fire("CHAT_MSG_ADDON", "questie", "1\nL\t7", "PARTY", "Brannoc")
+            fire("CHAT_MSG_ADDON", "MedalUI", "2\nL\t7", "PARTY", "Brannoc")
+            fire("CHAT_MSG_ADDON", "MedalUI", "1\nL\t7", "PARTY", "Ahrymx-Realm")
+            print("tooltips share heard", tostring(S.heard.Brannoc), tostring(S.heard.Ahrymx))
+            party("shared", ui.questModel(lines(), 253))
+            -- the next list drops the quest: Mira is then off it
+            fire("CHAT_MSG_ADDON", "MedalUI", "1\nL\t7", "PARTY", "Mira-Realm")
+            print("tooltips share dropped", tostring(S.Of("Mira", "Mira", 253)), tostring(S.heard.Mira.quests[253]))
+            -- what is sent: the log as records, a change only its quest
+            local QS, logWas = M.questSource, M.questSource.Log
+            local log = { { id = 253, state = 0, objectives = { { text = "Embalmer's Heart: 0/1", done = false },
+                { text = "Grave\tMoss: 1/3", done = false } } }, { id = 7, state = 1, objectives = {} } }
+            QS.Log = function() return log end
+            local sentMsgs, timerWas = {}, C_Timer
+            C_Timer = { After = function(_, fn) fn() end }
+            local CC = C_ChatInfo
+            C_ChatInfo = setmetatable({ SendAddonMessage = function(prefix, msg, channel)
+                sentMsgs[#sentMsgs + 1] = prefix .. "@" .. channel .. ":" .. msg:gsub("\n", " / "):gsub("\t", "|")
+            end }, { __index = CC })
+            S.Soon(true)
+            print("tooltips share sent all", table.concat(sentMsgs, " || "))
+            wipe(sentMsgs)
+            log[1].objectives[1] = { text = "Embalmer's Heart: 1/1", done = true }
+            S.Soon(false)
+            print("tooltips share sent change", table.concat(sentMsgs, " || "))
+            wipe(sentMsgs)
+            S.Soon(false)
+            print("tooltips share sent nothing", #sentMsgs)
+            table.remove(log, 2)
+            S.Soon(false)
+            print("tooltips share sent drop", table.concat(sentMsgs, " || "))
+            -- many quests: each message fits the game's 255
+            local recs = {}
+            for i = 1, 40 do recs[i] = "O\t" .. i .. "\t1\t0\t" .. string.rep("x", 60) end
+            local sizes, most = S.Pack(recs), 0
+            for _, m in ipairs(sizes) do most = math.max(most, #m) end
+            print("tooltips share packed", #sizes, most <= 255, sizes[2] and sizes[2]:sub(1, 2) == "1\n")
+            -- out of a group: nothing sent, everyone forgotten
+            wipe(sentMsgs)
+            P.grouped = false
+            S.Soon(true)
+            fire("GROUP_ROSTER_UPDATE")
+            print("tooltips share solo", #sentMsgs, tostring(next(S.heard)))
+            P.grouped = true
+            QS.Log, C_Timer, C_ChatInfo = logWas, timerWas, CC
+        end
+        ns.Game.isRetail = retailWas
         P.on, P.grouped = { party3 = true }, false
         party("solo", ui.questModel(lines(), 253))
         P.grouped = true

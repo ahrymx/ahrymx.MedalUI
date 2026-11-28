@@ -104,8 +104,10 @@ professions\altdata.lua
 professions\alts.lua
 professions\crafting.lua
 quests\source.lua
+quests\share.lua
 quests\drops.lua
 quests\waypoint.lua
+quests\party.lua
 quests\tracker.lua
 quests\log.lua
 quests\drop.lua

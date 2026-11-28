@@ -558,6 +558,8 @@ local function Row()
         for _, o in ipairs(q.objectives) do
             table.insert(spec, { "body", (o.done and "|cff808080" or "") .. o.text .. (o.done and "|r" or "") })
         end
+        -- (2026-11-28) the party's status on it (quests/party.lua)
+        if ns.questParty then ns.questParty.Add(spec, q.id, q.objectives) end
         for _, k in ipairs(Q.Keys(q)) do table.insert(spec, k) end
         Tip(self, spec)
     end)

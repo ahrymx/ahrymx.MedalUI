@@ -476,11 +476,25 @@ function game.partyMembers()
 end
 
 -- Whether a party member has the quest: true, false, or nil when the
--- client cannot say.
+-- client cannot say. (2026-11-28) Its "no" is believed on Retail alone:
+-- on Forever (project 18) it answered false for members with the quest in
+-- their log (the user's probe: Legends of Maraudon, 7044), so there only
+-- its "yes" counts. (Forever has no old IsUnitOnQuest to ask instead.)
 function game.unitOnQuest(unit, questID)
-    if not (C_QuestLog and C_QuestLog.IsUnitOnQuest) or isSecret(questID) then return end
+    if not (C_QuestLog and C_QuestLog.IsUnitOnQuest) or isSecret(questID) or type(questID) ~= "number" then return end
     local on = call(C_QuestLog.IsUnitOnQuest, unit, questID)
-    if type(on) == "boolean" then return on end
+    if on == true then return true end
+    if on == false and game.isRetail then return false end
+end
+
+-- (2026-11-28) What a member running MedalUI sent of a quest
+-- (quests/share.lua): nil when they sent nothing; false when their log
+-- lacks it; else { state (1 ready), objectives { text, done } }.
+function game.sharedQuest(name, short, questID)
+    local share = medal.questShare
+    if not (share and share.Of) or isSecret(questID) then return end
+    local ok, v = pcall(share.Of, name, short, questID)
+    if ok then return v end
 end
 
 -- The game's own account of the party's progress on a quest (what its quest

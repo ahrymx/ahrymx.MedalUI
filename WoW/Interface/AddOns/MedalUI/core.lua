@@ -712,6 +712,22 @@ if GameTooltip then
     GameTooltip:HookScript("OnTooltipCleared", function(self) live[self] = nil end)
 end
 
+-- (2026-11-28) spec.redraw: written again, by its owner's OnEnter, when a
+-- modifier key goes down or up (the party's objectives under Shift,
+-- quests/party.lua)
+do
+    local keys = CreateFrame("Frame")
+    keys:RegisterEvent("MODIFIER_STATE_CHANGED")
+    keys:SetScript("OnEvent", function()
+        local spec = live[GameTooltip]
+        if not (spec and spec.redraw and GameTooltip:IsShown()) then return end
+        local owner = spec.owner
+        if not owner or GameTooltip:GetOwner() ~= owner then return end
+        local enter = owner.GetScript and owner:GetScript("OnEnter")
+        if enter then enter(owner) end
+    end)
+end
+
 -- The spec GameTooltip shows, while its owner is still the one it was
 -- written for: the companion's only way in.
 function MedalUI_TooltipSpec(tooltip)
