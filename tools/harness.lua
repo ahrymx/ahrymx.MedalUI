@@ -328,7 +328,13 @@ function Region:GetNumPoints()
     return self.order and #self.order or 0
 end
 -- a font: the face, the size, the flags (the editor reads and sets it)
-function Region:SetFont(face, size, flags) self.font = { face, size, flags } end
+function Region:SetFont(face, size, flags)
+    -- (as the game: a height of 0 or less is refused)
+    if type(size) == "number" and size <= 0 then
+        error(string.format("FontString:SetFont(): Invalid font height (%f): height must be > 0", size), 2)
+    end
+    self.font = { face, size, flags }
+end
 function Region:SetSpacing(n) self.spacing = n end
 function Region:GetFont()
     if self.font then return self.font[1], self.font[2], self.font[3] end

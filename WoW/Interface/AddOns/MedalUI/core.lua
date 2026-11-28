@@ -592,6 +592,9 @@ function ns.Cross(color, size) return Mark("cross", color, size) end
 function ns.Text(parent, size)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     fs:SetFont(ns.font, size, "")
+    -- the size it was made at: the game's GetFont can answer 0 before the
+    -- face has loaded (groups/box.lua's look reads it back)
+    fs.madeSize = size
     if early then early[fs] = true end
     fs:SetShadowOffset(1, -1)
     fs:SetShadowColor(0, 0, 0, 1)

@@ -302,11 +302,18 @@ local function Band(b)
     return { body = body, top = top }
 end
 
+-- A text's size: what the game reports, else what it was made at (the
+-- game answers 0 for a text whose face has not loaded yet), else dflt.
+local function SizeOf(fs, dflt)
+    local _, size = fs:GetFont()
+    if type(size) == "number" and size > 0 then return size end
+    return fs.madeSize or dflt
+end
+
 -- The band as tall as the name's line: the editor's size, or the look's.
 function ns.GroupBandHeight(b)
     if not b.band then return end
-    local _, size = b.name:GetFont()
-    b.band.body:SetHeight(math.max(1, (size or LOOK.name) + 5 - LOOK.feather))
+    b.band.body:SetHeight(math.max(1, SizeOf(b.name, LOOK.name) + 5 - LOOK.feather))
 end
 
 -- A text in the look: its size, outlined, the shadow kept.
@@ -367,8 +374,7 @@ function ns.ConsoleUnitLook(b)
     if not b or b.cellLook then return end
     ns.GroupCellLook(b, { band = false })
     for _, fs in ipairs({ b.name, b.value, b.powerValue, b.levelText }) do
-        local _, size = fs:GetFont()
-        Outlined(fs, size or LOOK.value)
+        Outlined(fs, SizeOf(fs, LOOK.value))
         if fs ~= b.levelText then fs:SetTextColor(unpack(C.text)) end
     end
 end
