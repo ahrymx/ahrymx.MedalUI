@@ -27653,14 +27653,22 @@ if questLogPass then (function()
     eye.scripts.OnClick(eye)
     calls("questlog eye all: untrack")
     rows("questlog elwynn none tracked")
-    -- 5. the foot: untrack all, then track all up to a limit of 4
-    QL.foot.byKey.untrack.scripts.OnClick(QL.foot.byKey.untrack)
+    -- 5. the foot: one button (2026-11-28): Track all while it could track
+    -- more, then Untrack all; then track all up to a limit of 4
+    local trackB = QL.foot.byKey.track
+    print("questlog track button some", trackB.label.text, tipOf(trackB))
+    trackB.scripts.OnClick(trackB)
+    calls("questlog track all")
+    print("questlog track button all", trackB.label.text, tipOf(trackB))
+    trackB.scripts.OnClick(trackB)
     calls("questlog untrack all")
+    print("questlog track button none", trackB.label.text)
     W.limit = 4
     print("questlog track tip", tipOf(QL.foot.byKey.track))
     QL.foot.byKey.track.scripts.OnClick(QL.foot.byKey.track)
     calls("questlog track all (limit 4)")
     print("questlog watched", watched())
+    print("questlog track button at limit", trackB.label.text)
     W.limit = 25
     -- 6. a right click tracks, and stops tracking
     local r = row("Seek Out the Ashtongue")
@@ -28444,6 +28452,44 @@ if questLogPass then (function()
     QD.band.byKey.cancel.scripts.OnClick(QD.band.byKey.cancel)
     calls("questdrop cancelled")
     print("questdrop cancel", "shown=" .. tostring(dropFrame.shown))
+
+    -- 9b. Share (2026-11-28): the same window, its green mode; the rail's
+    -- far left; out of a group greyed; in one, each ticked quest offered
+    local railOrder = {}
+    for _, b in ipairs(QL.foot.buttons) do if b.shown then table.insert(railOrder, b.label.text) end end
+    print("questlog rail", table.concat(railOrder, ","), "share colour=" .. table.concat(QL.foot.byKey.share.color, ","))
+    W.group = false
+    QL.foot.byKey.share.scripts.OnClick(QL.foot.byKey.share)
+    -- the words the window shows: its head and its intro
+    local function words(fr, acc)
+        acc = acc or {}
+        for _, rg in ipairs({ fr:GetRegions() }) do
+            if rg.text and rg.shown ~= false and tostring(rg.text):match("quests") then acc[#acc + 1] = rg.text end
+        end
+        for _, kid in ipairs({ fr:GetChildren() }) do if kid ~= QD.list then words(kid, acc) end end
+        return acc
+    end
+    print("questshare open", "mode=" .. QD.Mode(), table.concat(words(dropFrame), " / "))
+    drows("questshare open")
+    print("questshare picks", segState(QD.picks))
+    QD.picks.byKey.all.scripts.OnClick(QD.picks.byKey.all)
+    drows("questshare all, no group")
+    print("questshare tip", tipOf(QD.band.byKey.share))
+    W.group = true
+    QD.Refresh()
+    print("questshare grouped band", segState(QD.band))
+    W.calls = {}
+    QD.band.byKey.share.scripts.OnClick(QD.band.byKey.share)
+    for _, fn in ipairs(W.timers) do fn() end
+    W.timers = {}
+    calls("questshare shared")
+    print("questshare after", "shown=" .. tostring(dropFrame.shown), "picked=" .. picked())
+    -- Drop again from the rail: its own mode back, no ticks carried
+    QL.foot.byKey.drop.scripts.OnClick(QL.foot.byKey.drop)
+    print("questdrop again", "mode=" .. QD.Mode(), table.concat(words(dropFrame), " / "))
+    print("questdrop again picks", segState(QD.picks))
+    QD.Close()
+    W.group = false
 
     -- 10. the game's ways in: ToggleQuestLog (the button), its frame or map
     print("questlog before toggle", "shown=" .. tostring(f.shown))

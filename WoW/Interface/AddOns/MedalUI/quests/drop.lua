@@ -17,6 +17,13 @@
 -- Failed the failed ones. Abandon asks once more on its own face (Confirm:
 -- abandon 2), for four seconds or until the picks change; the second click
 -- abandons them all, one after the other, and the window closes.
+--
+-- (2026-11-28, the user's: "Add a Share button which re-uses the drop
+-- window") Share: the same window in its other mode (drop.Open("share")),
+-- its head "Share quests", its picks All and None, its ticks washed green;
+-- a quest that cannot be shared is dimmed and takes no tick. Share pushes
+-- the ticked ones to your group, one each SPACING seconds (a member gets
+-- one offer at a time), and closes; out of a group it is greyed.
 local _, ns = ...
 local Tr = ns.L
 
@@ -25,8 +32,17 @@ local GOLD = ns.gold.light
 local GOLD_D = ns.gold.dark
 local DIM = { 0.55, 0.52, 0.45 }
 local RED = { 0.86, 0.27, 0.22 }
+local GREEN = { 0.42, 0.78, 0.36 }
 local ROW, ZONE, TICK, PICKS = 20, 24, 14, 24
 local CONFIRM = 4                       -- seconds the confirm stands
+local SPACING = 0.5                     -- seconds between two shares
+local mode = "drop"                     -- or "share"
+local MODES = {
+    drop = { heading = Tr["Drop quests"], intro = Tr["Tick the quests to abandon."],
+        wash = { 0.6, 0.16, 0.12, 0.28 } },
+    share = { heading = Tr["Share quests"], intro = Tr["Tick the quests to share with your group."],
+        wash = { 0.2, 0.5, 0.16, 0.28 } },
+}
 
 local drop = {}
 ns.questDrop = drop
@@ -39,6 +55,11 @@ local armed                             -- the confirm's token, while it stands
 local body, intro, picks, list, rows, empty, band
 
 -- ------------------------------------------------------------------ picks
+-- whether a quest takes a tick in this mode: in Share, only a shareable one
+local function Tickable(q)
+    return mode ~= "share" or Q.Pushable(q)
+end
+
 local function Count()
     local n = 0
     for _, q in ipairs(quests) do if picked[q.id] then n = n + 1 end end
@@ -61,7 +82,7 @@ end
 local function Pick(fn)
     wipe(picked)
     for _, q in ipairs(quests) do
-        if fn(q) then picked[q.id] = true end
+        if fn(q) and Tickable(q) then picked[q.id] = true end
     end
     Changed()
 end
@@ -99,7 +120,7 @@ local function Row()
     glow:SetColorTexture(1, 1, 1, 0.06)
     r.wash = r:CreateTexture(nil, "BACKGROUND", nil, 2)
     r.wash:SetAllPoints()
-    r.wash:SetColorTexture(0.6, 0.16, 0.12, 0.28)
+    r.wash:SetColorTexture(unpack(MODES.drop.wash))
     r.band = r:CreateTexture(nil, "BACKGROUND", nil, 1)
     r.band:SetPoint("TOPLEFT", 0, -2)
     r.band:SetPoint("BOTTOMRIGHT", 0, 2)
@@ -126,8 +147,9 @@ local function Row()
         local d = self.data
         if d.zone then
             local all = self.tick.state == "all"
-            for _, q in ipairs(d.zone.quests) do picked[q.id] = not all or nil end
+            for _, q in ipairs(d.zone.quests) do picked[q.id] = not all and Tickable(q) or nil end
         else
+            if not Tickable(d.quest) then return end
             picked[d.quest.id] = not picked[d.quest.id] or nil
         end
         Changed()
@@ -143,13 +165,17 @@ local function Fill(r, l)
         r.zone:Show()
         r.count:Show()
         r.label:Hide()
-        local n = 0
-        for _, q in ipairs(l.zone.quests) do if picked[q.id] then n = n + 1 end end
+        local n, can = 0, 0
+        for _, q in ipairs(l.zone.quests) do
+            if picked[q.id] then n = n + 1 end
+            if Tickable(q) then can = can + 1 end
+        end
         r.tick:ClearAllPoints()
         r.tick:SetPoint("LEFT", 6, 0)
-        r.tick.Set(n == #l.zone.quests and "all" or n > 0 and "some" or "none")
+        r.tick:SetAlpha(can > 0 and 1 or 0.35)
+        r.tick.Set(n > 0 and n == can and "all" or n > 0 and "some" or "none")
         r.zone:SetText(l.zone.name)
-        r.count:SetText(n .. " / " .. #l.zone.quests)
+        r.count:SetText(n .. " / " .. can)
     else
         local q = l.quest
         r:SetHeight(ROW)
@@ -158,7 +184,10 @@ local function Fill(r, l)
         r.count:Hide()
         r.label:Show()
         local on = picked[q.id] and true or false
+        local can = Tickable(q)
+        r.wash:SetColorTexture(unpack(MODES[mode].wash))
         r.wash:SetShown(on)
+        r.tick:SetAlpha(can and 1 or 0.35)
         r.tick:ClearAllPoints()
         r.tick:SetPoint("LEFT", 18, 0)
         r.tick.Set(on and "all" or "none")
@@ -167,8 +196,9 @@ local function Fill(r, l)
         r.label:ClearAllPoints()
         r.label:SetPoint("LEFT", 18 + TICK + 8, 0)
         r.label:SetPoint("RIGHT", -6, 0)
-        r.label:SetText(hex .. "[" .. q.level .. "]|r  " .. q.title .. (q.state == -1 and "  " .. Tr["(failed)"] or ""))
-        r.label:SetTextColor(unpack(on and ns.colors.text or c))
+        r.label:SetText(hex .. "[" .. q.level .. "]|r  " .. q.title .. (q.state == -1 and "  " .. Tr["(failed)"] or "")
+            .. (can and "" or "  " .. Tr["(can't be shared)"]))
+        r.label:SetTextColor(unpack(not can and ns.colors.dim or on and ns.colors.text or c))
     end
     r:Show()
 end
@@ -207,9 +237,15 @@ function drop.Refresh()
     for i = used + 1, #rows do rows[i]:Hide() end
     empty:SetShown(#lines == 0)
     local n = Count()
-    band:Set("abandon", { enabled = n > 0, color = RED, selected = armed ~= nil })
+    local sharing = mode == "share"
+    intro:SetText(MODES[mode].intro)
+    picks:Set("grey", { shown = not sharing })
+    picks:Set("failed", { shown = not sharing })
+    band:Set("abandon", { shown = not sharing, enabled = n > 0, color = RED, selected = armed ~= nil })
+    band:Set("share", { shown = sharing, enabled = n > 0 and IsInGroup ~= nil and IsInGroup() or false, color = GREEN })
     band.byKey.abandon.label:SetText(armed and format(Tr["Confirm: abandon %d"], n)
         or ns.Plural(n, format(Tr["Abandon %d |4quest:quests;"], n)))
+    band.byKey.share.label:SetText(ns.Plural(n, format(Tr["Share %d |4quest:quests;"], n)))
 end
 
 function drop.Scroll(by)
@@ -244,16 +280,33 @@ local function Abandon()
 end
 drop.Abandon = Abandon
 
+-- the ticked quests offered to the group, one after the other
+local function Share()
+    local offers = {}
+    for _, q in ipairs(quests) do if picked[q.id] and Q.CanShare(q) then table.insert(offers, q) end end
+    if #offers == 0 then return end
+    for i, q in ipairs(offers) do
+        if i == 1 or not (C_Timer and C_Timer.After) then
+            Q.Share(q)
+        else
+            C_Timer.After((i - 1) * SPACING, function() Q.Share(q) end)
+        end
+    end
+    wipe(picked)
+    drop.Close()
+end
+drop.Share = Share
+
 -- ------------------------------------------------------------- the window
 local function Window()
     if W then return W end
     W = ns.Window{
         name = "MedalUIQuestDrop", named = Tr["Quest Drop"], side = 1, place = "questDropPlace", detachedOnly = true,
-        closeTip = Tr["Close, abandoning nothing."],
+        closeTip = Tr["Close."],
         Close = function() drop.Close() end,
         Lifted = function() return {} end,
     }
-    page = { key = "drop", label = Tr["Drop quests"], glyph = "quests", order = 1, flex = true, bandUsed = true,
+    page = { key = "drop", label = Tr["Drop quests"], heading = Tr["Drop quests"], glyph = "quests", order = 1, flex = true, bandUsed = true,
         height = 160,
         Available = function() return true end,
         Build = function(b, _, margin)
@@ -261,7 +314,7 @@ local function Window()
             intro = ns.Text(b, 11)
             intro:SetPoint("TOPLEFT", 4, -2)
             intro:SetTextColor(unpack(DIM))
-            intro:SetText(Tr["Tick the quests to abandon."])
+            intro:SetText(MODES[mode].intro)
             picks = ns.window.Segments(b, { height = PICKS, items = {
                 { key = "all", label = Tr["All"], group = "set",
                     click = function() Pick(function() return true end) end,
@@ -291,11 +344,17 @@ local function Window()
             band = ns.window.Segments(margin, { height = margin:GetHeight() > 0 and margin:GetHeight() - 8 or 28,
                 engraved = true, items = {
                     { key = "cancel", label = Tr["Cancel"], group = "cancel", click = function() drop.Close() end,
-                        tip = function() return Tr["Close, abandoning nothing."] end },
+                        tip = function() return mode == "share" and Tr["Close, sharing nothing."]
+                            or Tr["Close, abandoning nothing."] end },
                     { key = "abandon", label = Tr["Abandon"], group = "abandon", color = RED, click = Abandon,
                         tip = function()
                             return armed and Tr["Click again to abandon them. Their items stay in your bags."]
                                 or Tr["Abandon the ticked quests. It asks once more first."]
+                        end },
+                    { key = "share", label = Tr["Share"], group = "abandon", color = GREEN, click = Share,
+                        tip = function()
+                            return IsInGroup and IsInGroup() and Tr["Offer the ticked quests to your group."]
+                                or Tr["Join a group to share quests."]
                         end },
                 } })
             band:SetPoint("LEFT", 4, 0)
@@ -310,20 +369,34 @@ local function Window()
     return W
 end
 
-function drop.Open()
+-- open in a mode: "drop" (the default) or "share"; a change of mode
+-- clears the ticks
+function drop.Open(as)
+    as = as == "share" and "share" or "drop"
     local w = Window()
-    if not w.Current() then w.Select(page) end
+    if as ~= mode then
+        Disarm()
+        wipe(picked)
+        mode = as
+    end
+    -- (selected again: the head's words painted for the mode)
+    page.heading = MODES[mode].heading
+    w.Select(page)
     w.SetShown(true)
     drop.Refresh()
 end
+
+function drop.Mode() return mode end
 
 function drop.Close()
     Disarm()
     if W then W.SetShown(false) end
 end
 
-function drop.Toggle()
-    if W and W.window:IsShown() then drop.Close() else drop.Open() end
+-- open in a mode, or close when open in it already
+function drop.Toggle(as)
+    as = as == "share" and "share" or "drop"
+    if W and W.window:IsShown() and mode == as then drop.Close() else drop.Open(as) end
 end
 
 drop.picked = picked

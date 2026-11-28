@@ -545,6 +545,7 @@ local function Watched()
     end
     return n
 end
+Q.Watched = Watched
 
 -- Tracked by the game's watch, which Questie hears too while it keeps its
 -- own set (its watch hooks); false when the game's limit is reached.
@@ -591,9 +592,14 @@ function Q.Abandon(ids)
     end
 end
 
--- Whether a quest can be shared now, and its sharing.
+-- Whether a quest can be shared now, and its sharing. (Pushable: whether
+-- it is one that can be shared at all, in a group or not.)
 function Q.CanShare(quest)
     if not (IsInGroup and IsInGroup()) then return false end
+    return Q.Pushable(quest)
+end
+
+function Q.Pushable(quest)
     if C_QuestLog.IsPushableQuest then return C_QuestLog.IsPushableQuest(quest.id) and true or false end
     if GetQuestLogPushable then
         local was = Selected()

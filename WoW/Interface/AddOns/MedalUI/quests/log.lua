@@ -15,7 +15,7 @@
 --   17 ///The Coastal Menace/////////////// 1,250 // v /////// 35s   (untracked)
 --   + Duskwood (5)                                          [eye]
 --   -----------------------------------------------------------------
---   [ Track all | Untrack all | sort ]  [ Drop... ]           (backpack)
+--   [ Share... ]  [ Track all | sort ]  [ Drop... ]           (backpack)
 --
 -- A zone folds (remembered, questLogFolded); its eye tracks every quest in
 -- it, or stops tracking them all when they all are: lit when all are
@@ -31,7 +31,11 @@
 -- Alt focuses it with Questie's arrow, a right click tracks it or stops, a
 -- middle click opens the world map at it. The search keeps the quests whose title has
 -- the words, folded zones too. Track all stops at the game's limit.
--- Drop opens the window that abandons quests (quests/drop.lua).
+-- (2026-11-28, the user's: "Make track/Untrack all one button") One button:
+-- Untrack all once Track all could track no more (every quest, or the
+-- game's limit), else Track all.
+-- Drop opens the window that abandons quests (quests/drop.lua); Share,
+-- green at the far left, the same window sharing them (its "share" mode).
 -- (2026-11-27, the user's pick D on the canvas "Quest log: a new look")
 -- The window is leather (media/quests/leather, art/quests/gen_log.py)
 -- under a vignette, not the linen, edge to edge. Each zone is a bronze
@@ -65,6 +69,7 @@ local DIM = { 0.55, 0.52, 0.45 }
 local FOLD_L, FOLD_D = ns.goldKept.light, ns.goldKept.dark
 local XP = { 0.63, 0.55, 0.9 }
 local RED = { 0.86, 0.27, 0.22 }
+local GREEN = { 0.42, 0.78, 0.36 }
 local NONE = { 0.47, 0.24, 0.2 }
 local HEAD = 32                         -- the search's rail and the fold's knob, over the columns
 local COUNTS = 18                       -- the counts' line under the list, over the margin's buttons
@@ -281,6 +286,16 @@ end
 -- every quest in the list tracked, or none: false when the limit stopped it
 local function TrackAll(list) return Each(list, function(q) return Q.Track(q) end) end
 local function UntrackAll(list) return Each(list, function(q) Q.Untrack(q) return true end) end
+
+-- whether Track all could track no more: every quest is, or the game
+-- watches its limit's worth (the one button then untracks them all)
+local function AllTracked(list)
+    local n = 0
+    for _, q in ipairs(list) do if q.tracked then n = n + 1 end end
+    if n == 0 then return false end
+    return n == #list or (Q.Watched() or 0) >= (Q.WatchLimit() or math.huge)
+end
+log.AllTracked = function() return AllTracked(quests) end
 
 local function Fold(zone)
     local f = ns.db.questLogFolded or {}
@@ -707,8 +722,9 @@ function log.Refresh()
         or Tr["Your quest log is empty."])
     Thumb()
     if foot then
-        foot:Set("untrack", { enabled = #quests > 0 })
+        foot:Set("share", { enabled = #quests > 0, color = GREEN })
         foot:Set("track", { enabled = #quests > 0 })
+        foot.byKey.track.label:SetText(AllTracked(quests) and Tr["Untrack all"] or Tr["Track all"])
         foot:Set("sort", { enabled = #quests > 0,
             selected = orders.IsOpen() })
         orders.Mark()
@@ -885,21 +901,23 @@ local function Build(pageBody, _, band)
 
     -- the margin: track every quest, or none; Drop
     foot = ns.window.Segments(band, { height = band:GetHeight(), engraved = true, items = {
+        { key = "share", label = Tr["Share\226\128\166"], group = "share", color = GREEN, click = function()
+            if ns.questDrop then ns.questDrop.Toggle("share") end
+        end, tip = function() return Tr["Pick quests to share with your group, and share them in one go."] end },
         { key = "track", label = Tr["Track all"], group = "track", click = function()
-            TrackAll(quests)
+            if AllTracked(quests) then UntrackAll(quests) else TrackAll(quests) end
             log.Refresh()
-        end, tip = function() return Tr["Track every quest."] .. (LimitTip() and (" " .. LimitTip()) or "") end },
-        { key = "untrack", label = Tr["Untrack all"], group = "track", click = function()
-            UntrackAll(quests)
-            log.Refresh()
-        end, tip = function() return Tr["Stop tracking every quest."] end },
+        end, tip = function()
+            if AllTracked(quests) then return Tr["Stop tracking every quest."] end
+            return Tr["Track every quest."] .. (LimitTip() and (" " .. LimitTip()) or "")
+        end },
         { key = "sort", label = Tr["Sort"], icon = "sort", group = "track", click = function() orders.Toggle() end,
             tip = function()
                 local o = OrderOf()
                 return format(Tr["Sorted: %s."], o[2]) .. " " .. o[3] .. " " .. Tr["Click: choose another."]
             end },
         { key = "drop", label = Tr["Drop\226\128\166"], group = "drop", color = RED, click = function()
-            if ns.questDrop then ns.questDrop.Toggle() end
+            if ns.questDrop then ns.questDrop.Toggle("drop") end
         end, tip = function() return Tr["Pick quests to abandon, and abandon them in one go."] end },
     } })
     foot:SetPoint("TOPLEFT")
