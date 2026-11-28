@@ -14098,12 +14098,26 @@ function AvailablePass()
         [410] = { name = "Board Notice", questLevel = 29, startedBy = { nil, { 5001 } } },
         [411] = { name = "Trade Work", questLevel = 30, startedBy = { { 3002 } }, requiredSkill = { 164, 50 } },
         [412] = { name = "Other Zone", questLevel = 30, startedBy = { { 3004 } } },
+        -- (2026-11-28) the game's colours: 25 green, 34 orange
+        [413] = { name = "Far Above", questLevel = 34, requiredLevel = 28, startedBy = { { 3001 } } },
+        [414] = { name = "Five Below", questLevel = 25, requiredLevel = 20, startedBy = { { 3001 } } },
+        -- (2026-11-28) to take early, red: 35, and 37 (its required level the limit)
+        [415] = { name = "Early Bird", questLevel = 35, requiredLevel = 29, startedBy = { { 3005 } } },
+        [416] = { name = "Far Too Early", questLevel = 37, requiredLevel = 30, startedBy = { { 3005 } } },
+        -- (2026-11-28) the factions: a Horde giver's, an Alliance one's, one both take
+        [417] = { name = "For the Horde", questLevel = 30, requiredLevel = 25, startedBy = { { 3016 } } },
+        [418] = { name = "For the Alliance", questLevel = 30, requiredLevel = 25, startedBy = { { 3017 } } },
+        [419] = { name = "Neutral Ground", questLevel = 30, requiredLevel = 25, startedBy = { { 3018 } } },
     }
     local npcs = {
         [3001] = { name = "Ranger Hale", spawns = { [10] = { { 40, 50 } } } },
         [3002] = { name = "Quartermaster", spawns = { [10] = { { 60, 20 } } } },
         [3003] = { name = "Old Widow", spawns = { [10] = { { 20, 80 }, { 22, 82 } } } },
         [3004] = { name = "Far Scout", spawns = { [11] = { { 50, 50 } } } },
+        [3005] = { name = "Veteran", spawns = { [10] = { { 70, 70 } } } },
+        [3016] = { name = "Grunt", friendlyToFaction = "H", spawns = { [10] = { { 58, 28 } } } },
+        [3017] = { name = "Guard", friendlyToFaction = "A", spawns = { [10] = { { 62, 22 } } } },
+        [3018] = { name = "Goblin", friendlyToFaction = "AH", spawns = { [10] = { { 64, 24 } } } },
     }
     local objects = { [5001] = { name = "Wanted Board", spawns = { [10] = { { 45, 55 } } } } }
     local ids = {}
@@ -14111,8 +14125,35 @@ function AvailablePass()
     table.sort(ids)
     local hadLog = C_QuestLog
     C_QuestLog = C_QuestLog or {}
+    -- the game's maps: zones 47 and 48 on continent 1414, side by side
+    local mapWas = C_Map
+    local playerMap = 47
+    C_Map = setmetatable({
+        GetMapInfo = function(m) return ({ [47] = { parentMapID = 1414 }, [48] = { parentMapID = 1414 },
+            [1414] = { parentMapID = 946 } })[m] end,
+        GetMapRectOnMap = function(m, outer)
+            if outer ~= 1414 then return nil end
+            if m == 47 then return 0.2, 0.4, 0.3, 0.5 end
+            if m == 48 then return 0.5, 0.7, 0.3, 0.5 end
+        end,
+        GetBestMapForUnit = function() return playerMap end,
+    }, { __index = mapWas })
     local was = { LibQuestieDB, QuestDB, NpcDB, ObjectDB, ItemDB, WorldMapFrame, MapCanvasDataProviderMixin,
-        CreateFromMixins, C_QuestLog.IsQuestFlaggedCompleted, Questie, ns.questSource.Log, UnitLevel, UnitRace }
+        CreateFromMixins, C_QuestLog.IsQuestFlaggedCompleted, Questie, ns.questSource.Log, UnitLevel, UnitRace,
+        GetQuestDifficultyColor, QuestDifficultyColors, UnitFactionGroup }
+    local faction = "Alliance"
+    UnitFactionGroup = function() return faction end
+    -- the game's colours at 30: red from 35, orange 33 and 34, yellow from
+    -- 28, green from 25, grey below; one of its own tables, as the game's
+    local D = { impossible = { r = 1, g = 0.1, b = 0.1 }, verydifficult = { r = 1, g = 0.5, b = 0.25 },
+        difficult = { r = 1, g = 0.82, b = 0 }, standard = { r = 0.25, g = 0.75, b = 0.25 },
+        trivial = { r = 0.5, g = 0.5, b = 0.5 } }
+    QuestDifficultyColors = D
+    GetQuestDifficultyColor = function(l)
+        local d = l - 30
+        return d >= 5 and D.impossible or d >= 3 and D.verydifficult or d >= -2 and D.difficult
+            or d >= -5 and D.standard or D.trivial
+    end
     LibQuestieDB = { RequireContract = function(v) return v == 4 end, Support = { Get = function(n)
         if n == "ZoneDB" then return { private = { areaIdToUiMapId = "return { [10] = 47, [11] = 48 }" } } end
     end } }
@@ -14160,19 +14201,44 @@ function AvailablePass()
         for i = 1, used do
             local p = pins[i]
             local qs = {}
-            for _, q in ipairs(p.at.quests) do qs[#qs + 1] = q.id .. (q.daily and "d" or "") end
+            for _, q in ipairs(p.at.quests) do qs[#qs + 1] = q.id .. (q.daily and "d" or "") .. (q.high and "h" or "") end
             local pt = p.points.CENTER
-            o[#o + 1] = string.format("%s@%g,%g[%s] %s %gx%g s=%.2f at=%.1f,%.1f", tostring(p.at.name), p.at.x,
-                p.at.y, table.concat(qs, ","), (p.icon.texture or "?"):match("([^\\]+)$"), p.w, p.h,
+            local v = p.icon.vertex or { 1, 1, 1 }
+            o[#o + 1] = string.format("%s@%d:%g,%g[%s] %s%s %gx%g s=%.2f at=%.1f,%.1f", tostring(p.at.name),
+                p.at.map, p.at.x, p.at.y, table.concat(qs, ","), (p.icon.texture or "?"):match("([^\\]+)$"),
+                (v[1] == 1 and v[2] == 1 and v[3] == 1) and "" or string.format(" tint=%.2f,%.2f,%.2f", v[1], v[2], v[3]),
+                p.w, p.h,
                 p.scale or 1, pt and pt[3] or 0, pt and pt[4] or 0)
         end
         print("available " .. tag, used .. " pins", table.concat(o, " | "))
     end
     show("level 30")
+    faction = "Horde"
+    show("horde")
+    faction = "Alliance"
+    -- a client without the game's colour table: the same rule by levels
+    QuestDifficultyColors = nil
+    show("level 30, no colour table")
+    QuestDifficultyColors = D
     -- the options
-    ns.SetOption("mapQuestsTrivial", true)
-    show("low-level too")
-    ns.SetOption("mapQuestsTrivial", false)
+    ns.SetOption("mapQuestsLevels", "all")
+    show("levels any")
+    ns.SetOption("mapQuestsLevels", "near")
+    -- higher quests: none, and their tooltip
+    ns.SetOption("mapQuestsHigh", false)
+    show("no higher")
+    ns.SetOption("mapQuestsHigh", true)
+    do
+        providers[1]:RefreshAllData()
+        local shown, n = A.Pins()
+        local tip = {}
+        local add, text = GameTooltip.AddLine, GameTooltip.SetText
+        GameTooltip.AddLine = function(_, t) tip[#tip + 1] = tostring(t) end
+        GameTooltip.SetText = function(_, t) tip[#tip + 1] = tostring(t) end
+        for i = 1, n do if shown[i].at.name == "Veteran" then shown[i].scripts.OnEnter(shown[i]) end end
+        GameTooltip.AddLine, GameTooltip.SetText = add, text
+        print("available higher tip", table.concat(tip, " / "))
+    end
     ns.SetOption("mapQuestsRepeatable", false)
     show("no repeatable")
     ns.SetOption("mapQuestsRepeatable", true)
@@ -14187,6 +14253,32 @@ function AvailablePass()
     mapID = 48
     providers[1]:OnMapChanged()
     show("map 48")
+    -- (2026-11-28, the user's: "add all zones as the default option") the
+    -- continent: both zones' givers, at their places on it
+    mapID = 1414
+    providers[1]:OnMapChanged()
+    show("continent, all zones")
+    -- a click there: the waypoint on the giver's own map
+    do
+        local shown, n = A.Pins()
+        local point, said = ns.waypoint.Point, nil
+        ns.waypoint.Point = function(m, x, y) said = m .. " " .. x .. "," .. y return true end
+        for i = 1, n do
+            if shown[i].at.map == 48 then shown[i].scripts.OnClick(shown[i], "LeftButton") end
+        end
+        ns.waypoint.Point = point
+        print("available continent click", "waypoint=" .. tostring(said))
+    end
+    -- only the zone you are in: on the continent, its givers alone; the
+    -- other zone's map, none; moved there, its own
+    ns.SetOption("mapQuestsZones", "here")
+    show("continent, your zone")
+    mapID = 48
+    show("map 48, your zone 47")
+    playerMap = 48
+    show("map 48, your zone 48")
+    playerMap = 47
+    ns.SetOption("mapQuestsZones", "all")
     mapID = 47
     -- a click: the waypoint at the giver
     providers[1]:RefreshAllData()
@@ -14226,14 +14318,31 @@ function AvailablePass()
                 "enabled=" .. tostring(pg.enabled and pg.enabled()), table.concat(o, " | "))
         end
     end
+    -- the page drawn in the window: its sections' controls, the range
+    -- greyed while the levels are not Near
+    if ns.OpenOptions then
+        ns.OpenOptions("questiedb")
+        local drawn = ns.optionPages and ns.optionPages["questiedb"]
+        local o = {}
+        for _, sec in ipairs(drawn and drawn.sections or {}) do
+            for _, row in ipairs(sec.rows or {}) do
+                local ctl = row.control
+                o[#o + 1] = tostring(ctl and ctl.spec and ctl.spec.key)
+                    .. (ctl and ctl.can and not ctl.can() and "(grey)" or "")
+            end
+        end
+        print("available window", "sections=" .. (drawn and #drawn.sections or 0), table.concat(o, ","))
+        if ns.CloseOptions then ns.CloseOptions() end
+    end
     for _, cat in ipairs(ns.OptionCategories()) do
         if cat.name == "Extensions" then
             print("available category", tostring(cat.note), table.concat(cat.items, ","))
         end
     end
     LibQuestieDB, QuestDB, NpcDB, ObjectDB, ItemDB, WorldMapFrame, MapCanvasDataProviderMixin, CreateFromMixins,
-        C_QuestLog.IsQuestFlaggedCompleted, Questie, ns.questSource.Log, UnitLevel, UnitRace = unpack(was, 1, 13)
+        C_QuestLog.IsQuestFlaggedCompleted, Questie, ns.questSource.Log, UnitLevel, UnitRace, GetQuestDifficultyColor, QuestDifficultyColors, UnitFactionGroup = unpack(was, 1, 16)
     C_QuestLog = hadLog
+    C_Map = mapWas
 end
 
 -- ------------------------------------------------------------ unbound

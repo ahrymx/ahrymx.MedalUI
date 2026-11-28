@@ -94,7 +94,9 @@ local DEFAULTS = {
     zoneGuidePicks = true,  -- the Guide lists quests to take near you, not only the log's (its control too)
     -- Extensions > QuestieDB (quests/available.lua): quests to take on the world map
     mapQuests = true,       -- a "!" at each giver of a quest you can take now
-    mapQuestsTrivial = false, -- and the low-level ones (grey to you)
+    mapQuestsZones = "all", -- every zone's ("all"), or only the zone you are in's ("here")
+    mapQuestsLevels = "near", -- their levels, by the game's colours: "near" (green, yellow) or "all" (grey too)
+    mapQuestsHigh = true,   -- and the orange and red ones you can take already, to take early (their own marker)
     mapQuestsRepeatable = true, -- and the repeatable ones, in blue
     mapQuestsWithQuestie = false, -- drawn while Questie draws its own too
     mapQuestsSize = 18,     -- a marker's size on the screen

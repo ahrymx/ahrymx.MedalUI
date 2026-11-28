@@ -1782,8 +1782,22 @@ function ns.OptionPages()
                 .. "to you are left out."]),
             groups = {
                 Group(Tr["World map"],
-                    Needs("mapQuests", Check("mapQuestsTrivial", Tr["Low-level quests"],
-                        Tr["Quests grey to you: too low for much experience."])),
+                    Needs("mapQuests", Choice("mapQuestsZones", Tr["Zones"], {
+                        { "all", Tr["All zones"], Tr["Every zone's quests: on its own map, and on the maps that "
+                            .. "hold it, its continent's too."] },
+                        { "here", Tr["Your zone"], Tr["Only the quests of the zone you are in, on the maps that "
+                            .. "show it."] },
+                    }, Tr["Whose quests the map shows."])),
+                    -- (2026-11-28) the game's colours for a quest's level are
+                    -- the ranges; its required level the limit
+                    Needs("mapQuests", Choice("mapQuestsLevels", Tr["Levels"], {
+                        { "near", Tr["Near your level"], Tr["The quests the game colours green or yellow for you."] },
+                        { "all", Tr["Any level"], Tr["The grey ones too."] },
+                    }, Tr["Which quests the map shows, by the game's colours for their levels. A quest above "
+                        .. "the level it needs is never shown."])),
+                    Needs("mapQuests", Check("mapQuestsHigh", Tr["Higher quests"],
+                        Tr["The orange and red quests you can take already, to pick up early: a marker of their "
+                        .. "colour."])),
                     Needs("mapQuests", Check("mapQuestsRepeatable", Tr["Repeatable quests"],
                         Tr["Quests you can take again and again, with a blue marker."])),
                     Needs("mapQuests", Slider("mapQuestsSize", Tr["Marker size"], 12, 32, 1,
