@@ -13,6 +13,8 @@ exclude_files = {
 unused_args = false
 
 read_globals = {
+    -- heal prediction's calculator (console/predict.lua)
+    "CreateUnitHealPredictionCalculator", "UnitGetDetailedHealPrediction",
     -- an item's Ctrl-click (core.lua ns.ItemClick); a quest reward's link
     "DressUpLink", "GetQuestItemLink",
     -- the addon list's older globals, where C_AddOns lacks them (fixes.lua)

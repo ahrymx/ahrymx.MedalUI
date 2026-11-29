@@ -218,6 +218,8 @@ local pagingPass = args[2] == "paging" or args[3] == "paging"
 local minimapPass = args[2] == "minimap" or args[3] == "minimap"
 local savedStart = (args[4] == "corner" or args[4] == "console") and args[4] or nil
 local fadePass = args[2] == "fade" or args[3] == "fade"      -- the console's and the overhead's fading
+-- "predict": heal prediction on the health bars (console/predict.lua); a global
+predictPass = args[2] == "predict" or args[3] == "predict"
 local actionPage = 1
 local class = argClass or "PALADIN"
 
@@ -514,6 +516,7 @@ function Region:Enable() self.disabled = false end
 function Region:Raise() self.raised = (self.raised or 0) + 1 end
 function Region:Disable() self.disabled = true end
 function Region:SetReverseFill(v) self.reverse = v end
+function Region:GetReverseFill() return self.reverse end
 function Region:SetMinMaxValues(a, b) self.min, self.max = a, b end
 function Region:SetStatusBarColor(r, g, b) self.barColor = { r, g, b } end
 function Region:SetValue(v)
@@ -553,6 +556,7 @@ function Region:RegisterUnitEvent(e, unit)
 end
 function Region:GetStatusBarTexture()
     self.fill = self.fill or new("Texture", self)
+    self.fill.fillOf = self     -- (2026-11-29) measured by its bar's value (resolve)
     return self.fill
 end
 function Region:SetHideCountdownNumbers(h) self.hideNumbers = h end
@@ -594,6 +598,20 @@ resolve = function(f)
     if f.rect then return f.rect end
     if f.isScreen then return { 0, 0, 1e6, 1e6 } end
     if f.all then f.rect = resolve(f.all); return f.rect end
+    -- (2026-11-29) a status bar's fill: its share of the bar, from the end
+    -- it fills from (a secret's value as the harness holds it); never kept,
+    -- as a value moves it without a move
+    if f.fillOf and not next(f.points) then
+        local bar = f.fillOf
+        local r = resolve(bar)
+        if not (r[1] and r[3]) then return r end
+        local function plain(v) if isSecret(v) then return rawget(v, "v") end return v end
+        local lo, hi, v = plain(bar.min) or 0, plain(bar.max) or 1, plain(bar.value) or 0
+        local share = hi > lo and math.max(0, math.min(1, (v - lo) / (hi - lo))) or 0
+        local w = (r[3] - r[1]) * share
+        if bar.reverse then return { r[3] - w, r[2], r[3], r[4] } end
+        return { r[1], r[2], r[1] + w, r[4] }
+    end
     local L, T, R, B
     local k = scaleOf(f)
     local w, h = (f.w or 0) * k, (f.h or 0) * k   -- a frame sized by its anchors alone has no size of its own
@@ -624,6 +642,13 @@ end
 function Region:GetHeight() if secretText(self) then return secret() end return self.h end
 function Region:GetWidth()
     if secretText(self) and not heldAcross(self) then return secret() end
+    -- (2026-11-29) a health bar with prediction layers (console/predict.lua)
+    -- is sized by its anchors: its width as the game would give it
+    if (self.w or 0) == 0 and self.predict then
+        local ok, r = pcall(resolve, self)      -- (a frame not placed yet: no width)
+        moved()     -- measured now, it must not keep what it measured before the console is pinned
+        return ok and r[1] and r[3] and r[3] - r[1] or 0
+    end
     return self.w
 end
 function Region:GetName() return self.name end
@@ -2295,6 +2320,33 @@ if modern then
     function GetSpecialization() return 2 end           -- a fire mage, a mistweaver: no class resource
     UnitHealth, UnitHealthMax = secret, secret
     UnitHealthPercent = secret
+    -- (2026-11-29) heal prediction's calculator (console/predict.lua): the
+    -- client's answers, already clamped, as harnessHeal[unit] sets them
+    harnessHeal = {}
+    function CreateUnitHealPredictionCalculator()
+        local c = { modes = {}, read = {} }
+        for _, m in ipairs({ "SetIncomingHealClampMode", "SetIncomingHealOverflowPercent",
+            "SetDamageAbsorbClampMode", "SetHealAbsorbClampMode", "SetHealAbsorbMode" }) do
+            c[m] = function(self, v) self.modes[m:sub(4)] = v end
+        end
+        function c.GetIncomingHeals(self)
+            local h = self.read
+            return h.all or 0, h.mine or 0, h.others or 0, h.clamped or false
+        end
+        function c.GetDamageAbsorbs(self) return self.read.shield or 0, self.read.shieldClamped or false end
+        function c.GetHealAbsorbs(self) return self.read.healAbsorb or 0, false end
+        return c
+    end
+    function UnitGetDetailedHealPrediction(unit, healer, calc)
+        calc.healer, calc.read = healer, harnessHeal[unit] or {}
+        -- no healer named: nothing is "yours", as the client answers
+        if healer ~= "player" and calc.read.mine then
+            local r = {}
+            for k, v in pairs(calc.read) do r[k] = v end
+            r.mine, r.others = 0, r.all
+            calc.read = r
+        end
+    end
     function UnitPower() return secret() end
     function UnitPowerMax(_, kind) if kind == 4 then return 5 end return secret() end
     GetComboPoints = secret
@@ -17599,6 +17651,129 @@ function settleFades()
     end
 end
 
+-- (2026-11-29) heal prediction (console/predict.lua) on a console frame
+-- each way (the player's fills one way, the target's the other), an
+-- overhead cell and a group cell: each layer's value and where it lies.
+function PredictPass()
+    if not CreateUnitHealPredictionCalculator then
+        print("predict", "no calculator: no layers", tostring(ns.units.player.health.predict))
+        return
+    end
+    local function fire(e, unit)
+        for _, f in ipairs(events[e] or {}) do
+            if not (f.unitOf and f.unitOf[e]) or f.unitOf[e] == unit then f.scripts.OnEvent(f, e, unit) end
+        end
+    end
+    local realExists, realMax, realHealth = UnitExists, UnitHealthMax, UnitHealth
+    local secrets = false
+    local function num(v) if secrets then return setmetatable({ v = v }, getmetatable(secret())) end return v end
+    UnitExists = function(u) return u == "focus" or u == "party1" or realExists(u) end
+    UnitHealthMax = function() return num(100) end
+    local hp = 60
+    UnitHealth = function() return num(hp) end
+    local cell = CreateFrame("Button", nil, UIParent)
+    cell.unit = "party1"
+    cell:SetSize(120, 40)
+    cell:SetPoint("CENTER")
+    ns.GroupCell(cell, 120, 40)
+    local focus
+    for _, b in ipairs(ns.overheadCells) do if b.unit == "focus" then focus = b end end
+    local frames = { { "player", ns.units.player }, { "target", ns.units.target }, { "focus", focus },
+        { "cell", cell } }
+    local function px(v) return v and (string.format("%.0f", v):gsub("^%-0$", "0")) or "-" end
+    local function show(tag)
+        moved()
+        for _, e in ipairs(frames) do
+            local b = e[2]
+            local p = b and b.health.predict
+            local placed = p and pcall(resolve, b.health) and pcall(resolve, p.glow)
+            if not p then
+                print("predict " .. tag, e[1], "no layers")
+            elseif not placed then
+                local o = {}
+                for _, k in ipairs({ "mine", "others", "shield", "healAbsorb" }) do
+                    table.insert(o, k .. "=" .. ((p.holder.shown and p[k].shown) and tostring(p[k].value) or "off"))
+                end
+                table.insert(o, "glow=" .. ((p.holder.shown and p.reach.shown) and tostring(p.glow.alpha) or "off"))
+                print("predict " .. tag, e[1], "(unplaced)", table.concat(o, " "))
+            else
+                local hr = resolve(b.health)
+                local o = {}
+                for _, k in ipairs({ "mine", "others", "shield", "healAbsorb" }) do
+                    local l = p[k]
+                    local fr = resolve(l:GetStatusBarTexture())
+                    local lit = p.holder.shown and l.shown
+                    table.insert(o, k .. "=" .. (lit and (tostring(l.value) .. "@" .. px(fr[1] and fr[1] - hr[1])
+                        .. "-" .. px(fr[3] and fr[3] - hr[1])) or "off"))
+                end
+                -- the glow as seen: its alpha, and how much of it the heals'
+                -- reach (its clip) lets through
+                local gr, rr = resolve(p.glow), resolve(p.reach)
+                local seen = 0
+                if gr[1] and rr[1] and rr[3] then
+                    seen = math.max(0, math.min(gr[3], math.max(rr[1], rr[3])) - math.max(gr[1], math.min(rr[1], rr[3])))
+                end
+                table.insert(o, "glow=" .. ((p.holder.shown and p.reach.shown) and string.format("%.0f", p.glow.alpha or 1)
+                    .. "@" .. px(gr[1] and gr[1] - hr[1]) .. " seen=" .. px(seen) or "off"))
+                print("predict " .. tag, e[1], string.format("w=%s rev=%s", px(hr[3] - hr[1]),
+                    tostring(b.health.reverse or false)), table.concat(o, " "))
+            end
+        end
+    end
+    -- each case heard by its own event alone (the first by the health's too)
+    local function heal(h, tag, event)
+        for _, u in ipairs({ "player", "target", "focus", "party1" }) do
+            local t = {}
+            for k, v in pairs(h) do t[k] = (type(v) == "number") and num(v) or v end
+            if secrets and h.clamped ~= nil then t.clamped = setmetatable({ v = h.clamped }, getmetatable(secret())) end
+            harnessHeal[u] = t
+        end
+        for _, e in ipairs(frames) do
+            if e[2] and e[2] ~= cell then fire(event or "UNIT_HEAL_PREDICTION", e[2].unit) end
+        end
+        ns.UpdateUnitButton(cell)
+        show(tag)
+    end
+    for _, e in ipairs(frames) do if e[2] and e[2] ~= cell then fire("UNIT_HEALTH", e[2].unit) end end
+    heal({}, "nothing coming")
+    heal({ clamped = true }, "nothing coming, the client says clamped")
+    -- at full health, nothing coming: no glow, whatever the flag says
+    hp = 100
+    for _, e in ipairs(frames) do if e[2] and e[2] ~= cell then fire("UNIT_HEALTH", e[2].unit) end end
+    heal({ clamped = true }, "full health, nothing coming, clamped")
+    hp = 60
+    for _, e in ipairs(frames) do if e[2] and e[2] ~= cell then fire("UNIT_HEALTH", e[2].unit) end end
+    heal({ all = 39, mine = 39, others = 0 }, "a heal 1 short of full")
+    heal({ all = 20, mine = 20, others = 0 }, "my heal of 20 (at 60/100)")
+    heal({ all = 30, mine = 20, others = 10 }, "mine 20, others 10")
+    heal({ all = 40, mine = 25, others = 15, clamped = true }, "past full: clamped at the missing 40")
+    heal({ shield = 25 }, "a shield of 25", "UNIT_ABSORB_AMOUNT_CHANGED")
+    heal({ shield = 100, shieldClamped = true }, "a shield past the most health", "UNIT_ABSORB_AMOUNT_CHANGED")
+    heal({ healAbsorb = 15 }, "a heal absorb of 15", "UNIT_HEAL_ABSORB_AMOUNT_CHANGED")
+    heal({ all = 10, mine = 10, others = 0 }, "a max-health modifier", "UNIT_MAX_HEALTH_MODIFIERS_CHANGED")
+    cell.stub = { name = "Stub", class = "PRIEST", health = 50, maxHealth = 100, power = 10, maxPower = 100,
+        powerType = 0 }
+    ns.UpdateUnitButton(cell)
+    show("the cell simulated")
+    cell.stub = nil
+    ns.SetOption("healPrediction", false)
+    heal({ all = 20, mine = 20, others = 0, shield = 10 }, "heals unticked")
+    ns.SetOption("absorbPrediction", false)
+    show("both unticked")
+    ns.SetOption("healPrediction", true)
+    ns.SetOption("absorbPrediction", true)
+    local realDead = UnitIsDeadOrGhost
+    UnitIsDeadOrGhost = function(u) return u == "target" end
+    heal({ all = 20, mine = 20, others = 0 }, "the target dead")
+    UnitIsDeadOrGhost = realDead
+    secrets = true
+    local used = secretsUsed
+    heal({ all = 40, mine = 25, others = 15, clamped = true, shield = 10, healAbsorb = 5 }, "in combat, secret")
+    print("predict secrets handed to widgets", secretsUsed - used > 0)
+    secrets = false
+    UnitExists, UnitHealthMax, UnitHealth = realExists, realMax, realHealth
+end
+
 -- The console's fading (Console > General > Visibility, Opacity) and the
 -- overhead's (Console > Overhead > Opacity): console/fade.lua.
 function FadePass()
@@ -22677,6 +22852,7 @@ if movePass then
 end
 if minimapPass then MinimapPass() end
 if fadePass then FadePass() end
+if predictPass then PredictPass() end
 
 -- A refused aura read (console/auras.lua's Read): inside a secure call the
 -- client errors on an aura it holds secret rather than return a secret. The

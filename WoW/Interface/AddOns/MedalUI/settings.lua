@@ -76,6 +76,9 @@ local DEFAULTS = {
     consoleMinimal = false, consoleMinimalUnits = 0.2, consoleMinimalRest = 0, consoleMinimalRegen = 0,
     consoleMinimalTarget = false, consoleMinimalHurt = false, consoleMinimalGroup = false, consoleMinimalMouse = true,
     deadColor = "ff40424a", -- a dead friend's frame (dead.lua), every frame and profile
+    -- (2026-11-29, the user's) on every health bar (console/predict.lua): the
+    -- heals on their way and the overheal glow; shields and heal absorbs
+    healPrediction = true, absorbPrediction = true,
     visibility = 1,         -- Bar 1 visibility: see VISIBILITY
     extraVisibility = 1,    -- Extra bar(s) visibility (action bars 2 and 3): see VISIBILITY
     drawer = 1,             -- which way the minimap button drawer opens: see DRAWER

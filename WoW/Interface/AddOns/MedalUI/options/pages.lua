@@ -1262,6 +1262,14 @@ function ns.OptionPages()
                             Color("deadColor", Tr["Dead frame colour"],
                                 Tr["A dead or offline friend's frame: the player's, the party's and the raid's. "
                                     .. "It shows the status icon, time or disconnection, and their name."])),
+                        Group(Tr["Heal prediction"],
+                            Check("healPrediction", Tr["Incoming heals"],
+                                Tr["Heals on their way fill the missing health: yours lighter, everyone else's "
+                                    .. "darker. A glow at the bar's full end says they would heal past full."]),
+                            Check("absorbPrediction", Tr["Shields and heal absorbs"],
+                                Tr["A damage shield shows as a striped tint laid back from the bar's full end, as "
+                                    .. "long as the shield. A heal absorb darkens the end of the health it would "
+                                    .. "take heals from."])),
                         Glows(),
                         Group(Tr["Blizzard's auras (shared by every profile)"],
                             Check("blizzardAuras", Tr["Blizzard's buff and debuff rows"],

@@ -132,6 +132,7 @@ local function UpdateHealth(self)
                 self.health:SetStatusBarColor(unpack(C.dead)) end
         end
         ns.ShowDead(self, isOffline and "offline" or (isDead and "dead"))
+        ns.UpdatePrediction(self)
         if self.value then
             if isOffline then
                 self.value:SetText(PLAYER_OFFLINE)
@@ -153,6 +154,7 @@ local function UpdateHealth(self)
     self.health:SetMinMaxValues(0, max)
     self.health:SetValue(cur)
     self.health:SetStatusBarColor(HealthColor(unit))
+    ns.UpdatePrediction(self)
     if not self.value then return end
     if isOffline then
         self.value:SetText(PLAYER_OFFLINE)
@@ -422,6 +424,11 @@ local function UpdateState(self)
 end
 
 local unitEvents = {
+    -- (2026-11-29) heals on their way, shields, heal absorbs (predict.lua)
+    UNIT_HEAL_PREDICTION = ns.UpdatePrediction,
+    UNIT_ABSORB_AMOUNT_CHANGED = ns.UpdatePrediction,
+    UNIT_HEAL_ABSORB_AMOUNT_CHANGED = ns.UpdatePrediction,
+    UNIT_MAX_HEALTH_MODIFIERS_CHANGED = ns.UpdatePrediction,
     UNIT_HEALTH = UpdateHealth,
     UNIT_HEALTH_FREQUENT = UpdateHealth,
     UNIT_MAXHEALTH = UpdateHealth,
@@ -529,6 +536,7 @@ local function Spawn(unit, forBox)
     -- Player and target: power and health. Party flips it across the beam.
     local h = b:GetHeight()
     b.power, b.health = Bar(b, side), Bar(b, side)
+    ns.AttachPrediction(b)
     ns.LayPower(b, style.power, style.seam, h)
     b.power:SetPoint("LEFT")
     b.power:SetPoint("RIGHT")

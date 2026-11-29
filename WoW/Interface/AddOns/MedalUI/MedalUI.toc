@@ -25,6 +25,7 @@ console\layout.lua
 console\light_profile.lua
 console\frame.lua
 console\unbound.lua
+console\predict.lua
 console\units.lua
 console\auras.lua
 console\xp.lua

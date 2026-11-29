@@ -348,6 +348,7 @@ local function CreateCell(unit, kind, chip)
         gloss:SetColorTexture(1, 1, 1, 0)
     end
     b.health = health
+    ns.AttachPrediction(b)
     local power = CreateFrame("StatusBar", nil, window)
     power:SetPoint("BOTTOMLEFT")
     power:SetPoint("BOTTOMRIGHT")
@@ -374,7 +375,13 @@ local function CreateCell(unit, kind, chip)
         "UNIT_PORTRAIT_UPDATE", "UNIT_MODEL_CHANGED" }) do
         ns.RegisterUnitEvent(b, event, unit)
     end
+    local predicts = {}
+    for _, event in ipairs(ns.PREDICTION_EVENTS) do
+        predicts[event] = true
+        ns.RegisterUnitEvent(b, event, unit)
+    end
     b:SetScript("OnEvent", function(self, event)
+        if predicts[event] then return ns.UpdatePrediction(self) end
         if event == "UNIT_PORTRAIT_UPDATE" or event == "UNIT_MODEL_CHANGED" or event == "UNIT_NAME_UPDATE" then
             Face(self)
         end
@@ -615,6 +622,7 @@ function UpdateUnitStatus(b)
         b.health:SetValue(health)
         local c = RAID_CLASS_COLORS[stub.class] or FACTION_BAR_COLORS[2]
         if c then b.health:SetStatusBarColor(Muted(c.r, c.g, c.b)) end
+        ns.UpdatePrediction(b)
         b.name:SetText(ns.EditedName(b, stub.name or b.unit))
         if stub.dead then
             b.value:SetText(DEAD)
@@ -637,6 +645,7 @@ function UpdateUnitStatus(b)
     b.health:SetMinMaxValues(0, max)
     b.health:SetValue(cur)
     b.health:SetStatusBarColor(HealthColor(unit))
+    ns.UpdatePrediction(b)
 
     b.name:SetText(ns.EditedName(b, ns.Or(UnitName(unit), unit)))
     if not UnitIsConnected(unit) then
