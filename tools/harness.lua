@@ -17806,6 +17806,54 @@ function PredictPass()
             end
         end
     end
+    -- (2026-11-29) the art as drawn: each pattern's file, blend, colour and
+    -- coordinates (the tile over the bar's size), the span its clip lets
+    -- through, the shield's edge and gradient, the flare's file and turn
+    local function art(tag)
+        moved()
+        local function f2(v) return v and (string.format("%.2f", v):gsub("^%-0%.00$", "0.00")) or "-" end
+        for _, e in ipairs(frames) do
+            local b = e[2]
+            local p = b and b.health.predict
+            if p and e[1] ~= "focus" then
+                local hr = resolve(b.health)
+                local o = {}
+                for _, k in ipairs({ "mineMotes", "othersMotes", "stripes", "hatch" }) do
+                    local t = p[k]
+                    local clip = ({ mineMotes = p.mineClip, othersMotes = p.othersClip, stripes = p.stripesClip,
+                        hatch = p.hatchClip })[k]
+                    local cr = resolve(clip)
+                    local c, v = t.coords or {}, t.vertex or {}
+                    o[#o + 1] = string.format("%s=%s %s %s,%s,%s,%s rgba=%s,%s,%s,%s clip=%s@%s-%s %s", k,
+                        tostring(t.texture):match("[^\\]+$"), tostring(t.blend), f2(c[1]), f2(c[2]), f2(c[3]),
+                        f2(c[4]), f2(v[1]), f2(v[2]), f2(v[3]), f2(v[4]),
+                        (p.holder.shown and clip.shown) and "on" or "off",
+                        px(cr[1] and cr[1] - hr[1]), px(cr[3] and cr[3] - hr[1]),
+                        (t.wrapH == "REPEAT" and t.wrapV == "REPEAT") and "repeat" or "clamp")
+                end
+                -- the shield's edge, and how much of it its clip lets through
+                local er, sr = resolve(p.edge), resolve(p.stripesClip)
+                local seen = 0
+                if er[1] and sr[1] then seen = math.max(0, math.min(er[3], sr[3]) - math.max(er[1], sr[1])) end
+                -- (and clipped by it: one of its parents)
+                local inClip, f = false, p.edge:GetParent()
+                while f do
+                    if f == p.stripesClip then inClip = true end
+                    f = f:GetParent()
+                end
+                o[#o + 1] = "edge@" .. px(er[1] and er[1] - hr[1]) .. "-" .. px(er[3] and er[3] - hr[1])
+                    .. " seen=" .. px(seen) .. " inClip=" .. tostring(inClip)
+                local g = p.shieldFill.gradient
+                local function alpha(c) return c and (c.a or c[4]) end
+                o[#o + 1] = "shieldFade=" .. (g and (tostring(g[1]) .. " " .. f2(alpha(g[2])) .. ">" .. f2(alpha(g[3])))
+                    or "none")
+                local gc = p.glow.coords or {}
+                o[#o + 1] = "flare=" .. tostring(p.glow.texture):match("[^\\]+$") .. " " .. tostring(p.glow.blend)
+                    .. " u=" .. f2(gc[1]) .. "-" .. f2(gc[2])
+                print("predict art " .. tag, e[1], table.concat(o, " | "))
+            end
+        end
+    end
     -- each case heard by its own event alone (the first by the health's too)
     local function heal(h, tag, event)
         for _, u in ipairs({ "player", "target", "focus", "party1" }) do
@@ -17832,10 +17880,20 @@ function PredictPass()
     heal({ all = 39, mine = 39, others = 0 }, "a heal 1 short of full")
     heal({ all = 20, mine = 20, others = 0 }, "my heal of 20 (at 60/100)")
     heal({ all = 30, mine = 20, others = 10 }, "mine 20, others 10")
+    art("heals")
+    -- the motes drift: one second on (3 UI px right, 5 up: a 32 px tile)
+    local driver = ns.predictDriver
+    print("predict drift", "running=" .. tostring(driver.shown))
+    driver.scripts.OnUpdate(driver, 1)
+    art("drifted 1 s")
+    driver.scripts.OnUpdate(driver, 31)
+    art("drifted 32 s: back where it began")
     heal({ all = 40, mine = 25, others = 15, clamped = true }, "past full: clamped at the missing 40")
     heal({ shield = 25 }, "a shield of 25", "UNIT_ABSORB_AMOUNT_CHANGED")
+    art("shield")
     heal({ shield = 100, shieldClamped = true }, "a shield past the most health", "UNIT_ABSORB_AMOUNT_CHANGED")
     heal({ healAbsorb = 15 }, "a heal absorb of 15", "UNIT_HEAL_ABSORB_AMOUNT_CHANGED")
+    art("heal absorb")
     heal({ all = 10, mine = 10, others = 0 }, "a max-health modifier", "UNIT_MAX_HEALTH_MODIFIERS_CHANGED")
     cell.stub = { name = "Stub", class = "PRIEST", health = 50, maxHealth = 100, power = 10, maxPower = 100,
         powerType = 0 }
@@ -17844,8 +17902,21 @@ function PredictPass()
     cell.stub = nil
     ns.SetOption("healPrediction", false)
     heal({ all = 20, mine = 20, others = 0, shield = 10 }, "heals unticked")
+    art("heals unticked")
     ns.SetOption("absorbPrediction", false)
     show("both unticked")
+    art("both unticked")
+    driver.scripts.OnUpdate(driver, 0.1)
+    print("predict drift", "running, nothing to drift=" .. tostring(driver.shown))
+    -- shields unticked alone, then heals too: from drifting straight to
+    -- nothing shown, the driver let go
+    ns.SetOption("healPrediction", true)
+    heal({ all = 20, mine = 20, others = 0, shield = 10, healAbsorb = 5 }, "shields unticked")
+    art("shields unticked")
+    print("predict drift", "running, heals shown=" .. tostring(driver.shown))
+    ns.SetOption("healPrediction", false)
+    driver.scripts.OnUpdate(driver, 0.1)
+    print("predict drift", "running, from heals to nothing=" .. tostring(driver.shown))
     ns.SetOption("healPrediction", true)
     ns.SetOption("absorbPrediction", true)
     local realDead = UnitIsDeadOrGhost
@@ -17856,6 +17927,7 @@ function PredictPass()
     local used = secretsUsed
     heal({ all = 40, mine = 25, others = 15, clamped = true, shield = 10, healAbsorb = 5 }, "in combat, secret")
     print("predict secrets handed to widgets", secretsUsed - used > 0)
+    art("in combat, secret")
     secrets = false
     UnitExists, UnitHealthMax, UnitHealth = realExists, realMax, realHealth
 end
@@ -22438,8 +22510,28 @@ if dispelPass then
                 .. (on and (" " .. string.format("%d,%d,%d,%.2f", t.vertex[1] * 255 + 0.5, t.vertex[2] * 255 + 0.5,
                     t.vertex[3] * 255 + 0.5, t.vertex[4] or 1) .. " onFill=" .. tostring(anchored)) or ""),
                 "aggro=" .. tostring(b.threatGlow.shown))
+            -- (2026-11-29) its type's pattern over it, in a clip on the fill
+            local pt, clip = b.dispelPattern, b.dispelPatternClip
+            local pon = clip and clip.shown ~= false
+            local c, v = pt and pt.coords or {}, pt and pt.vertex or {}
+            print("dispel pattern " .. tag, pon and string.format("%s %s,%s rgba=%d,%d,%d,%.2f clipOnFill=%s %s",
+                tostring(pt.texture):match("[^\\]+$"), c[2] and string.format("%.2f", c[2]) or "-",
+                c[4] and string.format("%.2f", c[4]) or "-", v[1] * 255 + 0.5, v[2] * 255 + 0.5, v[3] * 255 + 0.5,
+                v[4] or 1, tostring(clip.all == b.health:GetStatusBarTexture()),
+                (pt.wrapH == "REPEAT" and pt.wrapV == "REPEAT") and "repeat" or "clamp") or "off")
         end
         ns.SetOption("dispelStyle", "health")
+        for _, kind in ipairs({ "Magic", "Curse", "Disease" }) do tint(kind:lower(), kind) end
+        -- every type's pattern (this class dispels two): file, tiles, colour;
+        -- none for Bleed
+        for _, kind in ipairs({ "Magic", "Curse", "Poison", "Disease", "Bleed" }) do
+            local t = UIParent:CreateTexture()
+            local had = ns.DispelPattern(t, kind, 240, 36)
+            local c, v = t.coords or {}, t.vertex or {}
+            print("dispel pattern of " .. kind, tostring(had), had and string.format("%s %.2f,%.2f rgba=%d,%d,%d,%.2f",
+                tostring(t.texture):match("[^\\]+$"), c[2], c[4], v[1] * 255 + 0.5, v[2] * 255 + 0.5, v[3] * 255 + 0.5,
+                v[4]) or "")
+        end
         tint("poison", "Poison")
         tint("poison, tanking", "Poison", 3)
         tint("none", nil)

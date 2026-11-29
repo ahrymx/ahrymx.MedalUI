@@ -21,13 +21,29 @@
 -- and the glow), absorbPrediction (shields and heal absorbs).
 local _, ns = ...
 
-local MINE = { 0.38, 0.80, 0.46, 0.85 }
-local OTHERS = { 0.22, 0.58, 0.34, 0.85 }
-local SHIELD = { 0.78, 0.88, 1.00, 0.30 }
-local HEAL_ABSORB = { 0.40, 0.04, 0.06, 0.80 }
-local GLOW = { 0.55, 1.00, 0.60 }
-local GLOW_W = 10                   -- the overheal glow's width, inside the full end
-local STRIPES = ns.media .. "predict-shield"
+-- (2026-11-29, the user's picks from art/bars/mock_predict.py: 1C animated,
+-- 2A, 3C, 4A in white gold) Each pattern is a tile (art/bars/gen_predict.py)
+-- repeated by texture coordinates over the whole bar, inside a clip frame
+-- over its layer's fill: the pattern stays still as the fill moves, and no
+-- secret is read. The heals' motes drift (one driver, Drift).
+local MINE = { 0.38, 0.80, 0.46, 0.70 }
+local OTHERS = { 0.22, 0.58, 0.34, 0.70 }
+local SHIELD = { 0.78, 0.88, 1.00 }
+local SHIELD_INNER, SHIELD_OUTER = 0.24, 0.11    -- its tint's alpha: brightest at its leading end
+local HEAL_ABSORB = { 0.40, 0.04, 0.06, 0.78 }
+local GLOW_W = 16                   -- the overheal flare's width, inside the full end
+local ART = {
+    motes = { ns.media .. "predict-motes", 32 },        -- file, the tile's UI size
+    shield = { ns.media .. "predict-shield", 16 },
+    healAbsorb = { ns.media .. "predict-healabsorb", 16 },
+}
+local FLARE = ns.media .. "predict-overheal"
+local MOTES_C, MOTES_A = 0.5, 0.55      -- the motes: the layer's colour lightened, and their alpha
+local STRIPES_C, STRIPES_A = { 0.80, 0.90, 1.00 }, 0.38
+local EDGE_C = { 0.90, 0.97, 1.00, 0.95 }  -- the shield's bright leading edge
+local HATCH_C = { 1.00, 0.92, 0.70, 0.55 } -- the heal absorb's crosshatch, white gold
+local DRIFT = { 3, 5 }                  -- the motes' drift, UI px a second (right, up)
+local DRIFT_LOOP = 32                   -- seconds: DRIFT times it, whole tiles of 32
 
 ns.PREDICTION_EVENTS = { "UNIT_HEAL_PREDICTION", "UNIT_ABSORB_AMOUNT_CHANGED",
     "UNIT_HEAL_ABSORB_AMOUNT_CHANGED", "UNIT_MAX_HEALTH_MODIFIERS_CHANGED" }
@@ -68,6 +84,57 @@ local function Layer(parent, texture, c)
     return s
 end
 
+-- A pattern over a layer's fill: a clip frame on the fill, the tile across
+-- the whole bar inside it. Returns the clip and the texture.
+local function Pattern(holder, layer, health, art, c, a, blend)
+    local clip = CreateFrame("Frame", nil, holder)
+    clip:SetClipsChildren(true)
+    clip:SetFrameLevel(layer:GetFrameLevel() + 1)
+    clip:SetAllPoints(layer:GetStatusBarTexture())
+    local sheet = CreateFrame("Frame", nil, clip)
+    sheet:SetAllPoints(health)
+    local tex = sheet:CreateTexture(nil, "ARTWORK")
+    tex:SetTexture(art[1], "REPEAT", "REPEAT")
+    tex:SetAllPoints(health)
+    tex:SetVertexColor(c[1], c[2], c[3], a)
+    if blend then tex:SetBlendMode(blend) end
+    tex.tile, clip.sheet = art[2], sheet
+    return clip, tex
+end
+
+-- a pattern's texture coordinates for a bar w x h, shifted by (du, dv) tiles
+local function Tile(tex, w, h, du, dv)
+    if not (w and w > 0 and h and h > 0) then return end
+    du, dv = du or 0, dv or 0
+    tex:SetTexCoord(du, du + w / tex.tile, dv, dv + h / tex.tile)
+end
+
+-- The motes over the heals, drifting: their coordinates shifted by the
+-- time (one driver for every bar, ticking while one shows heals)
+local drifting, clock = {}, 0
+local function Drift(p)
+    local w, h = p.width, p.height
+    local s = clock
+    for _, tex in ipairs({ p.mineMotes, p.othersMotes }) do
+        Tile(tex, w, h, -s * DRIFT[1] / tex.tile, s * DRIFT[2] / tex.tile)
+    end
+end
+local driver = CreateFrame("Frame")
+driver:Hide()
+driver:SetScript("OnUpdate", function(self, elapsed)
+    -- (a whole number of tiles each way in DRIFT_LOOP: no jump as it wraps)
+    clock = (clock + elapsed) % DRIFT_LOOP
+    for p in pairs(drifting) do
+        if p.holder:IsVisible() then Drift(p) end
+    end
+    if not next(drifting) then self:Hide() end
+end)
+ns.predictDriver = driver   -- (the harness's way in)
+local function Drifting(p, on)
+    drifting[p] = on or nil
+    if on then driver:Show() end
+end
+
 -- Where each layer starts, by the way the health fills: a layer begins
 -- where the one under it ends. Laid again only when the fill's direction
 -- or the bar's width changes.
@@ -103,10 +170,24 @@ local function Lay(p, health)
     p.glow:ClearAllPoints()
     p.glow:SetPoint("TOP" .. finish, health, "TOP" .. finish)
     p.glow:SetPoint("BOTTOM" .. finish, health, "BOTTOM" .. finish)
-    if p.glow.SetGradient and CreateColor then
-        local clear, lit = CreateColor(GLOW[1], GLOW[2], GLOW[3], 0), CreateColor(GLOW[1], GLOW[2], GLOW[3], 0.9)
-        if rev then p.glow:SetGradient("HORIZONTAL", lit, clear) else p.glow:SetGradient("HORIZONTAL", clear, lit) end
+    -- the flare's rim is drawn at its right: turned for a bar full at its left
+    if rev then p.glow:SetTexCoord(1, 0, 0, 1) else p.glow:SetTexCoord(0, 1, 0, 1) end
+    -- the shield's tint brightest at its leading end (the shield's start:
+    -- it grows back from the full end), and its bright edge there
+    if p.shieldFill.SetGradient and CreateColor then
+        local inner = CreateColor(SHIELD[1], SHIELD[2], SHIELD[3], SHIELD_INNER)
+        local outer = CreateColor(SHIELD[1], SHIELD[2], SHIELD[3], SHIELD_OUTER)
+        if rev then p.shieldFill:SetGradient("HORIZONTAL", outer, inner)
+        else p.shieldFill:SetGradient("HORIZONTAL", inner, outer) end
     end
+    p.edge:ClearAllPoints()
+    p.edge:SetPoint("TOP" .. start, p.stripesClip, "TOP" .. start)
+    p.edge:SetPoint("BOTTOM" .. start, p.stripesClip, "BOTTOM" .. start)
+    -- the patterns across the bar, again for its size
+    local h = health:GetHeight()
+    p.height = h
+    for _, tex in ipairs({ p.stripes, p.hatch }) do Tile(tex, w, h) end
+    Drift(p)
 end
 
 function ns.AttachPrediction(b)
@@ -118,27 +199,37 @@ function ns.AttachPrediction(b)
     -- one frame over the bar, clipping all of it to the bar
     local holder = CreateFrame("Frame", nil, health)
     holder:SetAllPoints(health)
-    holder:SetFrameLevel(health:GetFrameLevel() + 1)
+    -- (over a dispel's pattern, at the health's level + 1: console/auras.lua)
+    holder:SetFrameLevel(health:GetFrameLevel() + 2)
     holder:SetClipsChildren(true)
     p.holder = holder
-    p.shield = Layer(holder, ns.bar, SHIELD)
+    -- a shield: a pale tint (its gradient: Lay), stripes, a bright edge
+    p.shield = Layer(holder, ns.bar, { 1, 1, 1, 1 })
     p.shield:SetAllPoints(health)
-    p.stripes = p.shield:CreateTexture(nil, "OVERLAY")
-    p.stripes:SetTexture(STRIPES, "REPEAT", "REPEAT")
-    p.stripes:SetHorizTile(true)
-    p.stripes:SetVertTile(true)
-    p.stripes:SetAllPoints(p.shield:GetStatusBarTexture())
+    p.shieldFill = p.shield:GetStatusBarTexture()
+    p.stripesClip, p.stripes = Pattern(holder, p.shield, health, ART.shield, STRIPES_C, STRIPES_A, "ADD")
+    p.edge = p.stripesClip.sheet:CreateTexture(nil, "OVERLAY")
+    p.edge:SetColorTexture(EDGE_C[1], EDGE_C[2], EDGE_C[3], EDGE_C[4])
+    p.edge:SetWidth(1)
+    -- the heals: a tint and drifting motes each
     p.mine = Layer(holder, ns.bar, MINE)
     p.others = Layer(holder, ns.bar, OTHERS)
+    local function Light(c)
+        return { math.min(1, c[1] + MOTES_C), math.min(1, c[2] + MOTES_C), math.min(1, c[3] + MOTES_C) }
+    end
+    p.mineClip, p.mineMotes = Pattern(holder, p.mine, health, ART.motes, Light(MINE), MOTES_A, "ADD")
+    p.othersClip, p.othersMotes = Pattern(holder, p.others, health, ART.motes, Light(OTHERS), MOTES_A, "ADD")
+    -- a heal absorb: crimson under a white-gold crosshatch
     p.healAbsorb = Layer(holder, ns.bar, HEAL_ABSORB)
+    p.hatchClip, p.hatch = Pattern(holder, p.healAbsorb, health, ART.healAbsorb, HATCH_C, HATCH_C[4])
     -- the glow, clipped to the heals' reach (Lay): no heal, no glow
     p.reach = CreateFrame("Frame", nil, holder)
     p.reach:SetClipsChildren(true)
-    p.reach:SetFrameLevel(p.others:GetFrameLevel() + 1)
+    p.reach:SetFrameLevel(p.othersClip:GetFrameLevel() + 1)
     local lamp = CreateFrame("Frame", nil, p.reach)
     lamp:SetAllPoints(health)
     p.glow = lamp:CreateTexture(nil, "OVERLAY")
-    p.glow:SetColorTexture(1, 1, 1, 1)
+    p.glow:SetTexture(FLARE)
     p.glow:SetBlendMode("ADD")
     p.glow:SetWidth(GLOW_W)
     p.glow:SetAlpha(0)
@@ -169,14 +260,17 @@ function ns.UpdatePrediction(b)
         heals, absorbs = false, false
     end
     p.holder:SetShown(heals or absorbs)
-    if not (heals or absorbs) then return end
+    if not (heals or absorbs) then Drifting(p, false) return end
     Lay(p, health)
     UnitGetDetailedHealPrediction(unit, "player", p.calc)
     local max = UnitHealthMax(unit)
     if not ns.IsSecret(max) and max <= 0 then max = 1 end
     p.mine:SetShown(heals)
     p.others:SetShown(heals)
+    p.mineClip:SetShown(heals)
+    p.othersClip:SetShown(heals)
     p.reach:SetShown(heals)
+    Drifting(p, heals)
     if heals then
         local _, mine, others, clamped = p.calc:GetIncomingHeals()
         p.mine:SetMinMaxValues(0, max)
@@ -186,7 +280,9 @@ function ns.UpdatePrediction(b)
         Lit(p.glow, clamped)
     end
     p.shield:SetShown(absorbs)
+    p.stripesClip:SetShown(absorbs)
     p.healAbsorb:SetShown(absorbs)
+    p.hatchClip:SetShown(absorbs)
     if absorbs then
         p.shield:SetMinMaxValues(0, max)
         p.shield:SetValue((p.calc:GetDamageAbsorbs()))
