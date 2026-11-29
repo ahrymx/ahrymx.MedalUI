@@ -110,6 +110,14 @@ function Q.Tag(id)
     return t ~= "" and t or nil
 end
 
+-- (2026-11-29) Whether the game tags quest id a PvP quest (Enum.QuestTag.PvP,
+-- 41): a battleground's, or a world PvP objective's. False when it gives no tag.
+local PVP = Enum and Enum.QuestTag and Enum.QuestTag.PvP or 41
+function Q.PvP(id)
+    if type(id) ~= "number" then return false end
+    return TagOf(id) == PVP
+end
+
 -- The quests that keep(id) takes, in the log's order: { id, index, title,
 -- level, zone, state (1 complete, -1 failed, 0), objectives { text, done },
 -- item, daily (daily or weekly), kind (Kind's) }.

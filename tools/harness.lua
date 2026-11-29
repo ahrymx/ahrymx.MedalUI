@@ -8682,6 +8682,24 @@ if sidePass then
                 G.Reset()
                 plan("dungeon quests back")
             end)()
+            -- (2026-11-29, the user's) nor a PvP quest: Far Filler (to take)
+            -- of QuestieDB's Battlegrounds sort, the Kobold quest (in the log)
+            -- by the game's PvP tag; out again after
+            ;(function()
+                local tagOf = C_QuestLog.GetQuestTagInfo
+                C_QuestLog.GetQuestTagInfo = function(id)
+                    if id == 102 then return { tagID = 41 } end
+                    return tagOf(id)
+                end
+                quests[302].zoneOrSort = -25
+                G.Reset()
+                plan("pvp quests left out")
+                plan("pvp quests left out, frozen", true)
+                quests[302].zoneOrSort = nil
+                C_QuestLog.GetQuestTagInfo = tagOf
+                G.Reset()
+                plan("pvp quests back")
+            end)()
             -- the third choice: the list, the head's waypoint at its giver
             local sortB
             for _, b in ipairs(z.paint) do
