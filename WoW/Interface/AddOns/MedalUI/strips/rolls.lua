@@ -997,6 +997,15 @@ local KINDS = {
 -- H.bossSeen: "#id" or name -> true; H.mobKind: name -> "boss"/"elite"/"misc"
 local H = { bossSeen = {}, mobKind = {} }
 
+-- (2026-11-28) the window's sounds, its own files (art/sounds/gen_sounds.py):
+-- an item dropping as a roll pops it up; a clock's tick each second once a
+-- roll not chosen has WARN seconds left
+H.SOUNDS = { drop = "rolls-drop.ogg", tick = "rolls-tick.ogg" }
+H.WARN = 20
+function H.Sound(which)
+    if PlaySoundFile then PlaySoundFile(ns.media .. "sounds\\" .. H.SOUNDS[which], "SFX") end
+end
+
 function H.Kind(info)
     local k = api.Kind and api.Kind(info)
     if k then return k end
@@ -1751,6 +1760,17 @@ local function Tick()
         if TimeLeft(chosen[i].roll) <= 0 then table.remove(chosen, i); ran = true end
     end
     if ran then Draw() end
+    -- a roll not chosen with WARN seconds or less left: the clock ticks once
+    -- a second, counted off the soonest such roll, until it is chosen or gone
+    local soonest, by
+    for _, o in ipairs(owed) do
+        local left = TimeLeft(o)
+        if left > 0 and left <= H.WARN and (not soonest or left < soonest) then soonest, by = left, o.id end
+    end
+    -- the second ticked is the roll's too: another roll's same second ticks
+    local second = soonest and (by .. ":" .. math.ceil(soonest))
+    if second and second ~= H.ticked and ns.db.rollsSoundLate then H.Sound("tick") end
+    H.ticked = second
     for i, s in ipairs(stamps) do if s:IsShown() and chosen[i] then FillStamp(s, chosen[i]) end end
     if logHead.drop and Rolling(logHead.drop) then State(foot, logHead.drop, logHead.info) end
     if decidedAt and not byHand and ns.db.rollsAutoClose == true then
@@ -1787,8 +1807,11 @@ end
 
 local function Show(hand)
     if hand then byHand = true end
+    -- popped up by a roll (not the die, not already open): a sound
+    local popped = not hand and not frame:IsShown()
     Draw()
     frame:Show()
+    if popped and ns.db.rollsSoundOpen then H.Sound("drop") end
 end
 
 local function Close()

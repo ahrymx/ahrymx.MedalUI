@@ -1480,6 +1480,12 @@ function ns.OptionPages()
                                 step = 1, needs = "rollsAutoClose",
                                 tip = Tr["How long the Roll window stays once everything is decided."],
                                 text = function(v) return string.format(Tr["%ds"], math.floor(v + 0.5)) end },
+                            Check("rollsSoundOpen", Tr["Sound when it pops up"],
+                                Tr["An item drops as an item to roll on pops the Roll window up. Not when you open "
+                                    .. "it with the die, nor when it is open already."]),
+                            Check("rollsSoundLate", Tr["Tick when time runs short"],
+                                Tr["A clock ticks each second once an item you have not chosen on has twenty "
+                                    .. "seconds left, until you choose or its time is up."]),
                             Check("simRolls", Tr["Simulate rolls"], Tr["Drop simulated items to roll on: the Roll "
                                 .. "window pops up as for a real roll, its choices work, and a simulated group rolls "
                                 .. "too. A small panel on the right sets what drops. Nothing is sent to the game."])),

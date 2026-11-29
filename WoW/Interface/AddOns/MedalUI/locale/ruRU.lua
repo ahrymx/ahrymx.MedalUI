@@ -3311,3 +3311,7 @@ L["How long the Roll window stays once everything is decided."] = "Скольк�
 L["Once every roll is chosen and the item decided, the Roll window closes by itself, a bar along its foot running out first. Not when you opened it with the die. Untick it to keep it open until you close it."] = "Когда все броски сделаны и предмет разыгран, окно бросков закрывается само, сперва истекает полоска внизу. Не закрывается, если вы открыли его кубиком. Снимите флажок, чтобы оно оставалось открытым, пока вы его не закроете."
 L["Show everyone's rolls."] = "Показать броски всех."
 L["Hide everyone's rolls."] = "Скрыть броски всех."
+L["Sound when it pops up"] = "Звук при появлении"
+L["An item drops as an item to roll on pops the Roll window up. Not when you open it with the die, nor when it is open already."] = "Звук падающего предмета, когда предмет для броска открывает окно бросков. Не при открытии кубиком и не когда окно уже открыто."
+L["Tick when time runs short"] = "Тиканье, когда время на исходе"
+L["A clock ticks each second once an item you have not chosen on has twenty seconds left, until you choose or its time is up."] = "Часы тикают каждую секунду, когда до конца броска на предмет, по которому вы ещё не выбрали, остаётся двадцать секунд, пока вы не выберете или время не выйдет."

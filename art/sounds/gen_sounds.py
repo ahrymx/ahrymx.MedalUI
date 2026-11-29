@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""The Roll window's sounds, made here rather than borrowed (2026-11-28).
+
+The user's calls: an item dropping as the window pops up for a roll; a
+clock ticking every second once a roll not chosen has 20 seconds left.
+
+Synthesised, so they play the same on Forever and retail by PlaySoundFile
+on the addon's own path (no SOUNDKIT key to be missing). Mono, 44.1 kHz,
+Ogg Vorbis, written to media/sounds/:
+
+  rolls-drop.ogg  a small thud and a metal clink, one bounce   (~0.6 s)
+  rolls-tick.ogg  a clock's tick: a click and a short wooden ring (~0.08 s)
+
+Run: python3 art/sounds/gen_sounds.py   (needs numpy, soundfile, oggenc)
+"""
+import os
+import subprocess
+import tempfile
+
+import numpy as np
+import soundfile as sf
+
+RATE = 44100
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "..", "..", "WoW", "Interface", "AddOns", "MedalUI", "media", "sounds")
+rng = np.random.default_rng(1128)        # fixed: the same bytes every run
+
+
+def t(seconds):
+    return np.arange(int(RATE * seconds)) / RATE
+
+
+def ring(freq, decay, seconds, phase=0.0):
+    x = t(seconds)
+    return np.sin(2 * np.pi * freq * x + phase) * np.exp(-x / decay)
+
+
+def lowpass(x, cutoff):
+    # one pole, enough for softening noise
+    a = np.exp(-2 * np.pi * cutoff / RATE)
+    y = np.empty_like(x)
+    acc = 0.0
+    for i, v in enumerate(x):
+        acc = (1 - a) * v + a * acc
+        y[i] = acc
+    return y
+
+
+def place(buf, sound, at):
+    i = int(RATE * at)
+    buf[i:i + len(sound)] += sound[:len(buf) - i]
+
+
+def fade_edges(x, ms=2):
+    n = int(RATE * ms / 1000)
+    x[:n] *= np.linspace(0, 1, n)
+    x[-n:] *= np.linspace(1, 0, n)
+    return x
+
+
+def normalise(x, peak_db):
+    return x / np.max(np.abs(x)) * 10 ** (peak_db / 20)
+
+
+def clink(seconds, scale):
+    # a small metal piece: inharmonic partials, the high ones dying first
+    parts = [(1870, 0.16, 1.0), (2930, 0.11, 0.7), (4610, 0.07, 0.45), (6340, 0.045, 0.3)]
+    s = sum(a * ring(f, d, seconds, rng.uniform(0, 6.28)) for f, d, a in parts)
+    hit = rng.normal(0, 1, int(RATE * 0.004)) * np.exp(-np.arange(int(RATE * 0.004)) / (RATE * 0.001))
+    s[:len(hit)] += hit * 0.8
+    return s * scale
+
+
+def drop():
+    buf = np.zeros(int(RATE * 0.62))
+    # the thud: a low body and soft noise, gone in ~80 ms
+    thud = ring(95, 0.035, 0.2) * 0.9 + ring(160, 0.02, 0.2) * 0.4
+    thud += lowpass(rng.normal(0, 1, len(thud)), 900) * np.exp(-t(0.2) / 0.015) * 1.6
+    place(buf, thud, 0.0)
+    # the clink as it lands, then a smaller one as it settles
+    place(buf, clink(0.5, 0.55), 0.004)
+    place(buf, clink(0.4, 0.22), 0.095)
+    return fade_edges(normalise(buf, -4.0))
+
+
+def tick():
+    buf = np.zeros(int(RATE * 0.085))
+    click = rng.normal(0, 1, int(RATE * 0.003)) * np.exp(-np.arange(int(RATE * 0.003)) / (RATE * 0.0006))
+    place(buf, click, 0.0)
+    # the escapement's ring, bright and short, and a hollow wooden body
+    place(buf, ring(3150, 0.006, 0.05) * 0.6 + ring(2200, 0.009, 0.05) * 0.5, 0.0005)
+    place(buf, ring(820, 0.012, 0.07) * 0.45, 0.001)
+    return fade_edges(normalise(buf, -6.0), ms=1)
+
+
+def write(name, data):
+    os.makedirs(OUT, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        wav = os.path.join(tmp, name + ".wav")
+        sf.write(wav, data.astype(np.float32), RATE, subtype="PCM_16")
+        out = os.path.join(OUT, name + ".ogg")
+        subprocess.run(["oggenc", "-Q", "-q", "5", "--serial", "1128", "-o", out, wav], check=True)
+    print(os.path.relpath(out), f"{len(data) / RATE:.2f}s")
+
+
+if __name__ == "__main__":
+    write("rolls-drop", drop())
+    write("rolls-tick", tick())

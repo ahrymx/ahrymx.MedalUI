@@ -9736,10 +9736,17 @@ if sidePass then
             local c = g and { g[1], g[2] } or t.color
             return c and c[1] > 0.75 and c[2] < 0.3
         end
+        -- (2026-11-28) the window's sounds, each played recorded by its name
+        -- and printed under the case it played in
+        local played = {}
+        PlaySoundFile = function(path, channel)
+            table.insert(played, tostring(path):match("([^\\/]+)%.ogg$") .. ":" .. tostring(channel))
+        end
         local function rolls(tag)
             if win:IsShown() then update() end
             print(tag, win:IsShown() and "shown" or "hidden", string.format("h=%.0f", win:GetHeight()),
                 "owed=" .. #R.owed(), "chosen=" .. #R.chosen(), "rolled=" .. table.concat(loot.rolled, ","))
+            if #played > 0 then print("", "sounds", table.concat(played, ",")); played = {} end
             -- (2026-11-28) the kinds' buttons, the title line, the open menu
             for _, b in ipairs(R.cats) do
                 if b:IsShown() then
@@ -10011,6 +10018,19 @@ if sidePass then
         R.top.close.scripts.OnClick(R.top.close)
         print("rolls closed by its cross", win:IsShown() and "shown" or "hidden")
         column(L)
+        -- (2026-11-28) both sounds ticked off: a roll pops the window up
+        -- with its time already short, and nothing plays
+        ns.SetOption("rollsSoundOpen", false)
+        ns.SetOption("rollsSoundLate", false)
+        loot.rolls[14] = { link = blade, left = 8000,
+            info = { "iconBlade", "Supremus Blade", 1, 4, true, true, true, false, nil, nil, nil, nil, false } }
+        fire("START_LOOT_ROLL", 14, 30000)
+        rolls("rolls popped, 8s left, both sounds off: silent")
+        loot.rolls[14] = nil
+        fire("CANCEL_LOOT_ROLL", 14)
+        R.top.close.scripts.OnClick(R.top.close)
+        ns.SetOption("rollsSoundOpen", true)
+        ns.SetOption("rollsSoundLate", true)
         -- a greed-only roll, no reason given: need greyed, the game's
         -- sentence missing, ours; 8 s left: red. Cancelled by the game: gone
         loot.rolls[13] = { link = blade, left = 8000,
@@ -10208,6 +10228,18 @@ if sidePass then
             press("rolls.raid")
             tick(8)
             rolls("rolls sim a raid, eight seconds on")
+            -- (2026-11-28) the clock: silent until 20 s are left, then a tick
+            -- each new second (a second already ticked ticks no more)
+            do
+                tick(31)
+                rolls("rolls sim 21 s left: no tick yet")
+                for k = 1, 3 do
+                    tick(1)
+                    rolls("rolls sim " .. (21 - k) .. " s left")
+                end
+                tick(0.4)
+                rolls("rolls sim the same second: no tick")
+            end
             -- a real roll meanwhile: the game's, kept when the simulation ends
             loot.rolls[11] = { link = blade, left = 30000,
                 info = { "iconBlade", "Supremus Blade", 1, 4, true, true, true, false, nil, nil, nil, nil, false } }
