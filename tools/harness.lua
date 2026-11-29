@@ -14530,6 +14530,28 @@ function AvailablePass()
         GetMaxPlayerLevel = function() return 30 end
         tipOf("Chainer", "top level")
         GetMaxPlayerLevel = was[18]
+        -- (2026-11-29) an NPC's quests to take, for its unit tooltip: as its
+        -- marker's; none for one that gives none, one of the other side, or
+        -- with the markers off
+        local function rowsOf(npc, tag)
+            local o = {}
+            for _, r in ipairs(A.Rows(npc)) do
+                local c = r.color or {}
+                o[#o + 1] = string.format("%s%s%s@%d(%.2f,%.2f,%.2f)", r.left, r.right ~= "" and "=" or "", r.right,
+                    r.indent or 0, c[1] or -1, c[2] or -1, c[3] or -1)
+            end
+            print("available unit rows " .. tag, #o, table.concat(o, " | "))
+        end
+        rowsOf(3006, "Delver")
+        rowsOf(3007, "Chainer")
+        rowsOf(3005, "Veteran, above")
+        rowsOf(3016, "the Horde's")
+        rowsOf(3002, "Quartermaster, one in the log")
+        rowsOf(9999, "none")
+        rowsOf(nil, "no id")
+        ns.SetOption("mapQuests", false)
+        rowsOf(3006, "markers off")
+        ns.SetOption("mapQuests", true)
         -- Forever's global: the tag by id, no table
         local cq = C_QuestLog.GetQuestTagInfo
         C_QuestLog.GetQuestTagInfo = nil

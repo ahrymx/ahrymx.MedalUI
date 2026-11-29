@@ -642,6 +642,44 @@ local medalui = ui.renderPreview(anchor, { title = "Experience", { "bar", 30, 12
     "mdlui")
 bars("medalui xp", medalui)
 
+-- (2026-11-29, the user's: "mouse over a quest giver should have the
+-- quests they have in the tooltip") an NPC's quests to take, under its
+-- details: the rows quests/available.lua writes for its id (from the
+-- guid); none for a player, none for an NPC without
+do
+    local medal = H.medalui
+    local was = medal.mapQuests
+    local asked = {}
+    medal.mapQuests = { Rows = function(npc)
+        asked[#asked + 1] = tostring(npc)
+        if npc ~= 3006 then return {} end
+        return { { left = "Quests to take", right = "", color = { .64, .61, .53 } },
+            { left = "[30+] Ogre Mound", right = "2,400 XP", color = { 1, .82, 0 }, rightColor = { .85, .76, .49 } },
+            { left = "Chain · step 2 of 3", right = "", color = { .64, .61, .53 }, indent = 8 } }
+    end }
+    local function giver(label, sampleLabel, guid)
+        local sample
+        for _, s in ipairs(byKey.unit.samples) do if s.label == sampleLabel then sample = s end end
+        local model = sample.build()
+        model.guid = guid
+        local panel = ui.renderPreview(anchor, model, byKey.unit.dataType)
+        local out = {}
+        for _, t in ipairs(texts(panel)) do
+            local word = plain(t.text or "")
+            if word:find("Ogre", 1, true) or word:find("Quests to take", 1, true) or word:find("XP", 1, true)
+                or word:find("Chain", 1, true) then
+                out[#out + 1] = word .. "@" .. n(t.x or 0) .. "," .. n(t.y or 0)
+            end
+        end
+        print("tooltips unit giver " .. label, #out, table.concat(out, " | "))
+    end
+    giver("gives", "Enemy", "Creature-0-1-2-3-3006-0000000001")
+    giver("gives none", "Enemy", "Creature-0-1-2-3-3007-0000000001")
+    giver("a player", "Player", "Player-1-00000001")
+    print("tooltips unit giver asked", table.concat(asked, ","))
+    medal.mapQuests = was
+end
+
 -- chips wrap where the panel ends: four in a panel room for two a row
 do
     local panel = render("unit", byKey.unit.samples[1].label)

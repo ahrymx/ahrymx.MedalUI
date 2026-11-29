@@ -79,6 +79,7 @@ local function List(v) return type(v) == "table" and v or {} end
 -- "A" or "H", as Questie's own filter) is left out; one friendly to both,
 -- or neutral, or an object, stays. Its race and class are G.Offered's.
 local byMap, builtFor
+local byWho = {}        -- (2026-11-29) "n<npc>" / "o<object>" -> { quest ids }: the unit tooltip's
 local OTHER = { Alliance = "H", Horde = "A" }
 local function Faction()
     return (Try(_G.UnitFactionGroup, "player"))
@@ -93,7 +94,7 @@ local function Index()
     if byMap and builtFor == faction then return byMap end
     local db = G.DB and G.DB()
     if not db then return nil end
-    byMap, builtFor = {}, faction
+    byMap, builtFor, byWho = {}, faction, {}
     local other = OTHER[faction]
     local function Place(id, t, who)
         if other and t == db.npcs and Get(t, who, "friendlyToFaction") == other then return end
@@ -113,7 +114,11 @@ local function Index()
                             places[key] = at
                         end
                         at.ids[#at.ids + 1] = id
-                        at.who[(t == db.npcs and "n" or "o") .. who] = true
+                        local whom = (t == db.npcs and "n" or "o") .. who
+                        at.who[whom] = true
+                        local gives = byWho[whom] or {}
+                        byWho[whom] = gives
+                        if gives[#gives] ~= id then gives[#gives + 1] = id end
                     end
                 end
             end
@@ -338,6 +343,21 @@ function A.Places(map)
     return out
 end
 
+-- (2026-11-29, the user's: "mouse over a quest giver should have the
+-- quests they have in the tooltip") An NPC's quests to take, as its marker
+-- lists them: the same levels and options. Not with the markers off, nor
+-- without QuestieDB; Questie's own markers are no reason to leave them out.
+function A.Offered(npc)
+    if type(npc) ~= "number" or not (ns.db and ns.db.mapQuests and G.Ready and G.Ready()) then return {} end
+    if not Index() then return {} end
+    local ids = byWho["n" .. npc]
+    local level = UnitLevel and UnitLevel("player")
+    if not ids or type(level) ~= "number" or ns.IsSecret(level) then return {} end
+    local held = {}
+    for _, q in ipairs(ns.questSource.Log()) do held[q.id] = true end
+    return Takeable(ids, level, held, GreyBelow())
+end
+
 -- --------------------------------------------------------------- markers
 local provider
 local pins, used = {}, 0
@@ -352,6 +372,31 @@ local XP_COLOR, DIM = { 0.85, 0.76, 0.49 }, { 0.64, 0.61, 0.53 }
 local function Hex(c)
     local f = math.floor
     return ("|cff%02x%02x%02x"):format(f(c[1] * 255 + 0.5), f(c[2] * 255 + 0.5), f(c[3] * 255 + 0.5))
+end
+
+-- (2026-11-29) An NPC's quests to take as tooltip rows (tooltips/Tooltips/
+-- Unit.lua's): a heading, then each quest as the marker's tooltip writes it
+-- (look A: the tag after the level, the XP at the right, the chain's step
+-- under); none when it has none.
+function A.Rows(npc)
+    local quests = A.Offered(npc)
+    if #quests == 0 then return {} end
+    local rows = { { left = Tr["Quests to take"], right = "", color = DIM } }
+    for _, q in ipairs(quests) do
+        local head = q.level > 0 and (tostring(q.level) .. (q.tag or "")) or q.tag
+        local text = head and ("[%s] %s"):format(head, q.title) or q.title
+        if q.daily then text = text .. "  " .. Tr["(repeatable)"] end
+        if q.high then text = text .. "  " .. Tr["(above your level)"] end
+        local xp = qc.XP(q.id)
+        local n = xp and (BreakUpLargeNumbers and BreakUpLargeNumbers(xp) or tostring(xp))
+        rows[#rows + 1] = { left = text, right = n and Tr["%s XP"]:format(n) or "", color = Color(q.level),
+            rightColor = XP_COLOR }
+        if q.chain then
+            rows[#rows + 1] = { left = Tr["Chain · step %d of %d"]:format(q.chain.at, q.chain.n), right = "",
+                color = DIM, indent = 8 }
+        end
+    end
+    return rows
 end
 
 local function Tip(pin)

@@ -541,6 +541,12 @@ local function unitView(panel, model, healthBar)
         sections[#sections + 1] = { separator = { divider = ui.GOLD_RULE },
             kind = "rows", rows = ns.unitQuestRows(model.quests), style = styles.unitQuests, gap = 2 }
     end
+    -- (2026-11-29) the quests it gives that you can take (quests/available.lua)
+    local offered = not model.isPlayer and medal.mapQuests and medal.mapQuests.Rows(npcID(model.guid))
+    if offered and #offered > 0 then
+        sections[#sections + 1] = { separator = { divider = ui.GOLD_RULE },
+            kind = "rows", rows = offered, style = styles.unitQuests, gap = 2 }
+    end
     local extras = ui.withID(panel, model.extras, L["NPC ID: %s"], npcID(model.guid))
     if #extras > 0 then
         sections[#sections + 1] = { separator = #sections > 0 and { rule = EXTRAS_RULE } or { space = 4 },
