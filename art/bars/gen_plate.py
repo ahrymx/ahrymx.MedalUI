@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Unbound bar 1's plate (2026-11-29, the user's pick "engraved"): a dark
-hammered-bronze plate inside a moulded gold rim, round the buttons and their
-two strips, its top curving down at each end into a low ledge the gryphons
-stand on. Every piece on it is seated: each button in a socket cut into the
-plate, the strips in rounded grooves, the drawer and the page stepper in
-sockets of their own floored with the plate's bronze, darker. No ornament.
+"""Unbound bar 1's plate (2026-11-29, the user's pick "blackened iron, no
+lips"): a dark hammered-bronze slab, its corners cut at 45 degrees, in a rim
+of blackened iron with a warm glint, round the buttons and their two
+strips; the gryphons stand on its foot. Every piece on it is cut into it:
+each button, the drawer and the page stepper in a recess floored with the
+plate's bronze, darker, the strips in channels, an engraved rule between.
+No ornament, no band.
 
     python3 art/bars/gen_plate.py
 
@@ -13,41 +14,40 @@ Writes under media/bar/ (bars/free.lua lays them out):
   plate.tga, 256x256: the LEFT end in columns (the right end is the same
   art mirrored by texture coordinates):
 
-    x   0.. 64  the cap: the ledge's rounded end, under a gryphon's tail
-    x  64.. 80  the ledge: one column, stretched to the gryphon's width
-    x  80..240  the curve: the ledge rising to the plate's full height
-    x 240..256  the body: one column, stretched across the buttons
+    x   0.. 48  the end: shadow to EDGE_X, then the plate's cut corners and
+                its side; it meets the holder at JOIN (48), unstretched
+    x 246..250  the body: one column, stretched across the buttons
 
   The plate's shape fills rows TOP..BOT (224 rows: its height P in the
-  game); the 16 rows above and below hold its shadow. The ledge is LEDGE
-  rows high. Its face is hammered only where the art is not stretched: the
-  body column is the rim alone (its face clear), and the face from FADE_A to
-  FADE_B fades out, over plate-face.
+  game); the 16 rows above and below hold its shadow. Its face is hammered
+  only in the end: the body column is the rim alone (its face clear), and
+  the end's face fades out from FADE_A to FADE_B, over plate-face.
 
   plate-face.tga, 256x256: the face, tiling across. Its rows are the plate's
   TOP..BOT; its columns, TILE of the plate's own, from column FADE_A on: laid
   from there, it carries on the left end's face unbroken.
 
-  (2026-11-29, the user's pick "B") round the pieces, the Reticule
-  console's band (media/console-solo.tga): flat olive bronze, a pale gold
-  hairline each side, corners cut at 45 degrees; the pieces in near-black
-  cells with a hairline.
-  tray.tga: the band under the drawer, the buttons and the stepper, in
-  three pieces (left end, body column, right end mirrored).
-  socket.tga: a button's cell, SOCK_PAD round its square.
-  seat-drawer.tga, seat-pager.tga: the drawer's and the stepper's cells,
-  SEAT_PAD round their boxes.
-  groove.tga, groove-sink.tga: a strip's band and its dark in three pieces
-  (as the tray's), and the hairline round the strip, laid over its fill.
+  (2026-11-29, the user's "cut into the plate") one surface: every piece in
+  a recess cut into the plate's bronze (its floor the face, darker; shade
+  under its top and left walls; a gold lip along its foot and right wall; a
+  dark line round the cut; corners cut at 45 degrees).
+  socket.tga: a button's recess, SOCK_PAD round its square.
+  seat-drawer.tga, seat-pager.tga: the drawer's and the stepper's, SEAT_PAD
+  round their boxes.
+  groove.tga: a strip's channel in three pieces (left end, body column,
+  right end mirrored): floor, lip and cut line, under the fill.
+  groove-sink.tga: the channel's walls' shade, laid over the fill.
+  rule.tga: the rim's engraved groove in one stretch, between the buttons
+  and each strip, faded out at its ends.
   glass.tga: the cast bar's glass, laid over it: light along its top, shade
   under it (the same down every column).
   fill-cap.tga: the corners a strip's cut ends take off its fill, in the
-  groove's dark, a hairline along each cut, laid over the fill's ends.
+  channel's floor, the lower cut lit, laid over the fill's ends.
   key-up/-down(-pushed), key-highlight: the stepper's two keys, flush with
   its box's left side, meeting at one seam; the chevrons on them.
   toolkit-glyph(-pushed): the drawer's toolkit without its disc.
 
-bars/free.lua reads these numbers (PLATE_*, SOCK_*, SEAT_*, TRAY_*, GROOVE_*):
+bars/free.lua reads these numbers (PLATE_*, SOCK_*, SEAT_*, GROOVE_*, RULE_*):
 change both together.
 """
 import math
@@ -64,22 +64,23 @@ OUT = os.path.join(HERE, "..", "..", "WoW", "Interface", "AddOns", "MedalUI", "m
 S = 4                       # supersampling
 W, H = 256, 256
 TOP, BOT = 16, 240          # the plate's rows
-LEDGE = 30                  # the ledge's height, from BOT up: its top level with the XP bar
-CAP_L = 12                  # where the cap's rounded end starts
-CURVE_A, CURVE_B = 96, 204  # the curve: from the ledge (A) to the full top (B)
-R = 10                      # the cap's corner radius (at most LEDGE / 2)
-LEDGE_RIM = 0.42            # the ledge's rim, of the body's width
-FADE_A, FADE_B = 208, 236   # the left end's face fades out over plate-face
+EDGE_X = 16                 # the plate's outer edge, in the end's columns
+CHAMFER = 24                # its corners cut this many columns (and rows) across
+JOIN = 48                   # where the end meets the holder: the end is columns 0..JOIN
+FADE_A, FADE_B = 40, 48     # the end's face fades out over plate-face: from past the cut corner (EDGE_X + CHAMFER)
 TILE = 256                  # plate-face's period, in the plate's columns
-UA = 224 / 74               # the plate's rows per game unit, at bar 1's default height
+UA = 224 / 80               # the plate's rows per game unit, at bar 1's default height
 
 # the stepper's box and its keys, in game units
-BOX_W, BOX_H, KEY_W, BOX_R = 38, 32, 15, 5
-DRAWER = 32
-SOCK_PAD, SEAT_PAD = 1, 1
+# (2026-11-29, the user's) a quarter narrower than they were (38, 15, 32)
+BOX_W, BOX_H, KEY_W, BOX_R = 28.5, 32, 11.25, 5
+DRAWER = 24
+SOCK_PAD, SEAT_PAD = 1.5, 1.5
 
-GOLD = [(0.0, (40, 24, 8)), (0.3, (104, 70, 26)), (0.52, (170, 126, 56)), (0.7, (214, 170, 86)),
-        (0.85, (240, 206, 128)), (1.0, (255, 246, 210))]
+# (2026-11-29, the user's "blackened iron, no lips") the rim's metal: near
+# black, a warm copper glint where the light catches it
+IRON = [(0.0, (6, 5, 4)), (0.3, (22, 18, 15)), (0.52, (42, 35, 29)), (0.7, (74, 61, 49)),
+        (0.85, (128, 104, 80)), (1.0, (206, 160, 112))]
 LIGHT = np.array([-0.35, -0.8, 0.75])
 LIGHT = LIGHT / np.linalg.norm(LIGHT)
 MEDIA = OUT
@@ -102,14 +103,10 @@ def arc(cx, cy, r, a0, a1, n=16):
 
 
 def shape():
-    """the left end's outline; its right side runs off the image's edge"""
-    nt = BOT - LEDGE
-    d = CURVE_B - CURVE_A
-    pts = arc(CAP_L + R, nt + R, R, 180, 270)
-    pts += cubic((CURVE_A, nt), (CURVE_A + d * 0.55, nt), (CURVE_A + d * 0.45, TOP), (CURVE_B, TOP))
-    pts += [(W + 40, TOP), (W + 40, BOT)]
-    pts += arc(CAP_L + R, BOT - R, R, 90, 180)
-    return pts
+    """the left end's outline, its corners cut at 45 degrees; its right side
+    runs off the image's edge"""
+    return [(EDGE_X + CHAMFER, TOP), (W + 40, TOP), (W + 40, BOT), (EDGE_X + CHAMFER, BOT),
+            (EDGE_X, BOT - CHAMFER), (EDGE_X, TOP + CHAMFER)]
 
 
 def poly(pts, w, h):
@@ -222,9 +219,14 @@ def plate_light(rows):
     return 1.18 - 0.42 * v
 
 
+# the rim, in game units in from the plate's edge: a black edge, the iron
+# bar, a dark groove, a fine inset line; the face from RIM_IN
+RIM_EDGE, RIM_BAR, RIM_GROOVE, RIM_IN = 0.55, 4.3, 4.85, 5.35
+
+
 def rim_ao(dist):
     """the face darkening in toward the rim, the moulding over it"""
-    return 0.55 + 0.45 * np.clip((dist - 4.9) / 4.0, 0, 1)
+    return 0.55 + 0.45 * np.clip((dist - RIM_IN) / 4.0, 0, 1)
 
 
 # the face's field, over the plate's rows and one period of columns from
@@ -249,13 +251,6 @@ def plate():
     gy, gx = np.gradient(dist)
     gl = np.sqrt(gx ** 2 + gy ** 2) + 1e-6
     nx_in, ny_in = gx / gl, gy / gl
-    # (2026-11-29, the user's: the lips under the gryphons too border heavy)
-    # the plate's foot is a fine bead, the ledge's face showing: below the
-    # ledge's top the rim reads its distance in from the edge as though it
-    # were LEDGE_RIM as wide, the full moulding coming back up the curve
-    rows = np.arange(H, dtype=np.float32)
-    t = np.clip((BOT - LEDGE - 4 - rows) / 36, 0, 1)
-    dist = dist / (LEDGE_RIM + (1 - LEDGE_RIM) * t * t * (3 - 2 * t))[:, None]
 
     # its shadow on what is under it, down and soft: outside it only (the
     # body column's face is clear, for plate-face under it)
@@ -266,16 +261,14 @@ def plate():
     img.alpha_composite(layer)
 
     # the face: the field from FADE_A's phase, under the plate's light and
-    # its rim's shade; the ledge's stretched column plain
+    # its rim's shade
     colour, hammer, fine = field_cols(np.arange(W) - FADE_A)
     light = np.repeat(plate_light(np.arange(H, dtype=np.float32))[:, None], W, axis=1)
     face = lit_face(colour, hammer, fine, light)
-    plain = lit_face(colour.mean(axis=1, keepdims=True).repeat(W, axis=1), np.zeros_like(hammer),
-                     np.zeros_like(fine), light)
-    face[:, 64:80] = plain[:, 64:80]
     face *= rim_ao(dist)[..., None]
 
-    # the rim: a rounded gold moulding, a small groove, an inner fillet
+    # the rim: a black edge, a rounded bar of blackened iron, a groove, a
+    # fine inset line
     def bead(d0, d1):
         t = np.clip((dist - d0) / (d1 - d0), 0, 1)
         on = ((dist >= d0) & (dist < d1)).astype(np.float32)
@@ -287,13 +280,14 @@ def plate():
     brushed = field_cols(np.arange(W))[2] * 0.04
     rim = np.zeros((H, W, 3), np.float32)
     cover = np.zeros((H, W), np.float32)
-    for d0, d1, gain in ((0.0, 3.4, 1.0), (4.0, 4.9, 0.8)):
+    glint = np.array([1.0, 0.8, 0.58], np.float32)
+    for d0, d1, gain in ((RIM_EDGE, RIM_BAR, 1.0), (RIM_GROOVE, RIM_IN, 0.62)):
         on, lam, spec = bead(d0, d1)
-        rim += (ramp((lam - 0.15) * gain * 1.15 + brushed, GOLD) + spec[..., None] * 90) * on[..., None]
+        rim += (ramp((lam - 0.12) * gain * 1.12 + brushed, IRON) + spec[..., None] * 70 * glint) * on[..., None]
         cover += on
-    groove = ((dist >= 3.4) & (dist < 4.0)).astype(np.float32)
-    rim += np.array([10, 7, 4], np.float32) * groove[..., None]
-    cover = np.clip(cover + groove, 0, 1)
+    dark = (((dist >= 0) & (dist < RIM_EDGE)) | ((dist >= RIM_BAR) & (dist < RIM_GROOVE))).astype(np.float32)
+    rim += np.array([7, 5, 4], np.float32) * dark[..., None]
+    cover = np.clip(cover + dark, 0, 1)
 
     # the face fades out from FADE_A to FADE_B, over plate-face (the rim stays)
     fade = np.clip((FADE_B - np.arange(W)) / (FADE_B - FADE_A), 0, 1)[None, :]
@@ -308,8 +302,7 @@ def plate():
     # the columns that stretch must be the same down their width: copy
     # each one's middle across it
     a = np.array(img)
-    for x0, x1 in ((64, 80), (240, 256)):
-        a[:, x0:x1] = a[:, (x0 + x1) // 2][:, None]
+    a[:, 240:256] = a[:, 248][:, None]
     return Image.fromarray(a, "RGBA")
 
 
@@ -325,15 +318,19 @@ def plate_face():
     return img.resize((TILE, 256), Image.LANCZOS)
 
 
-# ------------------------------------------------------------ the cells
-# (2026-11-29, the user's pick "B": the Reticule console's band round the
-# pieces) the console's language (media/console-solo.tga): a flat
-# olive-bronze band lit a little from the top, a pale gold hairline on each
-# edge, corners cut at 45 degrees; what sits in it in a near-black cell
-BAND_T, BAND_B = (74, 64, 39), (50, 43, 26)
-HAIR = (160, 144, 98)
-INK = (16, 13, 10)
+# ------------------------------------------------------------ the recesses
+# (2026-11-29, the user's "cut into the plate": one surface, no console in
+# it) every piece sits in a recess cut into the plate's own bronze: its floor
+# the face, darker; the light from the top left, so its top and left walls
+# shade the floor and its foot and right wall catch the light, a gold lip;
+# a dark line round the cut; corners cut at 45 degrees, as the stepper's
+# keys and the strips' ends. Outside the cut the art is clear: the plate
+# shows through.
 HAIRLINE = 0.4              # a hairline's width, in game units
+LIP = 0.6                   # the lit lip, in game units
+EDGE = 0.35                 # the dark line round the cut
+WALL = 1.4                  # how far in the walls' shade falls
+FLOOR = 0.6                 # the floor's light, of the face's
 
 
 def octo(box, c, sx, sy):
@@ -350,73 +347,91 @@ def octo_mask(w, h, pts):
     return m.resize((w, h), Image.LANCZOS)
 
 
-def hairline(w, h, pts, ua, alpha=255):
-    """the outline of pts, HAIRLINE wide, inside it"""
-    m = Image.new("L", (w * S, h * S), 0)
-    d = ImageDraw.Draw(m)
-    big = [(x * S, y * S) for x, y in pts]
-    d.line(big + [big[0]], fill=255, width=max(1, round(2 * HAIRLINE * ua * S)), joint="curve")
-    ring = ImageChops.multiply(m.resize((w, h), Image.LANCZOS), octo_mask(w, h, pts))
-    return ring.point(lambda v: v * alpha // 255)
+def outside(m, dx=0.0, dy=0.0, grow=0):
+    """what lies outside m (the image's own edges outside too), moved dx,
+    dy, and grown grow pixels every way"""
+    w, h = m.size
+    p = int(abs(dx) + abs(dy) + grow) + 4
+    big = Image.new("L", (w + 2 * p, h + 2 * p), 0)
+    big.paste(m, (p, p))
+    out = shift(ImageChops.invert(big), dx, dy)
+    if grow:
+        out = out.filter(ImageFilter.MaxFilter(2 * grow + 1))
+    return out.crop((p, p, p + w, p + h))
 
 
-def band(w, h, pts):
-    """the band's bronze in pts, its light falling top to bottom"""
-    t = np.linspace(0, 1, h)[:, None, None]
-    rgb = np.array(BAND_T, np.float32) * (1 - t) + np.array(BAND_B, np.float32) * t
-    img = Image.fromarray(np.repeat(rgb, w, axis=1).astype(np.uint8), "RGB").convert("RGBA")
-    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    paint(out, octo_mask(w, h, pts), img)
-    return out
+def floor_colour():
+    """the floor's mean colour: the strips' cut corners are painted in it"""
+    colour, _, _ = hammered(64, 64, 4, seed=31)
+    return tuple(int(v) for v in np.clip(colour.mean(axis=(0, 1)) * FLOOR, 0, 255))
 
 
-def cell(units_w, units_h, c=3, w=128, h=128):
-    """a cell the box fills (units_w x units_h): near black, a hairline
-    round it inside its edge, corners cut c across"""
-    sx, sy = w / units_w, h / units_h
-    pts = octo((0, 0, units_w, units_h), c, sx, sy)
+def recess(w, h, ua, pts, seed, parts=("floor", "shade", "lip", "edge")):
+    """the recess pts cut in a w x h image at ua pixels a game unit; parts
+    picks what is drawn (a strip's shade is laid over its fill apart)"""
+    m = octo_mask(w, h, pts)
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    paint(img, octo_mask(w, h, pts), flat(INK + (255,), w, h))
-    paint(img, hairline(w, h, pts, min(sx, sy), 210), flat(HAIR + (255,), w, h))
+    if "floor" in parts:
+        colour, hammer, fine = hammered(h, w, ua, seed)
+        yy = np.linspace(0, 1, h, dtype=np.float32)[:, None]
+        light = np.repeat(FLOOR * (1.08 - 0.16 * yy), w, axis=1)
+        face = lit_face(colour, hammer * 0.6, fine, light)
+        paint(img, m, Image.fromarray(np.clip(face, 0, 255).astype(np.uint8), "RGB").convert("RGBA"))
+    if "shade" in parts:
+        sh = outside(m, WALL * ua, WALL * ua).filter(ImageFilter.GaussianBlur(0.7 * ua))
+        sh = ImageChops.multiply(sh, m).point(lambda v: int(v * 0.85))
+        layer = flat((0, 0, 0, 0), w, h)
+        layer.putalpha(sh)
+        img.alpha_composite(layer)
+    if "edge" in parts:
+        ring = ImageChops.multiply(outside(m, grow=max(1, round(EDGE * ua))), m)
+        paint(img, ring, flat((6, 4, 2, 200), w, h))
+    if "lip" in parts:
+        lip = ImageChops.multiply(outside(m, -LIP * ua, -LIP * ua), m)
+        lip = ImageChops.subtract(lip, outside(m, grow=max(1, round(0.15 * ua))))
+        # brighter along the foot than up the right wall
+        yy = np.linspace(0, 1, h, dtype=np.float32)[:, None]
+        rgb = ramp(np.repeat(0.76 + 0.14 * yy, w, axis=1), IRON)
+        gold = Image.fromarray(rgb.astype(np.uint8), "RGB").convert("RGBA")
+        paint(img, lip.point(lambda v: int(v * 0.9)), gold)
     return img
 
 
+def cell(units_w, units_h, c, seed, w=128, h=128):
+    """a recess the box fills (units_w x units_h)"""
+    sx, sy = w / units_w, h / units_h
+    return recess(w, h, min(sx, sy), octo((0, 0, units_w, units_h), c, sx, sy), seed)
+
+
 def socket():
-    """a button's cell: SOCK_PAD round its square, drawn for a 36 button"""
+    """a button's recess: SOCK_PAD round its square, drawn for a 36 button"""
     u = 36 + 2 * SOCK_PAD
-    return cell(u, u, 2)
+    return cell(u, u, 2.5, 41)
 
 
 def seat_drawer():
     u = DRAWER + 2 * SEAT_PAD
-    return cell(u, u, 3)
+    return cell(u, u, 3, 42)
 
 
 def seat_pager():
-    return cell(BOX_W + 2 * SEAT_PAD, BOX_H + 2 * SEAT_PAD, 3)
+    return cell(BOX_W + 2 * SEAT_PAD, BOX_H + 2 * SEAT_PAD, 3, 43)
 
 
-# the tray: one band under the drawer, the buttons and the stepper, TRAY
-# round their cells; drawn for one row of buttons (TRAY_UNITS high), its
-# columns the left end (TRAY_END of the 128, half its height... a quarter of
-# the square), a body column at TRAY_BODY, the right end the left mirrored
-TRAY, TRAY_CUT = 3, 6
-TRAY_UNITS = 36 + 2 * SOCK_PAD + 2 * TRAY
-TRAY_END, TRAY_BODY = 32, (60, 64)
-
-
-def tray():
-    ua = 128 / TRAY_UNITS
-    w = h = 128
-    pts = octo((0, 0, 400, TRAY_UNITS), TRAY_CUT, ua, ua)
-    img = band(w, h, pts)
-    paint(img, hairline(w, h, pts, ua), flat(HAIR + (255,), w, h))
-    # the console's inset line, faint, inside the edge
-    ins = octo((1.5, 1.5, 400, TRAY_UNITS - 1.5), TRAY_CUT - 1, ua, ua)
-    paint(img, hairline(w, h, ins, ua * 0.7, 110), flat(HAIR + (255,), w, h))
-    a = np.array(img)
-    a[:, TRAY_BODY[0]:] = a[:, (TRAY_BODY[0] + TRAY_BODY[1]) // 2][:, None]
-    return Image.fromarray(a, "RGBA")
+def rule():
+    """the rim's engraved groove in one stretch: a dark cut over a lit edge,
+    faded out at its ends; 64 x 8, laid RULE_H high"""
+    w, h = 64, 8
+    img = np.zeros((h, w, 4), np.float32)
+    rows = [(1, (6, 4, 2), 0.55), (2, (6, 4, 2), 0.85), (3, (6, 4, 2), 0.6),
+            (4, (150, 120, 90), 0.75), (5, (100, 82, 64), 0.45)]
+    x = (np.arange(w) + 0.5) / w
+    fade = np.clip(np.minimum(x, 1 - x) / 0.12, 0, 1)
+    fade = fade * fade * (3 - 2 * fade)
+    for y, rgb, a in rows:
+        img[y, :, :3] = rgb
+        img[y, :, 3] = 255 * a * fade
+    return Image.fromarray(img.astype(np.uint8), "RGBA")
 
 
 def key_mask(w, h, ua, which, ox=0.0, oy=0.0):
@@ -441,7 +456,7 @@ def key(which, pushed=False):
     shaded along its foot, a fine gold rim, its chevron on it"""
     ua = 4
     half = BOX_H / 2
-    w, h = KEY_W * ua, round(half * ua)
+    w, h = round(KEY_W * ua), round(half * ua)
     oy = 0 if which == "up" else half
     m = key_mask(w, h, ua, which, 0, oy)
     colour, hammer, fine = hammered(h, w, ua, seed=21)
@@ -463,9 +478,9 @@ def key(which, pushed=False):
     ring = ImageChops.subtract(m, padded.filter(ImageFilter.MinFilter(3)).crop((2, 2, w + 2, h + 2)))
     paint(img, ring, flat((214, 172, 92, 170), w, h))
     ch = Image.open(os.path.join(MEDIA, "chevron-" + which + ".tga")).convert("RGBA")
-    gw, gh = (KEY_W - 7) * ua, 7 * ua
+    gw, gh = round((KEY_W - 4) * ua), round(6.5 * ua)
     c = ch.resize((gw, gh), Image.LANCZOS)
-    x, y = round(3.5 * ua), round((half - 7) / 2 * ua + (0.5 * ua if pushed else 0))
+    x, y = round(2 * ua), round((half - 6.5) / 2 * ua + (0.5 * ua if pushed else 0))
     shd = Image.new("RGBA", c.size, (0, 0, 0, 0))
     shd.putalpha(c.getchannel("A").point(lambda v: int(v * 0.7)))
     pad = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -479,7 +494,7 @@ def key_highlight():
     """a key's shape, warm, for an additive highlight (both keys' shapes
     are near enough the same: the up key's, mirrored for the down)"""
     ua = 4
-    w, h = KEY_W * ua, round(BOX_H / 2 * ua)
+    w, h = round(KEY_W * ua), round(BOX_H / 2 * ua)
     m = key_mask(w, h, ua, "up", 0, 0)
     img = flat((255, 226, 150, 0), w, h)
     img.putalpha(m.point(lambda v: int(v * 0.32)))
@@ -487,51 +502,44 @@ def key_highlight():
 
 
 # ------------------------------------------------------------ the grooves
-# a strip in the band: drawn for a 10 high strip, GROOVE_OUT of band round
-# it; its columns the left end (GROOVE_END of the 128: half its height), a
-# body column at GROOVE_BODY, the right end the left mirrored. The strip's
-# own corners are cut STRIP_CUT across, by fill-cap over its fill's ends.
-GROOVE_OUT, GROOVE_END, GROOVE_BODY = 2, 32, (60, 64)
+# a strip's channel, cut as the recesses are: drawn for a 10 high strip,
+# GROOVE_OUT of floor round it; its columns the left end (GROOVE_END of the
+# 128: half its height), a body column at GROOVE_BODY, the right end the
+# left mirrored. The strip's own corners are cut STRIP_CUT across, by
+# fill-cap over its fill's ends; the channel's by as much, out by its pad.
+GROOVE_OUT, GROOVE_END, GROOVE_BODY = 1.5, 32, (60, 64)
 STRIP_CUT = 2.5
 
 
-def groove(sink_only=False):
-    """the band round the strip and its dark; sink_only: the hairline round
-    the strip alone, laid over the fill"""
+def groove(shade_only=False):
+    """the channel: its floor, lip and cut line under the fill; shade_only:
+    the walls' shade alone, laid over the fill so it lies sunk"""
     units = 10 + 2 * GROOVE_OUT
     ua = 64 / units
     w, h = 128, 64
-    o = GROOVE_OUT
-    hole = octo((o, o, 400, units - o), STRIP_CUT, ua, ua)
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    if sink_only:
-        paint(img, hairline(w, h, hole, ua, 210), flat(HAIR + (255,), w, h))
-    else:
-        outer = octo((0, 0, 400, units), o + STRIP_CUT * 0.6, ua, ua)
-        img = band(w, h, outer)
-        paint(img, hairline(w, h, outer, ua), flat(HAIR + (255,), w, h))
-        paint(img, octo_mask(w, h, hole), flat(INK + (255,), w, h))
+    pts = octo((0, 0, 400, units), STRIP_CUT + GROOVE_OUT * 0.414, ua, ua)
+    img = recess(w, h, ua, pts, 44, ("shade",) if shade_only else ("floor", "lip", "edge"))
     a = np.array(img)
     a[:, GROOVE_BODY[0]:] = a[:, (GROOVE_BODY[0] + GROOVE_BODY[1]) // 2][:, None]
     return Image.fromarray(a, "RGBA")
 
 
 def fill_cap():
-    """the left half of a strip's end, 5 x 10 of a 10 high strip: the dark
-    of the two corners its cut takes off, the hairline along each cut"""
+    """the left half of a strip's end, 5 x 10 of a 10 high strip: the two
+    corners its cut takes off, in the channel's floor; the lower cut lit"""
     n = 64
     sx, sy = n / 5, n / 10
     c = STRIP_CUT
+    ink = floor_colour()
     img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
     for tri in (((0, 0), (c, 0), (0, c)), ((0, 10), (c, 10), (0, 10 - c))):
         pts = [(x * sx, y * sy) for x, y in tri]
-        paint(img, octo_mask(n, n, pts), flat(INK + (255,), n, n))
-    m = Image.new("L", (n * S, n * S), 0)
-    d = ImageDraw.Draw(m)
-    for (x0, y0), (x1, y1) in (((c, 0), (0, c)), ((0, 10 - c), (c, 10))):
-        d.line(((x0 * sx * S, y0 * sy * S), (x1 * sx * S, y1 * sy * S)), fill=210,
-               width=round(2 * HAIRLINE * sy * S))
-    paint(img, m.resize((n, n), Image.LANCZOS), flat(HAIR + (255,), n, n))
+        paint(img, octo_mask(n, n, pts), flat(ink + (255,), n, n))
+    for (x0, y0), (x1, y1), rgb, a in (((c, 0), (0, c), (6, 4, 2), 200), ((0, 10 - c), (c, 10), (150, 120, 90), 200)):
+        m = Image.new("L", (n * S, n * S), 0)
+        ImageDraw.Draw(m).line(((x0 * sx * S, y0 * sy * S), (x1 * sx * S, y1 * sy * S)), fill=a,
+                               width=round(2 * HAIRLINE * sy * S))
+        paint(img, m.resize((n, n), Image.LANCZOS), flat(rgb + (255,), n, n))
     return img
 
 
@@ -585,7 +593,7 @@ if __name__ == "__main__":
     to_tga(socket(), "socket")
     to_tga(seat_drawer(), "seat-drawer")
     to_tga(seat_pager(), "seat-pager")
-    to_tga(tray(), "tray")
+    to_tga(rule(), "rule")
     to_tga(groove(), "groove")
     to_tga(groove(True), "groove-sink")
     to_tga(fill_cap(), "fill-cap")
@@ -595,5 +603,5 @@ if __name__ == "__main__":
     to_tga(key_highlight(), "key-highlight")
     to_tga(glyphs["toolkit"], "toolkit-glyph")
     to_tga(glyphs["toolkit-pushed"], "toolkit-glyph-pushed")
-    print("media/bar: plate, plate-face, socket, tray, seat-drawer, seat-pager, groove, groove-sink, fill-cap,"
+    print("media/bar: plate, plate-face, socket, rule, seat-drawer, seat-pager, groove, groove-sink, fill-cap,"
           " key-up(-pushed), key-down(-pushed), key-highlight, toolkit-glyph(-pushed)")

@@ -1032,6 +1032,9 @@ L["Turn off Simulate party frames."] = "Выключить «Имитацию р
 -- ----------------------------------------------------------------- the bars
 -- (bars/: paging, the drawer, the profiles' skills)
 L["Bar 1"] = "Панель 1"
+L["Gryphons"] = "Грифоны"
+L["A gryphon at each end of the bar, on the plate's lip. Off, the plate is bare."] =
+    "По грифону на каждом конце панели, на выступе пластины. Выкл. — пластина без них."
 L["Row 2"] = "Ряд 2"
 L["Row 3"] = "Ряд 3"
 L["Centre grid"] = "Центральная сетка"

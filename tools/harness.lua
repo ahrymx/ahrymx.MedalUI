@@ -14794,6 +14794,7 @@ function UnboundStrips(tag)
         if not t then return "none" end
         local c = t.coords or {}
         return tostring(t.atlas or t.texture) .. "[" .. table.concat(c, ",") .. "] " .. rel(t)
+            .. (t.shown == false and " hidden" or "")
     end
     print("unbound strips" .. (tag or ""), "holder w=" .. string.format("%.1f h=%.1f", hr[3] - hr[1], hr[4] - hr[2]),
         "cast=" .. rel(ns.barCast), "power=" .. rel(ns.barPower), "xp=" .. rel(ns.xpBar), "rep=" .. rel(ns.repBar),
@@ -14810,7 +14811,7 @@ function UnboundStrips(tag)
             .. "/" .. tostring(t.sub) .. (t.parent == h and "" or " over"))
     end
     local o = {}
-    for _, k in ipairs({ "capL", "ledgeL", "curveL", "body", "curveR", "ledgeR", "capR", "face" }) do
+    for _, k in ipairs({ "endL", "body", "endR", "face" }) do
         o[#o + 1] = piece(k, p[k])
     end
     -- its art is gilt: a theme tints it (theme.lua)
@@ -14833,11 +14834,12 @@ function UnboundStrips(tag)
             .. (t.parent == h and "" or " over") .. " " .. tostring(t.layer) .. "/" .. tostring(t.sub)
     end
     print("unbound plate segments" .. (tag or ""), #p.ticks, table.concat(o, " "))
-    -- (2026-11-29, pick "B") the tray under the cells, the cells on it
+    -- (2026-11-29, "cut into the plate") the rules between the buttons'
+    -- recesses and each strip's channel
     o = {}
-    for i, t in ipairs(p.tray) do o[#o + 1] = piece(i, t) end
-    o[#o + 1] = "gilt=" .. tostring(ns.IsGilt(p.tray[1].texture))
-    print("unbound plate tray" .. (tag or ""), table.concat(o, " "))
+    for i, t in ipairs(p.rules) do o[#o + 1] = piece(i, t) end
+    o[#o + 1] = "gilt=" .. tostring(ns.IsGilt(p.rules[1].texture))
+    print("unbound plate rules" .. (tag or ""), table.concat(o, " "))
     o = {}
     for i, t in ipairs(p.sockets) do o[#o + 1] = t.shown == false and (i .. "=hidden") or piece(i, t) end
     print("unbound plate sockets" .. (tag or ""), table.concat(o, " "))
@@ -14854,7 +14856,14 @@ function UnboundStrips(tag)
     local pg = MainActionBar and MainActionBar.ActionBarPageNumber
     print("unbound plate seats" .. (tag or ""), piece("drawer", p.drawer), piece("pager", p.pager),
         "toggle=" .. arts(ns.drawerToggle), "up=" .. arts(pg and pg.UpButton), "down=" .. arts(pg and pg.DownButton),
-        "page=" .. (pg and pg.Text and (rel(pg.Text) .. " " .. table.concat(pg.Text.textColor or pg.Text.color or {}, ",")) or "none"))
+        "page=" .. (pg and pg.Text and (rel(pg.Text) .. " " .. table.concat(pg.Text.textColor or pg.Text.color or {}, ",")) or "none"),
+        -- the boxes the stepper and drawer are laid in (the stepper itself
+        -- is the client's: absent here)
+        "boxes=" .. (function()
+            local o, b = {}, ns.barPager
+            for _, k in ipairs({ "up", "down", "number" }) do o[#o + 1] = k .. "[" .. table.concat(b[k], ",") .. "]" end
+            return table.concat(o, " ") .. " drawer[" .. table.concat(ns.barDrawer, ",") .. "]"
+        end)())
     local stand = g[1] and g[1].parent
     print("unbound plate levels" .. (tag or ""), "gryphons=" .. tostring(stand and stand.level),
         "cast=" .. tostring(ns.barCast.level), "xp=" .. tostring(ns.xpBar.level), "holder=" .. tostring(h.level),
@@ -14922,6 +14931,11 @@ function UnboundPass()
     ns.SetOption("bar1Slots", 12)
     ns.SetOption("bar1Rows", 1)
     UnboundStrips(" back")
+    -- (2026-11-29, the user's) the gryphons an option: off, the plate the same
+    ns.SetOption("bar1Gryphons", false)
+    UnboundStrips(" no gryphons")
+    ns.SetOption("bar1Gryphons", true)
+    UnboundStrips(" gryphons again")
     -- one bar: experience while levelling, the reputation at the top level
     -- (filling from the left), each with its own tooltip
     local function single(tag)

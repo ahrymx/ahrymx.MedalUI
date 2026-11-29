@@ -873,7 +873,9 @@ function ns.OptionPages()
                 Tr["Back to where Unbound draws it, at its own size. Edit Mode moves and scales it."])
             local g
             if n == 1 then
-                g = Group(Tr["Bar 1"], specs[1], specs[2], specs[3], specs[4], reset)
+                local gryphons = Check("bar1Gryphons", Tr["Gryphons"],
+                    Tr["A gryphon at each end of the bar, on the plate's lip. Off, the plate is bare."])
+                g = Group(Tr["Bar 1"], gryphons, specs[1], specs[2], specs[3], specs[4], reset)
                 g.tip = Tr["Always shown: it wears the minimap buttons' drawer on its left end and the page "
                     .. "arrows on its right."]
             else

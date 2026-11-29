@@ -403,6 +403,8 @@ for n = 1, 8 do
     DEFAULTS["bar" .. n .. "Size"], DEFAULTS["bar" .. n .. "Gap"] = 36, n == 1 and 4 or 2
     DEFAULTS["bar" .. n .. "Scale"], DEFAULTS["bar" .. n .. "X"], DEFAULTS["bar" .. n .. "Y"] = 1, 0, 0
 end
+-- bar 1's gryphons at its ends (bars/free.lua)
+DEFAULTS.bar1Gryphons = true
 
 -- The built-in profiles. Each is a look the console starts from: what it
 -- changes from DEFAULTS. The art the Reticule draws is
