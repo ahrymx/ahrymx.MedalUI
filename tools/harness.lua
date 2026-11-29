@@ -10096,6 +10096,18 @@ if sidePass then
         R.top.close.scripts.OnClick(R.top.close)
         ns.SetOption("rollsSoundOpen", true)
         ns.SetOption("rollsSoundLate", true)
+        -- (2026-11-29, the user's) the sounds' channel: Master by default,
+        -- the option's choice otherwise
+        print("rolls sound channel", tostring(ns.db.rollsSoundChannel))
+        ns.SetOption("rollsSoundChannel", "SFX")
+        loot.rolls[14] = { link = blade, left = 8000,
+            info = { "iconBlade", "Supremus Blade", 1, 4, true, true, true, false, nil, nil, nil, nil, false } }
+        fire("START_LOOT_ROLL", 14, 30000)
+        rolls("rolls popped, 8s left, on the SFX channel")
+        loot.rolls[14] = nil
+        fire("CANCEL_LOOT_ROLL", 14)
+        R.top.close.scripts.OnClick(R.top.close)
+        ns.SetOption("rollsSoundChannel", "Master")
         -- a greed-only roll, no reason given: need greyed, the game's
         -- sentence missing, ours; 8 s left: red. Cancelled by the game: gone
         loot.rolls[13] = { link = blade, left = 8000,

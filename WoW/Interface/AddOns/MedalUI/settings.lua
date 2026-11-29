@@ -148,6 +148,8 @@ local DEFAULTS = {
     rollsCloseAfter = 8,    -- and after how many seconds
     rollsSoundOpen = true,  -- a sound when a roll pops it up
     rollsSoundLate = true,  -- a clock ticking when a roll not chosen runs short of time
+    rollsSoundChannel = "Master",   -- (2026-11-29, the user's) the channel both play on: Master, so
+                                    -- the Sound Effects slider does not quieten them
     character = true,       -- MedalUI's character window instead of Blizzard's
     inspect = true,         -- MedalUI's inspect window instead of Blizzard's
     spellbook = true,       -- MedalUI's spellbook instead of Blizzard's (Forever)

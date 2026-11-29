@@ -1484,6 +1484,11 @@ function ns.OptionPages()
                             Check("rollsSoundLate", Tr["Tick when time runs short"],
                                 Tr["A clock ticks each second once an item you have not chosen on has twenty "
                                     .. "seconds left, until you choose or its time is up."]),
+                            Choice("rollsSoundChannel", Tr["Sound channel"], {
+                                { "Master", Tr["Master"] }, { "SFX", Tr["Sound effects"] }, { "Music", Tr["Music"] },
+                                { "Ambience", Tr["Ambience"] }, { "Dialog", Tr["Dialog"] } },
+                                Tr["Which of the game's volume sliders the Roll window's sounds follow. Master: "
+                                    .. "only the master volume, however low the others are."]),
                             Check("simRolls", Tr["Simulate rolls"], Tr["Drop simulated items to roll on: the Roll "
                                 .. "window pops up as for a real roll, its choices work, and a simulated group rolls "
                                 .. "too. A small panel on the right sets what drops. Nothing is sent to the game."])),

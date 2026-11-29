@@ -999,11 +999,14 @@ local H = { bossSeen = {}, mobKind = {} }
 
 -- (2026-11-28) the window's sounds, its own files (art/sounds/gen_sounds.py):
 -- an item dropping as a roll pops it up; a clock's tick each second once a
--- roll not chosen has WARN seconds left
+-- roll not chosen has WARN seconds left. (2026-11-29, the user's) on the
+-- channel rollsSoundChannel names, Master by default
 H.SOUNDS = { drop = "rolls-drop.ogg", tick = "rolls-tick.ogg" }
 H.WARN = 20
 function H.Sound(which)
-    if PlaySoundFile then PlaySoundFile(ns.media .. "sounds\\" .. H.SOUNDS[which], "SFX") end
+    if PlaySoundFile then
+        PlaySoundFile(ns.media .. "sounds\\" .. H.SOUNDS[which], ns.db.rollsSoundChannel or "Master")
+    end
 end
 
 function H.Kind(info)
