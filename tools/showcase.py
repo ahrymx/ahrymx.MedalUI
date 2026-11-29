@@ -51,11 +51,23 @@ def src(name):
 # place: row (side by side), column (one under another), fan (overlapping
 # left to right, each a little lower), cascade (down and to the right)
 CARDS = [
-    dict(key="summary", label="MedalUI", title="A modular UI suite, built for all playstyles",
-         sub="Consoles, unit frames, quests, chat and every window in one ink-and-gold style. Each part "
-             "switches off on its own, so MedalUI sits beside the addons you already use.",
-         imgs=[("console-reticule.png", None, []), ("quest-log.png", None, []), ("character.png", None, []),
-               ("side-zone.png", None, []), ("tooltip-spell.png", None, [])], place="fan"),
+    # (2026-11-29, the user's) the summary: lists per section, no screenshots
+    dict(key="summary", label="MedalUI", title="A modular UI suite, built for all playstyles", layout="top",
+         sub="Every part in one ink-and-gold style, and each switches off on its own.",
+         lists=[("Combat", ["Consoles: Reticule, Unbound, Arena", "Class power and cast bars",
+                            "Focus, target-of-target and pet", "Party, raid, boss and arena frames",
+                            "Click casting", "Cooldown Manager, restyled", "Radial menus, in combat too"]),
+                ("QoL", ["Quest log by zone, with chains", "A Guide to what's next",
+                                     "Quest items usable in combat", "Every loot roll in one card",
+                                     "Bags in groups, items locked", "Chat kept across logins",
+                                     "Minimap buttons in a drawer"]),
+                ("UI", ["A theme for every class", "Character window and spellbook",
+                               "Talent plans, level by level", "Merchants and quests docked",
+                               "A game menu around you", "Ornamented tooltips", "Immersion and OoC fading"]),
+                ("Misc", ["Profiles: settings, bars, bindings", "Unit frame editor",
+                          "Key binding mode", "Professions at a glance", "Diagnostics and fixes",
+                          "WoW Forever and Retail"])],
+         imgs=[]),
     dict(key="consoles", label="Consoles", title="A console for how you play",
          items=["Reticule, the default: player and target on its wings, your action bars between them",
                 "Unbound: free action bars, the first on an iron plate between two gryphons"],
@@ -347,6 +359,29 @@ def text_block(card, c, x, width, measure=False):
     return y, parts
 
 
+def lists(card, groups, y0):
+    """Columns side by side across the card from y0: each a heading in the
+    label's caps over a rule, then its lines, each after a gold diamond."""
+    d = ImageDraw.Draw(card)
+    head_f, body_f = font(SERIF_CAPS, 34), font(BODY, 30)
+    n = len(groups)
+    gap = 48
+    cw = (W - 2 * TEXT_X - gap * (n - 1)) / n
+    for i, (head, lines) in enumerate(groups):
+        x = round(TEXT_X + i * (cw + gap))
+        spaced(d, (x, y0), head.upper(), head_f, BRIGHT, 4)
+        y = y0 + 34 + 20
+        d.line((x, y, x + cw, y), fill=DARK, width=1)
+        y += 26
+        for line in lines:
+            cy = y + 19
+            d.polygon([(x + 6, cy - 6), (x + 12, cy), (x + 6, cy + 6), (x, cy)], fill=DARK)
+            for part in wrap(d, line, body_f, cw - 26):
+                d.text((x + 26, y), part, font=body_f, fill=GREY)
+                y += 38
+            y += 18
+
+
 def render(n, c):
     card = ground()
     imgs = [load(s) for s in c["imgs"]]
@@ -354,7 +389,10 @@ def render(n, c):
         h, parts = text_block(card, c, TEXT_X, 1680)
         for dy, fn in parts:
             fn(70 + dy)
-        place(card, imgs, TOP_ART, c["place"], c.get("most", 1.0))
+        if c.get("lists"):
+            lists(card, c["lists"], 70 + h + 40)
+        else:
+            place(card, imgs, TOP_ART, c["place"], c.get("most", 1.0))
         byline(card, W - 120, 104, right=True)
     else:
         h, parts = text_block(card, c, TEXT_X, TEXT_W)

@@ -18,7 +18,7 @@ Runs on **WoW Forever** (`16001`) and **Retail** (`120105`).
 
 ## At a glance
 
-![MedalUI's summary card: a modular UI suite built for all playstyles, with the Reticule console, the quest log, the character window, the side panel's Zone tab and a spell's tooltip fanned out](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/00-summary.png)
+![MedalUI's summary card: a modular UI suite built for all playstyles, with what it offers listed under Combat, QoL, UI and Misc](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/00-summary.png)
 
 - One style across the whole interface, built for every playstyle. Turn off any part you'd rather keep from another addon.
 
