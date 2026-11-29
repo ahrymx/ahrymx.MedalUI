@@ -418,6 +418,15 @@ function A.Rows(npc)
     return rows
 end
 
+-- (2026-11-29, the user's) XP in short: "850 xp", "1k xp", "1.1k xp"
+local function ShortXP(xp)
+    if xp < 1000 then return Tr["%s xp"]:format(tostring(xp)) end
+    -- (to the nearest hundred, half up: 1450 is 1.5k)
+    local k = ("%.1f"):format(math.floor(xp / 100 + 0.5) / 10):gsub("%.0$", "")
+    return Tr["%s xp"]:format(k .. "k")
+end
+A.ShortXP = ShortXP     -- (the harness's way in)
+
 local function Tip(pin)
     local at = pin.at
     if not at then return end
@@ -451,12 +460,22 @@ local function Tip(pin)
             if details then
                 local db = G.DB()
                 for i, step in ipairs(q.chain.ids or {}) do
+                    -- (2026-11-29, the user's) each step's tag after its
+                    -- level as the quest's own ([22D+]), its XP short at the right
                     local lvl = db and Num(Get(db.quests, step, "questLevel")) or 0
-                    local name = (lvl > 0 and ("[%d] "):format(lvl) or "") .. (qc.Title(step) or ("#" .. step))
+                    local tag = Facts(step).tag or ""
+                    local stepHead = lvl > 0 and (tostring(lvl) .. tag) or (tag ~= "" and tag) or nil
+                    local name = (stepHead and ("[%s] "):format(stepHead) or "") .. (qc.Title(step) or ("#" .. step))
                     local done = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
                         and C_QuestLog.IsQuestFlaggedCompleted(step)
                     local tint = i == q.chain.at and ns.gold.light or done and DIM or ns.colors.text
-                    spec[#spec + 1] = { "body", "        " .. Hex(tint) .. ("%d. %s"):format(i, name) .. "|r" }
+                    local line = "        " .. Hex(tint) .. ("%d. %s"):format(i, name) .. "|r"
+                    local sxp = qc.XP(step)
+                    if sxp then
+                        spec[#spec + 1] = { "row", line, Hex(done and DIM or XP_COLOR) .. ShortXP(sxp) .. "|r" }
+                    else
+                        spec[#spec + 1] = { "body", line }
+                    end
                 end
             end
         end

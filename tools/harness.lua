@@ -14477,10 +14477,12 @@ function AvailablePass()
         [429] = { name = "Field Work", questLevel = 30, requiredLevel = 26, startedBy = { { 3010 } }, zoneOrSort = 10 },
     }
     -- the game's tags: 81 a dungeon's, 1 a group's, 62 a raid's; isElite alone
-    local tags = { [430] = { tagID = 1 }, [423] = { tagID = 81 }, [424] = { tagID = 1 }, [426] = { tagID = 62 },
+    local tags = { [421] = { tagID = 81 }, [422] = { tagID = 1 }, [430] = { tagID = 1 }, [423] = { tagID = 81 }, [424] = { tagID = 1 }, [426] = { tagID = 62 },
         [427] = { tagID = 0, isElite = true }, [434] = { tagID = 81, isElite = true },
         [435] = { tagID = 62, isElite = true }, [436] = { tagID = 1 } }
-    local xps = { [420] = { 30, 1450 }, [424] = { 30, 2400 } }
+    -- (2026-11-29) the chain's other steps: 1000 (1k) and 850 (under a
+    -- thousand); 421 a dungeon's, 422 a group's: their tags on the Shift list
+    local xps = { [420] = { 30, 1450 }, [424] = { 30, 2400 }, [421] = { 29, 1000 }, [422] = { 31, 850 } }
     local npcs = {
         [3001] = { name = "Ranger Hale", spawns = { [10] = { { 40, 50 } } } },
         [3002] = { name = "Quartermaster", spawns = { [10] = { { 60, 20 } } } },
