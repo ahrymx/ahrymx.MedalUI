@@ -82,16 +82,33 @@ end
 -- the client has it, the global's otherwise.
 -- raid, dungeon, heroic, raid 10 and 25
 local INSTANCE = { [62] = true, [81] = true, [85] = true, [88] = true, [89] = true }
-local function Kind(id, info)
-    local tag, elite
+local RAID = { [62] = true, [88] = true, [89] = true }
+-- the game's tag for quest id, and whether it is elite
+local function TagOf(id)
     if C_QuestLog.GetQuestTagInfo then
-        local t = C_QuestLog.GetQuestTagInfo(id)
-        tag, elite = t and t.tagID, t and t.isElite
+        local t = Try(C_QuestLog.GetQuestTagInfo, id)
+        if type(t) == "table" then return t.tagID, t.isElite end
     elseif GetQuestTagInfo then
-        tag = GetQuestTagInfo(id)
+        return (Try(GetQuestTagInfo, id))
     end
+end
+local function Kind(id, info)
+    local tag, elite = TagOf(id)
     if INSTANCE[tag] then return "dungeon" end
     if tag == 1 or elite or (info.suggestedGroup or 0) > 1 then return "group" end
+end
+
+-- (2026-11-29) A quest's tag as Questie writes it after its level, by its
+-- id alone (one not in the log too: the map's quests to take): "R" a
+-- raid's, "D" a dungeon's, "+" a group's or elite, nil none. Only the
+-- game's answer: nil when it gives none.
+function Q.Tag(id)
+    if type(id) ~= "number" then return nil end
+    local tag, elite = TagOf(id)
+    if RAID[tag] then return "R" end
+    if INSTANCE[tag] then return "D" end
+    if tag == 1 or elite then return "+" end
+    return nil
 end
 
 -- The quests that keep(id) takes, in the log's order: { id, index, title,

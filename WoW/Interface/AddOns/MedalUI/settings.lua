@@ -1034,6 +1034,11 @@ local function OpenSettings(arg)
         ns.AuraProbe()
         return
     end
+    -- /mdlui maptrace: what happens to the map's quest markers (quests/available.lua)
+    if arg == "maptrace" and ns.mapQuests then
+        ns.mapQuests.Trace()
+        return
+    end
     if arg == "lfgdump" and ns.lfgData then
         ns.lfgData.Dump()
         return

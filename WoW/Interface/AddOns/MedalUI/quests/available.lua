@@ -22,6 +22,17 @@
 -- ones that need a trade or a standing, as in the Guide.
 --
 -- Each giver's place has one marker; its quests are listed in its tooltip.
+-- (2026-11-29, look A of the mockups, the user's: "part of chain? xp reward;
+-- indicate D (Dungeon), + (Elite)") a quest's line is as Questie writes it,
+-- the tag after the level ("[50+]", "[52D]", "[60R]"), its XP to the right
+-- (QuestieDB's, scaled to your level: none at the top level), and, for a
+-- step of a chain, "Chain · step 2 of 3" under it. The marker wears a badge
+-- in its corner when one of its quests is a dungeon's (or a raid's), else
+-- elite, else a chain's step. The tag is the game's (questSource.Tag); when
+-- it gives none, a quest whose zone is a dungeon's map is a dungeon's.
+-- No badge where a quest in the log is handed in (the user's: it sat over
+-- the turn-in icon there); three quarters of the marker (half was "much too
+-- small").
 -- A click puts the waypoint there (ns.waypoint.Point). A marker is drawn on
 -- the map its giver stands on (QuestieDB's area, as the game's map) and on
 -- every map that holds that one (its zone, its continent), at its place
@@ -47,6 +58,8 @@ local DAILY = "Interface\\GossipFrame\\DailyQuestIcon"
 local LEVEL = 3000          -- over the map's own pins' levels
 
 local G = ns.questGuide
+local qc = ns.questChains
+local CHAIN = ns.media .. "quests\\chain"
 
 local function Try(fn, ...)
     if type(fn) ~= "function" then return end
@@ -96,10 +109,11 @@ local function Index()
                         local key = ("%.1f:%.1f"):format(x, y)
                         local at = places[key]
                         if not at then
-                            at = { x = x, y = y, name = name, ids = {} }
+                            at = { x = x, y = y, name = name, ids = {}, who = {} }
                             places[key] = at
                         end
                         at.ids[#at.ids + 1] = id
+                        at.who[(t == db.npcs and "n" or "o") .. who] = true
                     end
                 end
             end
@@ -162,7 +176,33 @@ local function Suits(q, level, grey)
     return true
 end
 
--- The quests at one place you can take now: { { id, title, level, daily, high } },
+-- (2026-11-29) What a quest is, kept: { tag ("R", "D", "+" or false), chain
+-- ({ at, n }, false when alone) }. The game's tag first; none, and the
+-- quest's zone a dungeon's map (QuestieDB's zoneOrSort, an area): "D".
+local facts = {}
+local function DungeonZone(id)
+    local db = G.DB()
+    local area = db and Num(Get(db.quests, id, "zoneOrSort")) or 0
+    if area <= 0 then return false end
+    local map = G.AreaMap(area)
+    local info = map and C_Map and Try(C_Map.GetMapInfo, map)
+    local dungeon = Enum and Enum.UIMapType and Enum.UIMapType.Dungeon or 4
+    return type(info) == "table" and info.mapType == dungeon
+end
+local function Facts(id)
+    local f = facts[id]
+    if f then return f end
+    local tag = ns.questSource.Tag(id) or (DungeonZone(id) and "D") or false
+    local c = qc.Of(id)
+    f = { tag = tag, chain = c and { at = c.at, n = #c.ids } or false }
+    -- the game may not know an untaken quest's tag yet: asked again next time
+    if ns.questSource.Tag(id) ~= nil or tag == "D" then facts[id] = f end
+    return f
+end
+A.Facts = Facts     -- (the harness's way in)
+
+-- The quests at one place you can take now: { { id, title, level, daily, high,
+-- tag, chain } },
 -- lowest first; empty when none.
 local function Takeable(ids, level, held, grey)
     local db, out = G.DB(), {}
@@ -174,8 +214,9 @@ local function Takeable(ids, level, held, grey)
             and G.Offered(id, held) then
             local suits = q <= 0 or Suits(q, level, grey)
             if suits then
+                local f = Facts(id)
                 out[#out + 1] = { id = id, level = q, daily = daily, high = suits == "high",
-                    title = ns.questChains.Title(id) or ("#" .. id) }
+                    title = qc.Title(id) or ("#" .. id), tag = f.tag or nil, chain = f.chain or nil }
             end
         end
     end
@@ -220,6 +261,30 @@ local function Rect(m, outer)
     if rc then return rc[1], rc[2], rc[3], rc[4] end
 end
 
+-- (2026-11-29) map m's span on a map it is not inside: through the
+-- nearest map holding both, a continent or under (never the world's: the
+-- continents' rects there are not one space). With OpenMap the map under
+-- the view becomes a zone as you zoom in while its neighbours stay drawn
+-- round it (the user's: markers "disappear", the trace: 31 on Eastern
+-- Kingdoms, 0 on Elwynn Forest); on Blizzard's they fall outside, clipped.
+local CONTINENT = 2     -- (Enum.UIMapType's: Cosmic 0, World 1, Continent 2, Zone 3 ...)
+local function Beside(m, map)
+    local at, seen = map, 0
+    while at and at > 0 and seen < 10 do
+        local info = C_Map and C_Map.GetMapInfo and Try(C_Map.GetMapInfo, at)
+        if not info or (info.mapType or CONTINENT) < CONTINENT then return end
+        if at ~= map and Inside(m, at) then
+            local ml, mr, mt, mb = Rect(m, at)
+            local hl, hr, ht, hb = Rect(map, at)
+            if not (ml and hl) or hr == hl or hb == ht then return end
+            local w, h = hr - hl, hb - ht
+            return (ml - hl) / w, (mr - hl) / w, (mt - ht) / h, (mb - ht) / h
+        end
+        at, seen = info.parentMapID, seen + 1
+    end
+end
+local NEAR = 0.5        -- how far round the map (its widths) a neighbour's givers are drawn
+
 -- the map you are in
 local function Here()
     local m = C_Map and C_Map.GetBestMapForUnit and Try(C_Map.GetBestMapForUnit, "player")
@@ -236,18 +301,35 @@ function A.Places(map)
     if type(level) ~= "number" or ns.IsSecret(level) then return {} end
     local here = ns.db.mapQuestsZones == "here" and Here()
     if ns.db.mapQuestsZones == "here" and not here then return {} end
-    local held = {}
-    for _, q in ipairs(ns.questSource.Log()) do held[q.id] = true end
+    local held, ends = {}, {}
+    local db = G.DB()
+    for _, q in ipairs(ns.questSource.Log()) do
+        held[q.id] = true
+        -- (2026-11-29) where a quest in the log is handed in: a turn-in icon
+        -- stands there (the game's or another addon's), so no badge over it
+        local by = List(Get(db.quests, q.id, "finishedBy"))
+        for _, npc in ipairs(List(by[1])) do ends["n" .. npc] = true end
+        for _, obj in ipairs(List(by[2])) do ends["o" .. obj] = true end
+    end
     local grey, out = GreyBelow(), {}
     for m, places in pairs(index) do
         local l, r, t, b
-        if Inside(m, map) and (not here or Inside(m, here)) then l, r, t, b = Rect(m, map) end
+        local within = Inside(m, map)
+        if not here or Inside(m, here) then
+            if within then l, r, t, b = Rect(m, map) else l, r, t, b = Beside(m, map) end
+        end
+        -- a neighbour only where it comes near
+        if l and not within and (r < -NEAR or l > 1 + NEAR or b < -NEAR or t > 1 + NEAR) then l = nil end
         if l then
             for _, at in pairs(places) do
-                local quests = Takeable(at.ids, level, held, grey)
+                local px, py = l + (r - l) * at.x / 100, t + (b - t) * at.y / 100
+                local quests = (within or (px >= -NEAR and px <= 1 + NEAR and py >= -NEAR and py <= 1 + NEAR))
+                    and Takeable(at.ids, level, held, grey) or {}
                 if #quests > 0 then
-                    out[#out + 1] = { x = at.x, y = at.y, map = m, name = at.name, quests = quests,
-                        px = l + (r - l) * at.x / 100, py = t + (b - t) * at.y / 100 }
+                    local turnin = false
+                    for who in pairs(at.who) do turnin = turnin or ends[who] or false end
+                    out[#out + 1] = { x = at.x, y = at.y, map = m, name = at.name, quests = quests, turnin = turnin,
+                        px = px, py = py }
                 end
             end
         end
@@ -266,16 +348,38 @@ local function Color(level)
     return ns.colors.text
 end
 
+local XP_COLOR, DIM = { 0.85, 0.76, 0.49 }, { 0.64, 0.61, 0.53 }
+local function Hex(c)
+    local f = math.floor
+    return ("|cff%02x%02x%02x"):format(f(c[1] * 255 + 0.5), f(c[2] * 255 + 0.5), f(c[3] * 255 + 0.5))
+end
+
 local function Tip(pin)
     local at = pin.at
     if not at then return end
     local spec = { title = at.name or Tr["Quests to take"], color = ns.gold.light }
     local high = false
     for _, q in ipairs(at.quests) do
-        local text = q.level > 0 and ("[%d] %s"):format(q.level, q.title) or q.title
+        -- the level and tag as Questie writes them: [50+], [52D]; [D] alone
+        local head = q.level > 0 and (tostring(q.level) .. (q.tag or "")) or q.tag
+        local text = head and ("[%s] %s"):format(head, q.title) or q.title
         if q.daily then text = text .. "  " .. Tr["(repeatable)"] end
         if q.high then text = text .. "  " .. Tr["(above your level)"] end
-        spec[#spec + 1] = { "body", text, Color(q.level) }
+        -- (the colour in the text too: the tooltips' restyle keeps a line's
+        -- codes, not its colour)
+        local c = Color(q.level)
+        text = Hex(c) .. text .. "|r"
+        local xp = qc.XP(q.id)
+        if xp then
+            local n = BreakUpLargeNumbers and BreakUpLargeNumbers(xp) or tostring(xp)
+            spec[#spec + 1] = { "row", text, Hex(XP_COLOR) .. Tr["%s XP"]:format(n) .. "|r" }
+        else
+            spec[#spec + 1] = { "body", text, c }
+        end
+        if q.chain then
+            spec[#spec + 1] = { "body", "    " .. Hex(DIM) .. Tr["Chain · step %d of %d"]:format(q.chain.at, q.chain.n)
+                .. "|r" }
+        end
         -- (2026-11-28) who in the party has it already (quests/party.lua)
         local party = ns.questParty and ns.questParty.Brief(q.id)
         if party then spec[#spec + 1] = { "body", "    " .. party } end
@@ -287,6 +391,95 @@ local function Tip(pin)
     ns.Tip(pin, "ANCHOR_RIGHT", spec)
 end
 
+-- (2026-11-29) /mdlui maptrace: what happens to the markers, for a map
+-- addon that hides some as the pointer goes over them (the user's, with
+-- OpenMap: Blizzard's map keeps them). On: every redraw, every hide, alpha,
+-- level, parent or point not ours, and each marker's state as the pointer
+-- enters, leaves and a moment after, with what stands over it on the
+-- canvas. Again: printed, and off.
+local trace = { on = false, lines = {}, ours = 0 }
+local function Note(text)
+    if not trace.on then return end
+    local lines = trace.lines
+    lines[#lines + 1] = ("%.2f %s"):format(GetTime and GetTime() or 0, text)
+    if #lines > 200 then table.remove(lines, 1) end
+end
+-- who called, outside this file and the game's own frames code
+local function Caller()
+    local stack = debugstack and debugstack(3, 6, 0) or ""
+    for line in stack:gmatch("[^\n]+") do
+        if not line:find("available.lua", 1, true) and not line:find("[C]", 1, true) then
+            return (line:gsub("^.-AddOns[\\/]", ""):gsub(":%s*in.*$", ""))
+        end
+    end
+    return "?"
+end
+local function Over(pin)
+    local canvas = pin:GetParent()
+    local x, y = pin:GetCenter()
+    if not (canvas and x) then return "" end
+    local es = pin:GetEffectiveScale()
+    x, y = x * es, y * es
+    local found = {}
+    for _, f in ipairs({ canvas:GetChildren() }) do
+        if f ~= pin and f:IsVisible() and f:GetFrameLevel() >= pin:GetFrameLevel() then
+            local l, b, w, h = f:GetRect()
+            local fs = f:GetEffectiveScale()
+            if l and w and x >= l * fs and x <= (l + w) * fs and y >= b * fs and y <= (b + h) * fs then
+                found[#found + 1] = (f:GetName() or tostring(f):sub(-6)) .. "@" .. f:GetFrameLevel()
+                if #found >= 4 then break end
+            end
+        end
+    end
+    return #found > 0 and (" over:" .. table.concat(found, ",")) or ""
+end
+local function State(pin, when)
+    -- (a diagnostic: never an error of its own)
+    local ok, err = pcall(function()
+    local function N(v) return type(v) == "number" and v or -1 end
+    local okA, ea = pcall(pin.GetEffectiveAlpha, pin)
+    local canvas = pin:GetParent()
+    local x, y = pin:GetCenter()
+    Note(("%s %s: shown=%s visible=%s alpha=%.2f eff=%s level=%d canvas=%s scale=%.3f at=%s,%s icon=%s/%.2f map=%s%s")
+        :format(when, tostring(pin.at and pin.at.name), tostring(pin:IsShown()), tostring(pin:IsVisible()),
+            N(pin:GetAlpha()), okA and type(ea) == "number" and ("%.2f"):format(ea) or "?", N(pin:GetFrameLevel()),
+            canvas and canvas.GetFrameLevel and tostring(canvas:GetFrameLevel()) or "?", N(pin:GetEffectiveScale()),
+            x and ("%.0f"):format(x) or "-", y and ("%.0f"):format(y) or "-",
+            tostring(pin.icon:IsShown()), N(pin.icon:GetAlpha()),
+            tostring(provider and provider:GetMap() and provider:GetMap():GetMapID()), Over(pin)))
+    end)
+    if not ok then Note(when .. " (unread: " .. tostring(err) .. ")") end
+end
+local function Watch(pin)
+    pin:HookScript("OnHide", function(self)
+        if trace.ours == 0 then Note("hidden " .. tostring(self.at and self.at.name) .. " by " .. Caller()) end
+    end)
+    for _, method in ipairs({ "SetAlpha", "SetFrameLevel", "SetParent", "ClearAllPoints", "SetFrameStrata" }) do
+        hooksecurefunc(pin, method, function(self, v)
+            if trace.on and trace.ours == 0 then
+                Note(method .. "(" .. tostring(v) .. ") " .. tostring(self.at and self.at.name) .. " by " .. Caller())
+            end
+        end)
+    end
+    pin:HookScript("OnEnter", function(self)
+        if not trace.on then return end
+        State(self, "enter")
+        if C_Timer then C_Timer.After(0.3, function() State(self, "+0.3s") end) end
+    end)
+    pin:HookScript("OnLeave", function(self) if trace.on then State(self, "leave") end end)
+end
+function A.Trace()
+    local function Say(t) print("|cffe0b84aMedalUI map|r " .. t) end
+    if not trace.on then
+        trace.on, trace.lines = true, {}
+        Say("tracing the quest markers: open the map, hover the ones that vanish, then /mdlui maptrace again")
+        return
+    end
+    trace.on = false
+    Say(#trace.lines .. " lines:")
+    for _, line in ipairs(trace.lines) do Say(line) end
+end
+
 local function Pin(canvas)
     used = used + 1
     local pin = pins[used]
@@ -294,6 +487,17 @@ local function Pin(canvas)
         pin = CreateFrame("Button", nil, canvas)
         pin.icon = pin:CreateTexture(nil, "ARTWORK")
         pin.icon:SetAllPoints()
+        -- (2026-11-29) the corner badge: a light ring, a disc, a letter or a link
+        pin.ring = pin:CreateTexture(nil, "OVERLAY", nil, 1)
+        pin.ring:SetTexture(ns.media .. "strips\\round")
+        pin.disc = pin:CreateTexture(nil, "OVERLAY", nil, 2)
+        pin.disc:SetTexture(ns.media .. "strips\\round")
+        pin.disc:SetPoint("CENTER", pin.ring, "CENTER")
+        pin.glyph = pin:CreateTexture(nil, "OVERLAY", nil, 3)
+        pin.glyph:SetTexture(CHAIN)
+        pin.glyph:SetPoint("CENTER", pin.ring, "CENTER")
+        pin.letter = ns.PlainText(pin, 8)
+        pin.letter:SetPoint("CENTER", pin.ring, "CENTER", 0.5, 0)
         pin:SetScript("OnEnter", Tip)
         pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
         pin:SetScript("OnClick", function(self)
@@ -301,15 +505,56 @@ local function Pin(canvas)
             if at and ns.waypoint.Point then ns.waypoint.Point(at.map, at.x, at.y) end
         end)
         pins[used] = pin
+        Watch(pin)
     end
+    trace.ours = trace.ours + 1
     pin:SetParent(canvas)
+    trace.ours = trace.ours - 1
     return pin
+end
+
+-- (2026-11-29) a marker's badge: a dungeon's (or a raid's) first, then
+-- elite, then a chain's step; none when its quests are none of those
+local BADGES = {
+    D = { ring = { 0.61, 0.78, 0.93 }, disc = { 0.12, 0.24, 0.36 }, text = { 0.81, 0.90, 1 } },
+    R = { ring = { 0.61, 0.78, 0.93 }, disc = { 0.12, 0.24, 0.36 }, text = { 0.81, 0.90, 1 } },
+    ["+"] = { ring = { 0.94, 0.65, 0.38 }, disc = { 0.42, 0.24, 0.08 }, text = { 1, 0.89, 0.77 } },
+    chain = { ring = { 0.72, 0.64, 0.42 }, disc = { 0.17, 0.16, 0.13 }, text = { 0.91, 0.84, 0.62 } },
+}
+local function BadgeOf(quests)
+    local best
+    for _, q in ipairs(quests) do
+        if q.tag == "R" or q.tag == "D" then return q.tag end
+        if q.tag == "+" then best = "+" elseif q.chain and not best then best = "chain" end
+    end
+    return best
+end
+local function Badge(pin, which)
+    local b = which and BADGES[which]
+    pin.badge = which
+    for _, part in ipairs({ pin.ring, pin.disc, pin.glyph, pin.letter }) do part:Hide() end
+    if not b then return end
+    pin.ring:SetVertexColor(b.ring[1], b.ring[2], b.ring[3])
+    pin.disc:SetVertexColor(b.disc[1], b.disc[2], b.disc[3])
+    pin.ring:Show()
+    pin.disc:Show()
+    if which == "chain" then
+        pin.glyph:SetVertexColor(b.text[1], b.text[2], b.text[3])
+        pin.glyph:Show()
+    else
+        pin.letter:SetText(which)
+        pin.letter:SetTextColor(b.text[1], b.text[2], b.text[3])
+        pin.letter:Show()
+    end
 end
 
 -- each marker at its place, a size on the screen at any zoom
 local function Lay()
     local map = provider and provider:GetMap()
     if not map then return end
+    Note(("lay map=%s zoom=%s pins=%d"):format(tostring(map:GetMapID()),
+        tostring(map.GetCanvasScale and map:GetCanvasScale()), used))
+    trace.ours = trace.ours + 1
     local canvas = map:GetCanvas()
     local zoom = map.GetCanvasScale and map:GetCanvasScale() or 1
     if not zoom or zoom <= 0 then zoom = 1 end
@@ -320,17 +565,30 @@ local function Lay()
         local pin = pins[i]
         pin:SetScale(scale)
         pin:SetSize(size, size)
+        -- the badge three quarters of the marker (the user's: half was "much
+        -- too small"), its middle on the marker's corner, in
+        local d = math.max(12, math.floor(size * 0.75 + 0.5))
+        pin.ring:SetSize(d, d)
+        pin.ring:ClearAllPoints()
+        pin.ring:SetPoint("CENTER", pin, "BOTTOMRIGHT", -d * 0.2, d * 0.2)
+        pin.disc:SetSize(d - 2, d - 2)
+        pin.glyph:SetSize(d - 2, d - 2)
+        pin.letter:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", math.max(8, d - 4), "OUTLINE")
         pin:ClearAllPoints()
         pin:SetPoint("CENTER", canvas, "TOPLEFT", w * pin.at.px / scale, -h * pin.at.py / scale)
     end
+    trace.ours = trace.ours - 1
 end
 
 local function Clear()
+    Note("clear " .. used .. " by " .. Caller())
+    trace.ours = trace.ours + 1
     for i = 1, #pins do
         pins[i]:Hide()
         pins[i].at = nil
     end
     used = 0
+    trace.ours = trace.ours - 1
 end
 
 local function Refresh()
@@ -358,8 +616,11 @@ local function Refresh()
             pin.icon:SetVertexColor(1, 1, 1)
         end
         pin.high = high
+        Badge(pin, not at.turnin and BadgeOf(at.quests) or nil)
+        trace.ours = trace.ours + 1
         pin:SetFrameLevel(canvas:GetFrameLevel() + LEVEL)
         pin:Show()
+        trace.ours = trace.ours - 1
     end
     Lay()
 end

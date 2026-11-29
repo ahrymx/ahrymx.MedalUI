@@ -14281,7 +14281,7 @@ function AvailablePass()
         [401] = { name = "Open Road", questLevel = 30, requiredLevel = 26, startedBy = { { 3001 } } },
         [402] = { name = "Second Errand", questLevel = 31, requiredLevel = 27, startedBy = { { 3001 } } },
         [403] = { name = "Done Already", questLevel = 30, startedBy = { { 3001 } } },
-        [404] = { name = "In The Log", questLevel = 30, startedBy = { { 3002 } } },
+        [404] = { name = "In The Log", questLevel = 30, startedBy = { { 3002 } }, finishedBy = { { 3011 } } },
         [405] = { name = "Locked", questLevel = 30, startedBy = { { 3002 } }, preQuestSingle = { 999 } },
         [406] = { name = "Too High", questLevel = 35, requiredLevel = 32, startedBy = { { 3002 } } },
         [407] = { name = "Grey One", questLevel = 12, requiredLevel = 8, startedBy = { { 3003 } } },
@@ -14300,7 +14300,32 @@ function AvailablePass()
         [417] = { name = "For the Horde", questLevel = 30, requiredLevel = 25, startedBy = { { 3016 } } },
         [418] = { name = "For the Alliance", questLevel = 30, requiredLevel = 25, startedBy = { { 3017 } } },
         [419] = { name = "Neutral Ground", questLevel = 30, requiredLevel = 25, startedBy = { { 3018 } } },
+        -- (2026-11-29) what a quest is: a dungeon's and an elite one at one
+        -- giver (the badge: D); a chain's middle step (421 done, 422 next);
+        -- a dungeon's by its zone alone (area 12, map 49, a dungeon); a raid's
+        [420] = { name = "Middle Link", questLevel = 30, requiredLevel = 25, startedBy = { { 3007 } },
+            preQuestSingle = { 421 }, nextQuestInChain = 422 },
+        [421] = { name = "First Link", questLevel = 29, startedBy = { { 3099 } } },
+        [422] = { name = "Last Link", questLevel = 31, startedBy = { { 3099 } } },
+        [423] = { name = "Deep Halls", questLevel = 31, requiredLevel = 26, startedBy = { { 3006 } } },
+        [424] = { name = "Ogre Mound", questLevel = 30, requiredLevel = 26, startedBy = { { 3006 } } },
+        [425] = { name = "Crypt Errand", questLevel = 30, requiredLevel = 26, startedBy = { { 3008 } }, zoneOrSort = 12 },
+        [426] = { name = "Dragon Lair", questLevel = 31, requiredLevel = 26, startedBy = { { 3009 } } },
+        [427] = { name = "Lone Brute", questLevel = 30, requiredLevel = 26, startedBy = { { 3010 } } },
+        -- a chain's step beside an elite one (the badge: +, whichever is
+        -- listed first); a zone that is no dungeon's (no D)
+        [428] = { name = "Brute Trail", questLevel = 29, requiredLevel = 25, startedBy = { { 3010 } },
+            preQuestSingle = { 421 } },
+        -- (2026-11-29) an elite one where 404, in the log, is handed in: no badge
+        [430] = { name = "Hand In Here", questLevel = 30, requiredLevel = 26, startedBy = { { 3011 } } },
+        [432] = { name = "Across The Sea", questLevel = 30, requiredLevel = 26, startedBy = { { 3013 } } },
+        [431] = { name = "Over The Border", questLevel = 30, requiredLevel = 26, startedBy = { { 3012 } } },
+        [429] = { name = "Field Work", questLevel = 30, requiredLevel = 26, startedBy = { { 3010 } }, zoneOrSort = 10 },
     }
+    -- the game's tags: 81 a dungeon's, 1 a group's, 62 a raid's; isElite alone
+    local tags = { [430] = { tagID = 1 }, [423] = { tagID = 81 }, [424] = { tagID = 1 }, [426] = { tagID = 62 },
+        [427] = { tagID = 0, isElite = true } }
+    local xps = { [420] = { 30, 1450 }, [424] = { 30, 2400 } }
     local npcs = {
         [3001] = { name = "Ranger Hale", spawns = { [10] = { { 40, 50 } } } },
         [3002] = { name = "Quartermaster", spawns = { [10] = { { 60, 20 } } } },
@@ -14310,6 +14335,18 @@ function AvailablePass()
         [3016] = { name = "Grunt", friendlyToFaction = "H", spawns = { [10] = { { 58, 28 } } } },
         [3017] = { name = "Guard", friendlyToFaction = "A", spawns = { [10] = { { 62, 22 } } } },
         [3018] = { name = "Goblin", friendlyToFaction = "AH", spawns = { [10] = { { 64, 24 } } } },
+        [3006] = { name = "Delver", spawns = { [10] = { { 30, 5 } } } },
+        [3007] = { name = "Chainer", spawns = { [10] = { { 34, 6 } } } },
+        [3008] = { name = "Gravedigger", spawns = { [10] = { { 38, 7 } } } },
+        [3009] = { name = "Dragonkin", spawns = { [10] = { { 42, 8 } } } },
+        [3010] = { name = "Brute Hunter", spawns = { [10] = { { 46, 9 } } } },
+        [3011] = { name = "Turn-in Clerk", spawns = { [10] = { { 50, 10 } } } },
+        -- (2026-11-29) zone 51, between 47 and 48: its givers on both their
+        -- maps too (47's 1 to 1.5, 48's -0.5 to 0: OpenMap keeps the zones
+        -- round the one under the view drawn); 47's on 48's map, further than
+        -- half a width (-1.5 to -0.5), not
+        [3013] = { name = "Overseas", spawns = { [14] = { { 50, 50 } } } },
+        [3012] = { name = "Next Door", spawns = { [13] = { { 50, 50 }, { 99, 50 } } } },
     }
     local objects = { [5001] = { name = "Wanted Board", spawns = { [10] = { { 45, 55 } } } } }
     local ids = {}
@@ -14321,18 +14358,32 @@ function AvailablePass()
     local mapWas = C_Map
     local playerMap = 47
     C_Map = setmetatable({
-        GetMapInfo = function(m) return ({ [47] = { parentMapID = 1414 }, [48] = { parentMapID = 1414 },
-            [1414] = { parentMapID = 946 } })[m] end,
+        GetMapInfo = function(m) return ({ [47] = { parentMapID = 1414, mapType = 3 },
+            [48] = { parentMapID = 1414, mapType = 3 }, [51] = { parentMapID = 1414, mapType = 3 },
+            [49] = { parentMapID = 47, mapType = 4 }, [1414] = { parentMapID = 946, mapType = 2 },
+            [946] = { mapType = 1 }, [52] = { parentMapID = 1415, mapType = 3 },
+            [1415] = { parentMapID = 946, mapType = 2 } })[m] end,
         GetMapRectOnMap = function(m, outer)
+            -- (2026-11-29) the world's: 52, on another continent, beside 47 there
+            -- (never drawn on 47's map: the continents' rects are not one space)
+            if outer == 946 then
+                local rc = ({ [47] = { 0.2, 0.4, 0.3, 0.5 }, [52] = { 0.4, 0.5, 0.3, 0.5 } })[m]
+                if rc then return unpack(rc) end
+                return nil
+            end
             if outer ~= 1414 then return nil end
             if m == 47 then return 0.2, 0.4, 0.3, 0.5 end
             if m == 48 then return 0.5, 0.7, 0.3, 0.5 end
+            -- (2026-11-29) 51 beside 47, on its right: on 47's map from 1 to 1.5
+            if m == 51 then return 0.4, 0.5, 0.3, 0.5 end
         end,
         GetBestMapForUnit = function() return playerMap end,
     }, { __index = mapWas })
     local was = { LibQuestieDB, QuestDB, NpcDB, ObjectDB, ItemDB, WorldMapFrame, MapCanvasDataProviderMixin,
         CreateFromMixins, C_QuestLog.IsQuestFlaggedCompleted, Questie, ns.questSource.Log, UnitLevel, UnitRace,
-        GetQuestDifficultyColor, QuestDifficultyColors, UnitFactionGroup }
+        GetQuestDifficultyColor, QuestDifficultyColors, UnitFactionGroup, C_QuestLog.GetQuestTagInfo,
+        GetMaxPlayerLevel }
+    C_QuestLog.GetQuestTagInfo = function(id) return tags[id] end
     local faction = "Alliance"
     UnitFactionGroup = function() return faction end
     -- the game's colours at 30: red from 35, orange 33 and 34, yellow from
@@ -14347,7 +14398,10 @@ function AvailablePass()
             or d >= -5 and D.standard or D.trivial
     end
     LibQuestieDB = { RequireContract = function(v) return v == 4 end, Support = { Get = function(n)
-        if n == "ZoneDB" then return { private = { areaIdToUiMapId = "return { [10] = 47, [11] = 48 }" } } end
+        if n == "ZoneDB" then
+            return { private = { areaIdToUiMapId = "return { [10] = 47, [11] = 48, [12] = 49, [13] = 51, [14] = 52 }" } }
+        end
+        if n == "QuestXP" then return { db = xps } end
     end } }
     QuestDB = { GetAllIds = function() return ids end, Exists = function(id) return quests[id] ~= nil end,
         Get = function(id, k)
@@ -14361,7 +14415,7 @@ function AvailablePass()
     NpcDB = { Get = function(id, k) return npcs[id] and npcs[id][k] end }
     ObjectDB = { Get = function(id, k) return objects[id] and objects[id][k] end }
     ItemDB = { Get = function() return nil end }
-    C_QuestLog.IsQuestFlaggedCompleted = function(id) return id == 403 end
+    C_QuestLog.IsQuestFlaggedCompleted = function(id) return id == 403 or id == 421 end
     ns.questSource.Log = function() return { { id = 404 } } end
     UnitLevel = function() return 30 end
     UnitRace = function() return "Human", "Human", 1 end
@@ -14393,13 +14447,22 @@ function AvailablePass()
         for i = 1, used do
             local p = pins[i]
             local qs = {}
-            for _, q in ipairs(p.at.quests) do qs[#qs + 1] = q.id .. (q.daily and "d" or "") .. (q.high and "h" or "") end
+            for _, q in ipairs(p.at.quests) do
+                qs[#qs + 1] = q.id .. (q.daily and "d" or "") .. (q.high and "h" or "") .. (q.tag or "")
+                    .. (q.chain and ("c" .. q.chain.at .. "/" .. q.chain.n) or "")
+            end
             local pt = p.points.CENTER
             local v = p.icon.vertex or { 1, 1, 1 }
-            o[#o + 1] = string.format("%s@%d:%g,%g[%s] %s%s %gx%g s=%.2f at=%.1f,%.1f", tostring(p.at.name),
+            -- (2026-11-29) the corner badge, as drawn: its letter or the link
+            local badge = ""
+            if p.ring.shown then
+                badge = " badge=" .. (p.letter.shown and tostring(p.letter.text) or "")
+                    .. (p.glyph.shown and "link" or "") .. "@" .. tostring(p.ring.w)
+            end
+            o[#o + 1] = string.format("%s@%d:%g,%g[%s] %s%s%s %gx%g s=%.2f at=%.1f,%.1f", tostring(p.at.name),
                 p.at.map, p.at.x, p.at.y, table.concat(qs, ","), (p.icon.texture or "?"):match("([^\\]+)$"),
                 (v[1] == 1 and v[2] == 1 and v[3] == 1) and "" or string.format(" tint=%.2f,%.2f,%.2f", v[1], v[2], v[3]),
-                p.w, p.h,
+                badge, p.w, p.h,
                 p.scale or 1, pt and pt[3] or 0, pt and pt[4] or 0)
         end
         print("available " .. tag, used .. " pins", table.concat(o, " | "))
@@ -14430,6 +14493,43 @@ function AvailablePass()
         for i = 1, n do if shown[i].at.name == "Veteran" then shown[i].scripts.OnEnter(shown[i]) end end
         GameTooltip.AddLine, GameTooltip.SetText = add, text
         print("available higher tip", table.concat(tip, " / "))
+    end
+    -- (2026-11-29) look A: the tag after the level, the XP to the right,
+    -- the chain's step under; none at the top level
+    do
+        local function tipOf(name, tag)
+            providers[1]:RefreshAllData()
+            local shown, n = A.Pins()
+            local Tip, got = ns.Tip, nil
+            ns.Tip = function(_, _, spec) got = spec end
+            for i = 1, n do if shown[i].at.name == name then shown[i].scripts.OnEnter(shown[i]) end end
+            ns.Tip = Tip
+            local o = {}
+            for _, part in ipairs(got or {}) do
+                if part then
+                    local t = {}
+                    for k = 1, 3 do if part[k] ~= nil and type(part[k]) ~= "table" then t[#t + 1] = tostring(part[k]) end end
+                    o[#o + 1] = table.concat(t, "|")
+                end
+            end
+            print("available tip " .. tag, table.concat(o, " / "))
+        end
+        tipOf("Delver", "dungeon + elite")
+        tipOf("Chainer", "chain")
+        tipOf("Gravedigger", "by zone")
+        tipOf("Dragonkin", "raid")
+        tipOf("Brute Hunter", "elite flag")
+        GetMaxPlayerLevel = function() return 30 end
+        tipOf("Chainer", "top level")
+        GetMaxPlayerLevel = was[18]
+        -- Forever's global: the tag by id, no table
+        local cq = C_QuestLog.GetQuestTagInfo
+        C_QuestLog.GetQuestTagInfo = nil
+        GetQuestTagInfo = function(id) return ({ [423] = 81, [424] = 1, [426] = 62 })[id] end
+        print("available global tags", tostring(ns.questSource.Tag(423)), tostring(ns.questSource.Tag(424)),
+            tostring(ns.questSource.Tag(426)), tostring(ns.questSource.Tag(401)))
+        GetQuestTagInfo = nil
+        C_QuestLog.GetQuestTagInfo = cq
     end
     ns.SetOption("mapQuestsRepeatable", false)
     show("no repeatable")
@@ -14487,6 +14587,26 @@ function AvailablePass()
     pins[1].scripts.OnEnter(pins[1])
     GameTooltip.AddLine, GameTooltip.SetText = add, text
     print("available click", "waypoint=" .. tostring(said), "tip=" .. table.concat(tip, " / "))
+    -- (2026-11-29) /mdlui maptrace: a redraw, another addon hiding a marker,
+    -- a hover; printed and off
+    do
+        local said = {}
+        local pr = print
+        print = function(...) said[#said + 1] = table.concat({ ... }, " ") end
+        A.Trace()
+        providers[1]:RefreshAllData()
+        local shown = A.Pins()
+        shown[1].scripts.OnEnter(shown[1])
+        shown[1].scripts.OnLeave(shown[1])
+        shown[2]:Hide()
+        shown[2]:SetAlpha(0.5)
+        A.Trace()
+        print = pr
+        for _, line in ipairs(said) do
+            print("available trace", (line:gsub("^|c%x+MedalUI map|r ", ""):gsub("^%d+%.%d+ ", "")))
+        end
+        providers[1]:RefreshAllData()
+    end
     -- Questie with its own: these step aside, unless asked
     Questie = { db = { profile = { enableAvailable = true } } }
     show("beside Questie")
@@ -14533,6 +14653,7 @@ function AvailablePass()
     end
     LibQuestieDB, QuestDB, NpcDB, ObjectDB, ItemDB, WorldMapFrame, MapCanvasDataProviderMixin, CreateFromMixins,
         C_QuestLog.IsQuestFlaggedCompleted, Questie, ns.questSource.Log, UnitLevel, UnitRace, GetQuestDifficultyColor, QuestDifficultyColors, UnitFactionGroup = unpack(was, 1, 16)
+    C_QuestLog.GetQuestTagInfo, GetMaxPlayerLevel = was[17], was[18]
     C_QuestLog = hadLog
     C_Map = mapWas
 end
