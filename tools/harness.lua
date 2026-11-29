@@ -14512,10 +14512,18 @@ function AvailablePass()
                     o[#o + 1] = table.concat(t, "|")
                 end
             end
-            print("available tip " .. tag, table.concat(o, " / "))
+            print("available tip " .. tag, table.concat(o, " / "), got and got.redraw and "redraw" or "")
         end
         tipOf("Delver", "dungeon + elite")
         tipOf("Chainer", "chain")
+        -- (2026-11-29) Shift held: the chain's steps, done dim, this one gold;
+        -- written again as it goes down (spec.redraw)
+        local shift = IsShiftKeyDown
+        IsShiftKeyDown = function() return true end
+        tipOf("Chainer", "chain, Shift")
+        tipOf("Brute Hunter", "chain of two, Shift")
+        IsShiftKeyDown = shift
+        tipOf("Delver", "no chain: no hint")
         tipOf("Gravedigger", "by zone")
         tipOf("Dragonkin", "raid")
         tipOf("Brute Hunter", "elite flag")

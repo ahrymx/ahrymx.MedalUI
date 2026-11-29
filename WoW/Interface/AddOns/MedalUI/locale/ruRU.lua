@@ -3317,3 +3317,4 @@ L["Tick when time runs short"] = "Тиканье, когда время на и�
 L["A clock ticks each second once an item you have not chosen on has twenty seconds left, until you choose or its time is up."] = "Часы тикают каждую секунду, когда до конца броска на предмет, по которому вы ещё не выбрали, остаётся двадцать секунд, пока вы не выберете или время не выйдет."
 L["%s XP"] = "%s опыта"
 L["Chain · step %d of %d"] = "Цепочка · шаг %d из %d"
+L["Hold Shift: the chain's quests."] = "Удерживайте Shift: задания цепочки."

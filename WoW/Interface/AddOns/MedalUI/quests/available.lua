@@ -194,7 +194,7 @@ local function Facts(id)
     if f then return f end
     local tag = ns.questSource.Tag(id) or (DungeonZone(id) and "D") or false
     local c = qc.Of(id)
-    f = { tag = tag, chain = c and { at = c.at, n = #c.ids } or false }
+    f = { tag = tag, chain = c and { at = c.at, n = #c.ids, ids = c.ids } or false }
     -- the game may not know an untaken quest's tag yet: asked again next time
     if ns.questSource.Tag(id) ~= nil or tag == "D" then facts[id] = f end
     return f
@@ -358,7 +358,9 @@ local function Tip(pin)
     local at = pin.at
     if not at then return end
     local spec = { title = at.name or Tr["Quests to take"], color = ns.gold.light }
-    local high = false
+    local high, chained = false, false
+    local details = ns.questParty and ns.questParty.Details and ns.questParty.Details()
+        or (not ns.questParty and IsShiftKeyDown and IsShiftKeyDown())
     for _, q in ipairs(at.quests) do
         -- the level and tag as Questie writes them: [50+], [52D]; [D] alone
         local head = q.level > 0 and (tostring(q.level) .. (q.tag or "")) or q.tag
@@ -379,11 +381,29 @@ local function Tip(pin)
         if q.chain then
             spec[#spec + 1] = { "body", "    " .. Hex(DIM) .. Tr["Chain · step %d of %d"]:format(q.chain.at, q.chain.n)
                 .. "|r" }
+            -- (2026-11-29, the user's: "hold shift to see the chain quests")
+            -- its steps under the details key: done dim, this one gold
+            chained = true
+            if details then
+                local db = G.DB()
+                for i, step in ipairs(q.chain.ids or {}) do
+                    local lvl = db and Num(Get(db.quests, step, "questLevel")) or 0
+                    local name = (lvl > 0 and ("[%d] "):format(lvl) or "") .. (qc.Title(step) or ("#" .. step))
+                    local done = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
+                        and C_QuestLog.IsQuestFlaggedCompleted(step)
+                    local tint = i == q.chain.at and ns.gold.light or done and DIM or ns.colors.text
+                    spec[#spec + 1] = { "body", "        " .. Hex(tint) .. ("%d. %s"):format(i, name) .. "|r" }
+                end
+            end
         end
         -- (2026-11-28) who in the party has it already (quests/party.lua)
         local party = ns.questParty and ns.questParty.Brief(q.id)
         if party then spec[#spec + 1] = { "body", "    " .. party } end
         high = high or q.high
+    end
+    if chained then
+        spec.redraw = true      -- (written again as the key goes down or up: core.lua)
+        if not details then spec[#spec + 1] = { "hint", Tr["Hold Shift: the chain's quests."] } end
     end
     if high then spec[#spec + 1] = { "hint", Tr["Above your level: yours to take now, for a group or a few "
         .. "levels on."] } end
