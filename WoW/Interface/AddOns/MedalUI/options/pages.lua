@@ -68,16 +68,9 @@ local function ThemeChoice()
         .. "and rules, their glyphs and tabs, the strips and the settings. A colour that tells you something (an "
         .. "item's quality, a quest, a warning) keeps its own."], true)
     function spec.list()
-        local out = {
-            { "golden", Tr["Golden"], Tr["MedalUI's gold, as drawn: its frames, rules, glyphs and titles, and the "
-                .. "windows' linen woven in gold."] },
-            { "class", Tr["Current class"], Tr["Every gold accent in your class's colour, kept as light as the "
-                .. "gold, and the linen woven in it."] },
-        }
-        for _, c in ipairs(ns.ThemeClasses()) do
-            table.insert(out, { "class:" .. c[1], c[2], format(Tr["Every gold accent in the %s colour, whatever "
-                .. "you play, kept as light as the gold, and the linen woven in it."], c[2]) })
-        end
+        -- (2026-11-29, the user's) no tooltip on each theme
+        local out = { { "golden", Tr["Golden"] }, { "class", Tr["Current class"] } }
+        for _, c in ipairs(ns.ThemeClasses()) do table.insert(out, { "class:" .. c[1], c[2] }) end
         return out
     end
     spec.choices = spec.list()
