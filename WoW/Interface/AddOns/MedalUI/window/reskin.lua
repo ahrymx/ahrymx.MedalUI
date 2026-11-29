@@ -249,6 +249,12 @@ function R.Slot(f)
         f.slotUnder[k] = half
     end
     R.Under(f)
+    if f.HookScript then
+        f:HookScript("OnSizeChanged", function(self)
+            local span = self.slotSpan
+            if span and span[1] then R.Under(self, span[1], span[2], span[3]) end
+        end)
+    end
     local glow = R.Inside(f, "HIGHLIGHT")
     glow:SetColorTexture(1, 1, 1, 0.06)
     R.Held(f, false)
@@ -257,17 +263,24 @@ end
 
 -- the held underline: as wide as the words (width) and 14 past each end,
 -- its middle cx right of f's (0), foot above f's bottom (5); no width:
--- across f but 10 at each end
+-- across f but 10 at each end. (2026-11-29, the user's: too narrow a
+-- button, an icon's, had it out over the chamfered corners) never nearer
+-- f's sides than UNDER_IN; set again when f is sized again
+local UNDER_IN = 12
 function R.Under(f, width, cx, foot)
     local l, r = f.slotUnder[1], f.slotUnder[2]
     cx, foot = cx or 0, foot or 5
+    f.slotSpan = { width, cx, foot }
     l:ClearAllPoints()
     r:ClearAllPoints()
     l:SetPoint("BOTTOMRIGHT", f, "BOTTOM", cx, foot)
     r:SetPoint("BOTTOMLEFT", f, "BOTTOM", cx, foot)
     if width then
-        l:SetWidth(width / 2 + 14)
-        r:SetWidth(width / 2 + 14)
+        local half = width / 2 + 14
+        local room = f.GetWidth and f:GetWidth() or 0
+        if room > 0 then half = math.max(4, math.min(half, room / 2 - math.abs(cx) - UNDER_IN)) end
+        l:SetWidth(half)
+        r:SetWidth(half)
     else
         l:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 10, foot)
         r:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -10, foot)

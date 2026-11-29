@@ -25023,6 +25023,19 @@ if talentPass then
                         tostring(b.slotUnder and b.slotUnder[1].shown)))
                 end
             end
+            -- (2026-11-29, the user's) a narrow slot (an icon's, 40 wide) keeps
+            -- its underline 12 in from each side, not out over the corners;
+            -- sized again, the word's span comes back
+            ;(function()
+                local f = CreateFrame("Button")
+                f:SetSize(40, 28)
+                ns.reskin.Slot(f)
+                ns.reskin.Under(f, 16)
+                local narrow = f.slotUnder[1].w .. "+" .. f.slotUnder[2].w
+                f:SetWidth(200)
+                f.scripts.OnSizeChanged(f, 200, 28)
+                print("slot underline", "narrow=" .. narrow, "wide=" .. f.slotUnder[1].w .. "+" .. f.slotUnder[2].w)
+            end)()
             print("talents.chrome engraved", "slots=" .. #(elemT.margin.buttons[1].slot or {}),
                 "recess=" .. tostring(elemT.margin.recess and #elemT.margin.recess) .. " (its gold edge: 4)",
                 table.concat(t, " | "))
