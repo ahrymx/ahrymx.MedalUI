@@ -100,15 +100,14 @@ end
 
 -- (2026-11-29) A quest's tag as Questie writes it after its level, by its
 -- id alone (one not in the log too: the map's quests to take): "R" a
--- raid's, "D" a dungeon's, "+" a group's or elite, nil none. Only the
--- game's answer: nil when it gives none.
+-- raid's, "D" a dungeon's, then "+" a group's or elite (both joined, as
+-- "D+": the user's, 2026-11-29), nil none. Only the game's answer: nil
+-- when it gives none.
 function Q.Tag(id)
     if type(id) ~= "number" then return nil end
     local tag, elite = TagOf(id)
-    if RAID[tag] then return "R" end
-    if INSTANCE[tag] then return "D" end
-    if tag == 1 or elite then return "+" end
-    return nil
+    local t = (RAID[tag] and "R" or INSTANCE[tag] and "D" or "") .. ((tag == 1 or elite) and "+" or "")
+    return t ~= "" and t or nil
 end
 
 -- The quests that keep(id) takes, in the log's order: { id, index, title,

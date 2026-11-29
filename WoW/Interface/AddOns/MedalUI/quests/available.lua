@@ -202,11 +202,14 @@ end
 local function Facts(id)
     local f = facts[id]
     if f then return f end
-    local tag = ns.questSource.Tag(id) or (DungeonZone(id) and "D") or false
+    -- (the game's "+" kept after a "D" from the zone: "D+")
+    local game = ns.questSource.Tag(id)
+    local tag = game or false
+    if not (game and game:find("[DR]")) and DungeonZone(id) then tag = "D" .. (game or "") end
     local c = qc.Of(id)
     f = { tag = tag, chain = c and { at = c.at, n = #c.ids, ids = c.ids } or false }
     -- the game may not know an untaken quest's tag yet: asked again next time
-    if ns.questSource.Tag(id) ~= nil or tag == "D" then facts[id] = f end
+    if game ~= nil or tag then facts[id] = f end
     return f
 end
 A.Facts = Facts     -- (the harness's way in)
@@ -605,8 +608,10 @@ local BADGES = {
 local function BadgeOf(quests)
     local best
     for _, q in ipairs(quests) do
-        if q.tag == "R" or q.tag == "D" then return q.tag end
-        if q.tag == "+" then best = "+" elseif q.chain and not best then best = "chain" end
+        -- (a joined tag, "D+": its place first)
+        local first = q.tag and q.tag:sub(1, 1)
+        if first == "R" or first == "D" then return first end
+        if first == "+" then best = "+" elseif q.chain and not best then best = "chain" end
     end
     return best
 end

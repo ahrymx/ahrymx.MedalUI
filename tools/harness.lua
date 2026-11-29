@@ -14320,13 +14320,19 @@ function AvailablePass()
         [430] = { name = "Hand In Here", questLevel = 30, requiredLevel = 26, startedBy = { { 3011 } } },
         [432] = { name = "Across The Sea", questLevel = 30, requiredLevel = 26, startedBy = { { 3013 } } },
         -- (2026-11-29) a giver whose place is on no map: its tooltip lists it
+        -- (2026-11-29, the user's: "D" and "+" joined) an elite dungeon's,
+        -- an elite raid's, and a group's in a dungeon's zone: D+, R+, D+
+        [434] = { name = "Elite Halls", questLevel = 31, requiredLevel = 26, startedBy = { { 3032 } } },
+        [435] = { name = "Raid Brutes", questLevel = 32, requiredLevel = 26, startedBy = { { 3032 } } },
+        [436] = { name = "Crypt Brutes", questLevel = 30, requiredLevel = 26, startedBy = { { 3032 } }, zoneOrSort = 12 },
         [433] = { name = "Nowhere Errand", questLevel = 29, requiredLevel = 25, startedBy = { { 3031 } } },
         [431] = { name = "Over The Border", questLevel = 30, requiredLevel = 26, startedBy = { { 3012 } } },
         [429] = { name = "Field Work", questLevel = 30, requiredLevel = 26, startedBy = { { 3010 } }, zoneOrSort = 10 },
     }
     -- the game's tags: 81 a dungeon's, 1 a group's, 62 a raid's; isElite alone
     local tags = { [430] = { tagID = 1 }, [423] = { tagID = 81 }, [424] = { tagID = 1 }, [426] = { tagID = 62 },
-        [427] = { tagID = 0, isElite = true } }
+        [427] = { tagID = 0, isElite = true }, [434] = { tagID = 81, isElite = true },
+        [435] = { tagID = 62, isElite = true }, [436] = { tagID = 1 } }
     local xps = { [420] = { 30, 1450 }, [424] = { 30, 2400 } }
     local npcs = {
         [3001] = { name = "Ranger Hale", spawns = { [10] = { { 40, 50 } } } },
@@ -14348,6 +14354,7 @@ function AvailablePass()
         -- round the one under the view drawn); 47's on 48's map, further than
         -- half a width (-1.5 to -0.5), not
         [3013] = { name = "Overseas", spawns = { [14] = { { 50, 50 } } } },
+        [3032] = { name = "Elite Warden", spawns = { [10] = { { 66, 76 } } } },
         [3031] = { name = "Unmapped", spawns = { [99999] = { { 50, 50 } } } },
         [3012] = { name = "Next Door", spawns = { [13] = { { 50, 50 }, { 99, 50 } } } },
     }
@@ -14519,6 +14526,7 @@ function AvailablePass()
         end
         tipOf("Delver", "dungeon + elite")
         tipOf("Chainer", "chain")
+        tipOf("Elite Warden", "joined tags (D+, R+)")
         -- (2026-11-29) Shift held: the chain's steps, done dim, this one gold;
         -- written again as it goes down (spec.redraw)
         local shift = IsShiftKeyDown
@@ -14559,6 +14567,7 @@ function AvailablePass()
         rowsOf(3003, "Old Widow, repeatable off")
         ns.SetOption("mapQuestsRepeatable", true)
         rowsOf(3031, "Unmapped")
+        rowsOf(3032, "Elite Warden, joined tags")
         rowsOf(9999, "none")
         rowsOf(nil, "no id")
         ns.SetOption("mapQuests", false)
