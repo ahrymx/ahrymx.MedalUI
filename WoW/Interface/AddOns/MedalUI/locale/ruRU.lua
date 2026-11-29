@@ -3287,6 +3287,7 @@ L["Whose quests the map shows."] = "Чьи задания показывает �
 L["Near your level"] = "Около вашего уровня"
 L["Any level"] = "Любой уровень"
 L["(above your level)"] = "(выше вашего уровня)"
+L["(from level %d)"] = "(с %d уровня)"
 L["Above your level: yours to take now, for a group or a few levels on."] = "Выше вашего уровня: взять можно уже сейчас — для группы или на несколько уровней вперёд."
 L["Higher quests"] = "Задания повыше"
 L["The quests the game colours green or yellow for you."] = "Задания, которые игра для вас окрашивает в зелёный или жёлтый."

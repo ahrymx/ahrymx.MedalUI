@@ -96,8 +96,17 @@ local function Index()
     if not db then return nil end
     byMap, builtFor, byWho = {}, faction, {}
     local other = OTHER[faction]
+    -- (the unit tooltip's: by giver, wherever it stands or whether its
+    -- places are on a map at all)
+    local function Gives(id, t, who)
+        local whom = (t == db.npcs and "n" or "o") .. who
+        local gives = byWho[whom] or {}
+        byWho[whom] = gives
+        if gives[#gives] ~= id then gives[#gives + 1] = id end
+    end
     local function Place(id, t, who)
         if other and t == db.npcs and Get(t, who, "friendlyToFaction") == other then return end
+        Gives(id, t, who)
         local name = Get(t, who, "name")
         for area, list in pairs(List(Get(t, who, "spawns"))) do
             local map = type(area) == "number" and G.AreaMap(area)
@@ -114,11 +123,7 @@ local function Index()
                             places[key] = at
                         end
                         at.ids[#at.ids + 1] = id
-                        local whom = (t == db.npcs and "n" or "o") .. who
-                        at.who[whom] = true
-                        local gives = byWho[whom] or {}
-                        byWho[whom] = gives
-                        if gives[#gives] ~= id then gives[#gives + 1] = id end
+                        at.who[(t == db.npcs and "n" or "o") .. who] = true
                     end
                 end
             end
@@ -174,10 +179,9 @@ end
 A.Difficulty = Difficulty
 
 -- whether a quest's level is shown (true; or "high": to take early)
--- (lows: the grey ones too, whatever the levels option: the NPC tooltip's)
-local function Suits(q, level, grey, lows)
+local function Suits(q, level, grey)
     local kind = Difficulty(q, level, grey)
-    if kind == "grey" then return lows or ns.db.mapQuestsLevels == "all" end
+    if kind == "grey" then return ns.db.mapQuestsLevels == "all" end
     if kind == "high" then return ns.db.mapQuestsHigh and "high" or false end
     return true
 end
@@ -209,19 +213,24 @@ A.Facts = Facts     -- (the harness's way in)
 
 -- The quests at one place you can take now: { { id, title, level, daily, high,
 -- tag, chain } },
--- lowest first; empty when none. lows: Suits'.
-local function Takeable(ids, level, held, grey, lows)
+-- lowest first; empty when none. every (the NPC tooltip's, 2026-11-29,
+-- the user's: "quest giver npcs should always show their quests"): no
+-- options and no levels asked, those you are too low for with their level
+-- (early).
+local function Takeable(ids, level, held, grey, every)
     local db, out = G.DB(), {}
     for _, id in ipairs(ids) do
         local q = Num(Get(db.quests, id, "questLevel"))
         local need = Num(Get(db.quests, id, "requiredLevel"))
         local daily = Num(Get(db.quests, id, "specialFlags")) % 2 == 1
-        if need <= level and (ns.db.mapQuestsRepeatable or not daily)
+        if (every or need <= level and (ns.db.mapQuestsRepeatable or not daily))
             and G.Offered(id, held) then
-            local suits = q <= 0 or Suits(q, level, grey, lows)
+            local suits = q <= 0 or Suits(q, level, grey)
+            if every then suits = q > 0 and Difficulty(q, level, grey) == "high" and "high" or true end
             if suits then
                 local f = Facts(id)
                 out[#out + 1] = { id = id, level = q, daily = daily, high = suits == "high",
+                    early = need > level and need or nil,
                     title = qc.Title(id) or ("#" .. id), tag = f.tag or nil, chain = f.chain or nil }
             end
         end
@@ -345,13 +354,13 @@ function A.Places(map)
 end
 
 -- (2026-11-29, the user's: "mouse over a quest giver should have the
--- quests they have in the tooltip") An NPC's quests to take, as its marker
--- lists them: the same options, but the low (grey) ones always (the
--- user's: "do this for low level quests too"; the marker hides them unless
--- its levels are All). Not with the markers off, nor without QuestieDB;
--- Questie's own markers are no reason to leave them out.
+-- quests they have in the tooltip") An NPC's quests, whatever the
+-- markers' options (the user's, 2026-11-29: "quest giver npcs should
+-- always show their quests"): every level, repeatable ones, with the
+-- markers off; not those done, in the log or shut out (G.Offered), nor
+-- the other side's givers. Nothing without QuestieDB.
 function A.Offered(npc)
-    if type(npc) ~= "number" or not (ns.db and ns.db.mapQuests and G.Ready and G.Ready()) then return {} end
+    if type(npc) ~= "number" or not (ns.db and G.Ready and G.Ready()) then return {} end
     if not Index() then return {} end
     local ids = byWho["n" .. npc]
     local level = UnitLevel and UnitLevel("player")
@@ -389,7 +398,11 @@ function A.Rows(npc)
         local head = q.level > 0 and (tostring(q.level) .. (q.tag or "")) or q.tag
         local text = head and ("[%s] %s"):format(head, q.title) or q.title
         if q.daily then text = text .. "  " .. Tr["(repeatable)"] end
-        if q.high then text = text .. "  " .. Tr["(above your level)"] end
+        if q.early then
+            text = text .. "  " .. Tr["(from level %d)"]:format(q.early)
+        elseif q.high then
+            text = text .. "  " .. Tr["(above your level)"]
+        end
         local xp = qc.XP(q.id)
         local n = xp and (BreakUpLargeNumbers and BreakUpLargeNumbers(xp) or tostring(xp))
         rows[#rows + 1] = { left = text, right = n and Tr["%s XP"]:format(n) or "", color = Color(q.level),

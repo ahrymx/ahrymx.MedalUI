@@ -14319,6 +14319,8 @@ function AvailablePass()
         -- (2026-11-29) an elite one where 404, in the log, is handed in: no badge
         [430] = { name = "Hand In Here", questLevel = 30, requiredLevel = 26, startedBy = { { 3011 } } },
         [432] = { name = "Across The Sea", questLevel = 30, requiredLevel = 26, startedBy = { { 3013 } } },
+        -- (2026-11-29) a giver whose place is on no map: its tooltip lists it
+        [433] = { name = "Nowhere Errand", questLevel = 29, requiredLevel = 25, startedBy = { { 3031 } } },
         [431] = { name = "Over The Border", questLevel = 30, requiredLevel = 26, startedBy = { { 3012 } } },
         [429] = { name = "Field Work", questLevel = 30, requiredLevel = 26, startedBy = { { 3010 } }, zoneOrSort = 10 },
     }
@@ -14346,6 +14348,7 @@ function AvailablePass()
         -- round the one under the view drawn); 47's on 48's map, further than
         -- half a width (-1.5 to -0.5), not
         [3013] = { name = "Overseas", spawns = { [14] = { { 50, 50 } } } },
+        [3031] = { name = "Unmapped", spawns = { [99999] = { { 50, 50 } } } },
         [3012] = { name = "Next Door", spawns = { [13] = { { 50, 50 }, { 99, 50 } } } },
     }
     local objects = { [5001] = { name = "Wanted Board", spawns = { [10] = { { 45, 55 } } } } }
@@ -14550,6 +14553,12 @@ function AvailablePass()
         -- a grey one (Old Widow's 407, level 12): in the tooltip, though the
         -- marker leaves it out at levels Near
         rowsOf(3003, "Old Widow, a grey one")
+        -- (2026-11-29, the user's: "always") the markers' options asked
+        -- nothing: repeatable ones with Repeatable off; a giver on no map
+        ns.SetOption("mapQuestsRepeatable", false)
+        rowsOf(3003, "Old Widow, repeatable off")
+        ns.SetOption("mapQuestsRepeatable", true)
+        rowsOf(3031, "Unmapped")
         rowsOf(9999, "none")
         rowsOf(nil, "no id")
         ns.SetOption("mapQuests", false)
