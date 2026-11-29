@@ -8540,6 +8540,7 @@ if sidePass then
                 local o = {}
                 for _, q in ipairs(list) do
                     o[#o + 1] = q.id .. ":" .. q.guide.kind .. (q.guide.yards and ("@" .. math.floor(q.guide.yards)) or "")
+                        .. (q.guide.away and ">" or "")
                 end
                 print("zone guide " .. tag, table.concat(o, " "), "moved=" .. tostring(moved))
             end
@@ -8572,6 +8573,38 @@ if sidePass then
             xp[302] = { 23, 3000 }
             npcs[2002].spawns[10][1] = eva
             plan("pick back")
+            -- (2026-11-29, the user's: "prioritize local (zone) wide-work before
+            -- going out of zone to do otherwise higher priority tasks") the
+            -- hand-in moved over the border into map 49, 4 yd off (near: tier
+            -- 0 if it were here), waits behind all of Duskwood's work; the
+            -- wide quest, done in both, is aimed at Duskwood's place though
+            -- map 49's is nearer; a cave under Duskwood (map 470) counts as it
+            ;(function()
+                local hand, fiend = npcs[1003].spawns, npcs[1001].spawns
+                local info = C_Map.GetMapInfo
+                C_Map.GetMapInfo = function(m)
+                    if m == 470 then return { name = "Cave", mapType = 6, parentMapID = 47 } end
+                    return info(m)
+                end
+                npcs[1003].spawns = { [12] = { { 73.4, 44.5 } } }
+                npcs[1001].spawns = { [10] = { { 10, 10 }, { 90, 90 } }, [12] = { { 73.4, 45 } } }
+                G.Reset()
+                local mapOf = ns.questSource.MapOf
+                ns.questSource.MapOf = function(q) if q.id == 203 then return 49 end return mapOf(q) end
+                plan("other zone last")
+                ns.questSource.MapOf = mapOf
+                local best = C_Map.GetBestMapForUnit
+                C_Map.GetBestMapForUnit = function() return 470 end
+                G.Reset()
+                plan("other zone last, in a cave")
+                C_Map.GetBestMapForUnit = function() return nil end
+                G.Reset()
+                plan("other zone, here not known")
+                C_Map.GetBestMapForUnit, C_Map.GetMapInfo = best, info
+                npcs[1003].spawns, npcs[1001].spawns = hand, fiend
+                G.Reset()
+                plan("other zone back")
+            end)()
             -- the third choice: the list, the head's waypoint at its giver
             local sortB
             for _, b in ipairs(z.paint) do

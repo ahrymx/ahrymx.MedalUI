@@ -9,6 +9,12 @@
 -- each quest, where they stand, where its creatures and objects are. Without
 -- it the Guide has nothing to show and says so.
 --
+-- (2026-11-29, the user's: "prioritize local (zone) wide-work before going
+-- out of zone to do otherwise higher priority tasks") first of all, the
+-- work in the zone you stand in, every tier of it, then the rest; a quest
+-- done in both is aimed at its nearest place in this zone. A near hand-in
+-- over the border waits for this zone's work too.
+--
 -- The order (the user's, 2026-11-23), tier by tier:
 --   0 near    quests done whose hand-in is within NEAR yards, or NEAR_CHAIN
 --             when their chain goes on after them: before anything else
@@ -128,6 +134,31 @@ local function AreaMap(area)
 end
 G.AreaMap = AreaMap
 
+-- ---------------------------------------------------------------- zones
+-- A map's zone: it, or the first map over it that is a zone or bigger
+-- (a city's district, a cave, a dungeon's floor: the zone it is in).
+local ZONE = 3                  -- (Enum.UIMapType's Zone)
+local zoneOf = {}
+local function ZoneOf(map)
+    if not map then return nil end
+    if zoneOf[map] ~= nil then return zoneOf[map] or nil end
+    local at, seen = map, 0
+    while at and seen < 8 do
+        local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(at)
+        if type(info) ~= "table" or not info.mapType or info.mapType <= ZONE
+            or not info.parentMapID or info.parentMapID == 0 then break end
+        at, seen = info.parentMapID, seen + 1
+    end
+    zoneOf[map] = at or false
+    return at
+end
+G.ZoneOf = ZoneOf
+
+-- the zone you stand in (nil: not known, and every place counts as here)
+local function HereZone()
+    return ZoneOf(C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player"))
+end
+
 -- ---------------------------------------------------------------- places
 -- A place on a map (x, y out of 100) in the world: continent, and yards.
 local function World(map, x, y)
@@ -241,6 +272,21 @@ local function Nearest(points, cont, wx, wy)
 end
 G.Nearest = Nearest
 
+-- The nearest place in the zone you stand in, else the nearest anywhere;
+-- and whether it is out of the zone (away: known to be, not just unknown)
+local function Aim(points, cont, wx, wy, here)
+    if here then
+        local inside = {}
+        for _, p in ipairs(points) do
+            if ZoneOf(p.map) == here then inside[#inside + 1] = p end
+        end
+        local at, yards = Nearest(inside, cont, wx, wy)
+        if at then return at, yards, false end
+    end
+    local at, yards = Nearest(points, cont, wx, wy)
+    return at, yards, here ~= nil and at ~= nil
+end
+
 -- how far the places on your continent reach from their middle, in yards
 local function Spread(points, cont)
     local n, sx, sy = 0, 0, 0
@@ -335,13 +381,13 @@ local function Ahead(id)
     return #c.ids - c.at, xp, top
 end
 
-local function Picks(cont, wx, wy, level, held)
+local function Picks(cont, wx, wy, level, held, here)
     local out = {}
     for _, e in ipairs(Index(cont)) do
         local middle = middles[e.map]
         if e.need <= level and e.level <= level + ABOVE
             and (not middle or (middle >= level - ZONE_BELOW and middle <= level + ZONE_ABOVE)) then
-            local at, yards = Nearest(e.points, cont, wx, wy)
+            local at, yards, away = Aim(e.points, cont, wx, wy, here)
             if yards and yards <= REACH and Offered(e.id, held) then
                 local steps, chainXP, top = Ahead(e.id)
                 -- below the window: only when its chain comes back to your level
@@ -350,7 +396,8 @@ local function Picks(cont, wx, wy, level, held)
                     local seconds = yards / SPEED
                     out[#out + 1] = { id = e.id, pick = true, title = ns.questChains.Title(e.id) or ("#" .. e.id),
                         level = e.level, state = 0, tracked = true, objectives = {},
-                        guide = { kind = "pick", yards = yards, where = at, npc = e.npc, xp = xp, steps = steps,
+                        guide = { kind = "pick", yards = yards, where = at, away = away, npc = e.npc, xp = xp,
+                            steps = steps,
                             chainXP = chainXP, score = (xp + chainXP / 2 + 1) / (seconds + 30) } }
                 end
             end
@@ -372,18 +419,24 @@ local function OneEach(q)
 end
 G.OneEach = OneEach
 
-local function Held(q, cont, wx, wy)
+local function Held(q, cont, wx, wy, here)
     local g = { kind = "large" }
     if q.state == 1 then
         g.kind = "turnin"
         local points, npc = People(q.id, "finishedBy")
-        g.where, g.yards = Nearest(points, cont, wx, wy)
+        g.where, g.yards, g.away = Aim(points, cont, wx, wy, here)
         g.npc = npc
     else
         local points = Work(q.id)
-        g.where, g.yards = Nearest(points, cont, wx, wy)
+        g.where, g.yards, g.away = Aim(points, cont, wx, wy, here)
         local spread = Spread(points, cont)
         if OneEach(q) or (spread and spread <= SMALL) then g.kind = "small" end
+    end
+    if not g.where and here then
+        -- no place known: the quest's own map (the game's, or its zone's in the log)
+        local map = ns.questSource.MapOf and ns.questSource.MapOf(q)
+        local zone = map and ZoneOf(map)
+        g.away = zone ~= nil and zone ~= here
     end
     if not g.yards then g.yards = ns.questSource.Distance(q.id) end     -- the game's marker, at least
     if g.kind == "turnin" and g.yards then
@@ -429,6 +482,8 @@ local function Before(a, b)
     local sa, sb = Skipped(a), Skipped(b)
     if sa ~= sb then return sb end
     local ga, gb = a.guide, b.guide
+    -- (2026-11-29) this zone's work, all of it, before any out of it
+    if (ga.away == true) ~= (gb.away == true) then return gb.away == true end
     local ta, tb = Tier(ga), Tier(gb)
     if ta ~= tb then return ta < tb end
     local ka, kb = ga.yards and floor(ga.yards / STEP), gb.yards and floor(gb.yards / STEP)
@@ -473,6 +528,7 @@ local function Ranked(out)
         -- (2026-11-23) its place, or what it is: its work done (a hand-in
         -- now), near enough to hand in first, or skipped now or no longer
         kinds[e.id] = EntryKey(e) .. (e.guide.near and "!" or "") .. (Skipped(e) and "~" or "")
+            .. (e.guide.away and ">" or "")
         if rank[e.id] ~= i or seen[e.id] ~= kinds[e.id] then moved = true end
     end
     for id in pairs(rank) do if not now[id] then moved = true end end
@@ -513,12 +569,13 @@ function G.Plan(frozen)
         return Ranked(out)
     end
     local cont, wx, wy = Me()
+    local here = HereZone()
     local out = {}
     for _, q in ipairs(log) do
-        if q.state ~= -1 then out[#out + 1] = Held(q, cont, wx, wy) end
+        if q.state ~= -1 then out[#out + 1] = Held(q, cont, wx, wy, here) end
     end
     if cont and ns.db.zoneGuidePicks ~= false then
-        for _, e in ipairs(Picks(cont, wx, wy, level, held)) do out[#out + 1] = e end
+        for _, e in ipairs(Picks(cont, wx, wy, level, held, here)) do out[#out + 1] = e end
     end
     table.sort(out, Before)
     -- the head keeps its place while none of its tier is clearly better
@@ -526,7 +583,8 @@ function G.Plan(frozen)
         for i = 2, #out do
             local e = out[i]
             if e.id == lead then
-                if not Skipped(e) and Tier(e.guide) == Tier(out[1].guide) and not Better(out[1], e) then
+                if not Skipped(e) and Tier(e.guide) == Tier(out[1].guide)
+                    and (e.guide.away == true) == (out[1].guide.away == true) and not Better(out[1], e) then
                     table.remove(out, i)
                     table.insert(out, 1, e)
                 end
@@ -716,7 +774,7 @@ end
 
 -- (the harness's way back to a first look)
 function G.Reset()
-    db, areas, spotsOf, workOf, index, middles = nil, nil, {}, {}, {}, {}
+    db, areas, spotsOf, workOf, index, middles, zoneOf = nil, nil, {}, {}, {}, {}, {}
     rank, lead, last, mine, seen, handed = {}, nil, {}, nil, {}, {}
     want, tried, wroteAt, yielded, foreign, pending = nil, nil, nil, false, false, false
     focus, claim, order = nil, false, {}
