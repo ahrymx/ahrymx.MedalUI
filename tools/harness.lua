@@ -8605,6 +8605,31 @@ if sidePass then
                 G.Reset()
                 plan("other zone back")
             end)()
+            -- (2026-11-29, the user's) a dungeon's quest is not on the Guide:
+            -- Near Filler (to take) and the Kobold quest (in the log) made a
+            -- dungeon's ("D") and a raid's ("R"); out again after
+            ;(function()
+                local A = ns.mapQuests
+                local facts = A.Facts
+                A.Facts = function(id)
+                    if id == 301 then return { tag = "D", chain = false } end
+                    if id == 102 then return { tag = "R+", chain = false } end
+                    return facts(id)
+                end
+                -- and the log's own word for one (its kind, the game's tag): 203
+                local log = ns.questSource.Log
+                ns.questSource.Log = function(...)
+                    local list = log(...)
+                    for _, q in ipairs(list) do if q.id == 203 then q.kind = "dungeon" end end
+                    return list
+                end
+                G.Reset()
+                plan("dungeon quests left out")
+                ns.questSource.Log = log
+                A.Facts = facts
+                G.Reset()
+                plan("dungeon quests back")
+            end)()
             -- the third choice: the list, the head's waypoint at its giver
             local sortB
             for _, b in ipairs(z.paint) do

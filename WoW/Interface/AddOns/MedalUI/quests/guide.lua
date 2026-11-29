@@ -15,6 +15,11 @@
 -- done in both is aimed at its nearest place in this zone. A near hand-in
 -- over the border waits for this zone's work too.
 --
+-- (2026-11-29, the user's) no dungeon's quest (nor a raid's) on the list,
+-- to take or in the log: the game's tag, else QuestieDB's zone a dungeon's
+-- map (the map markers' "D", quests/available.lua). Inside an instance
+-- the tab is the log's (strips/zone.lua), its quests all there.
+--
 -- The order (the user's, 2026-11-23), tier by tier:
 --   0 near    quests done whose hand-in is within NEAR yards, or NEAR_CHAIN
 --             when their chain goes on after them: before anything else
@@ -381,6 +386,15 @@ local function Ahead(id)
     return #c.ids - c.at, xp, top
 end
 
+-- (2026-11-29) a dungeon's quest or a raid's: kept off the list
+local function Instanced(id, q)
+    if q and q.kind == "dungeon" then return true end
+    local A = ns.mapQuests
+    local f = A and A.Facts and A.Facts(id)
+    return f ~= nil and type(f.tag) == "string" and f.tag:find("[DR]") ~= nil
+end
+G.Instanced = Instanced
+
 local function Picks(cont, wx, wy, level, held, here)
     local out = {}
     for _, e in ipairs(Index(cont)) do
@@ -388,7 +402,7 @@ local function Picks(cont, wx, wy, level, held, here)
         if e.need <= level and e.level <= level + ABOVE
             and (not middle or (middle >= level - ZONE_BELOW and middle <= level + ZONE_ABOVE)) then
             local at, yards, away = Aim(e.points, cont, wx, wy, here)
-            if yards and yards <= REACH and Offered(e.id, held) then
+            if yards and yards <= REACH and Offered(e.id, held) and not Instanced(e.id) then
                 local steps, chainXP, top = Ahead(e.id)
                 -- below the window: only when its chain comes back to your level
                 if e.level >= level - BELOW or (top and top >= level - BELOW) then
@@ -551,7 +565,7 @@ function G.Plan(frozen)
         -- take as they were; those new to it last
         local out = {}
         for _, q in ipairs(log) do
-            if q.state ~= -1 then
+            if q.state ~= -1 and not Instanced(q.id, q) then
                 q.guide = last[q.id] or { kind = q.state == 1 and "turnin" or "large" }
                 out[#out + 1] = q
             end
@@ -572,7 +586,7 @@ function G.Plan(frozen)
     local here = HereZone()
     local out = {}
     for _, q in ipairs(log) do
-        if q.state ~= -1 then out[#out + 1] = Held(q, cont, wx, wy, here) end
+        if q.state ~= -1 and not Instanced(q.id, q) then out[#out + 1] = Held(q, cont, wx, wy, here) end
     end
     if cont and ns.db.zoneGuidePicks ~= false then
         for _, e in ipairs(Picks(cont, wx, wy, level, held, here)) do out[#out + 1] = e end
