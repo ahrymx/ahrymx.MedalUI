@@ -64,6 +64,22 @@ local function Remember(box)
     ns.db[box.key] = { point, relative, math.floor(x + 0.5), math.floor(y + 0.5) }
 end
 
+-- (2026-11-29, the user's) Edit Mode's movers move a box too (movers.lua):
+-- where it is let go kept, as the header's drag keeps it; or back to where
+-- it starts. Out of combat only (the holder is protected).
+function ns.GroupMoved(box)
+    if box.SetUserPlaced then box:SetUserPlaced(false) end
+    Remember(box)
+    if ns.editor then ns.editor.ApplyAll() end
+end
+function ns.GroupPlaceReset(box)
+    ns.db[box.key] = nil
+    ns.OutOfCombat(function()
+        Place(box)
+        if ns.editor then ns.editor.ApplyAll() end
+    end)
+end
+
 -- A gradient where the client has one: from a to b along orient ("HORIZONTAL"
 -- left to right, "VERTICAL" bottom to top); else a flat mean.
 local function Fade(t, orient, a, b)

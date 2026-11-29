@@ -99,11 +99,29 @@ for _, u in ipairs(UNBOUND) do
         looks = bar and function() return ns.FreeBarSpecs and ns.FreeBarSpecs(bar) end,
     })
 end
+-- (2026-11-29, the user's: "group frame movers") the group frames' boxes
+-- (groups/): each its mover too, while it is empty or hidden as well. A
+-- box keeps its place as its header's drag does (a point on the screen,
+-- for every profile), not as Across and Up: dragged, not slid; the popup
+-- its Reset alone. Out of combat, as the header's drag.
+local GROUPS = {
+    { "party", Tr["Party frames"], "partyBox" }, { "raid", Tr["Raid frames"], "raidBox" },
+    { "boss", Tr["Boss frames"], "bossBox" }, { "arena", Tr["Arena frames"], "arenaBox" },
+}
+for _, g in ipairs(GROUPS) do
+    table.insert(CONSOLES, {
+        id = g[1] .. "Group", name = g[2], group = g[3],
+        frame = function() return ns[g[3]] end,
+        place = function() end,
+        minY = -REACH_Y, maxY = REACH_Y,
+    })
+end
 ns.CONSOLE_MOVERS = CONSOLES
 
 local function Key(c, field) return c.id .. field end
 -- what the player sets of it: its scale (unless noScale) and its place
 local function Fields(c)
+    if c.group then return {} end
     if c.noScale then return { "X", "Y" } end
     return { "Scale", "X", "Y" }
 end
@@ -130,6 +148,11 @@ end
 
 -- Back to where, and how big, the profile draws it.
 local function Reset(c)
+    if c.group then
+        local box = ns[c.group]
+        if box and ns.GroupPlaceReset then ns.GroupPlaceReset(box) end
+        return
+    end
     for _, field in ipairs(Fields(c)) do
         ns.SetOption(Key(c, field), ns.OptionBase(Key(c, field)))
     end
@@ -199,6 +222,7 @@ end
 -- A popup's look column (a Cooldown Manager viewer's): only what its layout
 -- uses, stacked down from the top; the rest hidden, as the page greys them.
 local POPUP_W, POPUP_H = 260, 228
+local GROUP_POPUP_H = 110                -- a group box's: its words and Reset
 local LOOK_X, LOOK_W, LOOK_H = 272, 236, 388
 local function RefreshPopup()
     if not popup or not popup:IsShown() then return end
@@ -218,6 +242,7 @@ local function RefreshPopup()
 end
 
 local Popup
+local GroupDragger
 
 local function Select(c)
     selected = c
@@ -274,6 +299,38 @@ function ns.ConsoleDragger(id)
     for _, c in ipairs(CONSOLES) do if c.id == id then return Dragger(c) end end
 end
 
+-- A group box's drag: the box itself moved (StartMoving, as its header's
+-- grip), the mover on it following; let go, kept. Not in combat.
+GroupDragger = function(c)
+    local d = {}
+    function d.Start()
+        local box = ns[c.group]
+        if not box or InCombatLockdown() then return end
+        local x, y = Cursor()
+        d.from, d.dragged, d.box = { x, y }, false, box
+    end
+    function d.Update()
+        local from = d.from
+        if not from or d.dragged then return end
+        local x, y = Cursor()
+        if math.abs(x - from[1]) + math.abs(y - from[2]) < 4 then return end
+        if InCombatLockdown() then return end
+        d.dragged = true
+        d.box:StartMoving()
+    end
+    function d.Stop()
+        if not d.from then return false end
+        local dragged, box = d.dragged, d.box
+        d.from, d.dragged, d.box = nil, false, nil
+        if dragged then
+            box:StopMovingOrSizing()
+            if ns.GroupMoved then ns.GroupMoved(box) end
+        end
+        return dragged
+    end
+    return d
+end
+
 local function Mover(c)
     local m = CreateFrame("Button", "MedalUIMover_" .. c.id, UIParent)
     m.console = c
@@ -297,7 +354,7 @@ local function Mover(c)
     Paint(m)
 
     -- a drag places it (Dragger); a press that is not one selects it
-    local drag = Dragger(c)
+    local drag = c.group and GroupDragger(c) or Dragger(c)
     m.drag = drag
     m:SetScript("OnMouseDown", function(_, button) if button == "LeftButton" then drag.Start() end end)
     m:SetScript("OnUpdate", drag.Update)
@@ -341,9 +398,24 @@ function Popup(c)
     end
     popup.console = c
     popup.title:SetText(format(Tr["MedalUI %s"], c.name:lower()))
+    -- a group box's popup: its Reset alone (it is dragged, not slid)
+    if not popup.note then
+        popup.note = ns.Text(popup, 12)
+        popup.note:SetTextColor(ns.colors.dim[1], ns.colors.dim[2], ns.colors.dim[3])
+        popup.note:SetJustifyH("LEFT")
+    end
+    do
+        popup.note:ClearAllPoints()
+        popup.note:SetPoint("TOPLEFT", 12, -40)
+        popup.note:SetPoint("TOPRIGHT", -12, -40)
+        popup.note:SetText(c.group and Tr["Drag it where you want it. Reset puts it back."] or "")
+        popup.note:SetShown(c.group ~= nil)
+    end
     -- a viewer's popup is wider: its look beside its place
     local looks = c.looks and c.looks() or c.look and ns.CdmLookSpecs and ns.CdmLookSpecs(c.look)
-    if looks then popup:SetSize(LOOK_X + LOOK_W + 12, LOOK_H) else popup:SetSize(POPUP_W, POPUP_H) end
+    if looks then popup:SetSize(LOOK_X + LOOK_W + 12, LOOK_H)
+    elseif c.group then popup:SetSize(POPUP_W, GROUP_POPUP_H)
+    else popup:SetSize(POPUP_W, POPUP_H) end
     -- each console's sliders are built once, and shown while it is selected
     for id, set in pairs(popup.byConsole) do
         for _, ctl in ipairs(set) do ctl:SetShown(id == c.id) end
@@ -351,7 +423,8 @@ function Popup(c)
     if not popup.byConsole[c.id] then
         local s, set = Specs(c), {}
         local y = -40
-        for _, field in ipairs(c.noScale and { "x", "y" } or { "scale", "x", "y" }) do
+        local fields = c.group and {} or c.noScale and { "x", "y" } or { "scale", "x", "y" }
+        for _, field in ipairs(fields) do
             local ctl = UI.Slider(popup, s[field], 236)
             ctl:SetPoint("TOPLEFT", 12, y)
             y = y - UI.SLIDER_H - 8

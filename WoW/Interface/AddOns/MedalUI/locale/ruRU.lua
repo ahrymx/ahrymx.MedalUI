@@ -3212,6 +3212,9 @@ L["Show your own unit frame as the first row of the party frames."] =
 L["Edit the party frames"] =
     "Править рамки группы"
 L["Boss frames"] = "Рамки боссов"
+L["Raid frames"] = "Рамки рейда"
+L["Arena frames"] = "Рамки арены"
+L["Drag it where you want it. Reset puts it back."] = "Перетащите куда нужно. «Сброс» вернёт на место."
 
 -- 2026-11-27: the detached overhead frames' icon, cast bar and auras
 L["A bar under a detached frame while its unit casts. The target of target's is checked a few times a second, as the game says nothing of its casts."] = "Полоса под откреплённой рамкой, пока её цель произносит заклинание. Для цели цели проверяется несколько раз в секунду: игра ничего не сообщает о её заклинаниях."

@@ -22442,6 +22442,57 @@ if movePass then
         table.insert(shown, ctl.spec.key .. "=" .. ctl.value.text)
     end
     print("move popup", table.concat(shown, " "))
+    -- (2026-11-29, the user's: "group frame movers") each group box its
+    -- mover, over the box though it is hidden (no group); a drag moves the
+    -- box and keeps its point; in combat none; a click its popup, Reset alone,
+    -- which puts it back
+    ;(function()
+        local out = {}
+        for _, id in ipairs({ "partyGroup", "raidGroup", "bossGroup", "arenaGroup" }) do
+            local gm = ns.consoleMovers[id]
+            out[#out + 1] = id .. "=" .. tostring(gm and gm:IsShown()) .. "/" .. tostring(gm and gm.all ~= nil
+                and gm.all == ns[gm.console.group]) .. "/" .. tostring(gm and gm.label.text)
+        end
+        print("move group movers", table.concat(out, " "))
+        local gm, box = ns.consoleMovers.partyGroup, ns.partyBox
+        local function pt() local at = ns.db.partyPoint return at and table.concat(at, ",") or "default" end
+        local cx2, cy2 = 400, 300
+        local cursorWas, combatWas = GetCursorPosition, InCombatLockdown
+        GetCursorPosition = function() return cx2, cy2 end
+        harnessDropAt = { "LEFT", "LEFT", 90, 60 }
+        InCombatLockdown = function() return true end
+        gm.scripts.OnMouseDown(gm, "LeftButton")
+        cx2 = 460
+        gm.scripts.OnUpdate(gm)
+        gm.scripts.OnMouseUp(gm, "LeftButton")
+        print("move group in combat", "moving=" .. tostring(box.isMoving), "point=" .. pt())
+        InCombatLockdown = combatWas
+        cx2 = 400
+        gm.scripts.OnMouseDown(gm, "LeftButton")
+        cx2 = 460
+        gm.scripts.OnUpdate(gm)
+        local moving = box.isMoving
+        gm.scripts.OnMouseUp(gm, "LeftButton")
+        print("move group dragged", "moving=" .. tostring(moving), "point=" .. pt(),
+            "popup=" .. tostring(MedalUIMoverPopup:IsShown() and MedalUIMoverPopup.console.id))
+        harnessDropAt = nil
+        gm.scripts.OnMouseDown(gm, "LeftButton")
+        gm.scripts.OnUpdate(gm)
+        gm.scripts.OnMouseUp(gm, "LeftButton")
+        local n = 0
+        for _, ctl in ipairs(MedalUIMoverPopup.controls) do if ctl:IsShown() then n = n + 1 end end
+        print("move group popup", "title=" .. tostring(MedalUIMoverPopup.title.text), "sliders=" .. n,
+            "note=" .. tostring(MedalUIMoverPopup.note:IsShown() and MedalUIMoverPopup.note.text),
+            "h=" .. tostring(MedalUIMoverPopup.h))
+        MedalUIMoverPopup.reset.scripts.OnClick(MedalUIMoverPopup.reset, "LeftButton")
+        local _, _, rp, x, y = box:GetPoint()
+        print("move group reset", "point=" .. pt(), "at=" .. tostring(rp) .. " " .. tostring(x) .. "," .. tostring(y))
+        -- back to the overhead's popup, as the steps below expect
+        o.scripts.OnMouseDown(o, "LeftButton")
+        o.scripts.OnUpdate(o)
+        o.scripts.OnMouseUp(o, "LeftButton")
+        GetCursorPosition = cursorWas
+    end)()
     -- its - and +: Shift five steps, Ctrl ten; held, repeating after a pause
     local across, size = MedalUIMoverPopup.controls[2], MedalUIMoverPopup.controls[1]
     local function press(b, mods)
