@@ -23,6 +23,11 @@ Writes under media/bar/ (bars/free.lua lays them out):
   only in the end: the body column is the rim alone (its face clear), and
   the end's face fades out from FADE_A to FADE_B, over plate-face.
 
+  pier.tga, 256x256: the pier behind each gryphon (the right one mirrored),
+  in columns 0..PIER_W: its shadow to PIER_X, its cut outer corners, its
+  inner side off to the right (under the plate's end). Its rows are the
+  plate's; rows 124..132 are the same, the middle bars/free.lua stretches.
+
   plate-face.tga, 256x256: the face, tiling across. Its rows are the plate's
   TOP..BOT; its columns, TILE of the plate's own, from column FADE_A on: laid
   from there, it carries on the left end's face unbroken.
@@ -70,6 +75,10 @@ JOIN = 48                   # where the end meets the holder: the end is columns
 FADE_A, FADE_B = 40, 48     # the end's face fades out over plate-face: from past the cut corner (EDGE_X + CHAMFER)
 TILE = 256                  # plate-face's period, in the plate's columns
 UA = 224 / 80               # the plate's rows per game unit, at bar 1's default height
+# (2026-11-29, the user's pick "B, the iron pier") a pier behind each gryphon,
+# filling the gap between its chest and the plate: the same slab, its outer
+# corners cut; its inner side runs off the image, under the plate's end
+PIER_X, PIER_CUT, PIER_W = 16, 20, 96   # its outer edge, its corners' cut, the columns it uses
 
 # the stepper's box and its keys, in game units
 # (2026-11-29, the user's) a quarter narrower than they were (38, 15, 32)
@@ -242,8 +251,26 @@ def field_cols(cols):
 
 # ------------------------------------------------------------ the plate
 def plate():
+    return slab(shape(), FADE_A, FADE_B)
+
+
+def pier():
+    """the pier: rows TOP..BOT as the plate's (bars/free.lua stretches its
+    middle row to its height), its face its own, whole"""
+    pts = [(PIER_X + PIER_CUT, TOP), (W + 40, TOP), (W + 40, BOT), (PIER_X + PIER_CUT, BOT),
+           (PIER_X, BOT - PIER_CUT), (PIER_X, TOP + PIER_CUT)]
+    img = slab(pts, None, None)
+    a = np.array(img)
+    a[:, PIER_W:] = 0
+    a[124:132] = a[128][None]               # its middle rows the same: they stretch
+    return Image.fromarray(a, "RGBA")
+
+
+def slab(pts, fade_a, fade_b):
+    """a slab of the outline pts: hammered face, iron rim, shadow; its face
+    faded out from fade_a to fade_b (columns), or whole"""
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    m = poly(shape(), W, H)
+    m = poly(pts, W, H)
     mask = np.array(m).astype(np.float32) / 255
     inside = (mask > 0.5).astype(np.uint8)
     dist = cv2.distanceTransform(inside, cv2.DIST_L2, 5).astype(np.float32) / UA
@@ -262,7 +289,7 @@ def plate():
 
     # the face: the field from FADE_A's phase, under the plate's light and
     # its rim's shade
-    colour, hammer, fine = field_cols(np.arange(W) - FADE_A)
+    colour, hammer, fine = field_cols(np.arange(W) - (fade_a or 0))
     light = np.repeat(plate_light(np.arange(H, dtype=np.float32))[:, None], W, axis=1)
     face = lit_face(colour, hammer, fine, light)
     face *= rim_ao(dist)[..., None]
@@ -290,7 +317,8 @@ def plate():
     cover = np.clip(cover + dark, 0, 1)
 
     # the face fades out from FADE_A to FADE_B, over plate-face (the rim stays)
-    fade = np.clip((FADE_B - np.arange(W)) / (FADE_B - FADE_A), 0, 1)[None, :]
+    fade = (np.clip((fade_b - np.arange(W)) / (fade_b - fade_a), 0, 1)[None, :] if fade_a is not None
+            else np.ones((1, W), np.float32))
     keep = np.maximum(cover, fade) * mask
     rgb = np.clip(face * (1 - cover[..., None]) + rim, 0, 255)
     rgb = np.where(cover[..., None] > 0, rgb, np.clip(face, 0, 255))
@@ -302,7 +330,8 @@ def plate():
     # the columns that stretch must be the same down their width: copy
     # each one's middle across it
     a = np.array(img)
-    a[:, 240:256] = a[:, 248][:, None]
+    if fade_a is not None:
+        a[:, 240:256] = a[:, 248][:, None]
     return Image.fromarray(a, "RGBA")
 
 
@@ -590,6 +619,7 @@ if __name__ == "__main__":
     keys = {(w, p): key(w, p) for w in ("up", "down") for p in (False, True)}
     to_tga(plate(), "plate")
     to_tga(plate_face(), "plate-face")
+    to_tga(pier(), "pier")
     to_tga(socket(), "socket")
     to_tga(seat_drawer(), "seat-drawer")
     to_tga(seat_pager(), "seat-pager")
@@ -603,5 +633,5 @@ if __name__ == "__main__":
     to_tga(key_highlight(), "key-highlight")
     to_tga(glyphs["toolkit"], "toolkit-glyph")
     to_tga(glyphs["toolkit-pushed"], "toolkit-glyph-pushed")
-    print("media/bar: plate, plate-face, socket, rule, seat-drawer, seat-pager, groove, groove-sink, fill-cap,"
+    print("media/bar: plate, plate-face, pier, socket, rule, seat-drawer, seat-pager, groove, groove-sink, fill-cap,"
           " key-up(-pushed), key-down(-pushed), key-highlight, toolkit-glyph(-pushed)")

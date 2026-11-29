@@ -123,8 +123,10 @@ ns.freeBarHolders = holders
 -- far up the art the beak is (measured off the game's own, in the user's
 -- screenshot). On a frame of their own over the strips (whose ends run
 -- under their fronts) and under the buttons. (the user's) the gryphons are
--- an option (bar1Gryphons): off, the plate is the same, bare.
-local BEAK, GRYPHON_IN = 0.77, 6
+-- an option (bar1Gryphons): off, the plate is the same, bare. (2026-11-29,
+-- the user's pick "B, the iron pier") GRYPHON_IN 8 closer than it was (6),
+-- their chests against the plate; the pier behind each fills what is left.
+local BEAK, GRYPHON_IN = 0.77, 14
 local GRYPHON_ATLAS = { "UI-HUD-ActionBar-Gryphon-Left", "UI-HUD-ActionBar-Gryphon-Right" }
 local GRYPHON_FILE = "Interface\\MainMenuBar\\UI-MainMenuBar-EndCap-Dwarf"
 local gryphons, stand
@@ -192,6 +194,15 @@ local PLATE_ROWS, PLATE_EDGE, PLATE_PAD = 224, 16, 6
 local PLATE_JOIN, PLATE_FADE, PLATE_TILE = 48, 8, 256   -- art columns: the end's width, the face's start in from the join, its period
 -- each piece's columns (of 256): the stretched body by its middle
 local PIECES = { endp = { 0, PLATE_JOIN }, body = { 246, 250 } }
+-- the pier behind each gryphon (with the gryphons on): media/bar/pier.tga,
+-- the plate's slab at the plate's scale, PIER_W columns of it, its outer
+-- edge PIER_X in; laid with its outer edge PIER_OUT columns out from the
+-- holder's end, its inner side under the plate's end. Its top is under the
+-- cast bar's channel, its foot PIER_FOOT above the plate's; its middle rows
+-- (PIER_MID) stretch to that height, its caps (PIER_CAP rows each, shadow
+-- included) at the art's own scale.
+local PIER_X, PIER_W, PIER_OUT, PIER_FOOT = 16, 96, 84, 2
+local PIER_CAP, PIER_MID = 56, { 126, 130 }
 -- a button's recess SOCK round its square; a seat's SEAT round its box; a
 -- channel's ends GROOVE_END of its height across, its floor GROOVE round
 -- the strip (of the strip's height); the channels' body column. A rule is
@@ -222,6 +233,16 @@ local function Plate(holder, shape)
         plate.endL:SetTexCoord(c[1] / 256, c[2] / 256, 0, 1)
         plate.endR = tex("BACKGROUND", -1, "plate")
         plate.endR:SetTexCoord(c[2] / 256, c[1] / 256, 0, 1)
+        plate.pier = {}
+        for i, side in ipairs({ "L", "R" }) do
+            for j, rows in ipairs({ { 0, PIER_CAP }, PIER_MID, { 256 - PIER_CAP, 256 } }) do
+                local t = tex("BACKGROUND", -3, "pier")
+                local l, r = 0, PIER_W / 256
+                if side == "R" then l, r = r, l end
+                t:SetTexCoord(l, r, rows[1] / 256, rows[2] / 256)
+                plate.pier[(i - 1) * 3 + j] = t
+            end
+        end
         plate.body = tex("BACKGROUND", -1, "plate")
         plate.body:SetTexCoord(PIECES.body[1] / 256, PIECES.body[2] / 256, 0, 1)
         -- the channels, in three pieces; over each strip its walls' shade
@@ -276,6 +297,22 @@ local function Plate(holder, shape)
     lay(plate.endL, -reach, 0)
     lay(plate.body, 0, w)
     lay(plate.endR, w, w + reach)
+    -- the piers, when the gryphons are on: from under the cast bar's channel
+    -- (its floor's pad clear) to just above the plate's foot
+    local on = ns.db.bar1Gryphons ~= false
+    local ptop = h + shape.low[4] - GROOVE * (shape.low[3] - shape.low[4]) - 1
+    local pfoot = -PLATE_PAD + PIER_FOOT
+    local edge, cap = PLATE_EDGE * px, PIER_CAP * px
+    local x0 = -(PIER_OUT + PIER_X) * px
+    for i = 0, 1 do
+        local a, b = x0, x0 + PIER_W * px
+        if i == 1 then a, b = w - b, w - a end
+        local t = plate.pier
+        rect(t[i * 3 + 1], a, b, ptop + edge - cap, ptop + edge)
+        rect(t[i * 3 + 2], a, b, pfoot - edge + cap, ptop + edge - cap)
+        rect(t[i * 3 + 3], a, b, pfoot - edge, pfoot - edge + cap)
+        for j = 1, 3 do t[i * 3 + j]:SetShown(on) end
+    end
     -- the face, from where the ends' own fade (past their cut corners)
     local fade = PLATE_FADE * px
     rect(plate.face, -fade, w + fade, -PLATE_PAD, h + PLATE_PAD)

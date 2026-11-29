@@ -156,7 +156,7 @@ for _, name in ipairs(GILT_STRIPS) do gilt[ns.media .. "strips\\" .. name] = tru
 for _, path in ipairs({ "strip", "options\\arrow", "options\\check", "tooltips\\ui\\Arrow", "tooltips\\ui\\Close",
     "tooltips\\stat-marker", "quests\\knob",
     "console-light-explore", "console-light-combat", "actionbar-light", "hybrid-light", "bar-wing-light",
-    "bar\\plate", "bar\\plate-face", "bar\\rule", "bar\\socket", "bar\\seat-drawer", "bar\\seat-pager",
+    "bar\\plate", "bar\\plate-face", "bar\\pier", "bar\\rule", "bar\\socket", "bar\\seat-drawer", "bar\\seat-pager",
     "bar\\groove", "bar\\groove-sink" }) do
     gilt[ns.media .. path] = true
 end

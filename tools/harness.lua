@@ -14814,6 +14814,8 @@ function UnboundStrips(tag)
     for _, k in ipairs({ "endL", "body", "endR", "face" }) do
         o[#o + 1] = piece(k, p[k])
     end
+    -- the piers behind the gryphons: top, middle, foot, each side
+    for i, t in ipairs(p.pier) do o[#o + 1] = piece("pier" .. i, t) end
     -- its art is gilt: a theme tints it (theme.lua)
     o[#o + 1] = "gilt=" .. tostring(ns.IsGilt(p.body.texture)) .. "," .. tostring(ns.IsGilt(p.face.texture))
         .. "," .. tostring(ns.IsGilt(p.sockets[1].texture)) .. " wrap=" .. tostring(p.face.wrapH) .. "," .. tostring(p.face.wrapV)
