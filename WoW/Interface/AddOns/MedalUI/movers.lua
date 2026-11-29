@@ -85,6 +85,9 @@ local UNBOUND = {
     { "power", Tr["Class resource"] }, { "xp", Tr["Experience bar"] },
 }
 for n = 1, 8 do table.insert(UNBOUND, { "bar" .. n, format(Tr["Bar %d"], n), n }) end
+-- (2026-11-29) built onto bar 1 when the bars are (console/unbound.lua): no
+-- movers of their own then
+local ON_BAR = { cast = true, power = true, xp = true }
 for _, u in ipairs(UNBOUND) do
     local id, bar = u[1], u[3]
     table.insert(CONSOLES, {
@@ -92,7 +95,7 @@ for _, u in ipairs(UNBOUND) do
         frame = function() return ns.unboundHolders and ns.unboundHolders[id] end,
         place = function() if ns.PlaceUnbound then ns.PlaceUnbound(id) end end,
         minY = -REACH_Y, maxY = REACH_Y,
-        shown = function() return ns.unbound and true or false end,
+        shown = function() return ns.unbound and not (ON_BAR[id] and ns.unboundStrips) or false end,
         looks = bar and function() return ns.FreeBarSpecs and ns.FreeBarSpecs(bar) end,
     })
 end

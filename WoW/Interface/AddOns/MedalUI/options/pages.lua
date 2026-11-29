@@ -981,13 +981,16 @@ function ns.OptionPages()
                                 if ns.OpenSetup then ns.OpenSetup() end
                             end, Tr["Closes this window and opens the setup a new character starts with: the console, "
                                 .. "Immersion Mode and where the party frames sit. Also /mdlui setup."])),
-                        Group(Tr["Cast bars"],
+                        -- (2026-11-29) not on Unbound's bar 1: its cast bar is
+                        -- over its buttons, its experience bar one (the last
+                        -- of the list: nil ends it)
+                        not (ns.unbound and ns.unboundStrips) and Group(Tr["Cast bars"],
                             Check("xpCast", Tr["Player casts on the experience bar"],
                                 Tr["The experience bar under your portrait becomes your cast bar while you cast, and "
                                 .. "goes back to experience when you stop."]),
                             Check("repCast", Tr["Target casts on the reputation bar"],
                                 Tr["The reputation bar under your target becomes its cast bar while it casts, and goes "
-                                .. "back to reputation when it stops or you change target."])),
+                                .. "back to reputation when it stops or you change target."])) or nil,
                     }), AllOn("position", ns.unbound and { Tip(Tr["Unbound has no console: open Edit Mode and "
                         .. "drag each frame and bar where you want it, and click one for its scale (a bar's also "
                         .. "for its shape). Without Edit Mode, /mdlui move."],

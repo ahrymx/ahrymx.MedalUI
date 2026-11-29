@@ -41,6 +41,9 @@ local AT = {
     bar8 = { "LEFT", "LEFT", 90, 0 },
 }
 ns.UNBOUND_AT = AT
+-- (2026-11-29) bar 1 taller by its two strips (bars/free.lua): the bars
+-- over it lifted by as much
+local LIFT = { bar2 = true, bar3 = true }
 
 -- The windows each holder takes: (window, side) pairs.
 local TAKES = {
@@ -68,11 +71,13 @@ function ns.PlaceUnbound(id)
     if not h then return end
     ns.OutOfCombat(function()
         local at = AT[id]
+        local lift = LIFT[id] and ns.unboundStrips and 2 * (ns.FREE_BAND or 0) or 0
         local k = Number(id .. "Scale", 1)
         if k <= 0 then k = 1 end
         h:SetScale(k)
         h:ClearAllPoints()
-        h:SetPoint(at[1], UIParent, at[2], (at[3] + Number(id .. "X", 0)) / k, (at[4] + Number(id .. "Y", 0)) / k)
+        local x, y = at[3] + Number(id .. "X", 0), at[4] + lift + Number(id .. "Y", 0)
+        h:SetPoint(at[1], UIParent, at[2], x / k, y / k)
     end)
 end
 
@@ -121,9 +126,20 @@ function ns.UnboundOver()
     return false
 end
 
--- Lay a window on its holder, else on the console as ever.
+-- Lay a window on its holder, else on the console as ever. (2026-11-29)
+-- With the bars built, both experience halves lie on bar 1's beam
+-- (bars/free.lua), one over the other: console/xp.lua shows one of them.
 local placeOn = ns.PlaceOn
 function ns.PlaceOn(region, on, name, side)
+    if name == "xp" and ns.unboundStrips then
+        local ref, b = ns.barRefs.xp, ns.unboundBeam
+        region:ClearAllPoints()
+        if ref and b then
+            region:SetPoint("TOPLEFT", ref[1], ref[2], b[1], b[3])
+            region:SetPoint("BOTTOMRIGHT", ref[1], ref[2], b[2], b[4])
+        end
+        return
+    end
     local t = taken[name] and taken[name][side]
     if not t then return placeOn(region, on, name, side) end
     local x, y, w, h = ns.Rect(name, side)
@@ -139,15 +155,22 @@ function ns.Unbind()
     -- the console shows nothing of its own, and has no grid
     if ns.consoleArtFrame then ns.consoleArtFrame:Hide() end
     ns.bar7 = nil
-    -- the lower row stands alone: its window from its holder's foot
-    local low = ns.barLow
-    local lowW, lowH = low[2] - low[1], low[3] - low[4]
-    ns.barLow = { 0, lowW, lowH, 0 }
-    for _, id in ipairs({ "cast", "power" }) do
-        ns.barRefs[id] = { ns.UnboundHolder(id, lowW, lowH), "BOTTOMLEFT" }
+    -- (2026-11-29, the user's) with the action bars built, bar 1 in
+    -- Blizzard's style carries the lower row over its buttons and one
+    -- experience bar under them (bars/free.lua): no holders of their own
+    ns.unboundStrips = ns.db.actionBar and true or false
+    if not ns.unboundStrips then
+        -- the lower row stands alone: its window from its holder's foot
+        local low = ns.barLow
+        local lowW, lowH = low[2] - low[1], low[3] - low[4]
+        ns.barLow = { 0, lowW, lowH, 0 }
+        for _, id in ipairs({ "cast", "power" }) do
+            ns.barRefs[id] = { ns.UnboundHolder(id, lowW, lowH), "BOTTOMLEFT" }
+        end
     end
     -- the windows: each holder spans the ones it takes
     for id, list in pairs(TAKES) do
+      if not (id == "xp" and ns.unboundStrips) then
         local x0, y0, x1, y1
         for _, ws in ipairs(list) do
             local x, y, w, h = ns.Rect(ws[1], ws[2])
@@ -160,6 +183,7 @@ function ns.Unbind()
             taken[ws[1]] = taken[ws[1]] or {}
             taken[ws[1]][ws[2]] = { holder = f, x = x0, y = y0 }
         end
+      end
     end
     -- the window backings, the unit frames and the halves, onto them
     if ns.RelayoutUnits then ns.RelayoutUnits() end

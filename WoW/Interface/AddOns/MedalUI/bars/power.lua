@@ -205,6 +205,9 @@ function ns.BuildPower(tray)
         Value()
     end
     strip.Refresh = Refresh
+    -- (2026-11-29) the row's window changed (Unbound's bar 1 reshaped:
+    -- bars/free.lua): the segments laid again to its width
+    function strip.Relay() if shown then Layout(shown) end end
 
     strip:SetScript("OnEvent", function(_, event)
         if event == "UNIT_POWER_FREQUENT" or event == "RUNE_POWER_UPDATE" then

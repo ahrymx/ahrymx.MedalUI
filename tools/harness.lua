@@ -14714,6 +14714,28 @@ end
 -- every piece on its own holder, in screen units (the screen's top left at
 -- 0, 0); the bars' shapes, parked slots and live re-lays; the movers; the
 -- minimap in its corner; the bars' paging.
+-- (a global: the main chunk is at Lua's 200 locals) bar 1's strips and
+-- gryphons, by their rects from its holder's bottom left
+function UnboundStrips(tag)
+    local h = ns.unboundHolders.bar1
+    local hr = resolve(h)
+    local function rel(f)
+        if not f then return "none" end
+        local r = resolve(f)
+        return string.format("%.1f,%.1f w=%.1f h=%.1f", r[1] - hr[1], hr[4] - r[4], r[3] - r[1], r[4] - r[2])
+    end
+    local g = ns.barGryphons or {}
+    local function art(t)
+        if not t then return "none" end
+        local c = t.coords or {}
+        return tostring(t.atlas or t.texture) .. "[" .. table.concat(c, ",") .. "] " .. rel(t)
+    end
+    print("unbound strips" .. (tag or ""), "holder w=" .. string.format("%.1f h=%.1f", hr[3] - hr[1], hr[4] - hr[2]),
+        "cast=" .. rel(ns.barCast), "power=" .. rel(ns.barPower), "xp=" .. rel(ns.xpBar), "rep=" .. rel(ns.repBar),
+        "b1=" .. rel(ActionButton1), "left=" .. art(g[1]), "right=" .. art(g[2]),
+        "castParent=" .. tostring(ns.barCast.parent == h), "powerParent=" .. tostring(ns.barPower.parent == h))
+end
+
 function UnboundPass()
     UIParent.fixed = { -612, -916, 1308, 164 }
     local H = ns.unboundHolders
@@ -14747,6 +14769,56 @@ function UnboundPass()
     print("unbound xp", "xp=" .. at(ns.xpBar), "rep=" .. at(ns.repBar), "holder=" .. at(H.xp))
     print("unbound low row", "cast=" .. at(ns.barCast), "power=" .. at(ns.barPower),
         "castParent=" .. tostring(ns.barCast.parent == H.cast), "powerParent=" .. tostring(ns.barPower.parent == H.power))
+    -- (2026-11-29, the user's) bar 1 in Blizzard's style: its gryphons,
+    -- the game's art (the atlas where the client has it, else the classic
+    -- end cap, the right mirrored), outside its ends; the lower row over its
+    -- buttons and one experience bar under them, as wide as the buttons, on
+    -- its holder (heights printed apart: "0x" is the run's address mask)
+    UnboundStrips()
+    -- bars/power.lua's segments split the row's width
+    local function segs()
+        local o = {}
+        for i, sg in ipairs(ns.barPower.segments) do
+            if sg.shown ~= false and sg.points and sg.points.TOPLEFT then
+                o[#o + 1] = string.format("%d@%.1f w=%.1f", i, sg.points.TOPLEFT[4], sg.w or -1)
+            end
+        end
+        return table.concat(o, " ")
+    end
+    ns.barPower.Relay()
+    print("unbound strips power", segs())
+    -- reshaped (8 slots, 2 rows): both strips as wide as the buttons, the
+    -- gryphons at the new ends, the segments to the new width
+    ns.SetOption("bar1Slots", 8)
+    ns.SetOption("bar1Rows", 2)
+    UnboundStrips(" 8 in 2 rows")
+    print("unbound strips power 8 in 2 rows", segs())
+    ns.SetOption("bar1Slots", 12)
+    ns.SetOption("bar1Rows", 1)
+    UnboundStrips(" back")
+    -- one bar: experience while levelling, the reputation at the top level
+    -- (filling from the left), each with its own tooltip
+    local function single(tag)
+        GameTooltip:Hide()
+        local hit = ns.xpBar.shown ~= false and ns.xpBar.hit or ns.repBar.hit
+        hit.scripts.OnEnter(hit)
+        print("unbound single " .. tag, "xp=" .. tostring(ns.xpBar.shown ~= false),
+            "hitXP=" .. tostring(ns.xpBar.hit.shown ~= false), "rep=" .. tostring(ns.repBar.shown ~= false),
+            "hitRep=" .. tostring(ns.repBar.hit.shown ~= false), "reverse=" .. tostring(ns.repBar.reverse),
+            "tip=" .. tostring(GameTooltip.text), tipSpec())
+    end
+    single("levelling")
+    local maxWas = GetMaxPlayerLevel
+    GetMaxPlayerLevel = function() return UnitLevel("player") end
+    fire("PLAYER_LEVEL_UP")
+    single("top level")
+    GetMaxPlayerLevel = maxWas
+    fire("PLAYER_LEVEL_UP")
+    single("levelling again")
+    -- the beam's cast bars stay off, the option on
+    ns.SetOption("xpCast", true)
+    print("unbound beam casts", "player=" .. tostring(ns.beamCast.player.shown ~= false),
+        "target=" .. tostring(ns.beamCast.target.shown ~= false))
     -- bar 1: 12 across, its drawer left and its pager right
     print("unbound bar1", "b1=" .. at(ActionButton1), "b12=" .. at(ActionButton12),
         "drawer=" .. at(ns.drawerToggle), "pager=" .. at(ns.pager), "fade=" .. tostring(ns.actionBar == H.bar1))
@@ -14787,6 +14859,17 @@ function UnboundPass()
         o[#o + 1] = id .. "=" .. (m and tostring(m.shown) or "none")
     end
     print("unbound movers", table.concat(o, " "))
+    -- (2026-11-29) the cast bar, class resource and experience bar are bar
+    -- 1's: their movers not offered (ns.CONSOLE_MOVERS' shown)
+    do
+        local offered = {}
+        for _, c in ipairs(ns.CONSOLE_MOVERS) do
+            if c.id == "cast" or c.id == "power" or c.id == "xp" then
+                offered[#offered + 1] = c.id .. "=" .. tostring(c.shown())
+            end
+        end
+        print("unbound movers offered", table.concat(offered, " "))
+    end
     print("unbound mover bar2", "at=" .. at(ns.consoleMovers.bar2), "holder=" .. at(H.bar2))
     -- clicked: its popup, with the bar's shape beside its place
     local m = ns.consoleMovers.bar2

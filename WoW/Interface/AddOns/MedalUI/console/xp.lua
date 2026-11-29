@@ -128,15 +128,33 @@ local function CastOver(side, unit, key)
     spark:SetSize(2, select(4, ns.Rect("xp", side)))
     spark:SetPoint("CENTER", bar:GetStatusBarTexture(), side == 1 and "LEFT" or "RIGHT")
     local driver = ns.CastBar(bar, unit, { spark = spark })
-    -- the saved option is only known once the addon has loaded
-    ns.On("PLAYER_LOGIN", function() driver:SetEnabled(ns.db[key]) end)
-    ns.OnSetting(key, function(on) driver:SetEnabled(on) end)
+    -- the saved option is only known once the addon has loaded; never on
+    -- Unbound's bar 1 (its cast bar is in the strip over the buttons)
+    local function On(on) driver:SetEnabled(on and not ns.unboundStrips) end
+    ns.On("PLAYER_LOGIN", function() On(ns.db[key]) end)
+    ns.OnSetting(key, On)
     return bar
 end
 ns.beamCast = { player = CastOver(-1, "player", "xpCast"), target = CastOver(1, "target", "repCast") }
 
+-- (2026-11-29, the user's) On Unbound's bar 1 the halves are one bar, under
+-- the buttons (console/unbound.lua lays both there): experience while
+-- levelling, the watched reputation at the top level, filling from the left.
+local function Single()
+    if not ns.unboundStrips then return end
+    local top = AtMaxLevel()
+    xp:SetShown(not top)
+    rested:SetShown(not top)
+    xp.hit:SetShown(not top)
+    rep:SetReverseFill(false)
+    rep:SetShown(top)
+    rep.hit:SetShown(top)
+end
+ns.SingleXP = Single
+
 for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_XP_UPDATE", "UPDATE_EXHAUSTION", "PLAYER_LEVEL_UP" }) do
     ns.On(e, UpdateXP)
+    ns.On(e, Single)
 end
 for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "UPDATE_FACTION" }) do
     ns.On(e, UpdateRep)
