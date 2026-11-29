@@ -22333,7 +22333,7 @@ if characterPass then
         print("char.grounds", table.concat(grounds, " "))
         -- (2026-11-26) the joined panel (the name's banner): no linen (the
         -- user's), a matte shade over its ink, light at the top only, untinted;
-        -- its foot's diamond and faint rule
+        -- no diamond or rule on its foot (removed 2026-11-29)
         do
             local pn = pd.panel
             local g = pn.shade.gradient or {}
@@ -22343,11 +22343,9 @@ if characterPass then
                 if c.GetRGBA then r, gg, bb, a = c:GetRGBA() end
                 return string.format("%.2f,%.2f,%.2f/%.2f", r or -1, gg or -1, bb or -1, a or -1)
             end
-            local gp = pn.gem.points.CENTER or {}
             print("char.banner", "linen=" .. tostring(pn.linen ~= nil), "shade=" .. tostring(pn.shade.sub) .. ">"
                 .. tostring(pn.fill.sub) .. " foot=" .. rgba(g[2]) .. " top=" .. rgba(g[3]),
-                "gem=" .. tostring(gp[2]) .. " " .. tostring(pn.gem.w) .. " rot=" .. string.format("%.2f",
-                pn.gem.rotation or 0) .. " rule=" .. tostring(pn.gemRule.w))
+                "gem=" .. tostring(pn.gem) .. " rule=" .. tostring(pn.gemRule))
         end
         ns.gold.linen = keep
         if was then C.Select(was) end

@@ -147,7 +147,6 @@ local BRONZE = {
 -- leather instead (the list pages, 2026-11-28)
 local LINEN, LINEN_PX = "character\\linen", 128
 local LINEN_INK, LINEN_A = { 0.95, 0.88, 0.72 }, { 0.06, 0.12 }
-local GEM, GEM_RULE = 6, 90         -- the joined panel's foot: its diamond, the faint rule over it
 local SHADE = 0.05                  -- the joined panel's matte shade, at its top
 
 ns.window = { width = WIDTH - 2 * PAD, pad = PAD, band = BAND }
@@ -1726,8 +1725,8 @@ function ns.Window(spec)
     -- faint gold rising from its foot, gold down its sides and along its
     -- foot; under the head's step and medallion. The page fills it.
     -- (2026-11-26, the user's: 4b's banner, kept and refined) a matte shade
-    -- over its ink, and on its foot's middle a gold diamond under a faint
-    -- short rule.
+    -- over its ink. (2026-11-29, the user's: its foot's diamond and faint
+    -- rule removed; the foot is the plain gold edge.)
     function Joined(p)
         local f = CreateFrame("Frame", nil, window)
         f:SetFrameLevel(window:GetFrameLevel() + 1)
@@ -1767,15 +1766,6 @@ function ns.Window(spec)
             t:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
             table.insert(f.edges, t)
         end
-        f.gem = f:CreateTexture(nil, "ARTWORK", nil, 2)
-        f.gem:SetSize(GEM, GEM)
-        f.gem:SetPoint("CENTER", f, "BOTTOM", 0, 0)
-        f.gem:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
-        if f.gem.SetRotation then f.gem:SetRotation(math.pi / 4) end
-        f.gemRule = f:CreateTexture(nil, "ARTWORK", nil, 1)
-        f.gemRule:SetSize(GEM_RULE, 1)
-        f.gemRule:SetPoint("BOTTOM", 0, 3)
-        f.gemRule:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.55)
         f:Hide()
         return f
     end
