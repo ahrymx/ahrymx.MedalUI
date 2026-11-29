@@ -14547,6 +14547,9 @@ function AvailablePass()
         rowsOf(3005, "Veteran, above")
         rowsOf(3016, "the Horde's")
         rowsOf(3002, "Quartermaster, one in the log")
+        -- a grey one (Old Widow's 407, level 12): in the tooltip, though the
+        -- marker leaves it out at levels Near
+        rowsOf(3003, "Old Widow, a grey one")
         rowsOf(9999, "none")
         rowsOf(nil, "no id")
         ns.SetOption("mapQuests", false)

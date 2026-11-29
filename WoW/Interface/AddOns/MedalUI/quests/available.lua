@@ -174,9 +174,10 @@ end
 A.Difficulty = Difficulty
 
 -- whether a quest's level is shown (true; or "high": to take early)
-local function Suits(q, level, grey)
+-- (lows: the grey ones too, whatever the levels option: the NPC tooltip's)
+local function Suits(q, level, grey, lows)
     local kind = Difficulty(q, level, grey)
-    if kind == "grey" then return ns.db.mapQuestsLevels == "all" end
+    if kind == "grey" then return lows or ns.db.mapQuestsLevels == "all" end
     if kind == "high" then return ns.db.mapQuestsHigh and "high" or false end
     return true
 end
@@ -208,8 +209,8 @@ A.Facts = Facts     -- (the harness's way in)
 
 -- The quests at one place you can take now: { { id, title, level, daily, high,
 -- tag, chain } },
--- lowest first; empty when none.
-local function Takeable(ids, level, held, grey)
+-- lowest first; empty when none. lows: Suits'.
+local function Takeable(ids, level, held, grey, lows)
     local db, out = G.DB(), {}
     for _, id in ipairs(ids) do
         local q = Num(Get(db.quests, id, "questLevel"))
@@ -217,7 +218,7 @@ local function Takeable(ids, level, held, grey)
         local daily = Num(Get(db.quests, id, "specialFlags")) % 2 == 1
         if need <= level and (ns.db.mapQuestsRepeatable or not daily)
             and G.Offered(id, held) then
-            local suits = q <= 0 or Suits(q, level, grey)
+            local suits = q <= 0 or Suits(q, level, grey, lows)
             if suits then
                 local f = Facts(id)
                 out[#out + 1] = { id = id, level = q, daily = daily, high = suits == "high",
@@ -345,8 +346,10 @@ end
 
 -- (2026-11-29, the user's: "mouse over a quest giver should have the
 -- quests they have in the tooltip") An NPC's quests to take, as its marker
--- lists them: the same levels and options. Not with the markers off, nor
--- without QuestieDB; Questie's own markers are no reason to leave them out.
+-- lists them: the same options, but the low (grey) ones always (the
+-- user's: "do this for low level quests too"; the marker hides them unless
+-- its levels are All). Not with the markers off, nor without QuestieDB;
+-- Questie's own markers are no reason to leave them out.
 function A.Offered(npc)
     if type(npc) ~= "number" or not (ns.db and ns.db.mapQuests and G.Ready and G.Ready()) then return {} end
     if not Index() then return {} end
@@ -355,7 +358,7 @@ function A.Offered(npc)
     if not ids or type(level) ~= "number" or ns.IsSecret(level) then return {} end
     local held = {}
     for _, q in ipairs(ns.questSource.Log()) do held[q.id] = true end
-    return Takeable(ids, level, held, GreyBelow())
+    return Takeable(ids, level, held, GreyBelow(), true)
 end
 
 -- --------------------------------------------------------------- markers
