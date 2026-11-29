@@ -3,7 +3,7 @@
 label, a headline, a line or numbered lines, the screenshots with numbered
 badges that match the lines, and the medal with its byline.
 
-    python3 tools/showcase.py            -> showcase/cards/NN-key.png, every card
+    python3 tools/showcase.py            -> showcase/cards/NN-key.png, every card (the summary is 00)
     python3 tools/showcase.py quests     -> that card only
 
 The screenshots are the repo's own: showcase/src/ (the reel's, plain names)
@@ -51,14 +51,25 @@ def src(name):
 # place: row (side by side), column (one under another), fan (overlapping
 # left to right, each a little lower), cascade (down and to the right)
 CARDS = [
-    dict(key="console", label="The console", title="One console, ink and gold",
-         items=["Player and target on its wings, your action bars between them",
-                "Focus and target-of-target overhead, the pet on a deck beneath; or undocked, "
-                "each with a portrait",
-                "Party, raid, boss and arena frames in boxes you can move"],
-         imgs=[("console-bar.png", None, [(1, -6, 92)]), ("overhead.png", None, [(2, -6, 20)]),
-               ("overhead-undocked.png", None, [(2, 24, 150)]), ("group-frames.png", None, [(3, -6, 150)])],
+    dict(key="summary", label="MedalUI", title="A modular UI suite, built for all playstyles",
+         sub="Consoles, unit frames, quests, chat and every window in one ink-and-gold style. Each part "
+             "switches off on its own, so MedalUI sits beside the addons you already use.",
+         imgs=[("console-reticule.png", None, []), ("quest-log.png", None, []), ("character.png", None, []),
+               ("side-zone.png", None, []), ("tooltip-spell.png", None, [])], place="fan"),
+    dict(key="consoles", label="Consoles", title="A console for how you play",
+         items=["Reticule, the default: player and target on its wings, your action bars between them",
+                "Unbound: free action bars, the first on an iron plate between two gryphons"],
+         sub2="More consoles to come.",
+         imgs=[("console-reticule.png", None, [(1, -6, 111)]), ("console-unbound.png", None, [(2, -6, 128)])],
          place="column", most=1.3),
+    dict(key="overhead", label="Overhead", title="Your focus, overhead",
+         items=["Focus and target-of-target over the console, the pet on a deck beneath",
+                "Or undocked, each with a portrait"],
+         imgs=[("overhead.png", None, [(1, -6, 20)]), ("overhead-undocked.png", None, [(2, 24, 150)])],
+         place="column", most=1.3),
+    dict(key="group-frames", label="Party & boss frames", title="Party, raid, boss and arena",
+         sub="Each group's frames in a box of its own, dragged by its header and set up on its own settings page.",
+         imgs=[("group-frames.png", None, [])], place="row", most=1.4),
     dict(key="themes", label="Themes", title="A theme for every class", layout="top",
          sub="Every window takes your class's colour, or stays in ink and gold.",
          imgs=[("theme-gold.png", (0, 0, 582, 1000), []), ("theme-teal.png", (0, 0, 582, 1000), []),
@@ -90,9 +101,10 @@ CARDS = [
              "the full height of the screen. The game's own ways in and out all still work.",
          imgs=[("npc-vendor.png", None, [])], place="row"),
     dict(key="rolls", label="Loot rolls", title="Every roll in one card",
-         items=["The item, and Need, Greed or Pass with the time left",
-                "Who rolled what, the leader first, as the rolls come in"],
-         imgs=[("roll-window.png", None, [])], place="row", most=2.0),
+         items=["The drops in tabs: bosses, elites and the rest",
+                "Each roll grouped by Need, Greed or Pass, the highest first",
+                "A tally at the foot of who chose what"],
+         imgs=[("loot-roll.png", None, [(1, -6, 60), (2, -6, 145), (3, -6, 326)])], place="row", most=2.0),
     dict(key="character", label="Character & bags", title="Your gear and your bags",
          items=["Gear slots with item levels round your model, then your stats",
                 "Bags in groups, with Alt+click to lock an item from selling"],
@@ -133,7 +145,7 @@ CARDS = [
     dict(key="radial", label="Companion · Radial menu", title="Hold, sweep, let go",
          sub="Spells, items, mounts, markers and emotes on a wheel, in combat too, built in an editor "
              "window. The optional mdlui_RadialMenu addon.",
-         imgs=[("radialmenu-showcase/radial-every-radial.png", None, [])], place="row"),
+         imgs=[("radial-menu.png", None, [])], place="row"),
 ]
 
 
@@ -328,6 +340,10 @@ def text_block(card, c, x, width, measure=False):
             parts.append((y, lambda yy, line=line: d.text((x + 70, yy), line, font=body_f, fill=GREY)))
             y += 46
         y += 26
+    if c.get("sub2"):
+        for line in wrap(d, c["sub2"], body_f, width):
+            parts.append((y, lambda yy, line=line: d.text((x, yy), line, font=body_f, fill=DIM)))
+            y += 46
     return y, parts
 
 
@@ -356,7 +372,7 @@ def render(n, c):
 
 
 def main(keys):
-    for n, c in enumerate(CARDS, 1):
+    for n, c in enumerate(CARDS, 0):
         if keys and c["key"] not in keys:
             continue
         path = render(n, c)

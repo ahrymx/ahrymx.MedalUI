@@ -2,7 +2,7 @@
 
 > **A bespoke, artful HUD, unit frame and console suite for World of Warcraft.**
 
-MedalUI turns the game's interface into one ornamental console in an ink-and-gold style. It wraps Blizzard's secure templates instead of replacing them, so combat security, macros, drag-and-drop and key bindings all work as they do in the default UI.
+MedalUI is a modular interface suite in an ink-and-gold style: consoles, unit frames, quests, chat and the game's windows, each of which you can turn off on its own. It wraps Blizzard's secure templates instead of replacing them, so combat security, macros, drag-and-drop and key bindings all work as they do in the default UI.
 
 Runs on **WoW Forever** (`16001`) and **Retail** (`120105`).
 
@@ -16,31 +16,52 @@ Runs on **WoW Forever** (`16001`) and **Retail** (`120105`).
 
 ---
 
-## The console
+## At a glance
 
-![MedalUI's console card: player and target on the console's wings with the action bars between them, the overhead's focus and target-of-target over the pet's deck, the same undocked with portraits, and the party, boss, arena and raid boxes](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/01-console.png)
+![MedalUI's summary card: a modular UI suite built for all playstyles, with the Reticule console, the quest log, the character window, the side panel's Zone tab and a spell's tooltip fanned out](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/00-summary.png)
 
-- **Two profiles:** the slim **Reticule** (default), with the minimap in the console's bay, or the round **Arena**. *Arena is a work in progress: expect rough edges.*
+- One style across the whole interface, built for every playstyle. Turn off any part you'd rather keep from another addon.
+
+## Consoles
+
+![MedalUI's consoles card: the Reticule console with player and target on its wings and the action bars between them, and the Unbound console's first bar on an iron plate between two gryphons](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/01-consoles.png)
+
+- **Reticule** (the default): slim, with player and target on its wings and the minimap in its bay.
+- **Unbound:** free action bars, the first on an iron plate between two gryphons (the gryphons can be turned off).
+- **Arena:** the round console. *Arena is a work in progress: expect rough edges.* More consoles are to come.
 - **Action bars:** one to three rows, with Blizzard's button art or bare icons. Empty buttons hide and come back while you drag a spell, item or macro.
 - **Class power and cast bars** are built into the console: combo points, holy power, runes, soul shards and the rest.
-- **Party, raid, boss and arena** frames sit in boxes you drag by their header. **Minimal OoC Mode** fades the console out of combat.
+- **Minimal OoC Mode** fades the console out of combat.
+
+## Overhead
+
+![MedalUI's overhead card: focus and target-of-target over the console with the pet's deck beneath, and the same undocked, each with a portrait](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/02-overhead.png)
+
+- **Focus and target-of-target** sit over the console, with the pet on a deck beneath.
+- Or **undocked**, each with a portrait.
+
+## Party and boss frames
+
+![MedalUI's party and boss frames card: the party, boss, arena and raid group boxes side by side](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/03-group-frames.png)
+
+- **Party, raid, boss and arena** frames sit in boxes you drag by their header, each with its own settings page.
 
 ## Themes
 
-![MedalUI's themes card: the character window three times, in gold, in a shaman's teal and in violet](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/02-themes.png)
+![MedalUI's themes card: the character window three times, in gold, in a shaman's teal and in violet](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/04-themes.png)
 
 - Every window can take your class's colour, or stay in ink and gold.
 
 ## Spellbook and macros
 
-![MedalUI's spellbook card: the Restoration tab with spells not on your bars first, a spell's ranks unfolded with cast times and mana, and the macros page beside it](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/03-spellbook.png)
+![MedalUI's spellbook card: the Restoration tab with spells not on your bars first, a spell's ranks unfolded with cast times and mana, and the macros page beside it](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/05-spellbook.png)
 
 - Spells not on your bars come first, then the ones that are, each with its click-cast keys.
 - Unfold a spell to see its ranks, with cast time and mana.
 
 ## Quests
 
-![MedalUI's quests card: the quest log by zone, the tracker's full view above the chat, and a quest's own page with its chain](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/04-quests.png)
+![MedalUI's quests card: the quest log by zone, the tracker's full view above the chat, and a quest's own page with its chain](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/06-quests.png)
 
 - **The quest log** on the right strip, by zone, with each quest's XP, item and coin rewards.
 - **The tracker's full view** above the chat, with every objective.
@@ -49,7 +70,7 @@ Runs on **WoW Forever** (`16001`) and **Retail** (`120105`).
 
 ## Side panel
 
-![MedalUI's side panel card: the Zone tab with the minimap beside the zone's quests, the Meter tab, and the Loot tab with who won each roll](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/05-side-panel.png)
+![MedalUI's side panel card: the Zone tab with the minimap beside the zone's quests, the Meter tab, and the Loot tab with who won each roll](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/07-side-panel.png)
 
 - **Zone:** the minimap beside the zone's quests. Click a quest for its objectives, or shift-click it to track it. Its sort button holds a **Guide** to what to do next for experience, and the waypoint follows the top of that list. The Guide needs [QuestieDB](https://www.curseforge.com/wow/addons/questiedb).
 - **Zone controls:** a bar of the quests' usable items, which work in combat, plus text size and coordinates.
@@ -58,7 +79,7 @@ Runs on **WoW Forever** (`16001`) and **Retail** (`120105`).
 
 ## Chat and the corner strips
 
-![MedalUI's chat card: Immersion Mode's bare chat with each message on its own band, and the chat box with its tabs above the left strip](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/06-chat.png)
+![MedalUI's chat card: Immersion Mode's bare chat with each message on its own band, and the chat box with its tabs above the left strip](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/08-chat.png)
 
 - **Immersion Mode** (Shared > Visibility & fading) gives each message a band of its own and brings the box back while you type or point at it.
 - Speakers are named in their class colour, after their level. Each window's last 500 lines come back at your next login, and the **Log** button opens a copyable log.
@@ -66,40 +87,41 @@ Runs on **WoW Forever** (`16001`) and **Retail** (`120105`).
 
 ## NPC windows
 
-![MedalUI's NPC windows card: a merchant's window docked above the chat, the full height of the screen](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/07-npc.png)
+![MedalUI's NPC windows card: a merchant's window docked above the chat, the full height of the screen](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/09-npc.png)
 
 - Gossip, quest pages, vendors, trainers and the mailbox all open in one box above the chat, the full height of the screen.
 
 ## Loot rolls
 
-![MedalUI's loot rolls card: an item's roll with Need, Greed and Pass and the time left, then each player's roll as it comes in](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/08-rolls.png)
+![MedalUI's loot rolls card: the rolls window with Bosses, Elites and Misc tabs, an item's rolls grouped by Greed and Pass with bars for each roll, and the tally at the foot](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/10-rolls.png)
 
 - One card per roll: the item, then Need, Greed or Pass with the time left.
-- Everyone's rolls fill in as they come, with the leader marked and a tally at the foot.
+- The drops sort into tabs: bosses, elites and the rest.
+- Everyone's rolls fill in as they come, grouped by Need, Greed or Pass with the highest first, and a tally at the foot.
 
 ## Character and bags
 
-![MedalUI's character and bags card: the character window with gear slots and item levels around the model, and the bags window in groups](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/09-character.png)
+![MedalUI's character and bags card: the character window with gear slots and item levels around the model, and the bags window in groups](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/11-character.png)
 
 - **Bags** (inspired by Baganator) put the backpack, bags and reagent bag in one window, grouped as New, Equipment, Consumables, Quest items, Trade goods and Junk.
 - **Alt+click** an item to lock it: it shows a padlock and can't be sold or destroyed.
 
 ## Talents and plans
 
-![MedalUI's talents card: a tree on its own colour wash, a plan drafted on a grid, and the plan's list of talents with their levels and progress](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/10-talents.png)
+![MedalUI's talents card: a tree on its own colour wash, a plan drafted on a grid, and the plan's list of talents with their levels and progress](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/12-talents.png)
 
 - Each tree sits under a console showing its points, the points left and the next step of your plan, with **Reset**, **Follow** and **Apply** buttons.
 - **Plans:** draft a build by level on a grid, add a **Checkpoint** at each step, then **Save plan**. **Follow** stages the plan's next talents for you to apply.
 
 ## Professions
 
-![MedalUI's professions card: the overview with primary professions, First Aid and Cooking with their skill, and the cooldowns to track](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/11-professions.png)
+![MedalUI's professions card: the overview with primary professions, First Aid and Cooking with their skill, and the cooldowns to track](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/13-professions.png)
 
 - Your professions with their skill, what you can still learn, and the cooldowns worth tracking.
 
 ## Game menu
 
-![MedalUI's game menu card: the panel beside the dimmed world with the clock at the top, and the menu folded to a rail while the camera turns](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/12-game-menu.png)
+![MedalUI's game menu card: the panel beside the dimmed world with the clock at the top, and the menu folded to a rail while the camera turns](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/14-game-menu.png)
 
 - Esc opens your character, MedalUI's shortcuts, and your friends and guild in a Social window.
 - A clock at the top shows your gold, session length and latency. Your volumes sit at the bottom.
@@ -107,7 +129,7 @@ Runs on **WoW Forever** (`16001`) and **Retail** (`120105`).
 
 ## Click casting
 
-![MedalUI's click casting card: each binding as a plate with its click as keys, padlocks on the locked ones, and the binder's steps](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/13-clickcast.png)
+![MedalUI's click casting card: each binding as a plate with its click as keys, padlocks on the locked ones, and the binder's steps](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/15-clickcast.png)
 
 - Each binding is a plate showing its click as keys.
 - **Lock** a binding with its padlock, so no other binding can take its click. Locked bindings are tinted blue.
@@ -115,14 +137,14 @@ Runs on **WoW Forever** (`16001`) and **Retail** (`120105`).
 
 ## Cooldown Manager
 
-![MedalUI's Cooldown Manager card: the game's Cooldown Manager window in ink and gold, its tracked buffs and bars](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/14-cooldowns.png)
+![MedalUI's Cooldown Manager card: the game's Cooldown Manager window in ink and gold, its tracked buffs and bars](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/16-cooldowns.png)
 
 - Each of the game's Cooldown Manager viewers gets its own layout (a bar or an arch), shape, text and visibility.
 - A simulation previews them out of combat. Movers place them in Edit Mode.
 
 ## Tooltips
 
-![MedalUI's tooltips card: a spell's tooltip with its cost, cast and range in a strip, and a quest's tooltip with its level, XP and objectives](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/15-tooltips.png)
+![MedalUI's tooltips card: a spell's tooltip with its cost, cast and range in a strip, and a quest's tooltip with its level, XP and objectives](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/17-tooltips.png)
 
 - Every tooltip is an ornamented panel: items, spells, units, auras, quests, mail and world objects.
 - `/mdltip` sets each kind's look against a live sample. To keep the game's tooltips, untick **Tooltips > Reskin tooltips**.
@@ -133,7 +155,7 @@ Runs on **WoW Forever** (`16001`) and **Retail** (`120105`).
 
 ## Settings
 
-![MedalUI's settings card: the settings window three times, showing the General page, Visibility & fading with Minimal OoC Mode, and the action bars' Paging page](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/16-settings.png)
+![MedalUI's settings card: the settings window three times, showing the General page, Visibility & fading with Minimal OoC Mode, and the action bars' Paging page](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/18-settings.png)
 
 - Switch off any part of MedalUI on the **Modules** page, to keep another addon's or the default UI's.
 - **Shared** settings cover every part at once. A frame's own setting wins over the shared one and is marked **Own**.
@@ -142,7 +164,7 @@ Runs on **WoW Forever** (`16001`) and **Retail** (`120105`).
 
 ## Radial menu (companion)
 
-![The Radial Menu companion's card: the editor window with options shared by every radial](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/17-radial.png)
+![The Radial Menu companion's card: the editor window on the Consumables wheel, with health, mana, food and drink around it and the item catalog beside](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/19-radial.png)
 
 - Hold a key, sweep the mouse towards a button and let go, in combat too. The radials are built in an editor window.
 - It comes with the optional `mdlui_RadialMenu` addon (below).
