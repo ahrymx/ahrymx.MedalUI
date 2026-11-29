@@ -3327,3 +3327,5 @@ L["Which of the game's volume sliders the Roll window's sounds follow. Master: o
 L["%s XP"] = "%s опыта"
 L["Chain · step %d of %d"] = "Цепочка · шаг %d из %d"
 L["Hold Shift: the chain's quests."] = "Удерживайте Shift: задания цепочки."
+L["%d quests of a set; the waypoint is at the first: %s."] = "Заданий в наборе: %d; точка маршрута у первого: %s."
+L["Hold Shift: the set's quests."] = "Удерживайте Shift: задания набора."

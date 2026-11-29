@@ -8732,6 +8732,72 @@ if sidePass then
             GameTooltip.SetText, GameTooltip.AddLine, GameTooltip.AddDoubleLine = st, al, adl
             print("zone guide tip", (table.concat(tip, " | "):gsub("|T[^|]*|t", "(mouse)")))
             pickRow.scripts.OnLeave(pickRow)
+            -- (2026-11-29, the user's) a set from one giver ("Feralas Mission
+            -- I" to "XVIII"): one row "<name> (n)" at the first still to take,
+            -- ranked by the best XP; the same name from another giver its own
+            -- row; Shift lists the set; the first taken, the next leads
+            ;(function()
+                local added = {
+                    [320] = { name = "Ridge Mission II: Bears", questLevel = 23, startedBy = { { 2002 } } },
+                    [321] = { name = "Ridge Mission I: Wolves", questLevel = 23, startedBy = { { 2002 } } },
+                    [322] = { name = "Ridge Mission X: Boss", questLevel = 23, startedBy = { { 2002 } } },
+                    [323] = { name = "Ridge Mission III: Elsewhere", questLevel = 23, startedBy = { { 2001 } } },
+                }
+                for id, q in pairs(added) do quests[id] = q; ids[#ids + 1] = id end
+                xp[320], xp[321], xp[322] = { 23, 900 }, { 23, 500 }, { 23, 2000 }
+                local function setPlan(tag)
+                    G.Reset()
+                    local list = G.Plan()
+                    local o = {}
+                    for _, q in ipairs(list) do
+                        if q.pick then
+                            local g = q.guide
+                            o[#o + 1] = q.id .. "=" .. q.title .. " xp=" .. tostring(g.xp)
+                                .. (g.set and (" set=" .. table.concat(g.set.ids, ",")) or "")
+                        end
+                    end
+                    print("zone guide set " .. tag, table.concat(o, " / "))
+                end
+                setPlan("folded")
+                local nums = {}
+                for _, t in ipairs({ "A IV: x", "A IX: x", "A XVIII: x", "A XIV: x", "A 12: x", "Plain: x",
+                    "No colon II", "A IIV x: y" }) do
+                    nums[#nums + 1] = t .. "=" .. tostring((select(2, G.SetOf(t))))
+                end
+                print("zone guide set numerals", table.concat(nums, " "))
+                z.Refresh()
+                local function setTip(tag)
+                    local r = rowOf(321)
+                    if not r then print("zone guide set tip " .. tag, "no row") return end
+                    local Tip, got = ns.Tip, nil
+                    ns.Tip = function(_, _, spec) got = spec end
+                    r.scripts.OnEnter(r)
+                    ns.Tip = Tip
+                    local o = {}
+                    for _, part in ipairs(got or {}) do
+                        if part and part[1] ~= "key" then o[#o + 1] = part[1] .. ":" .. tostring(part[2]) end
+                    end
+                    print("zone guide set tip " .. tag, "title=" .. tostring(got and got.title),
+                        table.concat(o, " | "), got and got.redraw and "redraw" or "")
+                end
+                setTip("")
+                local shift = IsShiftKeyDown
+                IsShiftKeyDown = function() return true end
+                setTip("Shift")
+                IsShiftKeyDown = shift
+                done[321] = true
+                setPlan("first taken")
+                done[320] = true
+                setPlan("one left")
+                done[320], done[321] = nil, nil
+                for id in pairs(added) do
+                    quests[id] = nil
+                    for i = #ids, 1, -1 do if ids[i] == id then table.remove(ids, i) end end
+                end
+                xp[320], xp[321], xp[322] = nil, nil, nil
+                G.Reset()
+                z.Refresh()
+            end)()
             -- you click another quest to take (Big Reward, the head being
             -- Green Opener): your pin; the Guide leaves it be
             pickRow = rowOf(302)

@@ -333,6 +333,20 @@ local function PickTip(r, q)
             g.steps, XPText(g.chainXP)) or format(Tr["A chain: %d more after it."], g.steps) })
     end
     if g.yards then table.insert(spec, { "body", format(Tr["%d yd away."], g.yards) }) end
+    -- (2026-11-29, the user's) a set from one giver as one row: the first
+    -- to take is the waypoint's; Shift lists them all
+    if g.set then
+        table.insert(spec, { "body", format(Tr["%d quests of a set; the waypoint is at the first: %s."],
+            #g.set.ids, g.set.titles[1]) })
+        spec.redraw = true
+        if IsShiftKeyDown and IsShiftKeyDown() then
+            for i, t in ipairs(g.set.titles) do
+                table.insert(spec, { "body", "    " .. t, i == 1 and ns.gold.light or nil })
+            end
+        else
+            table.insert(spec, { "hint", Tr["Hold Shift: the set's quests."] })
+        end
+    end
     if ns.questGuide.Ignored(q) then
         table.insert(spec, { "body", Tr["Ignored: the Guide's waypoint passes it by."] })
     end

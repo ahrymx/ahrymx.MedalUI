@@ -413,6 +413,64 @@ end
 local function Left(id, q) return Instanced(id, q) or PvP(id) end
 G.Instanced, G.PvP = Instanced, PvP
 
+-- (2026-11-29, the user's) A set of quests to take from one giver, named
+-- "<name> <numeral>: ..." (Feralas Mission I to XVIII, all Field Captain
+-- Arunnel's), is one pick row: "<name> (n)", aimed at the first of the set
+-- still to take (the lowest numeral: the giver's list order), ranked by the
+-- best XP among them. guide.set = { name, ids, titles } in numeral order.
+local ROMAN = { I = 1, V = 5, X = 10, L = 50, C = 100 }
+local function Numeral(s)
+    if s:find("^%d+$") then return tonumber(s) end
+    local n, last = 0, 0
+    for i = #s, 1, -1 do
+        local v = ROMAN[s:sub(i, i)]
+        if not v then return nil end
+        if v < last then n = n - v else n, last = n + v, v end
+    end
+    return n > 0 and n or nil
+end
+local function SetOf(title)
+    local name, numeral = title:match("^(.-)%s+([IVXLC%d]+)%s*:")
+    local n = name and name ~= "" and Numeral(numeral)
+    if n then return name, n end
+end
+G.SetOf = SetOf     -- (the harness's way in)
+
+local function Fold(out)
+    local sets, order = {}, {}
+    for _, q in ipairs(out) do
+        local name, n = SetOf(q.title)
+        if name then
+            local key = name .. "\0" .. tostring(q.guide.npc)
+            if not sets[key] then sets[key] = { name = name }; order[#order + 1] = key end
+            table.insert(sets[key], { q = q, n = n })
+        end
+    end
+    local gone = {}
+    for _, key in ipairs(order) do
+        local set = sets[key]
+        if #set > 1 then
+            table.sort(set, function(a, b) return a.n < b.n end)
+            local first, best = set[1].q, 0
+            local ids, titles = {}, {}
+            for i, m in ipairs(set) do
+                ids[i], titles[i] = m.q.id, m.q.title
+                best = math.max(best, m.q.guide.xp or 0)
+                if i > 1 then gone[m.q] = true end
+            end
+            local g = first.guide
+            g.set = { name = set.name, ids = ids, titles = titles }
+            g.xp = best
+            g.score = (best + g.chainXP / 2 + 1) / (g.yards / SPEED + 30)
+            first.title = ("%s (%d)"):format(set.name, #set)
+        end
+    end
+    if not next(gone) then return out end
+    local kept = {}
+    for _, q in ipairs(out) do if not gone[q] then kept[#kept + 1] = q end end
+    return kept
+end
+
 local function Picks(cont, wx, wy, level, held, here)
     local out = {}
     for _, e in ipairs(Index(cont)) do
@@ -435,7 +493,7 @@ local function Picks(cont, wx, wy, level, held, here)
             end
         end
     end
-    return out
+    return Fold(out)
 end
 
 -- ------------------------------------------------------- the log's quests
