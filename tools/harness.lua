@@ -8142,9 +8142,13 @@ if sidePass then
             return table.concat(out, ", ")
         end
         print("zone keys", keys(row(2)))
-        -- a right click tracks; a click opens its page, again closes it;
-        -- shift-click links it
+        -- (2026-11-29, the user's) a right click never untracks: Ctrl+right
+        -- does; a click opens its page, again closes it; shift-click links it
         row(2).scripts.OnClick(row(2), "RightButton")
+        rows("right click, tracked, kept")
+        modsDown.CTRL = true
+        row(2).scripts.OnClick(row(2), "RightButton")
+        modsDown.CTRL = nil
         rows("right click")
         print("zone keys tracked", keys(row(2)))
         row(2).scripts.OnClick(row(2), "LeftButton")
@@ -8213,7 +8217,10 @@ if sidePass then
                 orow.scripts.OnClick(orow, "RightButton")
                 modsDown.SHIFT = false
                 print("zone objective shift-click, no box open", "opened=" .. table.concat(opened, ","))
+                -- (the right click above tracked it: Ctrl+right untracks)
+                modsDown.CTRL = true
                 orow.scripts.OnClick(orow, "RightButton")
+                modsDown.CTRL = nil
                 orow.scripts.OnClick(orow, "LeftButton")
                 print("zone objective click", "page=" .. tostring(ns.questPage.Current()))
                 orow.scripts.OnClick(orow, "LeftButton")
@@ -27086,7 +27093,13 @@ if questPass and not questLogPass then
         GameTooltip.AddDoubleLine = two
         print("quests.keys", table.concat(keys, " | "))
     end)()
+    -- (2026-11-29) a plain right click leaves a tracked quest tracked;
+    -- Ctrl+right untracks it
     row("The Defias Brotherhood", "RightButton")
+    calls("quests.right plain")
+    modsDown.CTRL = true
+    row("The Defias Brotherhood", "RightButton")
+    modsDown.CTRL = nil
     calls("quests.right")
     -- Questie's untrack leaves the game's watches alone: only its own update says so
     if Z and not Z.broken then Z.Changed() else fire("QUEST_WATCH_LIST_CHANGED") end
@@ -28155,12 +28168,18 @@ if questLogPass then (function()
     print("questlog watched", watched())
     print("questlog track button at limit", trackB.label.text)
     W.limit = 25
-    -- 6. a right click tracks, and stops tracking
+    -- 6. a right click tracks; again, nothing (2026-11-29, the user's: never
+    -- a plain right click); Ctrl+right stops tracking
     local r = row("Seek Out the Ashtongue")
     r.scripts.OnClick(r, "RightButton")
     calls("questlog right click")
     r = row("Seek Out the Ashtongue")
     r.scripts.OnClick(r, "RightButton")
+    calls("questlog right click, plain again")
+    r = row("Seek Out the Ashtongue")
+    modsDown.CTRL = true
+    r.scripts.OnClick(r, "RightButton")
+    modsDown.CTRL = nil
     calls("questlog right click again")
     -- Ctrl: the waypoint, its row washed, its distance after its title; again, cleared
     modsDown.CTRL = true
