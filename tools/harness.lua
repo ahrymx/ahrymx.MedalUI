@@ -23733,6 +23733,8 @@ if spellPass then
         { "Frost Shock", "unavailable", 7, 20, "Rank 1", 1500 }, { "Purge", "available", 6, 12, "", 900 },
         { "Lightning Shield", "available", 5, 8, "", 100 }, { "Ghost Wolf", "used", 4, 10, "", 0 },
         { "Earth Shock", "unavailable", 3, 30, "Rank 3", 2000 }, { "Rockbiter Weapon", "available", 9, 12, "Rank 4", 600 },
+        -- (2026-11-29) a General one: General and Other share the strip
+        { "Attack", "unavailable", 2, 40, "Rank 2", 0 },
     }
     -- as the game: an empty list at TRAINER_SHOW, the services with the
     -- TRAINER_UPDATE after; the filter Blizzard's window left, Available only
@@ -23772,6 +23774,20 @@ if spellPass then
     from.trainerButton.scripts.OnClick(from.trainerButton)
     frame()
     rows("book.trainer")
+    -- (2026-11-29, the user's) the main page's format: the trees in the
+    -- top row, General and Other in the strip under them
+    do
+        local trp, out = pageOf("trainer"), {}
+        for _, t in ipairs(trp.specs.cells) do
+            if t.shown then
+                local pt = t.points and t.points.TOPLEFT
+                table.insert(out, string.format("%s@%s,%s+%sx%s[%s|%s]", t.section.name, tostring(pt and pt[3]),
+                    tostring(pt and pt[4]), tostring(t.w), tostring(t.h), tostring(t.name.text),
+                    tostring(t.count.shown ~= false and t.count.text or "-")))
+            end
+        end
+        print("book.trainer tab places", table.concat(out, " "), "strip=" .. tostring(trp.specs.strip.fill.shown ~= false))
+    end
     -- (2026-11-27, the user's) the trainer's list untitled: no Not on your
     -- bars, no title band on its one window, its rows from the top; the
     -- book's two windows keep theirs
@@ -23818,7 +23834,7 @@ if spellPass then
     local trH = tr.body.h
     -- (one tab's spells now, Other's three: a body shorter than them)
     for _, t in ipairs(tr.specs and tr.specs.cells or {}) do
-        if t.shown and t.name.text == "Other" then t.scripts.OnClick(t, "LeftButton") end
+        if t.shown and t.section and t.section.name == "Other" then t.scripts.OnClick(t, "LeftButton") end
     end
     -- (2026-11-27) a body that leaves the list's window 2 * 30 to scroll
     -- in: on the trainer's page one untitled window, its edges alone (2)

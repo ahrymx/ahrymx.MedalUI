@@ -196,19 +196,23 @@ local function Hold(p, name)
 end
 
 -- The trainer's services still to learn: no slot, nothing to cast.
+-- (2026-11-29, the user's: the main page's tab format, three at most to a
+-- row) General and Other are glyphs, in the strip as General and the pet
+-- are on the book's; the trees share the row above.
+local OTHER_ICON = "Interface\\Icons\\INV_Misc_Book_09"
 local function Trained()
     local lines, of = {}, {}
     for l = 1, SB.GetNumSpellBookSkillLines() do
         local line = SB.GetSpellBookSkillLineInfo(l)
         if line and not line.shouldHide then
-            lines[l] = { name = line.name, items = {}, role = Role(line, l), icon = line.iconID }
+            lines[l] = { name = line.name, items = {}, role = Role(line, l), icon = line.iconID, glyph = l == 1 }
             for slot = line.itemIndexOffset + 1, line.itemIndexOffset + line.numSpellBookItems do
                 local info = SB.GetSpellBookItemInfo(slot, BANK.Player)
                 if info and not of[info.name] then of[info.name] = l end
             end
         end
     end
-    local other = { name = Tr["Other"], items = {} }
+    local other = { name = Tr["Other"], items = {}, icon = OTHER_ICON, glyph = true }
     for _, t in ipairs(ns.trainers.Class()) do
         local e = t.entry
         local section = lines[of[e.name]] or other
@@ -224,7 +228,7 @@ local function Trained()
     for _, section in ipairs(order) do
         local now = 0
         for _, item in ipairs(section.items) do if item.now then now = now + 1 end end
-        Section(out, section.name, section.items, now, section.role, section.icon)
+        Section(out, section.name, section.items, now, section.role, section.icon, section.glyph)
     end
     return out
 end
