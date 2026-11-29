@@ -14799,6 +14799,29 @@ function UnboundStrips(tag)
         "cast=" .. rel(ns.barCast), "power=" .. rel(ns.barPower), "xp=" .. rel(ns.xpBar), "rep=" .. rel(ns.repBar),
         "b1=" .. rel(ActionButton1), "left=" .. art(g[1]), "right=" .. art(g[2]),
         "castParent=" .. tostring(ns.barCast.parent == h), "powerParent=" .. tostring(ns.barPower.parent == h))
+    -- (2026-11-29) the plate: its pieces' rects and columns, the gem, the
+    -- slots; the gryphons' frame between the strips and the buttons
+    local p = ns.freePlate
+    if not p then print("unbound plate" .. (tag or ""), "none") return end
+    local o = {}
+    for _, k in ipairs({ "capL", "ledgeL", "curveL", "body", "curveR", "ledgeR", "capR", "gem" }) do
+        local t = p[k]
+        o[#o + 1] = k .. "=" .. (t.shown == false and "hidden" or (tostring(t.texture):match("[^\\]+$") or "?")
+            .. "[" .. table.concat(t.coords or {}, ",") .. "] " .. rel(t) .. " " .. tostring(t.layer))
+    end
+    -- its art is gilt: a theme tints it (theme.lua)
+    o[#o + 1] = "gilt=" .. tostring(ns.IsGilt(p.body.texture)) .. "," .. tostring(ns.IsGilt(p.gem.texture))
+    print("unbound plate" .. (tag or ""), table.concat(o, " "))
+    o = {}
+    for _, k in ipairs({ "low", "beam", "track" }) do
+        o[#o + 1] = k .. "=" .. rel(p[k].floor) .. " lip=" .. rel(p[k].lip)
+    end
+    print("unbound plate slots" .. (tag or ""), table.concat(o, " "))
+    local stand = g[1] and g[1].parent
+    print("unbound plate levels" .. (tag or ""), "gryphons=" .. tostring(stand and stand.level),
+        "cast=" .. tostring(ns.barCast.level), "xp=" .. tostring(ns.xpBar.level), "holder=" .. tostring(h.level),
+        "button=" .. tostring(ActionButton1.level), "castName=" .. tostring(ns.barCast.name.points and ns.barCast.name.points.LEFT and ns.barCast.name.points.LEFT[3]),
+        "castClock=" .. tostring(ns.barCast.clock.points and ns.barCast.clock.points.RIGHT and ns.barCast.clock.points.RIGHT[3]))
 end
 
 function UnboundPass()

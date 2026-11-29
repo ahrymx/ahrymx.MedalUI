@@ -82,10 +82,11 @@ function ns.FreeShape(n)
         windows[i] = { x, x + size, y, y - size, piece = "bar" .. n }
     end
     -- the strips: the lower row's from the holder's top left, the beam's
-    -- from its bottom left, each as wide as the buttons
-    local low = band > 0 and { lead, lead + gw, 0, -STRIP_H } or nil
-    local beam = band > 0 and { lead, lead + gw, BEAM_H, 0 } or nil
-    return { slots = slots, rows = rows, cols = cols, w = w, h = h, windows = windows, low = low, beam = beam }
+    -- from its bottom left, each the holder's whole width (2026-11-29, the
+    -- user's: they meet the gryphons, whose fronts lie over the ends)
+    local low = band > 0 and { 0, w, 0, -STRIP_H } or nil
+    local beam = band > 0 and { 0, w, BEAM_H, 0 } or nil
+    return { slots = slots, rows = rows, cols = cols, w = w, h = h, gh = gh, windows = windows, low = low, beam = beam }
 end
 
 -- A bar's shape as sliders: its page's (options/pages.lua) and its
@@ -110,17 +111,24 @@ local holders = {}
 ns.freeBarHolders = holders
 
 -- Blizzard's gryphons, the game's own art: the modern atlas where the
--- client has it, else the classic end cap (the right one mirrored); as
--- tall as GRYPHON times the bar, at its ends, outside them.
-local GRYPHON, GRYPHON_IN = 1.5, 6
+-- client has it, else the classic end cap (the right one mirrored), at the
+-- bar's ends, outside them. (2026-11-29, the user's) their talons on the
+-- plate's ledge, level with the XP bar, and their beaks level with the cast
+-- bar: BEAK is how far up the art the beak is (measured off the game's
+-- own, in the user's screenshot). On a frame of their own over the strips
+-- (whose ends run under their fronts) and under the buttons.
+local BEAK, GRYPHON_IN = 0.77, 6
 local GRYPHON_ATLAS = { "UI-HUD-ActionBar-Gryphon-Left", "UI-HUD-ActionBar-Gryphon-Right" }
 local GRYPHON_FILE = "Interface\\MainMenuBar\\UI-MainMenuBar-EndCap-Dwarf"
 local gryphons
-local function Gryphons(holder, h)
+local function Gryphons(holder, gh, foot)
     if not gryphons then
         gryphons = {}
+        local stand = CreateFrame("Frame", nil, holder)
+        stand:SetAllPoints()
+        stand:SetFrameLevel(ns.levels.barPlate)
         for i, atlas in ipairs(GRYPHON_ATLAS) do
-            local t = holder:CreateTexture(nil, "OVERLAY")
+            local t = stand:CreateTexture(nil, "ARTWORK")
             local info = t.SetAtlas and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
             if info then
                 t:SetAtlas(atlas)
@@ -134,26 +142,111 @@ local function Gryphons(holder, h)
         end
         ns.barGryphons = gryphons
     end
-    local gh = h * GRYPHON
     for i, t in ipairs(gryphons) do
         t:SetSize(gh * t.aspect, gh)
         t:ClearAllPoints()
         if i == 1 then
-            t:SetPoint("BOTTOMRIGHT", holder, "BOTTOMLEFT", GRYPHON_IN, 0)
+            t:SetPoint("BOTTOMRIGHT", holder, "BOTTOMLEFT", GRYPHON_IN, foot)
         else
-            t:SetPoint("BOTTOMLEFT", holder, "BOTTOMRIGHT", -GRYPHON_IN, 0)
+            t:SetPoint("BOTTOMLEFT", holder, "BOTTOMRIGHT", -GRYPHON_IN, foot)
         end
     end
+    return gh * gryphons[1].aspect
+end
+
+-- (2026-11-29, the user's pick "A3 refined") the plate: a dark slab with a
+-- gold rim round the buttons and both strips, its top curving down at each
+-- end to a low ledge that runs out under the gryphons, who stand on it.
+-- media/bar/plate.tga is its left end in columns (art/bars/gen_plate.py):
+-- the cap, a ledge column, the curve, a body column; the right end is the
+-- same art mirrored. The plate's shape is PLATE_ROWS of its 256 rows; it
+-- stands PLATE_PAD past the holder's top and foot, so it scales with the
+-- bar's height. A slot sunk under each strip and one behind the buttons.
+local PLATE = ns.media .. "bar\\plate"
+local PLATE_GEM = ns.media .. "bar\\plate-gem"
+local PLATE_ROWS, PLATE_EDGE, PLATE_LEDGE, PLATE_PAD = 224, 16, 30, 6
+-- each piece's columns (of 256): the stretched ones by their middles
+local PIECES = { cap = { 0, 64 }, ledge = { 70, 74 }, curve = { 80, 240 }, body = { 246, 250 } }
+local plate
+local function Plate(holder, shape)
+    if not plate then
+        plate = {}
+        local function tex(layer, sub) return holder:CreateTexture(nil, layer, nil, sub) end
+        for _, side in ipairs({ "L", "R" }) do
+            for _, piece in ipairs({ "cap", "ledge", "curve" }) do
+                local t = tex("BACKGROUND", 0)
+                t:SetTexture(PLATE)
+                local c = PIECES[piece]
+                if side == "L" then t:SetTexCoord(c[1] / 256, c[2] / 256, 0, 1)
+                else t:SetTexCoord(c[2] / 256, c[1] / 256, 0, 1) end
+                plate[piece .. side] = t
+            end
+        end
+        plate.body = tex("BACKGROUND", 0)
+        plate.body:SetTexture(PLATE)
+        plate.body:SetTexCoord(PIECES.body[1] / 256, PIECES.body[2] / 256, 0, 1)
+        plate.gem = tex("BACKGROUND", 2)
+        plate.gem:SetTexture(PLATE_GEM)
+        -- the slots: each strip's and the buttons' track, sunk into the face
+        for _, k in ipairs({ "low", "beam", "track" }) do
+            local floor, lip = tex("BACKGROUND", 1), tex("BACKGROUND", 1)
+            floor:SetColorTexture(0, 0, 0, 0.55)
+            lip:SetColorTexture(ns.gold.light[1], ns.gold.light[2], ns.gold.light[3], 0.22)
+            plate[k] = { floor = floor, lip = lip }
+        end
+        ns.freePlate = plate
+    end
+    local h, w = shape.h, shape.w
+    local px = (h + 2 * PLATE_PAD) / PLATE_ROWS     -- one row of the art, in the game's units
+    local tall = 256 * px
+    local foot = -PLATE_PAD - PLATE_EDGE * px       -- the art's foot, from the holder's
+    local function lay(t, x0, x1)
+        t:ClearAllPoints()
+        t:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", x0, foot)
+        t:SetSize(x1 - x0, tall)
+    end
+    -- the gryphons on the ledge, their beaks at the cast bar's middle; the
+    -- ledge out to their tails
+    local ledge = -PLATE_PAD + PLATE_LEDGE * px
+    local beak = h + (shape.low[3] + shape.low[4]) / 2
+    local gw = Gryphons(holder, (beak - ledge + 1) / BEAK, ledge - 1)
+    local curve, cap = 160 * px, 64 * px
+    local reach = math.max(gw - GRYPHON_IN - 10, curve + cap)      -- the cap's outer end, from the holder's
+    lay(plate.curveL, -curve, 0)
+    lay(plate.ledgeL, -reach + cap, -curve)
+    lay(plate.capL, -reach, -reach + cap)
+    lay(plate.body, 0, w)
+    lay(plate.curveR, w, w + curve)
+    lay(plate.ledgeR, w + curve, w + reach - cap)
+    lay(plate.capR, w + reach - cap, w + reach)
+    plate.gem:ClearAllPoints()
+    plate.gem:SetSize(48 * px, 48 * px)             -- the gem's 32 columns, half again the plate's scale
+    plate.gem:SetPoint("CENTER", holder, "BOTTOMLEFT", w / 2, h + PLATE_PAD)
+    -- the slots: one past each strip, one round the buttons (the drawer and
+    -- the pager too), each a dark floor with a lit lip at its foot
+    local track, mid = math.max(shape.gh, END_H) / 2 + 1, h / 2
+    local function slot(s, x0, x1, y0, y1)
+        s.floor:ClearAllPoints()
+        s.floor:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", x0, y0)
+        s.floor:SetPoint("TOPRIGHT", holder, "BOTTOMLEFT", x1, y1)
+        s.lip:ClearAllPoints()
+        s.lip:SetPoint("TOPLEFT", s.floor, "BOTTOMLEFT", 0, 0)
+        s.lip:SetPoint("TOPRIGHT", s.floor, "BOTTOMRIGHT", 0, 0)
+        s.lip:SetHeight(1)
+    end
+    slot(plate.low, -1, w + 1, h + shape.low[4] - 1, h + 1)
+    slot(plate.beam, -1, w + 1, -1, shape.beam[3] + 1)
+    slot(plate.track, -1, w + 1, mid - track, mid + track)
 end
 
 -- Bar 1's strips to its shape: the lower row's window (its pieces anchored
 -- from the holder's top left: bars/cast.lua, power.lua, lowrow.lua) and the
--- beam's (console/xp.lua, through ns.PlaceOn), and the gryphons. The
--- windows are kept as one table each, changed in place: the pieces hold it.
+-- beam's (console/xp.lua, through ns.PlaceOn), the plate and the gryphons.
+-- The windows are kept as one table each, changed in place: the pieces hold it.
 function ns.RelayStrips(shape)
     local holder = holders[1]
     if not (holder and shape.low) then return end
-    Gryphons(holder, shape.h)
+    Plate(holder, shape)
     for i = 1, 4 do ns.barLow[i] = shape.low[i] end
     ns.unboundBeam = ns.unboundBeam or {}
     for i = 1, 4 do ns.unboundBeam[i] = shape.beam[i] end
@@ -165,6 +258,14 @@ function ns.RelayStrips(shape)
             piece:SetPoint("TOPLEFT", ref, point, shape.low[1], shape.low[3])
             piece:SetPoint("BOTTOMRIGHT", ref, point, shape.low[2], shape.low[4])
         end
+    end
+    -- the cast's name and time clear of the gryphons' fronts
+    local cast = ns.barCast
+    if cast and cast.name then
+        cast.name:ClearAllPoints()
+        cast.name:SetPoint("LEFT", GRYPHON_IN + 8, 0)
+        cast.clock:ClearAllPoints()
+        cast.clock:SetPoint("RIGHT", -GRYPHON_IN - 8, 0)
     end
     if ns.barPower and ns.barPower.Relay then ns.barPower.Relay() end
     if ns.RelayoutXP then ns.RelayoutXP() end
