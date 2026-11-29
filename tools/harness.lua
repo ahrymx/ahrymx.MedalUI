@@ -23735,6 +23735,29 @@ if spellPass then
         end
     end
     edges("book.bars")
+    -- (2026-11-29, the user's) the game's lookup stale, answering none: the
+    -- slots themselves still say Lightning Bolt is on a bar
+    do
+        local find = C_ActionBar.FindSpellActionButtons
+        C_ActionBar.FindSpellActionButtons = function() return {} end
+        -- (on Elemental's tab: Lightning Bolt's; Restoration's again after)
+        local function pick(name)
+            for _, cell in ipairs(B.Current().specs.cells) do
+                if cell.shown and cell.section and cell.section.name == name then
+                    cell.scripts.OnClick(cell, "LeftButton")
+                end
+            end
+        end
+        pick("Elemental")
+        book.Refresh()
+        edges("book.bars, lookup stale")
+        local counts = {}
+        for _, win in ipairs(B.Current().wins or {}) do counts[#counts + 1] = tostring(win.frame.count.text) end
+        print("book.bars, lookup stale counts", "not on bars / on bars=" .. table.concat(counts, "/"))
+        C_ActionBar.FindSpellActionButtons = find
+        pick("Restoration")
+        book.Refresh()
+    end
     -- (2026-11-26, /workspace/booklist-windows-sheet.png) the page: no
     -- parchment; the macros' floor (the stripes' hatch, the vignette) under
     -- the whole page, each window its four gold edges, its title band and

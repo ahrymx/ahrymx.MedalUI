@@ -289,13 +289,19 @@ local function Items(p)
 end
 
 -- ------------------------------------------------------------ on the bars
--- The spells a macro on a bar casts, by ID.
+-- The spells on the bars, by ID: each slot's spell, and the spell a
+-- macro on one casts. (2026-11-29, the user's: spells on the bars listed
+-- as not, until moved off and back) read from the slots themselves:
+-- C_ActionBar.FindSpellActionButtons can answer none for a spell the
+-- slots hold until that slot changes, so it only adds to these.
 local function Macros()
     local out = {}
-    if not GetMacroSpell then return out end
+    if not GetActionInfo then return out end
     for slot = 1, SLOTS do
         local kind, id = GetActionInfo(slot)
-        if kind == "macro" and id then
+        if kind == "spell" and id then
+            out[id] = true
+        elseif kind == "macro" and id and GetMacroSpell then
             local spell = GetMacroSpell(id)
             if spell then out[spell] = true end
         end
