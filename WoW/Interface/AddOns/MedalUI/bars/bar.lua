@@ -159,21 +159,27 @@ local function Page()
 end
 
 -- Anchor a region over a box ({ left, right, top, bottom }), inset by a
--- pixel for the box's rim.
+-- pixel for the box's rim; flush with it when the boxes are keys.
 local function InBox(region, w)
     local ref, point = ns.BarRef("pager")
+    local k = ns.barPager.keys and 0 or 1
     region:ClearAllPoints()
-    region:SetPoint("TOPLEFT", ref, point, w[1] + 1, w[3] - 1)
-    region:SetPoint("BOTTOMRIGHT", ref, point, w[2] - 1, w[4] + 1)
+    region:SetPoint("TOPLEFT", ref, point, w[1] + k, w[3] - k)
+    region:SetPoint("BOTTOMRIGHT", ref, point, w[2] - k, w[4] + k)
 end
 
+-- The chevrons; with keys (Unbound's bar 1, bars/free.lua: 2026-11-29, the
+-- user's) each on a raised key, the down key's highlight the up's flipped.
 local function Chevron(btn, w, name)
     if not btn then return end
     InBox(btn, w)
-    btn:SetNormalTexture(CHEVRONS .. "chevron-" .. name)
-    btn:SetPushedTexture(CHEVRONS .. "chevron-" .. name .. "-pushed")
-    btn:SetDisabledTexture(CHEVRONS .. "chevron-" .. name)
-    btn:SetHighlightTexture(CHEVRONS .. "chevron-highlight", "ADD")
+    local art = (ns.barPager.keys and "key-" or "chevron-") .. name
+    btn:SetNormalTexture(CHEVRONS .. art)
+    btn:SetPushedTexture(CHEVRONS .. art .. "-pushed")
+    btn:SetDisabledTexture(CHEVRONS .. art)
+    btn:SetHighlightTexture(CHEVRONS .. (ns.barPager.keys and "key-highlight" or "chevron-highlight"), "ADD")
+    local lit = btn:GetHighlightTexture()
+    if ns.barPager.keys and name == "down" and lit then lit:SetTexCoord(0, 1, 1, 0) end
     local disabled = btn:GetDisabledTexture()
     if disabled and disabled.SetDesaturated then disabled:SetDesaturated(true) end
 end
@@ -195,6 +201,13 @@ local function Pager(tray)
         Chevron(pager.UpButton, boxes.up, "up")
         Chevron(pager.DownButton, boxes.down, "down")
         if pager.Text then
+            -- with keys, the page cut into the box's floor: a dark gold,
+            -- its lower edges catching the light
+            if boxes.keys then
+                pager.Text:SetTextColor(0.77, 0.61, 0.31)
+                pager.Text:SetShadowColor(1, 0.89, 0.67, 0.45)
+                pager.Text:SetShadowOffset(0, -1)
+            end
             pager.Text:ClearAllPoints()
             pager.Text:SetPoint("CENTER", ref, point, (boxes.number[1] + boxes.number[2]) / 2,
                 (boxes.number[3] + boxes.number[4]) / 2)

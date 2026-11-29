@@ -31,8 +31,10 @@ local BARS = {
 }
 ns.FREE_BARS = BARS
 
--- bar 1's ends: the drawer's box on the left, the pager's on the right
-local DRAWER_W, PAGER_W, END_H = 28, 30, 32
+-- bar 1's ends (2026-11-29, the user's "engraved"): the drawer's socket on
+-- the left, the page stepper's box on the right, each END_SEP of plate clear
+-- of the buttons
+local DRAWER_W, PAGER_W, END_H, END_SEP = 32, 38, 32, 12
 -- (2026-11-29, the user's: bar 1 in Blizzard's style, gryphons at its ends,
 -- MedalUI's pieces built onto it) over its buttons the lower row's strip
 -- (the cast bar over the class resource), under them one experience bar
@@ -67,9 +69,9 @@ function ns.FreeShape(n)
     local cols = math.ceil(slots / rows)
     rows = math.ceil(slots / cols)
     local size = Whole("bar" .. n .. "Size", 16, 64, 36)
-    local gap = Whole("bar" .. n .. "Gap", 0, 20, 2)
+    local gap = Whole("bar" .. n .. "Gap", 0, 20, n == 1 and 4 or 2)
     local lead, tail = 0, 0
-    if n == 1 then lead, tail = DRAWER_W, PAGER_W end
+    if n == 1 then lead, tail = DRAWER_W + END_SEP, END_SEP + PAGER_W end
     local gw, gh = cols * size + (cols - 1) * gap, rows * size + (rows - 1) * gap
     local w, h = lead + gw + tail, math.max(gh, n == 1 and END_H or 0)
     local band = n == 1 and ns.unboundStrips and BAND or 0
@@ -120,15 +122,23 @@ ns.freeBarHolders = holders
 local BEAK, GRYPHON_IN = 0.77, 6
 local GRYPHON_ATLAS = { "UI-HUD-ActionBar-Gryphon-Left", "UI-HUD-ActionBar-Gryphon-Right" }
 local GRYPHON_FILE = "Interface\\MainMenuBar\\UI-MainMenuBar-EndCap-Dwarf"
-local gryphons
+local gryphons, stand
+-- the frame over the strips and under the buttons: the gryphons, and what
+-- seats the strips in their grooves
+local function Stand(holder)
+    if not stand then
+        stand = CreateFrame("Frame", nil, holder)
+        stand:SetAllPoints()
+        stand:SetFrameLevel(ns.levels.barPlate)
+    end
+    return stand
+end
 local function Gryphons(holder, gh, foot)
     if not gryphons then
         gryphons = {}
-        local stand = CreateFrame("Frame", nil, holder)
-        stand:SetAllPoints()
-        stand:SetFrameLevel(ns.levels.barPlate)
+        local on = Stand(holder)
         for i, atlas in ipairs(GRYPHON_ATLAS) do
-            local t = stand:CreateTexture(nil, "ARTWORK")
+            local t = on:CreateTexture(nil, "ARTWORK")
             local info = t.SetAtlas and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
             if info then
                 t:SetAtlas(atlas)
@@ -154,57 +164,107 @@ local function Gryphons(holder, gh, foot)
     return gh * gryphons[1].aspect
 end
 
--- (2026-11-29, the user's pick "A3 refined") the plate: a dark slab with a
--- gold rim round the buttons and both strips, its top curving down at each
--- end to a low ledge that runs out under the gryphons, who stand on it.
--- media/bar/plate.tga is its left end in columns (art/bars/gen_plate.py):
--- the cap, a ledge column, the curve, a body column; the right end is the
--- same art mirrored. The plate's shape is PLATE_ROWS of its 256 rows; it
--- stands PLATE_PAD past the holder's top and foot, so it scales with the
--- bar's height. A slot sunk under each strip and one behind the buttons.
-local PLATE = ns.media .. "bar\\plate"
-local PLATE_GEM = ns.media .. "bar\\plate-gem"
+-- (2026-11-29, the user's pick "engraved") the plate: hammered dark bronze
+-- in a moulded gold rim round the buttons and both strips, its top curving
+-- down at each end to a low ledge that runs out under the gryphons, who
+-- stand on it. media/bar/plate.tga is its left end in columns
+-- (art/bars/gen_plate.py): the cap, a ledge column, the curve, a body
+-- column; the right end is the same art mirrored. The plate's shape is
+-- PLATE_ROWS of its 256 rows; it stands PLATE_PAD past the holder's top and
+-- foot, so it scales with the bar's height. The body column is the rim
+-- alone: the face is plate-face, tiled across from PLATE_FADE columns in
+-- from the left end's join, where the end's own face fades into it.
+-- (2026-11-29, the user's pick "B") round the pieces, the Reticule
+-- console's band: the drawer, the buttons and the stepper in near-black
+-- cells cut into one tray, the strips each in a band of their own, their
+-- ends cut (the fill-caps over the fills' ends, a hairline round each strip
+-- over its fill, on the gryphons' frame).
+local BAR = ns.media .. "bar\\"
+local PLATE = BAR .. "plate"
 local PLATE_ROWS, PLATE_EDGE, PLATE_LEDGE, PLATE_PAD = 224, 16, 30, 6
+local PLATE_FADE, PLATE_TILE = 32, 256          -- art columns: the face's start in from the join, its period
 -- each piece's columns (of 256): the stretched ones by their middles
 local PIECES = { cap = { 0, 64 }, ledge = { 70, 74 }, curve = { 80, 240 }, body = { 246, 250 } }
+-- a button's cell SOCK round its square; a seat's SEAT round its box; the
+-- tray TRAY round the cells, its ends TRAY_END of its height across; a
+-- groove's ends GROOVE_END of its height across, the band GROOVE round the
+-- strip (of the strip's height); the tray's and the grooves' body column
+local SOCK, SEAT, TRAY, TRAY_END = 1, 1, 3, 0.25
+local GROOVE, GROOVE_END, BODY = 0.2, 0.5, { 61 / 128, 63 / 128 }
+-- (2026-11-29, the user's) the XP bar in segments, as Blizzard's: each
+-- divider one of the band's hairlines across it
+local SEGMENTS = 20
+local HAIR = { 160 / 255, 144 / 255, 98 / 255, 0.8 }
 local plate
 local function Plate(holder, shape)
+    local over = Stand(holder)
     if not plate then
         plate = {}
-        local function tex(layer, sub) return holder:CreateTexture(nil, layer, nil, sub) end
+        local function tex(layer, sub, file, on)
+            local t = (on or holder):CreateTexture(nil, layer, nil, sub)
+            if file then t:SetTexture(BAR .. file) end
+            return t
+        end
+        plate.face = tex("BACKGROUND", -2)
+        plate.face:SetTexture(PLATE .. "-face", "REPEAT", "CLAMP")
         for _, side in ipairs({ "L", "R" }) do
             for _, piece in ipairs({ "cap", "ledge", "curve" }) do
-                local t = tex("BACKGROUND", 0)
-                t:SetTexture(PLATE)
+                local t = tex("BACKGROUND", -1, "plate")
                 local c = PIECES[piece]
                 if side == "L" then t:SetTexCoord(c[1] / 256, c[2] / 256, 0, 1)
                 else t:SetTexCoord(c[2] / 256, c[1] / 256, 0, 1) end
                 plate[piece .. side] = t
             end
         end
-        plate.body = tex("BACKGROUND", 0)
-        plate.body:SetTexture(PLATE)
+        plate.body = tex("BACKGROUND", -1, "plate")
         plate.body:SetTexCoord(PIECES.body[1] / 256, PIECES.body[2] / 256, 0, 1)
-        plate.gem = tex("BACKGROUND", 2)
-        plate.gem:SetTexture(PLATE_GEM)
-        -- the slots: each strip's and the buttons' track, sunk into the face
-        for _, k in ipairs({ "low", "beam", "track" }) do
-            local floor, lip = tex("BACKGROUND", 1), tex("BACKGROUND", 1)
-            floor:SetColorTexture(0, 0, 0, 0.55)
-            lip:SetColorTexture(ns.gold.light[1], ns.gold.light[2], ns.gold.light[3], 0.22)
-            plate[k] = { floor = floor, lip = lip }
+        -- the grooves, in three pieces; over each strip its top edge's
+        -- shade and its rounded ends
+        for _, k in ipairs({ "low", "beam" }) do
+            local g = {}
+            for i, file in ipairs({ "groove", "groove", "groove", "groove-sink", "groove-sink", "groove-sink" }) do
+                g[i] = i <= 3 and tex("BACKGROUND", 1, file) or tex("BORDER", 0, file, over)
+            end
+            for i = 0, 3, 3 do
+                g[1 + i]:SetTexCoord(0, 0.25, 0, 1)
+                g[2 + i]:SetTexCoord(BODY[1], BODY[2], 0, 1)
+                g[3 + i]:SetTexCoord(0.25, 0, 0, 1)
+            end
+            g.capL, g.capR = tex("BORDER", 1, "fill-cap", over), tex("BORDER", 1, "fill-cap", over)
+            -- (2026-11-29, the user's) the cast bar under glass, its ends
+            -- cut by the caps over it
+            if k == "low" then g.glass = tex("BORDER", -1, "glass", over) end
+            g.capR:SetTexCoord(1, 0, 0, 1)
+            plate[k] = g
         end
+        plate.ticks = {}
+        for i = 1, SEGMENTS - 1 do
+            local t = tex("BORDER", 2, nil, over)
+            t:SetColorTexture(HAIR[1], HAIR[2], HAIR[3], HAIR[4])
+            plate.ticks[i] = t
+        end
+        -- the tray under the cells, the grooves' bands over its edge
+        plate.tray = {}
+        for i = 1, 3 do plate.tray[i] = tex("BACKGROUND", 0, "tray") end
+        plate.tray[1]:SetTexCoord(0, 0.25, 0, 1)
+        plate.tray[2]:SetTexCoord(BODY[1], BODY[2], 0, 1)
+        plate.tray[3]:SetTexCoord(0.25, 0, 0, 1)
+        plate.sockets = {}
+        for i = 1, 12 do plate.sockets[i] = tex("BACKGROUND", 1, "socket") end
+        plate.drawer = tex("BACKGROUND", 1, "seat-drawer")
+        plate.pager = tex("BACKGROUND", 1, "seat-pager")
         ns.freePlate = plate
     end
     local h, w = shape.h, shape.w
     local px = (h + 2 * PLATE_PAD) / PLATE_ROWS     -- one row of the art, in the game's units
     local tall = 256 * px
     local foot = -PLATE_PAD - PLATE_EDGE * px       -- the art's foot, from the holder's
-    local function lay(t, x0, x1)
+    local function rect(t, x0, x1, y0, y1)
         t:ClearAllPoints()
-        t:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", x0, foot)
-        t:SetSize(x1 - x0, tall)
+        t:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", x0, y0)
+        t:SetPoint("TOPRIGHT", holder, "BOTTOMLEFT", x1, y1)
     end
+    local function lay(t, x0, x1) rect(t, x0, x1, foot, foot + tall) end
     -- the gryphons on the ledge, their beaks at the cast bar's middle; the
     -- ledge out to their tails
     local ledge = -PLATE_PAD + PLATE_LEDGE * px
@@ -219,24 +279,50 @@ local function Plate(holder, shape)
     lay(plate.curveR, w, w + curve)
     lay(plate.ledgeR, w + curve, w + reach - cap)
     lay(plate.capR, w + reach - cap, w + reach)
-    plate.gem:ClearAllPoints()
-    plate.gem:SetSize(48 * px, 48 * px)             -- the gem's 32 columns, half again the plate's scale
-    plate.gem:SetPoint("CENTER", holder, "BOTTOMLEFT", w / 2, h + PLATE_PAD)
-    -- the slots: one past each strip, one round the buttons (the drawer and
-    -- the pager too), each a dark floor with a lit lip at its foot
-    local track, mid = math.max(shape.gh, END_H) / 2 + 1, h / 2
-    local function slot(s, x0, x1, y0, y1)
-        s.floor:ClearAllPoints()
-        s.floor:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", x0, y0)
-        s.floor:SetPoint("TOPRIGHT", holder, "BOTTOMLEFT", x1, y1)
-        s.lip:ClearAllPoints()
-        s.lip:SetPoint("TOPLEFT", s.floor, "BOTTOMLEFT", 0, 0)
-        s.lip:SetPoint("TOPRIGHT", s.floor, "BOTTOMRIGHT", 0, 0)
-        s.lip:SetHeight(1)
+    -- the face, from where the ends' own fade, at the art's own scale
+    local fade = PLATE_FADE * px
+    rect(plate.face, -fade, w + fade, -PLATE_PAD, h + PLATE_PAD)
+    plate.face:SetTexCoord(0, (w + 2 * fade) / (PLATE_TILE * px), 0, 1)
+    -- each strip's groove and what lies over it
+    local function groove(g, y0, y1)
+        local sh = y1 - y0
+        local out, e = GROOVE * sh, GROOVE_END * (1 + 2 * GROOVE) * sh
+        local gy0, gy1 = y0 - out, y1 + out
+        for i = 0, 3, 3 do
+            rect(g[1 + i], -out, -out + e, gy0, gy1)
+            rect(g[2 + i], -out + e, w + out - e, gy0, gy1)
+            rect(g[3 + i], w + out - e, w + out, gy0, gy1)
+        end
+        if g.glass then rect(g.glass, 0, w, y0, y1) end
+        rect(g.capL, 0, sh / 2, y0, y1)
+        rect(g.capR, w - sh / 2, w, y0, y1)
     end
-    slot(plate.low, -1, w + 1, h + shape.low[4] - 1, h + 1)
-    slot(plate.beam, -1, w + 1, -1, shape.beam[3] + 1)
-    slot(plate.track, -1, w + 1, mid - track, mid + track)
+    groove(plate.low, h + shape.low[4], h + shape.low[3])
+    groove(plate.beam, shape.beam[4], shape.beam[3])
+    for i, t in ipairs(plate.ticks) do
+        local x = w * i / SEGMENTS
+        rect(t, x - 0.3, x + 0.3, shape.beam[4] + 1, shape.beam[3] - 1)
+    end
+    -- a cell under each button shown
+    local mid = h / 2
+    local lo, hi = mid - END_H / 2 - SEAT, mid + END_H / 2 + SEAT
+    for i, t in ipairs(plate.sockets) do
+        local b = shape.windows[i]
+        t:SetShown(b ~= nil)
+        if b then
+            rect(t, b[1] - SOCK, b[2] + SOCK, b[4] - SOCK, b[3] + SOCK)
+            lo, hi = math.min(lo, b[4] - SOCK), math.max(hi, b[3] + SOCK)
+        end
+    end
+    -- the drawer's and the stepper's, at the holder's ends
+    rect(plate.drawer, -SEAT, DRAWER_W + SEAT, mid - END_H / 2 - SEAT, mid + END_H / 2 + SEAT)
+    rect(plate.pager, w - PAGER_W - SEAT, w + SEAT, mid - END_H / 2 - SEAT, mid + END_H / 2 + SEAT)
+    -- the tray round them all
+    local y0, y1 = lo - TRAY, hi + TRAY
+    local x0, x1, e = -SEAT - TRAY, w + SEAT + TRAY, TRAY_END * (hi - lo + 2 * TRAY)
+    rect(plate.tray[1], x0, x0 + e, y0, y1)
+    rect(plate.tray[2], x0 + e, x1 - e, y0, y1)
+    rect(plate.tray[3], x1 - e, x1, y0, y1)
 end
 
 -- Bar 1's strips to its shape: the lower row's window (its pieces anchored
@@ -312,8 +398,13 @@ end
 -- wanted, on its holder; bar 1's ends; then what every bar has (bars/bar.lua).
 function ns.BuildFreeBars()
     -- bar 1's ends, measured from its holder's left and right middles
-    ns.barPager = { up = { -27, -14, 15, 1 }, down = { -27, -14, -1, -15 }, number = { -12, -2, 8, -8 } }
-    ns.barDrawer = { 3, 25, 11, -11 }
+    -- (2026-11-29, the user's) the stepper one box: its keys flush with its
+    -- left side, meeting at one seam, the page cut into its floor beside
+    local kw, half = 15, END_H / 2
+    ns.barPager = { up = { -PAGER_W, -PAGER_W + kw, half, 0 }, down = { -PAGER_W, -PAGER_W + kw, 0, -half },
+        number = { -PAGER_W + kw, -3, half, -half }, keys = true }
+    ns.barDrawer = { 0, DRAWER_W, half, -half }
+    ns.barDrawerToggle, ns.barDrawerGlyph = 22, "toolkit-glyph"
     local cell = {}
     for k, v in pairs(ns.barDrawerCell or {}) do cell[k] = v end
     cell.left = -4

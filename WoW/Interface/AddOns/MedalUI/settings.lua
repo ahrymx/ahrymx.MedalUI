@@ -398,7 +398,9 @@ ns.LOOT_QUALITIES = { { 0, Tr["Poor"] }, { 1, Tr["Common"] }, { 2, Tr["Uncommon"
 for n = 1, 8 do
     -- bars 4 to 8 upright, on the screen's edges (console/unbound.lua)
     DEFAULTS["bar" .. n .. "Slots"], DEFAULTS["bar" .. n .. "Rows"] = 12, n >= 4 and 12 or 1
-    DEFAULTS["bar" .. n .. "Size"], DEFAULTS["bar" .. n .. "Gap"] = 36, 2
+    -- bar 1's buttons each in a socket on its plate, plate between them
+    -- (2026-11-29, the user's "engraved")
+    DEFAULTS["bar" .. n .. "Size"], DEFAULTS["bar" .. n .. "Gap"] = 36, n == 1 and 4 or 2
     DEFAULTS["bar" .. n .. "Scale"], DEFAULTS["bar" .. n .. "X"], DEFAULTS["bar" .. n .. "Y"] = 1, 0, 0
 end
 

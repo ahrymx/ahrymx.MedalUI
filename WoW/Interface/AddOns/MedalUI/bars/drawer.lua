@@ -80,8 +80,10 @@ function ns.BuildDrawer(tray)
     toggle:SetSize(ns.barDrawerToggle, ns.barDrawerToggle)
     local ref, point = ns.BarRef("drawer")
     toggle:SetPoint("CENTER", ref, point, (box[1] + box[2]) / 2, (box[3] + box[4]) / 2)
-    toggle:SetNormalTexture(PARTS .. "toolkit")
-    toggle:SetPushedTexture(PARTS .. "toolkit-pushed")
+    -- (Unbound's bar 1 seats the glyph alone, off its disc: bars/free.lua)
+    local glyph = ns.barDrawerGlyph or "toolkit"
+    toggle:SetNormalTexture(PARTS .. glyph)
+    toggle:SetPushedTexture(PARTS .. glyph .. "-pushed")
     toggle:SetHighlightTexture(PARTS .. "chevron-highlight", "ADD")
     ns.drawerToggle = toggle
 

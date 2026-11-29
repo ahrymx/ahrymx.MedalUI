@@ -400,7 +400,7 @@ function Region:SetAltArrowKeyMode(on) self.altArrows = on end
 function Region:GetAttribute(k) return self.attrs[k] end
 function Region:SetFrameRef(k, f) self.refs = self.refs or {}; self.refs[k] = f end
 function Region:GetFrameRef(k) return self.refs and self.refs[k] end
-function Region:SetTexture(t) self.texture, self.atlas = t, nil end
+function Region:SetTexture(t, h, v) self.texture, self.atlas, self.wrapH, self.wrapV = t, nil, h, v end
 function Region:GetTexture() return self.texture end
 function Region:SetColorTexture(r, g, b, a) self.color, self.atlas = { r, g, b, a }, nil end
 function Region:SetAtlas(a) self.atlas = a end
@@ -14799,24 +14799,62 @@ function UnboundStrips(tag)
         "cast=" .. rel(ns.barCast), "power=" .. rel(ns.barPower), "xp=" .. rel(ns.xpBar), "rep=" .. rel(ns.repBar),
         "b1=" .. rel(ActionButton1), "left=" .. art(g[1]), "right=" .. art(g[2]),
         "castParent=" .. tostring(ns.barCast.parent == h), "powerParent=" .. tostring(ns.barPower.parent == h))
-    -- (2026-11-29) the plate: its pieces' rects and columns, the gem, the
-    -- slots; the gryphons' frame between the strips and the buttons
+    -- (2026-11-29) the plate: its pieces' rects and columns, the face's
+    -- tiling; the grooves, sockets and seats; the gryphons' frame between
+    -- the strips and the buttons
     local p = ns.freePlate
     if not p then print("unbound plate" .. (tag or ""), "none") return end
+    local function piece(k, t)
+        return k .. "=" .. (t.shown == false and "hidden" or (tostring(t.texture):match("[^\\]+$") or "?")
+            .. "[" .. table.concat(t.coords or {}, ",") .. "] " .. rel(t) .. " " .. tostring(t.layer)
+            .. "/" .. tostring(t.sub) .. (t.parent == h and "" or " over"))
+    end
     local o = {}
-    for _, k in ipairs({ "capL", "ledgeL", "curveL", "body", "curveR", "ledgeR", "capR", "gem" }) do
-        local t = p[k]
-        o[#o + 1] = k .. "=" .. (t.shown == false and "hidden" or (tostring(t.texture):match("[^\\]+$") or "?")
-            .. "[" .. table.concat(t.coords or {}, ",") .. "] " .. rel(t) .. " " .. tostring(t.layer))
+    for _, k in ipairs({ "capL", "ledgeL", "curveL", "body", "curveR", "ledgeR", "capR", "face" }) do
+        o[#o + 1] = piece(k, p[k])
     end
     -- its art is gilt: a theme tints it (theme.lua)
-    o[#o + 1] = "gilt=" .. tostring(ns.IsGilt(p.body.texture)) .. "," .. tostring(ns.IsGilt(p.gem.texture))
+    o[#o + 1] = "gilt=" .. tostring(ns.IsGilt(p.body.texture)) .. "," .. tostring(ns.IsGilt(p.face.texture))
+        .. "," .. tostring(ns.IsGilt(p.sockets[1].texture)) .. " wrap=" .. tostring(p.face.wrapH) .. "," .. tostring(p.face.wrapV)
     print("unbound plate" .. (tag or ""), table.concat(o, " "))
-    o = {}
-    for _, k in ipairs({ "low", "beam", "track" }) do
-        o[#o + 1] = k .. "=" .. rel(p[k].floor) .. " lip=" .. rel(p[k].lip)
+    for _, k in ipairs({ "low", "beam" }) do
+        local g = p[k]
+        o = {}
+        for i = 1, 6 do o[#o + 1] = piece(i, g[i]) end
+        o[#o + 1] = piece("capL", g.capL)
+        o[#o + 1] = piece("capR", g.capR)
+        if g.glass then o[#o + 1] = piece("glass", g.glass) end
+        print("unbound plate groove " .. k .. (tag or ""), table.concat(o, " "))
     end
-    print("unbound plate slots" .. (tag or ""), table.concat(o, " "))
+    -- (2026-11-29) the XP bar's segments: each divider a hairline
+    o = {}
+    for i, t in ipairs(p.ticks) do
+        o[#o + 1] = i .. "=" .. rel(t) .. " " .. table.concat(t.color or {}, ",")
+            .. (t.parent == h and "" or " over") .. " " .. tostring(t.layer) .. "/" .. tostring(t.sub)
+    end
+    print("unbound plate segments" .. (tag or ""), #p.ticks, table.concat(o, " "))
+    -- (2026-11-29, pick "B") the tray under the cells, the cells on it
+    o = {}
+    for i, t in ipairs(p.tray) do o[#o + 1] = piece(i, t) end
+    o[#o + 1] = "gilt=" .. tostring(ns.IsGilt(p.tray[1].texture))
+    print("unbound plate tray" .. (tag or ""), table.concat(o, " "))
+    o = {}
+    for i, t in ipairs(p.sockets) do o[#o + 1] = t.shown == false and (i .. "=hidden") or piece(i, t) end
+    print("unbound plate sockets" .. (tag or ""), table.concat(o, " "))
+    local function arts(b)
+        if not b then return "none" end
+        local o = {}
+        for _, k in ipairs({ "normalTex", "pushedTex", "disabledTex", "highlightTex" }) do
+            local t = rawget(b, k)
+            o[#o + 1] = t and ((tostring(t.texture):match("[^\\]+$") or "?") .. (t.coords and ("[" .. table.concat(t.coords, ",") .. "]") or "")
+                .. (t.desaturated and "~" or "")) or "nil"
+        end
+        return rel(b) .. " " .. table.concat(o, ",")
+    end
+    local pg = MainActionBar and MainActionBar.ActionBarPageNumber
+    print("unbound plate seats" .. (tag or ""), piece("drawer", p.drawer), piece("pager", p.pager),
+        "toggle=" .. arts(ns.drawerToggle), "up=" .. arts(pg and pg.UpButton), "down=" .. arts(pg and pg.DownButton),
+        "page=" .. (pg and pg.Text and (rel(pg.Text) .. " " .. table.concat(pg.Text.textColor or pg.Text.color or {}, ",")) or "none"))
     local stand = g[1] and g[1].parent
     print("unbound plate levels" .. (tag or ""), "gryphons=" .. tostring(stand and stand.level),
         "cast=" .. tostring(ns.barCast.level), "xp=" .. tostring(ns.xpBar.level), "holder=" .. tostring(h.level),
