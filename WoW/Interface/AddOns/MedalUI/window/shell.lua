@@ -1788,6 +1788,7 @@ function ns.Window(spec)
         Bars()
         if not p.bandUsed then
             local o = Ornament(p.band)
+            p.band.ornament = o
             o:SetPoint("LEFT", 0, 0)
             o:SetPoint("RIGHT", 0, 0)
         end

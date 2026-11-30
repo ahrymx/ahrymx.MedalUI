@@ -126,6 +126,7 @@ local LIFT = 4                          -- the console raised to meet the tabs (
 -- one row under them (the points left, the controls)
 local TABS_H, ROW_H = 44, 40
 local CONTROL_W = 74                    -- each control, joined at the row's right end
+local OFF = { 0.35, 0.33, 0.27 }        -- a control that cannot be used: its word
 local HEAD = CONSOLE - LIFT + 16        -- what stands over the tree (a page may say its own: p.over)
 local FOOT = 6 + STRIP + 6 + 2 * 15     -- the plan's row and two lines of hint under it
 local PLAN_ROW = 8 + 1 + 6 + 15         -- out of the plan's mode: a gap, a rule, a gap, the plan's line
@@ -1014,112 +1015,6 @@ local function Margin(p, band)
     p.plans, p.activate = row.byKey.plans, row.byKey.activate
 end
 
--- the points' row over the tree: [Reset]  points available  [Apply]
--- The console: a plate the window's width (flush with its border, as
--- ns.window.Strip), its top meeting the tabs', gold-edged, a shine along
--- its top; three readouts across, parted by hairlines, the outer two the
--- wider (a tree's name is long: "Elemental Combat"); with controls, a row
--- under them past a gold rule (c.row, the page fills it).
---   c.title, c.line (the first); c.number, c.caption (the second);
---   c.state, c.status (the third); c.row
-local FILL = { 0.133, 0.118, 0.086 }
-local OFF = { 0.35, 0.33, 0.27 }        -- a control that cannot be used: its word
-local function Console(body, controls, slot)
-    local c = CreateFrame("Frame", nil, slot or body)
-    if slot then
-        -- (2026-11-19, /workspace/meld-sheet.png) in the panel the shell
-        -- joins under the head: its box the shell's
-        c:SetAllPoints(slot)
-    else
-        local out = ns.window.pad - 1
-        c:SetPoint("TOPLEFT", -out, LIFT)
-        c:SetPoint("TOPRIGHT", out, LIFT)
-        c:SetHeight(controls and CONSOLE or READOUTS)
-        local edge = c:CreateTexture(nil, "BACKGROUND")
-        edge:SetAllPoints()
-        edge:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
-        local fill = c:CreateTexture(nil, "BACKGROUND", nil, 1)
-        fill:SetPoint("TOPLEFT", 1, -1)
-        fill:SetPoint("BOTTOMRIGHT", -1, 1)
-        fill:SetColorTexture(FILL[1], FILL[2], FILL[3], 1)
-        local shine = c:CreateTexture(nil, "BACKGROUND", nil, 2)
-        shine:SetPoint("TOPLEFT", 2, -3)
-        shine:SetPoint("TOPRIGHT", -2, -3)
-        shine:SetHeight(1)
-        shine:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.15)
-    end
-    -- the readouts: three cells across the top, hairlines between
-    local cells = {}
-    for i = 1, 3 do
-        local f = CreateFrame("Frame", nil, c)
-        f:SetHeight(READOUTS)
-        cells[i] = f
-    end
-    c.cells = cells
-    local SHARE = { 0.37, 0.26, 0.37 }
-    function c.Layout()
-        local w, x = c:GetWidth() or 0, 0
-        for i, f in ipairs(cells) do
-            f:ClearAllPoints()
-            f:SetPoint("TOPLEFT", c, "TOPLEFT", x, 0)
-            f:SetWidth(w * SHARE[i])
-            x = x + w * SHARE[i]
-        end
-    end
-    c:SetScript("OnSizeChanged", c.Layout)
-    c.Layout()
-    -- the parting between the readouts: joined, solid gold top to bottom
-    -- (the controls' rule under them); alone, a hairline fading at its ends
-    c.splits = {}
-    for i = 1, 2 do
-        local rule
-        if slot then
-            rule = c:CreateTexture(nil, "BORDER")
-            rule:SetWidth(1)
-            rule:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
-            rule:SetPoint("TOP", cells[i], "TOPRIGHT", 0, 0)
-            rule:SetPoint("BOTTOM", cells[i], "BOTTOMRIGHT", 0, 0)
-        else
-            rule = ns.window.Hair(c, true)
-            rule:SetPoint("TOP", cells[i], "TOPRIGHT", 0, -14)
-            rule:SetPoint("BOTTOM", cells[i], "BOTTOMRIGHT", 0, 14)
-        end
-        c.splits[i] = rule
-    end
-    local function Pair(cell, size, color)
-        -- the head over the middle, its line under, a gap between
-        local a, b = ns.Text(cell, size), ns.Text(cell, 12)
-        a:SetPoint("BOTTOMLEFT", cell, "LEFT", 12, 3)
-        a:SetPoint("BOTTOMRIGHT", cell, "RIGHT", -12, 3)
-        b:SetPoint("TOPLEFT", cell, "LEFT", 12, -6)
-        b:SetPoint("TOPRIGHT", cell, "RIGHT", -12, -6)
-        for _, fs in ipairs({ a, b }) do
-            fs:SetJustifyH("CENTER")
-            fs:SetWordWrap(false)
-        end
-        a:SetTextColor(color[1], color[2], color[3])
-        b:SetTextColor(unpack(ns.colors.dim))
-        return a, b
-    end
-    c.title, c.line = Pair(cells[1], 17, GOLD)
-    c.state, c.status = Pair(cells[3], 15, GOLD)
-    -- the points: the number large, its word in two lines beside it
-    c.number = ns.Text(cells[2], 34)
-    c.number:SetPoint("RIGHT", cells[2], "CENTER", 2, 0)
-    c.number:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-    c.caption = ns.Text(cells[2], 12)
-    c.caption:SetPoint("LEFT", cells[2], "CENTER", 12, 0)
-    c.caption:SetJustifyH("LEFT")
-    c.caption:SetTextColor(unpack(ns.colors.dim))
-    if controls then
-        c.row = CreateFrame("Frame", nil, c)
-        c.row:SetPoint("BOTTOMLEFT", 0, 0)
-        c.row:SetPoint("BOTTOMRIGHT", 0, 0)
-        c.row:SetHeight(CONTROLS + 1)
-    end
-    return c
-end
-W.Console = Console
 
 -- The tree's ground: a cloudy wash in the colour of the tree's role,
 -- faint, its edges shaded darker; under the lines and talents.
@@ -1245,13 +1140,10 @@ local function TreeCell(c, i)
     local glow = t:CreateTexture(nil, "HIGHLIGHT")
     glow:SetAllPoints()
     glow:SetColorTexture(1, 1, 1, 0.06)
-    t:SetScript("OnClick", function()
-        local page = TreePage(i)
-        if page and page.available and W.Current() ~= page then W.Select(page) end
-    end)
+    t:SetScript("OnClick", function() c.Click(i) end)
     t:SetScript("OnEnter", function(self)
-        local page = TreePage(i)
-        if page and page.tip then ns.Tip(self, ns.window.OutsideTop, { title = page.tip, color = GOLD }) end
+        local tip = c.Tip(i)
+        if tip then ns.Tip(self, ns.window.OutsideTop, { title = tip, color = GOLD }) end
     end)
     t:SetScript("OnLeave", function() GameTooltip:Hide() end)
     c.cells[i] = t
@@ -1259,14 +1151,16 @@ local function TreeCell(c, i)
 end
 
 -- the tabs as the trees now are, each a share of the panel's width; a name
--- too wide drops a size or three. counts: each tree's points (or planned)
+-- too wide drops a size or three. counts: each tree's points (or planned);
+-- c.held, the tree in view; c.class, whose trees (their roles' gems);
+-- c.Count(n), a count's words
 function TreeTabs(p, groups, counts)
     local c = p.console
-    local width = (c.tabs:GetWidth() or 0) > 0 and c.tabs:GetWidth() or (W.width + 2 * ns.window.pad)
+    local width = (c.tabs:GetWidth() or 0) > 0 and c.tabs:GetWidth() or (c.window.width + 2 * ns.window.pad)
     -- the medallion and its step stand over the inner end (the left: the
     -- talents are on the right): that cell's words centred in what they leave
-    local clear = (W.step or 40) + 6
-    local class = select(2, UnitClass("player"))
+    local clear = (c.window.step or 40) + 6
+    local class = c.class
     for i, g in ipairs(groups) do
         local t = c.cells[i] or TreeCell(c, i)
         local x0 = math.floor((i - 1) * width / #groups)
@@ -1274,7 +1168,7 @@ function TreeTabs(p, groups, counts)
         t:ClearAllPoints()
         t:SetPoint("TOPLEFT", c.tabs, "TOPLEFT", x0, 0)
         t:SetSize(x1 - x0, TABS_H)
-        local held = i == p.tree
+        local held = i == c.held
         t.wash:SetShown(held)
         t.line:SetShown(held)
         t.split:SetShown(i > 1)
@@ -1297,24 +1191,30 @@ function TreeTabs(p, groups, counts)
         local nc = held and GOLD or ns.colors.dim
         t.name:SetTextColor(nc[1], nc[2], nc[3])
         local n = counts[i] or 0
-        t.count:SetText(planning and format(Tr["%d planned"], n)
-            or ns.Plural(n, format(Tr["%d |4point:points;"], n)))
+        t.count:SetText(c.Count(n))
         local cc = held and ns.colors.dim or OFF
         t.count:SetTextColor(cc[1], cc[2], cc[3])
         t:Show()
     end
 end
 
-local function Panel(p)
+-- The panel on p.panel (the shell's, joined under the head): window, the
+-- window's (its width and step); Click(i) and Tip(i), a tab's; the
+-- inspect window's talents too (inspect/talents.lua, W.TreePanel)
+local function Panel(p, window, OnTab, TabTip)
     local panel = p.panel
     local c = CreateFrame("Frame", nil, panel)
     c:SetAllPoints(panel)
     c.cells = {}
+    c.window, c.Click, c.Tip = window, OnTab, TabTip
+    c.Count = function(n) return ns.Plural(n, format(Tr["%d |4point:points;"], n)) end
     c.tabs = CreateFrame("Frame", nil, c)
     c.tabs:SetPoint("TOPLEFT")
     c.tabs:SetPoint("TOPRIGHT")
     c.tabs:SetHeight(TABS_H)
-    c.tabs:SetScript("OnSizeChanged", function() if p.console and W.Current() == p then W.Refresh() end end)
+    c.tabs:SetScript("OnSizeChanged", function()
+        if p.console and window.Current() == p then window.Refresh() end
+    end)
     -- the row: a gold rule over it
     local rule = c:CreateTexture(nil, "BORDER")
     rule:SetHeight(1)
@@ -1345,7 +1245,17 @@ local function Panel(p)
 end
 
 local function Points(p, body)
-    local c = Panel(p)
+    local c = Panel(p, W, function(i)
+        local page = TreePage(i)
+        if page and page.available and W.Current() ~= page then W.Select(page) end
+    end, function(i)
+        local page = TreePage(i)
+        return page and page.tip
+    end)
+    c.held, c.class = p.tree, select(2, UnitClass("player"))
+    c.Count = function(n)
+        return planning and format(Tr["%d planned"], n) or ns.Plural(n, format(Tr["%d |4point:points;"], n))
+    end
     p.console = c
     local row = c.row
     p.reset = Button(row, 64, function()
@@ -2089,7 +1999,10 @@ end
 -- p.edges, and the room over the tree (head) the points' row's
 W.Tree, W.Groups, W.Spent, W.Lock, W.Describe, W.Entry = Tree, Groups, Spent, Lock, Describe, Entry
 W.head = HEAD
-W.readouts = READOUTS
+-- the panel of trees' tabs over a row, joined under the head: its height
+-- (a page's p.under), its builder, its tabs drawn
+W.panelHeight = TABS_H + 1 + ROW_H
+W.TreePanel, W.TreeTabs = Panel, function(...) return TreeTabs(...) end
 -- another's talents (inspect/talents.lua): read only, so no talent can
 -- take a point and none pulses; the maxed ones shine, the lit lines glow
 function W.Draw(p, config, group, groups)

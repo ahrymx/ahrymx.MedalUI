@@ -29,7 +29,30 @@ local W = ns.Window{
     Open = function() end,             -- the pages are ours alone: Blizzard's tab is left as it is
     Lifted = function() return { MainMenuBarBackpackButton } end,
 }
-ns.inspect = { width = W.width, InspectPage = W.Page }
+ns.inspect = { width = W.width, InspectPage = W.Page, W = W }
+
+-- (2026-11-29, the user's) the margin beside the medallion, on every page:
+-- a button a page there is (Character, Talents), the one in view held; a
+-- quicker way between them than the head's list; none with one page only
+-- (retail: no Talents). Refresh with the page.
+function ns.inspect.Switch(band, page)
+    local row = ns.window.Segments(band, { height = band:GetHeight(), engraved = true, items = {} })
+    row:SetPoint("TOPLEFT")
+    row:SetPoint("TOPRIGHT")
+    function row.Refresh()
+        local items = {}
+        for _, p in ipairs(W.pages) do
+            if p.available then
+                items[#items + 1] = { key = p.key, label = p.switchLabel or p.label, group = "pages",
+                    selected = p == page, tip = function() return p.tip end,
+                    click = function() if W.Current() ~= p then W.Select(p) end end }
+            end
+        end
+        row:Fill(#items > 1 and items or {})
+        row:SetShown(#items > 1)
+    end
+    return row
+end
 
 -- the unit inspected: Blizzard's record of it
 function ns.inspect.Unit()
@@ -50,7 +73,7 @@ local function Adopt()
         hooksecurefunc(InspectFrame, method, Sync)
     end
     W.Select(W.pages[1])
-    ns.inspect.window, ns.inspect.W = W.window, W
+    ns.inspect.window = W.window
     Sync()
 end
 

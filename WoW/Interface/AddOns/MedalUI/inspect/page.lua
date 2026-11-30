@@ -256,6 +256,7 @@ local function Details(foot)
 end
 
 local function Refresh()
+    page.switch.Refresh()
     local unit = Unit()
     doll.Refresh()
     for _, part in ipairs(columns) do
@@ -264,15 +265,17 @@ local function Refresh()
 end
 
 page = {
-    key = "inspect", label = Tr["Inspect"], tip = Tr["Their gear"], glyph = "character",
+    key = "inspect", label = Tr["Inspect"], switchLabel = Tr["Character"], tip = Tr["Their gear"], glyph = "character",
         frame = "InspectPaperDollFrame",
     order = 1, height = ns.character.dollJoin.height, under = ns.character.dollJoin.under,
     events = { "INSPECT_READY", "UNIT_INVENTORY_CHANGED", "UNIT_MODEL_CHANGED", "UNIT_NAME_UPDATE",
         "GET_ITEM_INFO_RECEIVED", "UNIT_MAXHEALTH", "UNIT_MAXPOWER", "PLAYER_GUILD_UPDATE",
         "INSPECT_HONOR_UPDATE" },
-    Build = function(body, foot)
+    bandUsed = true,
+    Build = function(body, foot, band)
         doll.Build(body)
         Details(foot)
+        page.switch = ns.inspect.Switch(band, page)
     end,
     Fit = function(h) doll.Fit(h) end,
     Refresh = Refresh,

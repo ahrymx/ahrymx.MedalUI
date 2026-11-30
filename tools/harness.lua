@@ -21222,10 +21222,26 @@ if args.inspect then
         table.insert(tabs, p.key .. (p.available and "" or "(none)") .. "/" .. tostring(p.glyph))
     end
     print("inspect.tabs", table.concat(tabs, " "))
+    -- the margin: a button a page, the one in view held
+    local function switch(tag, p)
+        local seg = {}
+        for _, b in ipairs(p.switch.buttons) do
+            if b.shown ~= false and b.data then
+                table.insert(seg, b.label.text .. (b.selected and "*" or ""))
+            end
+        end
+        print(tag, table.concat(seg, " "), "shown=" .. tostring(p.switch:IsShown()),
+            "ornament=" .. tostring(p.band.ornament ~= nil),
+            "current=" .. tostring(I.W.Current() and I.W.Current().key))
+    end
+    switch("inspect.switch", page)
     local talents = I.talents
     if talents.available then
-        I.W.Select(talents)
+        -- its Talents button opens the page
+        local tb = page.switch.buttons[2]
+        tb.scripts.OnClick(tb, "LeftButton")
         frame()
+        switch("inspect.switch talents pressed", talents)
         local function trees(tag)
             local nodes = {}
             for _, b in ipairs(talents.nodes) do
@@ -21233,16 +21249,23 @@ if args.inspect then
                     table.insert(nodes, b.talent.name .. "=" .. b.rank.text .. (b.readonly and "" or "(editable)"))
                 end
             end
-            local seg = {}
-            for _, b in ipairs(talents.margin.buttons) do
-                if b.shown ~= false and b.data then
-                    table.insert(seg, b.label.text .. (b.selected and "*" or ""))
+            local gems = {}
+            for _, cell in ipairs(talents.console.cells) do
+                if cell:IsShown() then
+                    local v = cell.gem.stone.color or cell.gem.stone.vertex or {}
+                    table.insert(gems, string.format("%.2f,%.2f,%.2f", v[1] or -1, v[2] or -1, v[3] or -1))
                 end
             end
+            moved()
+            local pr, tr = resolve(talents.panel), resolve(talents.console.tabs)
+            pr = pr and { pr[1], pr[2], pr[3], pr[2] + talents.panel:GetHeight() }
+            tr = tr and { tr[1], tr[2], tr[3], tr[2] + talents.console.tabs:GetHeight() }
             local gv = talents.ground.clouds.vertex or {}
             print(tag, "points=" .. TalentConsole(talents.console), "waiting=" .. tostring(talents.waiting.shown),
                 string.format("ground=%.2f,%.2f,%.2f", gv[1] or -1, gv[2] or -1, gv[3] or -1),
-                table.concat(nodes, " "), "| margin " .. table.concat(seg, " "))
+                table.concat(nodes, " "), "| gems " .. table.concat(gems, " "),
+                string.format("| panel %s tabs %s", pr and string.format("%.0f by %.0f", pr[3] - pr[1], pr[4] - pr[2])
+                    or "-", tr and string.format("%.0f by %.0f", tr[3] - tr[1], tr[4] - tr[2]) or "-"))
         end
         trees("inspect.talents")
         -- a click reads a talent, and buys nothing
@@ -21254,11 +21277,17 @@ if args.inspect then
             "sub=" .. tostring(talents.details.sub.text), "calls=" .. (#talentWorld.calls - calls))
         first.scripts.OnClick(first, "RightButton")
         print("inspect.talents right-click", "calls=" .. (#talentWorld.calls - calls))
-        -- the margin's second tree
-        local seg = talents.margin.buttons[2]
-        seg.scripts.OnClick(seg, "LeftButton")
+        -- the second tree's tab
+        local tab = talents.console.cells[2]
+        tab.scripts.OnClick(tab, "LeftButton")
         frame()
         trees("inspect.talents enhancement")
+        local tip = {}
+        local realTip = ns.Tip
+        ns.Tip = function(_, _, t) tip[#tip + 1] = t.title end
+        tab.scripts.OnEnter(tab)
+        ns.Tip = realTip
+        print("inspect.talents tab tip", tostring(tip[1]))
         -- a new inspection: back to its fullest tree; not come yet: waiting
         fire("INSPECT_READY", "guid")
         frame()
@@ -21269,6 +21298,11 @@ if args.inspect then
         trees("inspect.talents not come")
         print("inspect.talents row", "talents=" .. tostring(sm.parts[1].rows[2].value.text))
         talentWorld.inspectValid = true
+        -- its Character button goes back
+        local cb = talents.switch.buttons[1]
+        cb.scripts.OnClick(cb, "LeftButton")
+        frame()
+        switch("inspect.switch character pressed", page)
     end
     I.W.Select(page)
     frame()
