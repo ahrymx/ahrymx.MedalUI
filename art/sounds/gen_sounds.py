@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The Roll window's sounds, made here rather than borrowed (2026-11-28).
+"""MedalUI's sounds, made here rather than borrowed: the Roll window's
+(2026-11-28), a profession's skill up (2026-11-30).
 
 The user's calls: an item dropping as the window pops up for a roll; a
 clock ticking every second once a roll not chosen has 20 seconds left.
@@ -10,6 +11,8 @@ Ogg Vorbis, written to media/sounds/:
 
   rolls-drop.ogg  a small thud and a metal clink, one bounce   (~0.6 s)
   rolls-tick.ogg  a clock's tick: a click and a short wooden ring (~0.08 s)
+  skill-up.ogg    a profession's skill rising: two small bells, a fifth
+                  apart, the second brighter                   (~0.9 s)
 
 Run: python3 art/sounds/gen_sounds.py   (needs numpy, soundfile, oggenc)
 """
@@ -93,6 +96,25 @@ def tick():
     return fade_edges(normalise(buf, -6.0), ms=1)
 
 
+def bell(freq, seconds, scale):
+    # a small bell: its hum, the strike tone and the bright partials over
+    # them (a church bell's ratios, the high ones dying first), a soft tap
+    parts = [(0.5, 0.55, 0.25), (1.0, 0.42, 1.0), (1.19, 0.30, 0.35), (1.5, 0.22, 0.3),
+             (2.0, 0.16, 0.45), (2.51, 0.09, 0.2), (3.0, 0.06, 0.12)]
+    s = sum(a * ring(freq * r, d, seconds, rng.uniform(0, 6.28)) for r, d, a in parts)
+    n = int(RATE * 0.002)
+    s[:n] += rng.normal(0, 1, n) * np.exp(-np.arange(n) / (RATE * 0.0005)) * 0.3
+    return s * scale
+
+
+def skill_up():
+    # E6, then the B6 over it a beat later, a touch louder: a step up
+    buf = np.zeros(int(RATE * 0.9))
+    place(buf, bell(1318.5, 0.8, 0.8), 0.0)
+    place(buf, bell(1975.5, 0.78, 1.0), 0.11)
+    return fade_edges(normalise(buf, -5.0), ms=3)
+
+
 def write(name, data):
     os.makedirs(OUT, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -106,3 +128,4 @@ def write(name, data):
 if __name__ == "__main__":
     write("rolls-drop", drop())
     write("rolls-tick", tick())
+    write("skill-up", skill_up())

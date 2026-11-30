@@ -3327,3 +3327,15 @@ L["Chain · step %d of %d"] = "Цепочка · шаг %d из %d"
 L["Hold Shift: the chain's quests."] = "Удерживайте Shift: задания цепочки."
 L["%d quests of a set; the waypoint is at the first: %s."] = "Заданий в наборе: %d; точка маршрута у первого: %s."
 L["Hold Shift: the set's quests."] = "Удерживайте Shift: задания набора."
+
+-- Shared > Sound Effects (2026-11-30)
+L["Sound Effects"] = "Звуковые эффекты"
+L["MedalUI's own sounds, each part's in one place."] = "Собственные звуки MedalUI, все в одном месте."
+L["Sound on a skill up"] = "Звук при росте навыка"
+L["Two small bells as a profession's skill rises, a primary's or a secondary's. Not as you learn one, nor as a trainer raises its most."] =
+    "Два маленьких колокольчика, когда растёт навык профессии, основной или вспомогательной. Не при изучении профессии и не когда наставник поднимает её предел."
+L["Which of the game's volume sliders the skill up's sound follows. Master: only the master volume, however low the others are."] =
+    "Каким регулятором громкости игры подчиняется звук роста навыка. Общая: только общей громкости, как бы низко ни стояли остальные."
+L["Play it"] = "Прослушать"
+L["Hear the skill up's sound, on its channel."] = "Прослушать звук роста навыка на его канале."
+L["The Roll window's sounds, the same options as on its own page."] = "Звуки окна бросков, те же настройки, что и на его странице."

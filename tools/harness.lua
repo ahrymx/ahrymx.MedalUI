@@ -6455,10 +6455,42 @@ if barPass then
     end
     print("window", "size=" .. win.w .. "x" .. win.h, "strata=" .. tostring(win.strata),
         "esc=" .. tostring(UISpecialFrames[1]), "title=" .. win.title.text)
-    for _, path in ipairs({ "general", "shared/visibility", "shared/auras", "shared/look",
+    for _, path in ipairs({ "general", "shared/visibility", "shared/auras", "shared/sounds", "shared/look",
         "console/general", "console/layout", "console/bar", "console/paging", "console/overhead",
         "console/minimap", "units/general", "units/party", "units/raid", "units/battleground", "units/boss",
         "units/arena", "chat", "side", "windows" }) do dump(path) end
+    -- (2026-11-30, the user's) Shared > Sound Effects: each option, its
+    -- value, greyed or not; Play it plays the skill up's sound on its channel
+    do
+        ns.OpenOptions("shared/sounds")
+        local f = ns.optionPages["shared/sounds"]
+        local play
+        local function rows(tag)
+            local out = {}
+            for _, c in ipairs(f.controls) do
+                local spec = c.spec
+                if spec and c.shown ~= false then
+                    local hit = spec.kind == "choice" and c.button or c.less or c.box or c
+                    out[#out + 1] = tostring(spec.label) .. (spec.key and ("=" .. tostring(ns.db[spec.key])) or "")
+                        .. (hit:IsEnabled() and "" or "(grey)")
+                    if spec.kind == "button" then play = c end
+                end
+            end
+            print(tag, table.concat(out, " | "))
+        end
+        rows("options.sounds")
+        -- the skill up's sound off: its channel greyed
+        ns.SetOption("skillUpSound", false)
+        rows("options.sounds skill up off")
+        ns.SetOption("skillUpSound", true)
+        local heard, real = {}, PlaySoundFile
+        PlaySoundFile = function(path, ch) heard[#heard + 1] = tostring(path):match("([^\\/]+)$") .. ":" .. tostring(ch) end
+        ns.SetOption("skillUpSoundChannel", "SFX")
+        if play then play.scripts.OnClick(play, "LeftButton") end
+        ns.SetOption("skillUpSoundChannel", "Master")
+        PlaySoundFile = real
+        print("options.sounds play", play and "button" or "no button", table.concat(heard, ","))
+    end
     -- (2026-11-25, mockup C) a section folds to its heading, kept; a chip
     -- opens it for a look and scrolls to it; a search shows it open, and it
     -- is folded again after
@@ -26099,6 +26131,54 @@ if profPass then
     local W = ns.professions
     local w = _G.MedalUIProfessions
     print("prof", "window=" .. tostring(w ~= nil), "setting=" .. tostring(ns.db.professions))
+    -- (2026-11-30, the user's) a profession's skill rising sounds, once,
+    -- on its channel; learning one, training (the most raised), a second
+    -- rise too soon after and the option off do not
+    do
+        local heard, real, t0 = {}, PlaySoundFile, GetTime()
+        PlaySoundFile = function(path, ch) heard[#heard + 1] = tostring(path):match("([^\\/]+)$") .. ":" .. tostring(ch) end
+        local function skill(tag)
+            fire("SKILL_LINES_CHANGED")
+            local r = {}
+            for name, rank in pairs(ns.skillUp.Ranks() or {}) do r[#r + 1] = name .. "=" .. rank end
+            table.sort(r)
+            print("prof.skillup " .. tag, #heard > 0 and table.concat(heard, ",") or "silent", table.concat(r, " "))
+            heard = {}
+        end
+        local clockAt = now
+        -- the first rise since login sounds: the login read knew the ranks
+        P.info[5][3] = 81
+        skill("cooking up, the first rise since login")
+        P.info[2][3] = 121
+        skill("mining up straight after: once is enough")
+        now = now + 1
+        P.info[1][4] = 225
+        skill("blacksmithing trained, its most raised")
+        P.learned[3] = 3
+        skill("first aid learned")
+        P.info[3][3] = 61
+        P.info[5][3] = 82
+        P.info[2][3] = 122
+        skill("three up together: one sound")
+        now = now + 1
+        ns.SetOption("skillUpSoundChannel", "SFX")
+        P.info[5][3] = 83
+        skill("on the SFX channel")
+        now = now + 1
+        P.info[5][3] = 82
+        skill("cooking lower: no sound")
+        now = now + 1
+        ns.SetOption("skillUpSound", false)
+        P.info[5][3] = 84
+        skill("the option off")
+        ns.SetOption("skillUpSound", true)
+        ns.SetOption("skillUpSoundChannel", "Master")
+        P.info[5][3], P.info[2][3], P.info[1][4], P.info[3][3], P.learned[3] = 80, 120, 150, 60, nil
+        now = clockAt + 3
+        fire("SKILL_LINES_CHANGED")
+        heard = {}
+        PlaySoundFile = real
+    end
     if not w then return end
     local layer = W.layer
     local book = _G.MedalUISpellbook

@@ -52,6 +52,12 @@ end
 local function Button(label, click, tip)
     return { kind = "button", label = label, click = click, tip = tip }
 end
+-- the game's volume sliders a sound of ours can follow
+local function Channel(key, tip)
+    return Choice(key, Tr["Sound channel"], {
+        { "Master", Tr["Master"] }, { "SFX", Tr["Sound effects"] }, { "Music", Tr["Music"] },
+        { "Ambience", Tr["Ambience"] }, { "Dialog", Tr["Dialog"] } }, tip)
+end
 -- The unit-frame editor on a frame (options/editor.lua).
 local function Editor(id, label)
     return Button(label or Tr["Edit the frames"], function()
@@ -758,6 +764,26 @@ local function Shared(list)
             {
                 id = "auras", name = Tr["Auras"], intro = SHARED_NOTE,
                 groups = { grid, Glows(), Mirror(Tr["Blizzard's auras"], { "blizzardAuras" }) },
+            },
+            {
+                -- (2026-11-30, the user's) every sound of MedalUI's own: the
+                -- skill up's options live here; the Roll window's are its
+                -- page's, gathered
+                id = "sounds", name = Tr["Sound Effects"],
+                intro = Tr["MedalUI's own sounds, each part's in one place."],
+                groups = {
+                    Group(Tr["Professions"],
+                        Check("skillUpSound", Tr["Sound on a skill up"],
+                            Tr["Two small bells as a profession's skill rises, a primary's or a secondary's. Not as "
+                                .. "you learn one, nor as a trainer raises its most."]),
+                        Needs("skillUpSound", Channel("skillUpSoundChannel",
+                            Tr["Which of the game's volume sliders the skill up's sound follows. Master: only the "
+                                .. "master volume, however low the others are."])),
+                        Button(Tr["Play it"], function() if ns.skillUp then ns.skillUp.Play() end end,
+                            Tr["Hear the skill up's sound, on its channel."])),
+                    Mirror(Tr["Roll window"], { "rollsSoundOpen", "rollsSoundLate", "rollsSoundChannel" },
+                        Tr["The Roll window's sounds, the same options as on its own page."]),
+                },
             },
             {
                 id = "look", name = Tr["Colours & look"], intro = Tr["Each part's own, gathered here."],
@@ -1492,9 +1518,7 @@ function ns.OptionPages()
                             Check("rollsSoundLate", Tr["Tick when time runs short"],
                                 Tr["A clock ticks each second once an item you have not chosen on has twenty "
                                     .. "seconds left, until you choose or its time is up."]),
-                            Choice("rollsSoundChannel", Tr["Sound channel"], {
-                                { "Master", Tr["Master"] }, { "SFX", Tr["Sound effects"] }, { "Music", Tr["Music"] },
-                                { "Ambience", Tr["Ambience"] }, { "Dialog", Tr["Dialog"] } },
+                            Channel("rollsSoundChannel",
                                 Tr["Which of the game's volume sliders the Roll window's sounds follow. Master: "
                                     .. "only the master volume, however low the others are."]),
                             Check("simRolls", Tr["Simulate rolls"], Tr["Drop simulated items to roll on: the Roll "

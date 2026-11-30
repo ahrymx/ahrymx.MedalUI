@@ -102,6 +102,7 @@ inspect\talents.lua
 professions\window.lua
 professions\camping.lua
 professions\altdata.lua
+professions\skillup.lua
 professions\alts.lua
 professions\crafting.lua
 quests\source.lua
