@@ -6967,9 +6967,32 @@ if barPass then
         end
         -- the queries in the language under test (ruRU: also its case folding)
         local RU = { sweep = "затемнение", ["edit conditional"] = "Изменить Условие", bags = "сумк",
-            ["move automatically"] = "перемещать автоматически", s = "з", fade = "исчезан" }
+            ["move automatically"] = "перемещать автоматически", s = "з", fade = "исчезан",
+            ["skill up"] = "росте навыка" }
         local search = ns.SearchOptions
         local function Search(q, ...) return search(argLocale == "ruRU" and RU[q] or q, ...) end
+        -- (2026-11-30, the user's: Sound Effects found, but not in the
+        -- sidebar) every page and tab not in the sidebar's categories: a new
+        -- tab left out shows here
+        do
+            local listed, out = {}, {}
+            for _, cat in ipairs(ns.OptionCategories()) do
+                for _, item in ipairs(cat.items) do listed[item] = true end
+            end
+            for _, page in ipairs(ns.OptionPages()) do
+                if page.tabs then
+                    for _, t in ipairs(page.tabs) do
+                        local path = page.id .. "/" .. t.id
+                        if not listed[path] then out[#out + 1] = path end
+                    end
+                elseif not listed[page.id] then
+                    out[#out + 1] = page.id
+                end
+            end
+            print("options.unlisted", #out > 0 and table.concat(out, " ") or "none")
+        end
+        Search("skill up")
+        found("skill up")
         Search("sweep")
         found("sweep")
         local sweep = ns.optionControls.cooldownSwipe

@@ -1902,7 +1902,7 @@ function ns.OptionCategories()
     return {
         { name = Tr["Overview"], glyph = "menu", items = { "modules", "general" } },
         { name = Tr["Shared"], glyph = "channels", scope = Tr["Every part's, in one place"],
-            items = { "shared/visibility", "shared/auras", "shared/look" } },
+            items = { "shared/visibility", "shared/auras", "shared/sounds", "shared/look" } },
         { name = Tr["Console"], glyph = "skills", scope = Tr["Kept per profile"],
             items = { "console/general", "console/bar", "console/paging", "console/minimap" } },
         -- shared by every profile, unlike the console (2026-11-15): its own
