@@ -2355,6 +2355,12 @@ L["This profile's options under Console but the Overhead, back to its own. The o
     "Настройки этого профиля в «Консоли», кроме «Верхних», — к собственным значениям. Верхние рамки, рамки "
     .. "групп, чат, боковая панель и сумки остаются как есть."
 L["Cast bars"] = "Полосы заклинаний"
+L["Cast bars under the player and target"] = "Полосы заклинаний под игроком и целью"
+L["A cast bar under each frame, inside its rim, clear while nothing is cast. Bar 1's own cast bar is apart from "
+    .. "these. Its height is the unit frame editor's (Player · Target > Cast bar)."] =
+    "Полоса заклинания под каждой рамкой, внутри её каймы, прозрачная, пока ничего не произносится. Собственная "
+    .. "полоса заклинаний панели 1 от них не зависит. Её высоту задаёт редактор рамок (Игрок · Цель > Полоса "
+    .. "заклинаний)."
 L["Player casts on the experience bar"] = "Заклинания игрока на полосе опыта"
 L["The experience bar under your portrait becomes your cast bar while you cast, and goes back to experience when "
     .. "you stop."] =

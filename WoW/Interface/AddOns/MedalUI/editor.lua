@@ -580,6 +580,11 @@ local function OutRow(b, frame, piece, regions, shot, e)
     -- a group frame's cell sits in its box: the row starts past the box's
     -- edge and padding, not on them
     if frame.boxed then x = x + ns.GROUP.edge + ns.GROUP.pad end
+    -- (2026-11-30) Unbound's player and target: past the face and the rim
+    -- at the window's outer end (console/unbound.lua)
+    if frame.id == "unit" and ns.UnboundUnitRoom and edge == Side(b, frame) then
+        x = x + ns.UnboundUnitRoom(b)
+    end
     if by and piece == "mine" then
         local buffs = Edited(frame, b, "buffs")
         x, y = x + (buffs.ox or 0), y + (buffs.oy or 0)
@@ -709,6 +714,9 @@ local function ApplyButton(frame, b)
     -- the power bar's height, over the room its own code gave the bars
     -- (a button that lays its own: the overhead's cells, whose health hangs from two points)
     if b.LayPower then b:LayPower() elseif b.powerDefault and ns.LayPower then ns.LayPower(b) end
+    -- (2026-11-30) Unbound's player and target: their cast strip's height
+    -- (console/unbound_units.lua)
+    if b.LayCast then b:LayCast() end
 end
 
 -- A frame's buttons (all of them, or one) as its edits have them.

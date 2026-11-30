@@ -132,6 +132,15 @@ end
 local function Group(title, ...)
     return { title = title, items = { ... } }
 end
+-- the same, its items given as nil left out (one there only on a profile)
+local function Packed(title, ...)
+    local items = {}
+    for i = 1, select("#", ...) do
+        local it = select(i, ...)
+        if it then items[#items + 1] = it end
+    end
+    return { title = title, items = items }
+end
 -- A group on a sheet; a list of groups, each on it.
 local function On(sheet, g)
     g.sheet = sheet
@@ -1036,13 +1045,20 @@ function ns.OptionPages()
                         -- (2026-11-29) not on Unbound's bar 1: its cast bar is
                         -- over its buttons, its experience bar one (the last
                         -- of the list: nil ends it)
-                        not (ns.unbound and ns.unboundStrips) and Group(Tr["Cast bars"],
-                            Check("xpCast", Tr["Player casts on the experience bar"],
+                        -- (2026-11-30) Unbound's player and target: a strip under each
+                        (ns.unbound or not ns.unboundStrips) and Packed(Tr["Cast bars"],
+                            ns.unbound and Check("unitCast", Tr["Cast bars under the player and target"],
+                                Tr["A cast bar under each frame, inside its rim, clear while nothing is cast. Bar 1's "
+                                .. "own cast bar is apart from these. Its height is the unit frame editor's (Player · "
+                                .. "Target > Cast bar)."]) or nil,
+                            not (ns.unbound and ns.unboundStrips) and Check("xpCast",
+                                Tr["Player casts on the experience bar"],
                                 Tr["The experience bar under your portrait becomes your cast bar while you cast, and "
-                                .. "goes back to experience when you stop."]),
-                            Check("repCast", Tr["Target casts on the reputation bar"],
+                                .. "goes back to experience when you stop."]) or nil,
+                            not (ns.unbound and ns.unboundStrips) and Check("repCast",
+                                Tr["Target casts on the reputation bar"],
                                 Tr["The reputation bar under your target becomes its cast bar while it casts, and goes "
-                                .. "back to reputation when it stops or you change target."])) or nil,
+                                .. "back to reputation when it stops or you change target."]) or nil) or nil,
                     }), AllOn("position", ns.unbound and { Tip(Tr["Unbound has no console: open Edit Mode and "
                         .. "drag each frame and bar where you want it, and click one for its scale (a bar's also "
                         .. "for its shape). Without Edit Mode, /mdlui move."],

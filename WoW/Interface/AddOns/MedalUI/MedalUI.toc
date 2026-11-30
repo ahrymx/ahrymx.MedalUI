@@ -2,7 +2,7 @@
 ## Title: MedalUI
 ## Notes: The console (player, target, party, XP, minimap), an optional action bar on it, the corner strips (micro menu, bags, stats), and over them the chat and a side panel of loot, a meter, your auras and the zone (the minimap and its quests); and a bags window.
 ## Author: ahrymx
-## Version: 0.83.0
+## Version: 0.84.0
 ## Category: MedalUI
 ## Category-enUS: MedalUI
 ## Group: MedalUI
@@ -29,6 +29,7 @@ console\unbound.lua
 console\predict.lua
 console\units.lua
 console\auras.lua
+console\unbound_units.lua
 console\xp.lua
 console\minimap.lua
 console\bar7.lua

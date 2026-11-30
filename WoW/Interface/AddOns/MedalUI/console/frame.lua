@@ -224,11 +224,20 @@ ns.On("ADDON_LOADED", UpdateGroup)
 ns.OnSetting("simParty", UpdateGroup)
 
 -- Each window's backing on its window, or hidden where the console has none.
+-- a window's backing (console/unbound_units.lua shows the target's with it)
+function ns.WindowBacking(name, side)
+    for _, entry in ipairs(backings.byName) do
+        if entry.name == name and entry.side == side then return entry.tex end
+    end
+end
+
 function ns.RelayBackings()
     for _, entry in ipairs(backings.byName) do
         if ns.windows[entry.name] then
             ns.PlaceOn(entry.tex, console, entry.name, entry.side)
-            entry.tex:Show()
+            -- (2026-11-30) Unbound's target's, only while there is a target
+            -- (console/unbound_units.lua)
+            entry.tex:SetShown(not (ns.BackingHidden and ns.BackingHidden(entry.name, entry.side)))
         else
             entry.tex:Hide()
         end

@@ -297,6 +297,9 @@ local DEFAULTS = {
     -- window's outer end, running away from the screen's centre: buffs at
     -- 35, the debuffs under them at the buffs' size.
     editUnit = { buffs = { out = true, size = 35 }, mine = { out = true, match = true } },
+    -- (2026-11-30) Unbound's player and target: a cast strip under each
+    -- window (console/unbound_units.lua)
+    unitCast = true,
     editParty = { mine = { out = "right" } }, editRaid = false, editBoss = false, editArena = false, editOverhead = false,
     editUndocked = false,
     blizzardAuras = false,  -- Blizzard's own buff and debuff rows, top right (blizzard.lua)
@@ -429,7 +432,12 @@ local PROFILES = {
     reticule = { rows = 3, minimapAuto = false, minimapStart = "corner" },
     -- (2026-11-27) nothing docked: the frames and bars each on their own,
     -- moved in Edit Mode (console/unbound.lua); the minimap in its corner
-    unbound = { minimapAuto = false, minimapStart = "corner" },
+    -- (2026-11-30, the user's) its player and target with the buffs on top,
+    -- from the outer end inward, and the debuffs large outside, as tall as
+    -- the window, running outward (editor.lua)
+    unbound = { minimapAuto = false, minimapStart = "corner",
+        editUnit = { buffs = { h = "outer", v = "top", ph = "outer", pv = "bottom", y = 5, grow = "inner", size = 24 },
+            mine = { out = true, size = 38 } } },
 }
 -- Arena is set aside (2026-11-17): not chosen, and an install on it moved to
 -- the Reticule once (Migrate), each character's bars with it at its next
@@ -489,7 +497,7 @@ for _, key in ipairs({
     "consoleMinimalHurt", "consoleMinimalGroup", "consoleMinimalMouse",
     "auraGlow", "auraThreat", "auraCC", "auraBuffs", "auraBoss",
     "auraDebuffs",
-    "editUnit",
+    "editUnit", "unitCast",
     "xpCast", "repCast",
     "cdmMinimal", "cdmMinimalAlpha", "cdmMinimalTarget", "cdmMinimalHurt", "cdmMinimalGroup", "cdmMinimalMouse",
     "groupMinimal", "groupMinimalAlpha", "groupMinimalTitleAlpha", "groupMinimalHurt", "groupMinimalMouse",
