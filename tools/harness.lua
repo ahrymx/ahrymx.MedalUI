@@ -6344,6 +6344,17 @@ function TipOutsideCases()
         harnessTipFor(ns.units.player, "player, the target raised")
         harnessTipFor(ns.units.target, "target raised")
         ns.SetOption("targetY", 0)
+        -- (2026-11-30, the user's) left of the hovered bar, at its height:
+        -- bar 2 is not bar 1's; a bar in the top half hangs down
+        local h2 = ns.unboundHolders.bar2
+        local p, rel, rp, x, y = h2:GetPoint(1)
+        h2:ClearAllPoints()
+        -- (the harness's GetTop is in scaleRoot units, the scale is not: its
+        -- half line falls higher than the game's; raised past it)
+        h2:SetPoint("TOP", UIParent, "TOP", 0, 200)
+        harnessTipFor(MultiBarBottomLeftButton1, "bar 2 in the top half")
+        h2:ClearAllPoints()
+        h2:SetPoint(p, rel, rp, x, y)
     end
     -- what each clears: the tops it stands over
     local function top(f) local r = f and resolve(f) return r and string.format("%.1f", r[2]) or "-" end

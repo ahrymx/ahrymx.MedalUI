@@ -783,6 +783,18 @@ local function PlaceTip(frame, owner, side, tip, rise, over)
     placing = true
     tip:ClearAllPoints()
     local k = frame:GetEffectiveScale() / tip:GetEffectiveScale()
+    -- (2026-11-30) a mark's own place for it: over(frame, owner) answers
+    -- the point (point, region, its point, x, y; the offsets in the
+    -- tooltip's scale), else it stands over them as "up"
+    if side == "pin" then
+        local at = over and over(frame, owner)
+        if at then
+            tip:SetPoint(unpack(at))
+            placing = false
+            return
+        end
+        side, over = "up", nil
+    end
     if side == "up" or side == "below" then
         -- (2026-11-30, the user's) clear of a console: over the highest of
         -- the frame, the owner and what the mark clears (its over), or under
@@ -1009,7 +1021,7 @@ local function Facing(frame, m)
     if m and type(m.side) == "function" then
         local s = m.side(frame)
         if s ~= nil then return s end
-    elseif m and (m.side == "down" or m.side == "up" or m.side == "below") then
+    elseif m and (m.side == "down" or m.side == "up" or m.side == "below" or m.side == "pin") then
         return m.side
     end
     local fallback = m and type(m.side) == "number" and m.side or 1
