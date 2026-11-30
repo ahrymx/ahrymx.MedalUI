@@ -956,6 +956,8 @@ end
 -- A secret line's measure is secret too, never tested: the window's
 -- (2026-11-27, Retail: its own width can be secret as well, so the chat
 -- window's; that secret too, the pill keeps the width it had)
+-- (2026-11-30, the user's: dark blocks at the chat's left) a line with no
+-- words (its width measured, 0) has no pill: false
 local function Hug(band, line)
     local full = line:GetWidth()
     if ns.IsSecret(full) then full = band.frame and band.frame:GetWidth() end
@@ -964,6 +966,7 @@ local function Hug(band, line)
     local w = full
     local sw = line:GetStringWidth()
     local n = line.GetNumLines and line:GetNumLines()
+    if not ns.IsSecret(sw) and type(sw) == "number" and sw <= 0 then return false end
     if not ns.IsSecret(sw) and not ns.IsSecret(n) and type(sw) == "number" then
         local lines = type(n) == "number" and n or 1
         w = (sw > full or lines > 1) and full or sw
@@ -1109,8 +1112,9 @@ local function Bands(frame)
         if band then
             local on = away > 0 and frame:IsShown() and line:IsShown()
             band:SetShown(on and true or false)
-            if on then
-                Hug(band, line)
+            if on and Hug(band, line) == false then
+                band:Hide()
+            elseif on then
                 local a = line:GetAlpha()
                 band:SetAlpha(away * ((a and not ns.IsSecret(a)) and a or 1))
             end

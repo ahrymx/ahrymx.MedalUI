@@ -2005,6 +2005,7 @@ local function ChatWindow(i)
     for n = 1, 4 do
         local line = new("FontString", f)
         line.h = 14
+        line.text = "Message " .. n          -- (words: a line with none has no pill)
         if n == 1 then
             line:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
         else
@@ -12297,6 +12298,14 @@ if stripsPass then
                 line.text = string.rep("a long message ", 40)      -- wider than the window: wrapped
                 step(0.1)
                 print("chat bare pill wrapped", "w=" .. tostring(band.w))
+                -- (2026-11-30, the user's: dark blocks at the chat's left) a
+                -- line with no words has no pill; words again, it is back
+                line.text = ""
+                step(0.1)
+                print("chat bare pill no words", "shown=" .. tostring(band.shown), "w=" .. tostring(band.w))
+                line.text = "Ilrana waves."
+                step(0.1)
+                print("chat bare pill words again", "shown=" .. tostring(band.shown), "w=" .. tostring(band.w))
                 line.text, line.w = wasText, wasWidth
                 step(0.1)
             end
