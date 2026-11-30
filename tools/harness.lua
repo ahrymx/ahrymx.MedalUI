@@ -18165,15 +18165,17 @@ function PredictPass()
             if p and e[1] ~= "focus" then
                 local hr = resolve(b.health)
                 local o = {}
-                for _, k in ipairs({ "mineMotes", "othersMotes", "stripes", "hatch" }) do
+                for _, k in ipairs({ "mineMotes", "mineMotes2", "othersMotes", "othersMotes2", "stripes", "hatch" }) do
                     local t = p[k]
-                    local clip = ({ mineMotes = p.mineClip, othersMotes = p.othersClip, stripes = p.stripesClip,
-                        hatch = p.hatchClip })[k]
+                    local clip = ({ mineMotes = p.mineClip, mineMotes2 = p.mineClip, othersMotes = p.othersClip,
+                        othersMotes2 = p.othersClip, stripes = p.stripesClip, hatch = p.hatchClip })[k]
+                    -- (a sheet in its clip: the clip's sheet holds it)
+                    if t:GetParent() ~= clip.sheet then o[#o + 1] = k .. " OUTSIDE ITS CLIP" end
                     local cr = resolve(clip)
                     local c, v = t.coords or {}, t.vertex or {}
-                    o[#o + 1] = string.format("%s=%s %s %s,%s,%s,%s rgba=%s,%s,%s,%s clip=%s@%s-%s %s", k,
+                    o[#o + 1] = string.format("%s=%s %s %s,%s,%s,%s rgba=%s,%s,%s,%s a=%s clip=%s@%s-%s %s", k,
                         tostring(t.texture):match("[^\\]+$"), tostring(t.blend), f2(c[1]), f2(c[2]), f2(c[3]),
-                        f2(c[4]), f2(v[1]), f2(v[2]), f2(v[3]), f2(v[4]),
+                        f2(c[4]), f2(v[1]), f2(v[2]), f2(v[3]), f2(v[4]), f2(t.alpha or 1),
                         (p.holder.shown and clip.shown) and "on" or "off",
                         px(cr[1] and cr[1] - hr[1]), px(cr[3] and cr[3] - hr[1]),
                         (t.wrapH == "REPEAT" and t.wrapV == "REPEAT") and "repeat" or "clamp")
@@ -18196,7 +18198,7 @@ function PredictPass()
                     or "none")
                 local gc = p.glow.coords or {}
                 o[#o + 1] = "flare=" .. tostring(p.glow.texture):match("[^\\]+$") .. " " .. tostring(p.glow.blend)
-                    .. " u=" .. f2(gc[1]) .. "-" .. f2(gc[2])
+                    .. " u=" .. f2(gc[1]) .. "-" .. f2(gc[2]) .. " lamp=" .. f2(p.lamp.alpha or 1)
                 print("predict art " .. tag, e[1], table.concat(o, " | "))
             end
         end
@@ -18228,12 +18230,18 @@ function PredictPass()
     heal({ all = 20, mine = 20, others = 0 }, "my heal of 20 (at 60/100)")
     heal({ all = 30, mine = 20, others = 10 }, "mine 20, others 10")
     art("heals")
-    -- the motes drift: one second on (3 UI px right, 5 up: a 32 px tile)
+    -- (2026-11-30, the user's pick B) the motes rise: one second on (one
+    -- sheet 10 UI px up, the turned one 5: a 32 px tile), twinkling in turn
+    -- over 1.6 s, the flare's lamp with them
     local driver = ns.predictDriver
     print("predict drift", "running=" .. tostring(driver.shown))
     driver.scripts.OnUpdate(driver, 1)
     art("drifted 1 s")
-    driver.scripts.OnUpdate(driver, 31)
+    driver.scripts.OnUpdate(driver, 0.6)
+    art("drifted 1.6 s: a whole twinkle")
+    driver.scripts.OnUpdate(driver, 0.8)
+    art("drifted 2.4 s: the other sheet bright")
+    driver.scripts.OnUpdate(driver, 29.6)
     art("drifted 32 s: back where it began")
     heal({ all = 40, mine = 25, others = 15, clamped = true }, "past full: clamped at the missing 40")
     heal({ shield = 25 }, "a shield of 25", "UNIT_ABSORB_AMOUNT_CHANGED")

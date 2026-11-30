@@ -25,7 +25,12 @@ local _, ns = ...
 -- 2A, 3C, 4A in white gold) Each pattern is a tile (art/bars/gen_predict.py)
 -- repeated by texture coordinates over the whole bar, inside a clip frame
 -- over its layer's fill: the pattern stays still as the fill moves, and no
--- secret is read. The heals' motes drift (one driver, Drift).
+-- secret is read. The heals' motes rise and twinkle (one driver, Drift).
+-- (2026-11-30, the user's pick B from art/bars/mock_heal_anim.py: rising
+-- sparkles) Each heal layer has two mote sheets, the second turned over and
+-- half a tile on: they rise at two speeds and twinkle in turn, and the
+-- overheal flare pulses with them (by its lamp's alpha: the flare's own is
+-- the client's secret flag).
 local MINE = { 0.38, 0.80, 0.46, 0.70 }
 local OTHERS = { 0.22, 0.58, 0.34, 0.70 }
 local SHIELD = { 0.78, 0.88, 1.00 }
@@ -38,12 +43,16 @@ local ART = {
     healAbsorb = { ns.media .. "predict-healabsorb", 16 },
 }
 local FLARE = ns.media .. "predict-overheal"
-local MOTES_C, MOTES_A = 0.5, 0.55      -- the motes: the layer's colour lightened, and their alpha
+local MOTES_C, MOTES_A = 0.55, 0.75     -- the motes: the layer's colour lightened, and their alpha
 local STRIPES_C, STRIPES_A = { 0.80, 0.90, 1.00 }, 0.38
 local EDGE_C = { 0.90, 0.97, 1.00, 0.95 }  -- the shield's bright leading edge
 local HATCH_C = { 1.00, 0.92, 0.70, 0.55 } -- the heal absorb's crosshatch, white gold
-local DRIFT = { 3, 5 }                  -- the motes' drift, UI px a second (right, up)
-local DRIFT_LOOP = 32                   -- seconds: DRIFT times it, whole tiles of 32
+local RISE = { 10, 5 }                  -- the two sheets' rise, UI px a second
+local TWINKLE = 1.6                     -- seconds: one sheet bright, the other, and back
+local TWINKLE_LOW = 0.35                -- a sheet's alpha at its faintest (of MOTES_A)
+local FLARE_LOW = 0.7                   -- the flare's lamp at its faintest
+local DRIFT_LOOP = 32                   -- seconds: RISE times it is whole tiles of 32,
+                                        -- and it is whole twinkles
 
 ns.PREDICTION_EVENTS = { "UNIT_HEAL_PREDICTION", "UNIT_ABSORB_AMOUNT_CHANGED",
     "UNIT_HEAL_ABSORB_AMOUNT_CHANGED", "UNIT_MAX_HEALTH_MODIFIERS_CHANGED" }
@@ -102,22 +111,35 @@ local function Pattern(holder, layer, health, art, c, a, blend)
     return clip, tex
 end
 
--- a pattern's texture coordinates for a bar w x h, shifted by (du, dv) tiles
-local function Tile(tex, w, h, du, dv)
+-- a pattern's texture coordinates for a bar w x h, shifted by (du, dv) tiles;
+-- turned: upside down and mirrored (its coordinates run backward)
+local function Tile(tex, w, h, du, dv, turned)
     if not (w and w > 0 and h and h > 0) then return end
     du, dv = du or 0, dv or 0
-    tex:SetTexCoord(du, du + w / tex.tile, dv, dv + h / tex.tile)
+    if turned then
+        tex:SetTexCoord(du + w / tex.tile, du, dv + h / tex.tile, dv)
+    else
+        tex:SetTexCoord(du, du + w / tex.tile, dv, dv + h / tex.tile)
+    end
 end
 
--- The motes over the heals, drifting: their coordinates shifted by the
--- time (one driver for every bar, ticking while one shows heals)
+-- The motes over the heals, rising: their coordinates shifted by the time,
+-- the two sheets' alphas crossing (one driver for every bar, ticking while
+-- one shows heals). A turned sheet rises as its coordinates fall.
 local drifting, clock = {}, 0
 local function Drift(p)
     local w, h = p.width, p.height
     local s = clock
-    for _, tex in ipairs({ p.mineMotes, p.othersMotes }) do
-        Tile(tex, w, h, -s * DRIFT[1] / tex.tile, s * DRIFT[2] / tex.tile)
+    local tw = 0.5 - 0.5 * math.cos(2 * math.pi * s / TWINKLE)
+    local lo = TWINKLE_LOW
+    for _, pair in ipairs({ { p.mineMotes, p.mineMotes2 }, { p.othersMotes, p.othersMotes2 } }) do
+        local a, b = pair[1], pair[2]
+        Tile(a, w, h, 0, s * RISE[1] / a.tile)
+        Tile(b, w, h, 0.5, 0.5 - s * RISE[2] / b.tile, true)
+        a:SetAlpha(lo + (1 - lo) * tw)
+        b:SetAlpha(lo + (1 - lo) * (1 - tw))
     end
+    p.lamp:SetAlpha(FLARE_LOW + (1 - FLARE_LOW) * tw)
 end
 local driver = CreateFrame("Frame")
 driver:Hide()
@@ -219,6 +241,18 @@ function ns.AttachPrediction(b)
     end
     p.mineClip, p.mineMotes = Pattern(holder, p.mine, health, ART.motes, Light(MINE), MOTES_A, "ADD")
     p.othersClip, p.othersMotes = Pattern(holder, p.others, health, ART.motes, Light(OTHERS), MOTES_A, "ADD")
+    -- each one's second sheet, in the same clip (turned and moved: Drift)
+    local function Second(clip, c)
+        local t = clip.sheet:CreateTexture(nil, "ARTWORK")
+        t:SetTexture(ART.motes[1], "REPEAT", "REPEAT")
+        t:SetAllPoints(health)
+        t:SetVertexColor(c[1], c[2], c[3], MOTES_A)
+        t:SetBlendMode("ADD")
+        t.tile = ART.motes[2]
+        return t
+    end
+    p.mineMotes2 = Second(p.mineClip, Light(MINE))
+    p.othersMotes2 = Second(p.othersClip, Light(OTHERS))
     -- a heal absorb: crimson under a white-gold crosshatch
     p.healAbsorb = Layer(holder, ns.bar, HEAL_ABSORB)
     p.hatchClip, p.hatch = Pattern(holder, p.healAbsorb, health, ART.healAbsorb, HATCH_C, HATCH_C[4])
@@ -228,6 +262,7 @@ function ns.AttachPrediction(b)
     p.reach:SetFrameLevel(p.othersClip:GetFrameLevel() + 1)
     local lamp = CreateFrame("Frame", nil, p.reach)
     lamp:SetAllPoints(health)
+    p.lamp = lamp
     p.glow = lamp:CreateTexture(nil, "OVERLAY")
     p.glow:SetTexture(FLARE)
     p.glow:SetBlendMode("ADD")
