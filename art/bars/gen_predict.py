@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""The health bars' prediction and dispel art (console/predict.lua,
-console/auras.lua), the user's picks from art/bars/mock_predict.py
-(2026-11-29: 1C animated, 2A, 3C, 4A in white gold, 5B).
+"""The health bars' prediction art (console/predict.lua), the user's picks
+from art/bars/mock_predict.py (2026-11-29: 1C animated, 2A, 3C, 4A in white
+gold; 5B, the dispel patterns, removed 2026-11-30).
 
 Every tile is white with alpha (the code colours it with SetVertexColor) and
 seamless, drawn at TEXELS texels a UI pixel; the code tiles it by texture
 coordinates over the whole bar, so its UI size is TILE[name] (predict.lua's
-and auras.lua's own tables say the same).
+own table says the same).
 
   predict-motes      32x32 UI: soft drifting motes over the incoming heals
                      (moved by their texture coordinates: animated)
@@ -15,10 +15,9 @@ and auras.lua's own tables say the same).
   predict-overheal   16 UI wide: the flare at the full end, its colours baked
                      (a green bloom to a gold rim at the right; flipped by
                      the code on a bar filling from the right), drawn ADD
-  dispel-magic       sparkles   } 24x24 UI each: a dispel's pattern over
-  dispel-curse       runes      }   its type's tint on the health
-  dispel-poison      drops      }
-  dispel-disease     spots      }
+
+The dispel patterns (dispel-magic, -curse, -poison, -disease) were removed
+2026-11-30 (the user's): the dispel's tint breathes instead (auras.lua).
 
     python3 art/bars/gen_predict.py
 """
@@ -94,55 +93,12 @@ def overheal():
     return Image.fromarray(np.round(rgba * 255).astype(np.uint8), "RGBA")
 
 
-def sparkles():
-    pts = [(5, 6, 3.2), (15, 14, 2.4), (17, 4, 1.6), (7, 17, 1.8), (21, 20, 1.2)]
-
-    def fn(d, k, ox, oy):
-        for x, y, r in pts:
-            cx, cy, rr = x * k + ox, y * k + oy, r * k
-            w = rr * 0.22
-            d.polygon([(cx, cy - rr), (cx + w, cy - w), (cx + rr, cy), (cx + w, cy + w),
-                       (cx, cy + rr), (cx - w, cy + w), (cx - rr, cy), (cx - w, cy - w)], fill=255)
-    return drawn(24, fn, n=64)
 
 
-def runes():
-    glyphs = [
-        [((0, 0), (0, 9)), ((0, 2), (4, 0)), ((0, 5), (4, 3))],
-        [((2, 0), (2, 9)), ((0, 3), (4, 6)), ((4, 3), (0, 6))],
-        [((0, 9), (2, 0)), ((2, 0), (4, 9)), ((1, 5), (3, 5))],
-    ]
-    at = [(3, 2), (14, 12), (17, 1)]
-
-    def fn(d, k, ox, oy):
-        for g, (gx, gy) in zip(glyphs, at):
-            for (x0, y0), (x1, y1) in g:
-                d.line([((gx + x0 * 0.8) * k + ox, (gy + y0 * 0.8) * k + oy),
-                        ((gx + x1 * 0.8) * k + ox, (gy + y1 * 0.8) * k + oy)], fill=255, width=int(0.8 * k))
-    return drawn(24, fn, n=64)
 
 
-def drops():
-    at = [(5, 5, 1.0), (16, 15, 0.8), (5, 18, 0.6), (17, 3, 0.55)]
-
-    def fn(d, k, ox, oy):
-        for x, y, s in at:
-            r = 2.4 * s * k
-            cx, cy = x * k + ox, y * k + oy
-            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255)
-            d.polygon([(cx - r * 0.9, cy - r * 0.35), (cx, cy - r * 2.6), (cx + r * 0.9, cy - r * 0.35)], fill=255)
-    return drawn(24, fn, n=64)
 
 
-def spots():
-    rng = np.random.default_rng(11)
-    at = [(rng.uniform(0, 24), rng.uniform(0, 24), rng.uniform(0.8, 2.6)) for _ in range(8)]
-
-    def fn(d, k, ox, oy):
-        for x, y, r in at:
-            cx, cy, rr = x * k + ox, y * k + oy, r * k
-            d.ellipse([cx - rr, cy - rr * 0.85, cx + rr, cy + rr * 0.85], fill=255)
-    return drawn(24, fn, blur=0.6, n=64)
 
 
 def to_tga(img, name):
@@ -162,10 +118,6 @@ if __name__ == "__main__":
         "predict-shield": alpha_img(stripes(16, 8, 3)),
         "predict-healabsorb": alpha_img(stripes(16, 4, 0.9, cross=True)),
         "predict-overheal": overheal(),
-        "dispel-magic": alpha_img(sparkles()),
-        "dispel-curse": alpha_img(runes()),
-        "dispel-poison": alpha_img(drops()),
-        "dispel-disease": alpha_img(spots()),
     }
     for name, img in art.items():
         to_tga(img, name)

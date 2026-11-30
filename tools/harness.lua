@@ -16922,6 +16922,28 @@ local function EditorPass()
     previews("curse")
     chip("Poison")
     previews("poison over curse")
+    -- (2026-11-30, the user's) the dispel as the health's colour: the copy's
+    -- tint breathes on the frames' clock; chosen away, held whole
+    do
+        local p = cv.proxies[1]
+        local function tinted(tag)
+            if E.onPreview then E.onPreview() end
+            local t, breath = p.health and p.health.tint, MedalUIBreath
+            local q = ns.BREATH_PERIOD / 4
+            local out = {}
+            for _ = 1, 2 do
+                now = now + q
+                if breath and breath.shown then breath.scripts.OnUpdate(breath, q) end
+                out[#out + 1] = t and string.format("%.2f", t.alpha or 1) or "-"
+            end
+            print("  chips tint " .. tag, "shown=" .. tostring(t and t.shown or false), "alpha=" .. table.concat(out, ","),
+                "driver=" .. tostring(breath and breath.shown or false))
+        end
+        ns.SetOption("dispelStyle", "health")
+        tinted("health, poison")
+        ns.SetOption("dispelStyle", "glow")
+        tinted("glow, poison")
+    end
     chip("cc")
     cv.scripts.OnUpdate(cv, 1)
     previews("poison, cc")
@@ -22666,28 +22688,20 @@ if dispelPass then
                 .. (on and (" " .. string.format("%d,%d,%d,%.2f", t.vertex[1] * 255 + 0.5, t.vertex[2] * 255 + 0.5,
                     t.vertex[3] * 255 + 0.5, t.vertex[4] or 1) .. " onFill=" .. tostring(anchored)) or ""),
                 "aggro=" .. tostring(b.threatGlow.shown))
-            -- (2026-11-29) its type's pattern over it, in a clip on the fill
-            local pt, clip = b.dispelPattern, b.dispelPatternClip
-            local pon = clip and clip.shown ~= false
-            local c, v = pt and pt.coords or {}, pt and pt.vertex or {}
-            print("dispel pattern " .. tag, pon and string.format("%s %s,%s rgba=%d,%d,%d,%.2f clipOnFill=%s %s",
-                tostring(pt.texture):match("[^\\]+$"), c[2] and string.format("%.2f", c[2]) or "-",
-                c[4] and string.format("%.2f", c[4]) or "-", v[1] * 255 + 0.5, v[2] * 255 + 0.5, v[3] * 255 + 0.5,
-                v[4] or 1, tostring(clip.all == b.health:GetStatusBarTexture()),
-                (pt.wrapH == "REPEAT" and pt.wrapV == "REPEAT") and "repeat" or "clamp") or "off")
+            -- (2026-11-30, the user's) it breathes: its alpha on the shared
+            -- clock, a quarter and a half period on; held whole once gone
+            local breath = MedalUIBreath
+            local function at(dt)
+                now = now + dt
+                if breath and breath.shown and breath.scripts.OnUpdate then breath.scripts.OnUpdate(breath, dt) end
+                return t and string.format("%.2f", t.alpha or 1) or "-"
+            end
+            local q = ns.BREATH_PERIOD / 4
+            print("dispel breath " .. tag, "driver=" .. tostring(breath and breath.shown or false),
+                "alpha=" .. at(0) .. "," .. at(q) .. "," .. at(q) .. "," .. at(2 * q))
         end
         ns.SetOption("dispelStyle", "health")
         for _, kind in ipairs({ "Magic", "Curse", "Disease" }) do tint(kind:lower(), kind) end
-        -- every type's pattern (this class dispels two): file, tiles, colour;
-        -- none for Bleed
-        for _, kind in ipairs({ "Magic", "Curse", "Poison", "Disease", "Bleed" }) do
-            local t = UIParent:CreateTexture()
-            local had = ns.DispelPattern(t, kind, 240, 36)
-            local c, v = t.coords or {}, t.vertex or {}
-            print("dispel pattern of " .. kind, tostring(had), had and string.format("%s %.2f,%.2f rgba=%d,%d,%d,%.2f",
-                tostring(t.texture):match("[^\\]+$"), c[2], c[4], v[1] * 255 + 0.5, v[2] * 255 + 0.5, v[3] * 255 + 0.5,
-                v[4]) or "")
-        end
         tint("poison", "Poison")
         tint("poison, tanking", "Poison", 3)
         tint("none", nil)
@@ -22820,9 +22834,25 @@ if dispelPass then
                 print("dispel live " .. tag, "tint handed=" .. tostring(tinted), "edges handed=" .. edges,
                     "tint shown=" .. tostring(lg.tint.shown), "edges hidden=" .. hidden .. "/" .. #lg.edges)
             end
+            -- (2026-11-30, the user's) in combat the tint breathes by its
+            -- container's alpha (ours: the client's pieces are untouchable),
+            -- on the clock the frames' own tints keep; a glow still pulses
+            local function breath(tag)
+                ns.UpdateUnitAuras(b)
+                local lg = b.liveGlow
+                local out, q = {}, ns.BREATH_PERIOD / 4
+                for _ = 1, 3 do
+                    lg.pulse.scripts.OnUpdate(lg.pulse, q)
+                    out[#out + 1] = string.format("%.2f", lg.container.alpha or 1)
+                    now = now + q
+                end
+                print("dispel live breath " .. tag, "pulse=" .. tostring(lg.pulse.shown), "alpha=" .. table.concat(out, ","),
+                    "clock=" .. string.format("%.2f", ns.Breathe(now - 3 * q)))
+            end
             ns.SetOption("dispelStyle", "health")
             fire("SPELLS_CHANGED")
             pieces("tint, combat")
+            breath("tint, combat")
             inCombat = false
             fire("PLAYER_REGEN_ENABLED")
             pieces("tint, combat over")
@@ -22830,6 +22860,7 @@ if dispelPass then
             fire("PLAYER_REGEN_DISABLED")
             ns.SetOption("dispelStyle", "glow")
             pieces("glow again, combat")
+            breath("glow again, combat")
             -- a reload in combat: the client refuses the pieces before
             -- InCombatLockdown says so; the spells read at the reload change
             -- nothing on them then, and the glow is dressed at combat's end

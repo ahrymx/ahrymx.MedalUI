@@ -873,18 +873,12 @@ local function Glow(p)
         local r, g, b = ns.HexColor(ns.db[key])
         p.health.tint:SetColorTexture(r * 0.8, g * 0.8, b * 0.8, 1)
         p.health.tint:Show()
-        -- (2026-11-29) and its type's pattern over it, as on the frame
-        if not p.health.pattern then
-            p.health.pattern = p.health:CreateTexture(nil, "OVERLAY")
-            p.health.pattern:SetAllPoints()
-        end
-        local t = key:gsub("^dispelColor", "")
-        p.health.pattern:SetShown(ns.DispelPattern ~= nil
-            and ns.DispelPattern(p.health.pattern, t, p.health:GetWidth(), p.health:GetHeight()))
+        -- (2026-11-30) breathing, as on the frame
+        if ns.Breathing then ns.Breathing(p.health.tint, true) end
         key = nil
     elseif p.health and p.health.tint then
         p.health.tint:Hide()
-        if p.health.pattern then p.health.pattern:Hide() end
+        if ns.Breathing then ns.Breathing(p.health.tint, false) end
     end
     if not key and E.preview.threat then key = "threatColor" end
     if not key then

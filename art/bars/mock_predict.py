@@ -458,18 +458,11 @@ def sheet():
         over(i, x0, x1, HEAL_ABSORB * SHADE, 0.78)
         over(i, x0, x1, np.array([1.0, 0.92, 0.70]), tiled(built("predict-healabsorb", 16), x0, x1) * 0.55)
 
-    def built_dispel(i, kind):
-        c = np.array(DISPEL[kind])
-        over(i, 0, W * 0.6, c * SHADE, 0.9)
-        over(i, 0, W * 0.6, np.clip(c * 0.4 + 0.6, 0, 1), tiled(built("dispel-" + kind.lower(), 24), 0, W * 0.6)
-             * 0.45)
-
     rows.append(("Built: your picks, from the shipped textures", [
         ("heals (drifting in game)", look(lambda i: built_heals(i, a0, a1, b1))),
         ("past full: the flare", look(lambda i: built_heals(i, W * 0.6, W * 0.85, W, True))),
         ("shield", look(lambda i: built_shield(i, W * 0.75))),
         ("heal absorb, white gold", look(lambda i: built_absorb(i, W * 0.45, W * 0.6)))]))
-    rows.append(("Built: dispels", [(k, look(lambda i, k=k: built_dispel(i, k))) for k in DISPEL]))
 
     cw = W + 6 * S
     cols = max(len(r[1]) for r in rows)

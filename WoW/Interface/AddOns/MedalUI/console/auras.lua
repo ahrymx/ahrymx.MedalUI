@@ -133,47 +133,45 @@ local function Glows(t) return playerDispels[t] and ns.db["dispel" .. t] ~= fals
 local TINT_ALPHA, LIVE_TINT_ALPHA = 0.9, 0.6
 local function Tinted() return ns.db.dispelStyle == "health" end
 
--- (2026-11-29, the user's pick 5B from art/bars/mock_predict.py) Over the
--- tint, a pattern for its type, so types tell apart without colour too:
--- Magic sparkles, Curse runes, Poison drops, Disease spots
--- (art/bars/gen_predict.py). A tile of DISPEL_TILE UI px repeated over the
--- whole bar inside a clip frame on the health's fill: still as it empties.
--- Its colour is the type's, lightened. None for a type without one (Bleed).
-local DISPEL_ART = { Magic = "dispel-magic", Curse = "dispel-curse", Poison = "dispel-poison",
-    Disease = "dispel-disease" }
-local DISPEL_TILE, PATTERN_ALPHA = 24, 0.45
-ns.DISPEL_ART, ns.DISPEL_TILE, ns.DISPEL_PATTERN_ALPHA = DISPEL_ART, DISPEL_TILE, PATTERN_ALPHA
--- a type's pattern on a texture over a w x h bar (the editor's copy too:
--- options/canvas.lua); false when the type has none
-function ns.DispelPattern(tex, t, w, h)
-    local art = DISPEL_ART[t]
-    if not art then return false end
-    tex:SetTexture(ns.media .. art, "REPEAT", "REPEAT")
-    if w and w > 0 and h and h > 0 then tex:SetTexCoord(0, w / DISPEL_TILE, 0, h / DISPEL_TILE) end
-    local r, g, bl = DispelColor(t)
-    tex:SetVertexColor(r * 0.4 + 0.6, g * 0.4 + 0.6, bl * 0.4 + 0.6, PATTERN_ALPHA)
-    return true
+-- (2026-11-30, the user's: the patterns removed, the tint breathes) Every
+-- shown tint breathes on one clock, the game's, so all frames breathe
+-- together: a slow fade of its alpha, never to nothing. The health's tint
+-- here, the copy's in the editor (options/canvas.lua), and the live tint in
+-- combat by its container's alpha (LiveGlow: what the client draws can't be
+-- touched in combat; the container is ours).
+local BREATH_PERIOD, BREATH_LOW = 2.4, 0.5
+local function Breathe(now)
+    local at = (now or GetTime()) * 2 * math.pi / BREATH_PERIOD
+    return BREATH_LOW + (1 - BREATH_LOW) * (0.5 + 0.5 * math.cos(at))
 end
-local function Pattern(b, t)
-    if not b.dispelPattern then
-        local clip = CreateFrame("Frame", nil, b.health)
-        clip:SetClipsChildren(true)
-        clip:SetFrameLevel(b.health:GetFrameLevel() + 1)
-        clip:SetAllPoints(b.health:GetStatusBarTexture())
-        local sheet = CreateFrame("Frame", nil, clip)
-        sheet:SetAllPoints(b.health)
-        b.dispelPattern = sheet:CreateTexture(nil, "ARTWORK")
-        b.dispelPattern:SetAllPoints(b.health)
-        b.dispelPatternClip = clip
+ns.Breathe, ns.BREATH_PERIOD, ns.BREATH_LOW = Breathe, BREATH_PERIOD, BREATH_LOW
+local breathing, breath = {}, nil
+-- r breathing (on), or held at its whole alpha (off)
+function ns.Breathing(r, on)
+    if not breath then
+        breath = CreateFrame("Frame", "MedalUIBreath")
+        breath:Hide()
+        breath:SetScript("OnUpdate", function()
+            local a = Breathe()
+            for each in pairs(breathing) do each:SetAlpha(a) end
+        end)
     end
-    local on = ns.DispelPattern(b.dispelPattern, t, b.health:GetWidth(), b.health:GetHeight())
-    b.dispelPatternClip:SetShown(on)
+    if on then
+        breathing[r] = true
+        r:SetAlpha(Breathe())
+    elseif breathing[r] then
+        breathing[r] = nil
+        r:SetAlpha(1)
+    end
+    breath:SetShown(next(breathing) ~= nil)
 end
 
 local function Tint(b, t)
     if not t then
-        if b.dispelTint then b.dispelTint:Hide() end
-        if b.dispelPatternClip then b.dispelPatternClip:Hide() end
+        if b.dispelTint then
+            b.dispelTint:Hide()
+            ns.Breathing(b.dispelTint, false)
+        end
         return
     end
     if not b.health then return end
@@ -186,7 +184,7 @@ local function Tint(b, t)
     local r, g, bl = DispelColor(t)
     b.dispelTint:SetVertexColor(r, g, bl, TINT_ALPHA)
     b.dispelTint:Show()
-    Pattern(b, t)
+    ns.Breathing(b.dispelTint, true)
 end
 -- b's dispel of type t (nil: none), as the glow or the tint
 local function ShowDispel(b, t)
@@ -1106,7 +1104,7 @@ local function MakeLiveGlow(b)
     pulse:Hide()
     pulse:SetScript("OnUpdate", function(self, elapsed)
         self.at = (self.at or 0) + elapsed
-        c:SetAlpha(Pulse(self.at))
+        c:SetAlpha(lg.tinted and Breathe() or Pulse(self.at))
     end)
     lg.pulse = pulse
     liveGlows[#liveGlows + 1] = lg
@@ -1140,10 +1138,9 @@ local function LiveGlow(b, on)
     end
     c:UpdateAllAuras()
     c:Show()
-    -- a glow pulses; the health's tint holds still
-    local tint = lg.tint and Tinted()
-    lg.pulse:SetShown(not tint)
-    if tint then c:SetAlpha(1) end
+    -- a glow pulses; the health's tint breathes, with the rest (Breathe)
+    lg.tinted = lg.tint and Tinted() and true or false
+    lg.pulse:Show()
 end
 
 -- Both rows' containers hidden: the preview's icons, or nothing, instead.
