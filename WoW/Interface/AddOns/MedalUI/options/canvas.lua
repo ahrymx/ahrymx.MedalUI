@@ -160,6 +160,9 @@ local function Proxy(i)
     p.bg = UI.Fill(p, "BACKGROUND", C.ink)
     p.bg:SetAllPoints()
     UI.Outline(p, "OVERLAY", C.goldDark, -1)
+    -- (no art) the overhead cell's inner window, which its icon column
+    -- moves right: health and power hang from it (Mirror)
+    p.window = CreateFrame("Frame", nil, p)
     p.health = CreateFrame("Frame", nil, p)
     p.health.fill = UI.Fill(p.health, "ARTWORK", C.ink)
     p.health.fill:SetAllPoints()
@@ -272,6 +275,54 @@ local function ClassColour()
     return { 0.25, 0.5, 0.25 }
 end
 
+-- (2026-11-30, the user's) The portrait, where the real frame shows one:
+-- Unbound's player and target (b.face, at the window's outer end) and an
+-- undocked overhead cell's (b.portrait, in its icon column, Overhead >
+-- Detached > Icon). Not a piece (nothing to move); at the real one's place
+-- and size, the same face or class circle. A face with no unit to draw
+-- (Unbound's target, none targeted): the player's class circle.
+local function Circle(t, class)
+    local coords = class and not ns.IsSecret(class) and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
+    if not (coords and ns.CLASS_CIRCLES) then return false end
+    t:SetTexture(ns.CLASS_CIRCLES)
+    t:SetTexCoord(unpack(coords))
+    return true
+end
+local function Portrait(p, b, map)
+    local real = b.portrait
+    local box = b.face or real
+    local on = real and (b.face ~= nil or real:IsShown())
+    if not on then
+        if p.face then p.face:Hide() end
+        return
+    end
+    if not p.face then
+        p.face = CreateFrame("Frame", nil, p)
+        p.face:SetFrameLevel(p:GetFrameLevel() + 3)
+        p.face.tex = p.face:CreateTexture(nil, "ARTWORK")
+        p.face.tex:SetAllPoints()
+    end
+    local f, t = p.face, p.face.tex
+    CopyPoints(box, f, map, p)
+    f:SetSize(Plain(box:GetWidth()) or 0, Plain(box:GetHeight()) or 0)
+    local drawn = false
+    if real:IsShown() then
+        -- a class circle copies as it is; a face is drawn again
+        local file = real:GetTexture()
+        if file == ns.CLASS_CIRCLES then
+            t:SetTexture(file)
+            t:SetTexCoord(real:GetTexCoord())
+            drawn = true
+        elseif b.unit and UnitExists(b.unit) and SetPortraitTexture then
+            t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            drawn = pcall(SetPortraitTexture, t, b.unit) and true or false
+        end
+    end
+    if not drawn then drawn = Circle(t, select(2, UnitClass("player"))) end
+    f:SetShown(drawn)
+end
+E.CopyPortrait = Portrait      -- (the harness)
+
 -- Copy real button b onto p, as frame has it, the copy's words from slot
 -- k's sample where the button's are not plain.
 local function Mirror(frame, b, p, k)
@@ -280,6 +331,13 @@ local function Mirror(frame, b, p, k)
     local map = { [b] = p, [b.health] = p.health, [b.power] = p.power }
     if b.text then map[b.text] = p.text end
     if b.powerValue then map[b.powerValue:GetParent()] = p.powerBox end
+    -- (2026-11-30, the user's: the copy's face lay over the name) an
+    -- undocked overhead cell's bars sit in b.window, past its icon column:
+    -- the copy's window first, so they follow it
+    if b.window and b.window ~= b and b.window.GetParent and b.window:GetParent() == b then
+        map[b.window] = p.window
+        CopyPoints(b.window, p.window, map, p)
+    end
     -- the regions the pieces sit on, then the pieces
     local pairs_ = { { b.health, p.health }, { b.power, p.power } }
     for _, id in ipairs(frame.pieces) do
@@ -373,6 +431,7 @@ local function Mirror(frame, b, p, k)
             if mine.Hide then mine:Hide() else for _, r in ipairs(mine) do r:Hide() end end
         end
     end
+    Portrait(p, b, map)
     p.button, p.side = b, E.Side(b, frame)
     p:Show()
 end
@@ -843,6 +902,12 @@ local function Reach(p)
     local w, h = Plain(p:GetWidth()) or 0, Plain(p:GetHeight()) or 0
     local out = { l = 0, r = w, t = 0, b = -h }
     if not box then return out end
+    -- (the portrait: past the window's end on Unbound)
+    local face = p.face and p.face:IsShown() and Rect(p.face)
+    if face then
+        out.l, out.r = math.min(out.l, face.l - box.l), math.max(out.r, face.r - box.l)
+        out.t, out.b = math.max(out.t, face.t - box.t), math.min(out.b, face.b - box.t)
+    end
     for id, r in pairs(p.pieces) do
         local text = E.PIECES[id].type == "text"
         for _, one in ipairs(r.GetObjectType and { r } or r) do

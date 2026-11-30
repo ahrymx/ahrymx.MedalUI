@@ -729,7 +729,13 @@ function Region:IsMouseOver(_, _, left)
     end
     return mouseOver == true or mouseOver == self
 end
-function Region:IsObjectType(t) return self.kind == t or t == "Button" and self.kind == "CheckButton" end
+-- (2026-11-30) every frame type is a "Frame", as the game's: never a
+-- texture, a font string or a line
+harnessNotFrames = { Texture = true, FontString = true, Line = true, MaskTexture = true }
+function Region:IsObjectType(t)
+    if t == "Frame" then return not harnessNotFrames[self.kind] end
+    return self.kind == t or t == "Button" and self.kind == "CheckButton"
+end
 function Region:IsProtected() return false end
 function Region:LockHighlight() self.highlightLocked = true end
 function Region:UnlockHighlight() self.highlightLocked = false end
@@ -15248,6 +15254,36 @@ function UnboundStrips(tag)
         "castClock=" .. tostring(ns.barCast.clock.points and ns.barCast.clock.points.RIGHT and ns.barCast.clock.points.RIGHT[3]))
 end
 
+-- (2026-11-30, the user's) the editor's copies' portraits: shown, where
+-- against the copy, its size, its picture (a face, a class circle)
+function harnessCopyFace(tag)
+    -- (drawn as a piece is chosen: the canvas's E.onChoose)
+    if ns.editor and ns.editor.onChoose then ns.editor.onChoose() end
+    local cv = MedalUIEditor and MedalUIEditor.stage
+    local out = {}
+    for k, p in ipairs(cv and cv.proxies or {}) do
+        if p.shown then
+            local f = p.face
+            if f and f.shown then
+                local pr, fr = resolve(p), resolve(f)
+                local t = f.tex
+                -- (a class circle's file; else the unit SetPortraitTexture drew)
+                local circle = t.texture == ns.CLASS_CIRCLES
+                out[#out + 1] = string.format("%d:face %.0fx%.0f at %.0f,%.0f %s%s", k, fr[3] - fr[1], math.abs(fr[2] - fr[4]),
+                    fr[1] - pr[1], fr[2] - pr[2], circle and "circle" or ("portrait=" .. tostring(t.portrait)),
+                    t.coords and string.format(" u=%.2f-%.2f", t.coords[1], t.coords[2]) or "")
+                    -- the bars clear of it (an overhead cell's past its column)
+                    .. string.format(" health from %.0f", resolve(p.health)[1] - pr[1])
+            else
+                out[#out + 1] = k .. ":no face"
+            end
+        end
+    end
+    local h = cv and cv.holder
+    print("editor copy face " .. tag, table.concat(out, " | "),
+        h and string.format("holder=%.0fx%.0f", h:GetWidth(), h:GetHeight()) or "")
+end
+
 function UnboundUnitsCases(at, fire)
     local E = ns.editor
     local function pt(r)
@@ -15285,6 +15321,19 @@ function UnboundUnitsCases(at, fire)
     local pieces = table.concat(E.byId.unit.pieces, ",")
     print("unbound editor unit", "pieces=" .. pieces, "castShows=" .. tostring(E.byId.unit.shows.cast),
         "changed=" .. tostring(E.Changed and E.Changed(E.byId.unit, "mine")))
+    -- the editor's copies: each window's face at its outer end (the
+    -- target's, with none targeted, the player's class circle)
+    ns.BuildEditor()
+    ns.OpenEditor("unit")
+    harnessCopyFace("unbound unit")
+    -- a face with nothing drawn (no target): the player's class circle
+    local coordsWas = CLASS_ICON_TCOORDS
+    CLASS_ICON_TCOORDS = { PALADIN = { 0, 0.25, 0.5, 0.75 }, WARRIOR = { 0, 0.25, 0, 0.25 } }
+    ns.units.target.portrait:Hide()
+    harnessCopyFace("unbound unit, the target's face undrawn")
+    ns.units.target.portrait:Show()
+    CLASS_ICON_TCOORDS = coordsWas
+    MedalUIEditor:Hide()
     -- the target's face drawn again as the target changes
     ns.units.target.portrait.portrait = nil
     fire("PLAYER_TARGET_CHANGED")
@@ -15343,6 +15392,31 @@ function UnboundUnitsCases(at, fire)
     ns.SetOption("editUnit", was)
     E.Apply(E.byId.unit)
     one("player", " ch back")
+    -- (2026-11-30, the user's: the box scaled, the frame did not) the
+    -- player's holder at 1.5: its window, face, auras and backing with it
+    do
+        local h, b = ns.unboundHolders.player, ns.units.player
+        local tex = ns.WindowBacking("unit", ns.slots.player[2])
+        local function scaled(tag)
+            local hk = h:GetEffectiveScale()
+            local function w(r) return string.format("%.1f", (r:GetWidth() or 0) * r:GetEffectiveScale() / hk) end
+            local q = b.points and b.order and b.points[b.order[1]]
+            print("unbound scaled player " .. tag, string.format("holder=%.2f window=%.2f face=%.2f buff=%.2f",
+                h.scale or 1, b:GetEffectiveScale() / hk, b.face:GetEffectiveScale() / hk,
+                b.buffWidgets[1]:GetEffectiveScale() / hk),
+                "width in the holder's units: window=" .. w(b) .. " backing=" .. w(tex),
+                "window at=" .. (q and string.format("%s>%s(%g,%g)", b.order[1], q[2], q[3], q[4]) or "none"),
+                "backing at=" .. (tex.points and tex.order and string.format("(%g,%g)", tex.points[tex.order[1]][3],
+                    tex.points[tex.order[1]][4]) or "none"))
+        end
+        scaled("at 1")
+        ns.db.playerScale = 1.5
+        ns.PlaceUnbound("player")
+        scaled("at 1.5")
+        ns.db.playerScale = nil
+        ns.PlaceUnbound("player")
+        scaled("back at 1")
+    end
 end
 
 function UnboundPass()
@@ -17348,6 +17422,7 @@ local function EditorPass()
         print("  power 0", look(F))
         set("ph", 6)
         print("  power 6", look(F))
+
         print("  tot on the overhead", look(ToT) == tot and "as it was" or look(ToT))
         local edited = look(F)
         -- the Overhead frame: the docked cells, never the undocked one
@@ -17409,6 +17484,10 @@ local function EditorPass()
             ns.SetOption("undockedIcon", mode)
             stateTick()
             print("undocked icon " .. mode, icon(F))
+            -- (2026-11-30, the user's) the editor's copy shows the cell's
+            -- portrait as the cell does: none for the glyph
+            ns.OpenEditor("undocked")
+            harnessCopyFace("undocked " .. mode)
         end
         UnitIsPlayer = function(u) return u ~= "focus" and playerWas(u) end
         ns.OverheadFace(F)

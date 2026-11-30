@@ -79,6 +79,12 @@ function ns.PlaceUnbound(id)
         h:ClearAllPoints()
         local x, y = at[3] + Number(id .. "X", 0), at[4] + lift + Number(id .. "Y", 0)
         h:SetPoint(at[1], UIParent, at[2], x / k, y / k)
+        -- (2026-11-30, the user's: the box scaled, the frame did not) what
+        -- the holder took, laid again at its scale
+        for _, ws in ipairs(TAKES[id] or {}) do
+            local t = taken[ws[1]] and taken[ws[1]][ws[2]]
+            for region in pairs(t and t.regions or {}) do ns.PlaceOn(region, console, ws[1], ws[2]) end
+        end
     end)
 end
 
@@ -212,9 +218,22 @@ function ns.PlaceOn(region, on, name, side)
     if not t then return placeOn(region, on, name, side) end
     local x, y, w, h = ns.Rect(name, side)
     local bleed = ns.windowBleed[name] or 0
+    -- (2026-11-30) at the holder's scale: a frame takes it (its children,
+    -- the auras, the face, with it); a texture, its parent's, is laid in
+    -- its parent's units
+    local parent = region:GetParent()
+    local k = t.holder:GetEffectiveScale() / (parent and parent:GetEffectiveScale() or 1)
+    local frame = region.IsObjectType and region:IsObjectType("Frame")
+    if frame then
+        region:SetScale(k)
+        k = 1
+    end
     region:ClearAllPoints()
-    region:SetPoint("TOPLEFT", t.holder, "TOPLEFT", x - t.x, -(y - t.y - bleed))
-    region:SetSize(w, h + 2 * bleed)
+    region:SetPoint("TOPLEFT", t.holder, "TOPLEFT", (x - t.x) * k, -(y - t.y - bleed) * k)
+    region:SetSize(w * k, (h + 2 * bleed) * k)
+    -- (laid again as the holder's scale changes: PlaceUnbound)
+    t.regions = t.regions or {}
+    t.regions[region] = true
 end
 
 -- A holder spans the windows it takes; the player's and target's the face
@@ -240,7 +259,8 @@ Shape = function(id)
     if id ~= "xp" and not f.rimmed then Rim(f) end
     for _, ws in ipairs(list) do
         taken[ws[1]] = taken[ws[1]] or {}
-        taken[ws[1]][ws[2]] = { holder = f, x = left, y = y0 }
+        local was = taken[ws[1]][ws[2]]
+        taken[ws[1]][ws[2]] = { holder = f, x = left, y = y0, regions = was and was.regions }
     end
 end
 
