@@ -6317,7 +6317,33 @@ end
 function TipOutsideCases()
     local owners = { { "player", ns.units.player }, { "target", ns.units.target },
         { "player buff", ns.units.player.buffWidgets[1] }, { "button 1", ActionButton1 },
-        { "bar 2 button", MultiBarBottomLeftButton1 }, { "bar 5 button", MultiBarLeftButton1 } }
+        { "bar 2 button", MultiBarBottomLeftButton1 }, { "bar 5 button", MultiBarLeftButton1 },
+        { "bar 7 button", ns.bar7Buttons and ns.bar7Buttons[1] } }
+    -- (Reticule) a button in the rows under the windows: this pass has one
+    -- row, so one made in their frame, at the player window's left end
+    if not ns.unbound and _G.MedalUIExtraBars and ns.units.player then
+        harnessRowButton = harnessRowButton or CreateFrame("Button", nil, _G.MedalUIExtraBars)
+        harnessRowButton:SetSize(30, 30)
+        harnessRowButton:ClearAllPoints()
+        harnessRowButton:SetPoint("TOPLEFT", ns.units.player, "BOTTOMLEFT", 0, -4)
+        harnessRowButton:Show()
+        owners[#owners + 1] = { "row under the player", harnessRowButton }
+    end
+    -- (console) the row's with the cast bar hidden: over the whole console;
+    -- and with the console in the top half: under it, not on the cast bar
+    -- (the screen's edges stubbed: the harness clamps the console to its
+    -- top, and its UIParent edges are in another scale)
+    if harnessRowButton and not ns.unbound and ns.barCast then
+        local was = ns.barCast.shown
+        ns.barCast:Hide()
+        harnessTipFor(harnessRowButton, "row, no cast bar")
+        ns.barCast.shown = was
+        local gb, gt = UIParent.GetBottom, UIParent.GetTop
+        UIParent.GetBottom = function() return -5000 end
+        UIParent.GetTop = function() return -4000 end
+        harnessTipFor(harnessRowButton, "row, console in the top half")
+        UIParent.GetBottom, UIParent.GetTop = gb, gt
+    end
     -- a buff shown over the player's window: cleared, its own tooltip over it too
     local buff = ns.units.player.buffWidgets[1]
     local buffWas = buff.shown
@@ -19279,6 +19305,9 @@ if lightPass then
     if editorPass then EditorPass() end
     if minimapPass then MinimapPass() end
     if fadePass then FadePass() end
+    -- (2026-11-30, the user's) the Reticule's tooltips: rows 2 and 3 and the
+    -- grid on the cast bar, bar 1 and the windows over the console
+    if args[3] == nil then TipOutsideCases() end
     do return end
 end
 
