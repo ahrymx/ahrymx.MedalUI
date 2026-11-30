@@ -729,16 +729,11 @@ local SHARED_NOTE = Tr["A frame's own choice, on its page, wins over a shared on
 -- (2026-11-30, the user's: mockup 3, "Grid by piece") Shared > Auras, Look:
 -- how the aura icons on the unit frames look, piece by piece, as the On the
 -- frames grid has them (settings.lua's LOOK_PARTS; console/auras.lua draws
--- them). Each piece starts as it was drawn; All moves them all.
+-- them). Each piece starts as it was drawn; All moves them all. (Later the
+-- same day, the user's) the countdown's place and size are each frame's,
+-- on its pieces' Look tab in the unit-frame editor.
 local LOOK_COLS = { { label = Tr["All"] }, { label = Tr["Rows"] }, { label = Tr["Crowd control"] },
     { label = Tr["Boss debuff"] } }
-local LOOK_SPOTS = {
-    { "center", Tr["Centre"] }, { "top", Tr["Top"] }, { "bottom", Tr["Bottom"] },
-    { "topleft", Tr["Top left"] }, { "topright", Tr["Top right"] },
-    { "bottomleft", Tr["Bottom left"] }, { "bottomright", Tr["Bottom right"] },
-    { "below", Tr["Below"], Tr["Under the icon, off it."] },
-}
-local LOOK_SIZES = { { 0.8, "80%" }, { 1, "100%" }, { 1.25, "125%" }, { 1.5, "150%" }, { 1.75, "175%" } }
 local LOOK_SHADES = { { 0, "0%", Tr["No shade: the countdown alone."] }, { 0.2, "20%" }, { 0.4, "40%" },
     { 0.6, "60%" }, { 0.75, "75%" }, { 0.9, "90%" } }
 -- a row per part: its keys, the shared then each piece's (false: none)
@@ -760,8 +755,6 @@ local function LookGrid()
             { kind = "sample", label = Tr["As each shows"], keys = {},
                 sample = function(parent, i) return pieces[i] and ns.AuraSample(parent, pieces[i]) end },
             LookRow("Cd", Tr["Countdown"], Tr["The time left, on the icon."]),
-            LookRow("CdPos", Tr["Position"], Tr["Where the time sits."], "choice", LOOK_SPOTS),
-            LookRow("CdSize", Tr["Size"], Tr["By the icon's."], "choice", LOOK_SIZES),
             LookRow("CdColor", Tr["Colour as it ends"], Tr["Red under 3 seconds."]),
             LookRow("Invert", Tr["Inverted shade"], Tr["Darkens as it runs."]),
             LookRow("Shade", Tr["Shade darkness"], Tr["0%: no shade."], "choice", LOOK_SHADES),
@@ -771,7 +764,7 @@ local function LookGrid()
         } })
     g.wide = true
     g.tip = Tr["All sets every icon that has not chosen its own; a gold corner marks one that has. Each starts as "
-        .. "it was drawn."]
+        .. "it was drawn. The countdown's place and size are each frame's, in the unit-frame editor."]
     return g
 end
 

@@ -108,11 +108,18 @@ local function RealTexture(real)
     end
 end
 
--- What an icon on the copy shows: the preview's texture (a sweep with it
--- for crowd control), else its real one's, cut as the real one is (a sheet
+-- What an icon on the copy shows: the preview's texture (a sweep and the
+-- countdown with it for an aura whose piece shows one), else its real one's, cut as the real one is (a sheet
 -- such as the role icons'). While its button shows none, the role is the
 -- player's own and the ready check is ready: a sheet uncut is every icon.
 local CROP = { 0.08, 0.92, 0.08, 0.92 }
+-- Whether a piece's countdown shows (Shared > Auras, Look): the rows' by
+-- the row piece's option.
+local function TimerShown(id)
+    local look = ns.AuraLook and ns.AuraLook((id == "buffs" or id == "mine") and "row" or id)
+    return look and look.cd or false
+end
+
 local function Paint(f, id, real, stub, sweep)
     local t, coords = stub, CROP
     if not t then
@@ -400,7 +407,17 @@ local function Mirror(frame, b, p, k)
                 if type(stub) == "table" then stub = stub[pr[4]] end
                 local live = pr[4] and ns.LiveIcons and ns.LiveIcons(E.PIECES[id].get(b))
                 local real = live and live[pr[4]]
-                Paint(dst, id, src, stub or real, id == "cc" and stub ~= nil)
+                -- (2026-11-30) a previewed aura's countdown, as its frame's
+                -- Look tab places and sizes it, while its piece shows one
+                local timed = stub ~= nil and E.PIECES[id].timed and TimerShown(id)
+                Paint(dst, id, src, stub or real, timed)
+                if timed then
+                    local te = E.Edits(frame, id) or {}
+                    local base = src.timerBase or 11
+                    local face, _, flags = dst.timer:GetFont()
+                    dst.timer:SetFont(face, math.max(6, math.floor(base * (te.tsize or 1) + 0.5)), flags)
+                    ns.AuraTimerSpot(dst.timer, dst, te.tpos or "center")
+                end
                 dst:SetShown(stub ~= nil or id == chosen or src:IsShown() or real ~= nil)
             end
         end
@@ -1087,9 +1104,9 @@ local function Tick(self, elapsed)
     if self.wait > 0 then return end
     self.wait = 0.1
     local now = GetTime()
-    for _, p in ipairs(proxies) do
-        local f = p.pieces.cc
-        if f and f.sweepAt and p:IsShown() then
+    -- (every previewed aura's countdown, not crowd control's only)
+    local function Tick(f)
+        if f and f.sweepAt and f.timer then
             local left = CC_TIME - (now - f.sweepAt)
             if left <= 0 then
                 f.sweepAt = now
@@ -1097,6 +1114,18 @@ local function Tick(self, elapsed)
                 left = CC_TIME
             end
             f.timer:SetText(math.ceil(left))
+        end
+    end
+    for _, p in ipairs(proxies) do
+        if p:IsShown() then
+            for _, id in ipairs({ "cc", "boss", "buffs", "mine" }) do
+                local f = p.pieces[id]
+                if f and E.PIECES[id].type == "row" then
+                    for _, r in ipairs(f) do Tick(r) end
+                else
+                    Tick(f)
+                end
+            end
         end
     end
 end

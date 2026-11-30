@@ -245,13 +245,14 @@ local TIME_LATE = { 1, 0.25, 0.2 }
 -- A piece's look, as its options are now.
 function ns.AuraLook(piece)
     local k, db = "look" .. PIECE_KEY[piece], ns.db
-    return { cd = db[k .. "Cd"] and true or false, pos = db[k .. "CdPos"], size = tonumber(db[k .. "CdSize"]) or 1,
-        color = db[k .. "CdColor"] and true or false, invert = db[k .. "Invert"] and true or false,
+    return { cd = db[k .. "Cd"] and true or false, color = db[k .. "CdColor"] and true or false, invert = db[k .. "Invert"] and true or false,
         shade = tonumber(db[k .. "Shade"]) or 0.6, edge = db[k .. "Edge"] and true or false,
         flash = db[k .. "Flash"] and true or false, pulse = db[k .. "Pulse"] and true or false }
 end
 
 -- The countdown's place on the icon: its point, the icon's, a nudge in.
+-- (Each frame's, set on its pieces' Look tab in the unit-frame editor:
+-- ns.AuraTimerAt.)
 local SPOTS = {
     center = { "CENTER", "CENTER", 0, 0 }, top = { "TOP", "TOP", 0, -1 }, bottom = { "BOTTOM", "BOTTOM", 0, 1 },
     topleft = { "TOPLEFT", "TOPLEFT", 1, -1 }, topright = { "TOPRIGHT", "TOPRIGHT", -1, -1 },
@@ -288,14 +289,24 @@ local function BindTime(btn, look)
         curve and { textColor = { curve = curve, property = PROPERTY.RemainingDuration } } or nil)
 end
 
+-- A countdown fs put at spot on the icon f.
+function ns.AuraTimerSpot(fs, f, spot)
+    local at = SPOTS[spot] or SPOTS.center
+    fs:ClearAllPoints()
+    fs:SetPoint(at[1], f, at[2], at[3], at[4])
+end
+
 local styled = setmetatable({}, { __mode = "k" })   -- every icon drawn, and its piece
 
 -- An icon drawn as its piece's look says: the shade (its side and
--- darkness), the sweep's edge, the flash, the countdown's place and size
--- (the stacks move to the top right when it takes theirs).
+-- darkness), the sweep's edge, the flash; the countdown's place and size
+-- as its frame's editor has them (on the icon, else on the row it is of:
+-- timerSpot, timerScale), the stacks to the top right when it takes theirs.
 local function StyleIcon(btn, piece)
     styled[btn] = piece
     local look = ns.AuraLook(piece)
+    local at = btn.lookRow or btn
+    look.pos, look.size = at.timerSpot or "center", at.timerScale or 1
     btn.look = look
     local cd = btn.cooldown
     if cd then
@@ -307,9 +318,7 @@ local function StyleIcon(btn, piece)
     end
     local t = btn.timer
     if t then
-        local spot = SPOTS[look.pos] or SPOTS.center
-        t:ClearAllPoints()
-        t:SetPoint(spot[1], btn, spot[2], spot[3], spot[4])
+        ns.AuraTimerSpot(t, btn, look.pos)
         t:SetFont(ns.font, math.max(6, math.floor((btn.timerBase or 11) * look.size + 0.5)), "")
         t:SetTextColor(TIME[1], TIME[2], TIME[3])
         t:SetShown(look.cd)
@@ -326,6 +335,16 @@ local function StyleIcon(btn, piece)
     if not btn.live and not look.pulse and btn.pulseAt then
         btn.pulseAt = nil
         btn:SetAlpha(1)
+    end
+end
+
+-- (the unit-frame editor's, editor.lua) the countdown's place and size on
+-- an icon, or on every icon of a row (its own and its live ones)
+function ns.AuraTimerAt(target, spot, scale)
+    if target.timerSpot == spot and target.timerScale == scale then return end
+    target.timerSpot, target.timerScale = spot, scale
+    for btn, piece in pairs(styled) do
+        if btn == target or btn.lookRow == target then StyleIcon(btn, piece) end
     end
 end
 
@@ -633,6 +652,7 @@ local function CreateBuffWidgets(health, side, isParty)
 
     for _ = 1, POOL do
         local btn = RowIcon(health, ICON)
+        btn.lookRow = buttons
         CancelOnRightClick(btn)
         btn:SetFrameLevel(ns.levels.text + 1)
         table.insert(buttons, btn)
@@ -959,7 +979,7 @@ local function LiveIcon(row)
         btn:SetApplicationCount(count)
         -- (2026-11-30) its look: the time is the client's (BindTime), as
         -- the container's times are secret in combat
-        btn.live, btn.cooldown, btn.count = true, cd, count
+        btn.live, btn.cooldown, btn.count, btn.lookRow = true, cd, count, row
         btn.timerBase = math.max(7, math.floor((row.liveSize or ICON) * 0.55 + 0.5))
         btn.timer = ns.Text(cd, btn.timerBase)
         StyleIcon(btn, "row")
@@ -1629,6 +1649,7 @@ local function CreateMineWidgets(health, size, point, y, from)
     local dir = point:find("LEFT") and 1 or -1
     for i = 1, POOL do
         local btn = RowIcon(health, size)
+        btn.lookRow = buttons
         btn:SetPoint(point, health, point, dir * (2 + (i - 1) * (size + 2)), y)
         buttons[i] = btn
     end

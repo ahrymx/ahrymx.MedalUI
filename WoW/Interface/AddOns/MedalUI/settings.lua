@@ -548,9 +548,8 @@ ns.LOOK_PIECES = { { "row", "Row" }, { "cc", "CC" }, { "boss", "Boss" } }
 -- part, the shared default, the pieces' own (nil: the shared one's), the
 -- piece that has none
 ns.LOOK_PARTS = {
+    -- (its place and size are each frame's, in the unit-frame editor)
     { "Cd", true, { false, true, true } },          -- the countdown shown
-    { "CdPos", "center" },                          -- where on the icon
-    { "CdSize", 1 },                                -- a scale of its size
     { "CdColor", false },                           -- red in the last seconds
     { "Invert", false },                            -- the shade over the time gone
     { "Shade", 0.75, { 0.6, 0.75, 0.75 } },         -- the shade's darkness

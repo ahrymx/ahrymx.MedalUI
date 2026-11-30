@@ -157,6 +157,16 @@ local function Specs()
             set = function(v) SetField("match", v or E.NIL) end,
             tip = Tr["The debuffs as large as the buffs, and following them as the buffs' Size changes. Only "
                 .. "while both rows are outside the frame; each keeps its own side."] },
+        -- (2026-11-30) an aura's countdown, this frame's
+        tpos = { kind = "choice", label = Tr["Countdown at"], choices = E.TIMER_SPOTS,
+            get = function() return Edits().tpos or "center" end,
+            set = function(v) SetField("tpos", v ~= "center" and v or E.NIL) end,
+            tip = Tr["Where the time left stands on the icon. Whether it shows, and its colour: Shared > Auras, "
+                .. "Look."] },
+        tsize = { kind = "choice", label = Tr["Countdown size"], choices = E.TIMER_SIZES,
+            get = function() return Edits().tsize or 1 end,
+            set = function(v) SetField("tsize", v ~= 1 and v or E.NIL) end,
+            tip = Tr["The time left's size, by the icon's."] },
         outline = { kind = "choice", label = Tr["Outline"], choices = E.OUTLINES,
             get = Outline, set = function(v) SetField("outline", v) end,
             tip = Tr["A dark edge round the letters."] },
@@ -265,13 +275,20 @@ local function Tabs()
         if E.FORMATS[piece] then look[#look + 1] = "format" end
         if piece == "name" then look[#look + 1] = "len" end
     end
+    -- an aura's countdown, under its own heading, the icon's over its size
+    -- (2026-11-30, the user's: Icon and Text subsections)
+    local timed = E.PIECES[piece].timed and { "#text", "tpos", "tsize" } or {}
+    if timed[1] then table.insert(look, 1, "#icon") end
+    for _, f in ipairs(timed) do look[#look + 1] = f end
     if kind ~= "row" then
         return { { id = "place", fields = place }, { id = "look", fields = look } }
     end
     local out = Mirrored() and "out" or "side"
     -- the debuffs out with the buffs: a size of the buffs' to take
     local buffs = E.Edits(frame, "buffs")
-    if piece == "mine" and Edits().out and buffs and buffs.out then look = { "match", "size" } end
+    if piece == "mine" and Edits().out and buffs and buffs.out then
+        look = { "#icon", "match", "size", unpack(timed) }
+    end
     -- a row outside its frame is placed by that, moved from there: no
     -- anchor, no way to grow
     if Edits().out then
@@ -301,6 +318,30 @@ local function Laid()
     return piece .. ":" .. t.id .. "/" .. #all .. ":" .. table.concat(t.fields, ",")
 end
 local laid
+
+-- A heading over a tab's rows (a field "#icon"): its name in gold, a gold
+-- rule under it, the rows under it its own. Made the first time.
+local HEADINGS = { ["#icon"] = Tr["Icon"], ["#text"] = Tr["Text"] }
+local HEADING_H, HEADING_GAP = 22, 8
+local heads = {}
+local function Heading(id)
+    local h = heads[id]
+    if h then return h end
+    h = CreateFrame("Frame", nil, body)
+    h:SetSize(ROWS_W, HEADING_H)
+    h.text = UI.Serif(h, 12, C.goldBright)
+    h.text:SetPoint("BOTTOMLEFT", 0, 5)
+    h.text:SetText(HEADINGS[id] or id)
+    h.rule = h:CreateTexture(nil, "ARTWORK")
+    UI.Paint(h.rule, C.goldDark)
+    h.rule:SetHeight(1)
+    h.rule:SetPoint("BOTTOMLEFT", 0, 0)
+    h.rule:SetPoint("BOTTOMRIGHT", 0, 0)
+    h.rule:SetAlpha(0.6)
+    heads[id] = h
+    window.heads = heads
+    return h
+end
 
 -- The piece's tabs across its card, under the band: one well, as wide as
 -- the card, the chosen tab lit with a gold foot (the Settings window's
@@ -347,15 +388,24 @@ local function Lay()
         for _, c in pairs(controls) do c:Hide() end
         -- (a bar an option shows, the undocked cells' cast strip: its Shown)
         if kind ~= "cell" and (kind ~= "bar" or (frame.shows and frame.shows[piece])) then controls.shown:Show() end
+        for _, h in pairs(heads) do h:Hide() end
         local y = Strip(-(BAND_H + 10))
-        for i, field in ipairs(t.fields) do
-            local c = controls[field]
+        local after = false     -- a row's hairline over it: not first, nor under a heading
+        for _, field in ipairs(t.fields) do
+            local h = field:sub(1, 1) == "#" and Heading(field)
+            local c = h or controls[field]
             c:ClearAllPoints()
-            c:SetPoint("TOPLEFT", body, "TOPLEFT", CARD_PAD, y)
-            c.hair:ClearAllPoints()
-            c.hair:SetPoint("BOTTOMLEFT", c, "TOPLEFT", -(CARD_PAD - 1), gap / 2)
-            c.hair:SetPoint("BOTTOMRIGHT", c, "TOPRIGHT", CARD_PAD - 1, gap / 2)
-            c.hair:SetShown(i > 1)
+            c:SetPoint("TOPLEFT", body, "TOPLEFT", CARD_PAD, y - (h and after and HEADING_GAP or 0))
+            if h then
+                y = y - (after and HEADING_GAP or 0)
+                after = false
+            else
+                c.hair:ClearAllPoints()
+                c.hair:SetPoint("BOTTOMLEFT", c, "TOPLEFT", -(CARD_PAD - 1), gap / 2)
+                c.hair:SetPoint("BOTTOMRIGHT", c, "TOPRIGHT", CARD_PAD - 1, gap / 2)
+                c.hair:SetShown(after)
+                after = true
+            end
             c:Show()
             y = y - c:GetHeight() - gap
         end

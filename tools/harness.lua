@@ -6974,15 +6974,23 @@ if barPass then
         state("all on")
         ns.SetOption("lookRowCd", false)
         state("rows their own")
-        ns.SetOption("lookCdPos", "below")
-        ns.SetOption("lookCdSize", 1.5)
         ns.SetOption("lookInvert", true)
         ns.SetOption("lookShade", 0.4)
         ns.SetOption("lookEdge", false)
-        print("look row moved", icon(row))
+        -- the countdown's place and size: each frame's, in the editor (a
+        -- row's every icon by the row)
+        local E, console = ns.editor, nil
+        for _, fr in ipairs(E.FRAMES) do if fr.id == "unit" then console = fr end end
+        E.Set(console, "cc", { tpos = "below", tsize = 1.5 })
+        E.Set(console, "buffs", { tpos = "topleft" })
+        E.Apply(console)
+        print("look row moved", icon(row), "its 2nd " .. icon(b.buffWidgets[2]))
         print("look cc moved", icon(cc))
         ns.SetOption("lookCCEdge", true)
         print("look cc its edge", icon(cc), "boss " .. icon(boss))
+        E.ResetPiece(console, "cc")
+        E.ResetPiece(console, "buffs")
+        E.Apply(console)
         -- (the shared values unset, then each piece told: back to its own)
         for k in pairs(ns.SHARED_LOOSE) do MedalUIDB.global[k] = nil end
         for k in pairs(ns.SHARED_LOOSE) do
@@ -16120,6 +16128,10 @@ local function EditorPass()
         for field, ctl in pairs(w.controls) do
             if ctl.shown and field ~= "reset" then order[#order + 1] = { field, -(ctl:GetTop() or 0) } end
         end
+        -- (2026-11-30) a tab's headings, among its rows (#icon, #text)
+        for id, h in pairs(w.heads or {}) do
+            if h.shown then order[#order + 1] = { id, -(h:GetTop() or 0) } end
+        end
         table.sort(order, function(a, b) return a[2] < b[2] end)
         local f = {}
         for i, o in ipairs(order) do f[i] = o[1] end
@@ -16158,6 +16170,7 @@ local function EditorPass()
                         if t then pickTab(t) end
                         local parts = {}
                         for field, ctl in pairs(w.controls) do if ctl.shown then parts[field] = ctl end end
+                        for id, h in pairs(w.heads or {}) do if h.shown then parts[id] = h end end
                         if body.tabStrip.shown then parts.tabs = body.tabStrip end
                         -- the space between one line and the next
                         local down = {}

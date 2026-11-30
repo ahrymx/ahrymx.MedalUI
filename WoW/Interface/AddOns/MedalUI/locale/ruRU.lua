@@ -3364,9 +3364,7 @@ L["Aura look"] = "Вид аур"
 L["As each shows"] = "Как выглядит каждый"
 L["Countdown"] = "Отсчёт"
 L["The time left, on the icon."] = "Оставшееся время на значке."
-L["Where the time sits."] = "Где стоит время."
 L["Under the icon, off it."] = "Под значком, вне его."
-L["By the icon's."] = "По размеру значка."
 L["Colour as it ends"] = "Цвет к концу"
 L["Red under 3 seconds."] = "Красный, когда осталось меньше 3 секунд."
 L["Inverted shade"] = "Обратное затемнение"
@@ -3379,12 +3377,20 @@ L["Flash as it ends"] = "Вспышка в конце"
 L["As the aura runs out."] = "Когда аура заканчивается."
 L["Pulse, last 3 s"] = "Пульс, последние 3 с"
 L["The icon throbs."] = "Значок пульсирует."
-L["All sets every icon that has not chosen its own; a gold corner marks one that has. Each starts as it was drawn."] =
+L["All sets every icon that has not chosen its own; a gold corner marks one that has. Each starts as it was drawn. "
+    .. "The countdown's place and size are each frame's, in the unit-frame editor."] =
     "«Все» задаёт каждый значок без собственного выбора; золотой уголок отмечает значок со своим выбором. "
-    .. "Каждый начинает таким, каким был нарисован."
+    .. "Каждый начинает таким, каким был нарисован. Место и размер отсчёта у каждой рамки свои, в редакторе рамок."
 -- (2026-11-30) the unit-frame editor's footer
 L["Aura settings"] = "Настройки аур"
 L["Unit frame settings"] = "Настройки рамок"
 L["Settings > Shared > Auras: which auras each frame shows, the dispel glows, and how the icons look."] =
     "Настройки > Общее > Ауры: какие ауры показывает каждая рамка, свечение рассеивания и вид значков."
 L["Settings > Unit Frames > General."] = "Настройки > Рамки юнитов > Общее."
+-- (2026-11-30) the editor's countdown, each frame's
+L["Countdown at"] = "Место отсчёта"
+L["Countdown size"] = "Размер отсчёта"
+L["Largest"] = "Самый крупный"
+L["The time left's size, by the icon's."] = "Размер оставшегося времени, по размеру значка."
+L["Where the time left stands on the icon. Whether it shows, and its colour: Shared > Auras, Look."] =
+    "Где на значке стоит оставшееся время. Показывать ли его и его цвет: Общее > Ауры, Вид."

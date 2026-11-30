@@ -25,6 +25,18 @@ local Tr = ns.L
 local E = {}
 ns.editor = E
 
+-- ------------------------------------------------------------ countdowns
+-- (2026-11-30, the user's) an aura's countdown on each frame: where it
+-- stands on the icon (the Cooldown Manager's words), and its size.
+E.TIMER_SPOTS = {
+    { "center", Tr["Centre"] }, { "top", Tr["Top"] }, { "bottom", Tr["Bottom"] },
+    { "topleft", Tr["Top left"] }, { "topright", Tr["Top right"] },
+    { "bottomleft", Tr["Bottom left"] }, { "bottomright", Tr["Bottom right"] },
+    { "below", Tr["Below"], Tr["Under the icon, off it."] },
+}
+E.TIMER_SIZES = { { 0.8, Tr["Small"] }, { 1, Tr["Normal"] }, { 1.25, Tr["Large"] }, { 1.5, Tr["Larger"] },
+    { 1.75, Tr["Largest"] } }
+
 -- ------------------------------------------------------------ formats
 -- What a text piece can show: { value, name on the menu, tip }.
 E.FORMATS = {
@@ -65,11 +77,13 @@ local PIECES = {
     role = { label = Tr["Role"], type = "icon", get = function(b) return b.roleFrame end },
     leader = { label = Tr["Leader"], type = "icon", get = function(b) return b.leaderFrame end },
     status = { label = Tr["Ready check"], type = "icon", get = function(b) return b.statusWidget end },
-    cc = { label = Tr["Crowd control"], type = "icon", get = function(b) return b.ccWidget end },
-    boss = { label = Tr["Boss debuff"], type = "icon", get = function(b) return b.bossDebuff end },
+    -- (timed: an aura's, with a countdown whose place and size its Look tab
+    -- sets: tpos, tsize; ns.AuraTimerAt, console/auras.lua)
+    cc = { label = Tr["Crowd control"], type = "icon", timed = true, get = function(b) return b.ccWidget end },
+    boss = { label = Tr["Boss debuff"], type = "icon", timed = true, get = function(b) return b.bossDebuff end },
     -- (a row's From: whose auras, yours or all; E.FROM, ns.RowFrom)
-    buffs = { label = Tr["Buffs"], type = "row", get = function(b) return b.buffWidgets end },
-    mine = { label = Tr["Debuffs"], type = "row", get = function(b) return b.mineWidgets end },
+    buffs = { label = Tr["Buffs"], type = "row", timed = true, get = function(b) return b.buffWidgets end },
+    mine = { label = Tr["Debuffs"], type = "row", timed = true, get = function(b) return b.mineWidgets end },
 }
 E.PIECES = PIECES
 
@@ -700,6 +714,12 @@ local function ApplyButton(frame, b)
             elseif done.size then
                 for i, r in ipairs(regions) do r:SetSize(shot[i].w, shot[i].h) end
                 done.size = nil
+            end
+            -- an aura's countdown: where on the icon, how large (a row's
+            -- every icon, its live ones too, by the row)
+            if spec.timed and ns.AuraTimerAt then
+                local raw = E.Edits(frame, piece) or {}
+                ns.AuraTimerAt(spec.type == "row" and spec.get(b) or regions[1], raw.tpos or "center", raw.tsize or 1)
             end
             -- shown: an option's piece shows by its option (auras.lua);
             -- the rest are faded out, which their own code cannot undo
