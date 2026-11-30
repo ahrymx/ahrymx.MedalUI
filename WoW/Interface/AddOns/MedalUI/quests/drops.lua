@@ -9,10 +9,13 @@
 -- creature's rate is the correction's where there is one (or the table it
 -- points to), else the server's, else Wowhead's, as Questie reads them.
 --
---   ns.questDrops.For(questID, text, kind)  { lo, hi, item, rates = { { name, rate } } }
+--   ns.questDrops.For(questID, text, kind)  { lo, hi, item, rates = { { name, rate, npc } } }
 --                                     for the objective of that text (kind: the
 --                                     game's type for it, "item" ...); nil when
 --                                     it is no item's or no rate is known
+--   ns.questDrops.ForUnit(title, text, npc)  that creature's rate, in percent,
+--                                     for the objective the unit tooltip shows
+--                                     under the quest of that title
 local _, ns = ...
 local Tr = ns.L
 
@@ -89,7 +92,7 @@ local function Rates(d, item)
     for _, npc in ipairs(npcs) do
         local rate = Rate(d, item, npc)
         if rate and rate > 0 then
-            list[#list + 1] = { name = Try(d.npcs.Get, npc, "name") or ("#" .. npc), rate = rate }
+            list[#list + 1] = { name = Try(d.npcs.Get, npc, "name") or ("#" .. npc), rate = rate, npc = npc }
         end
     end
     table.sort(list, function(a, b)
@@ -147,6 +150,40 @@ end
 local function Pct(v)
     if v < 1 then return "<1" end
     return tostring(math.floor(v + 0.5))
+end
+qd.Pct = function(v) return Pct(v) .. "%" end
+
+-- (2026-11-30, the user's: "Add drop rates to the tooltips of the npcs")
+-- The unit tooltip's lines are the game's: the quest's title, then its
+-- objectives with the count first ("0/12 Super Sticky Tar"). The quest is
+-- the log's of that title; the objective, the one of its own whose words
+-- are these, the counts set aside (so a kill objective is never taken for
+-- an item's); the rate, this creature's. nil for a creature that does not
+-- drop it, a quest not in the log, or no QuestieDB.
+local function Words(text)
+    text = tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    text = text:gsub("%d+%s*/%s*%d+", ""):gsub("^[%s%-:]+", ""):gsub("[%s:]+$", ""):gsub("%s%s+", " ")
+    return text
+end
+function qd.ForUnit(title, text, npc)
+    if type(npc) ~= "number" or type(title) ~= "string" or not DB() then return nil end
+    if not (C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetInfo
+        and C_QuestLog.GetQuestObjectives) then return nil end
+    local want, name = Words(text), Words(title)
+    if want == "" then return nil end
+    for index = 1, C_QuestLog.GetNumQuestLogEntries() do
+        local info = C_QuestLog.GetInfo(index)
+        if info and info.questID and info.title == name then
+            for _, o in ipairs(C_QuestLog.GetQuestObjectives(info.questID) or {}) do
+                if o.text and not o.finished and Words(o.text) == want then
+                    local drops = qd.For(info.questID, o.text, o.type)
+                    for _, r in ipairs(drops and drops.rates or {}) do
+                        if r.npc == npc then return r.rate end
+                    end
+                end
+            end
+        end
+    end
 end
 function qd.Range(info)
     local lo, hi = Pct(info.lo), Pct(info.hi)

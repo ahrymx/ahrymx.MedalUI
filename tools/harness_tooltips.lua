@@ -454,6 +454,54 @@ do
     ns.Game.partyMembers, UnitClass, RAID_CLASS_COLORS = pmWas, classWas, colorsWas
     rows("solo", { { left = "Shadowshard Fragments", right = "", title = true }, O("0/10 Shadowshard Fragment", false),
         O("Find it", true) })
+    -- (2026-11-30, the user's) the creature's drop rate at an objective's
+    -- right, dim, asked by the quest's title, the line's words and its id;
+    -- none on one done, on one already with words at its right, or with
+    -- no id; a party's at the objective, not at its members
+    do
+        local medal = H.medalui
+        local was, asked = medal.questDrops, {}
+        medal.questDrops = { Pct = function(v) return v .. "%" end, ForUnit = function(title, text, npc)
+            asked[#asked + 1] = tostring(title) .. "/" .. tostring(text) .. "/" .. tostring(npc)
+            if npc == 2003 and text:find("Shadowshard", 1, true) then return 33 end
+        end }
+        local function dropRows(label, list, npc)
+            local out = {}
+            for _, r in ipairs(ns.unitQuestRows(list, npc)) do
+                local c = r.rightColor
+                out[#out + 1] = r.left .. ((r.right or "") ~= "" and ("=" .. r.right) or "")
+                    .. (c and string.format("(%.2f)", c[1]) or "")
+            end
+            print("tooltips unit drops " .. label, table.concat(out, " | "))
+        end
+        local solo = { { left = "Shadowshard Fragments", right = "", title = true }, O("0/10 Shadowshard Fragment", false),
+            O("2/10 Shadowshard Fragment", true), { left = "Another Quest", right = "", title = true },
+            O("3/8 Other Thing", false), { left = "Third", right = "", title = true },
+            { left = "1/4 Shadowshard Fragment", right = "kept" } }
+        dropRows("solo", solo, 2003)
+        dropRows("another creature", solo, 2004)
+        dropRows("no id", solo, nil)
+        dropRows("party", party, 2003)
+        print("tooltips unit drops asked", table.concat(asked, " ; "))
+        -- through the panel: the id from the unit's guid
+        asked = {}
+        local sample
+        for _, sm in ipairs(byKey.unit.samples) do if sm.label == "Enemy" then sample = sm end end
+        local model = sample.build()
+        model.guid = "Creature-0-1-2-3-2003-0000000001"
+        model.quests = { { left = "Shadowshard Fragments", right = "", title = true },
+            { left = "0/10 Shadowshard Fragment", right = "" } }
+        local panel = ui.renderPreview(anchor, model, byKey.unit.dataType)
+        local found = {}
+        for _, t in ipairs(texts(panel)) do
+            local word = plain(t.text or "")
+            if word:find("drop", 1, true) or word:find("Shadowshard Fragment", 1, true) then
+                found[#found + 1] = word .. "@" .. n(t.x or 0) .. "," .. n(t.y or 0)
+            end
+        end
+        print("tooltips unit drops panel", table.concat(found, " | "), "asked=" .. table.concat(asked, " ; "))
+        medal.questDrops = was
+    end
     -- read from the game's lines: a member's name line is marked as one
     do
         local read = ns.TooltipTypes[byKey.unit.dataType].read

@@ -29503,6 +29503,41 @@ if questLogPass then (function()
             function tip:AddDoubleLine(a, b) self.lines[#self.lines + 1] = a .. " " .. b end
             qd.AddTooltip(tip, 400, { text = "Gnoll Paw: 3/8" })
             print("quest drops tooltip", table.concat(tip.lines, " | "))
+            -- (2026-11-30, the user's) a creature's own rate under its name:
+            -- the quest found in the log by the tooltip's title, the
+            -- objective by its words with the count first; none for a kill,
+            -- a finished one, a creature that does not drop it, a quest not
+            -- in the log
+            do
+                local log = { { title = "Riverpaw", isHeader = true },
+                    { title = "Paws", questID = 400, objectives = {
+                        { text = "Gnoll Paw: 3/8", type = "item", finished = false },
+                        { text = "Riverpaw Gnoll slain: 2/10", type = "monster", finished = false },
+                        { text = "Gnoll Paw Bracer: 1/1", type = "item", finished = true } } } }
+                local was = { C_QuestLog.GetNumQuestLogEntries, C_QuestLog.GetInfo, C_QuestLog.GetQuestObjectives }
+                C_QuestLog.GetNumQuestLogEntries = function() return #log end
+                C_QuestLog.GetInfo = function(i) return log[i] end
+                C_QuestLog.GetQuestObjectives = function(id)
+                    for _, q in ipairs(log) do if q.questID == id then return q.objectives end end
+                end
+                local function unit(tag, title, text, npc)
+                    local r = qd.ForUnit(title, text, npc)
+                    print("quest drops unit " .. tag, tostring(r), r and qd.Pct(r) or "-")
+                end
+                unit("gnoll", "Paws", "3/8 Gnoll Paw", 117)
+                unit("brute, wowhead only", "Paws", "3/8 Gnoll Paw", 124)
+                unit("mongrel, the server's", "Paws", " - 3/8 Gnoll Paw", 123)
+                unit("coloured words", "|cffffd100Paws|r", "|cffffffff3/8 Gnoll Paw|r", 117)
+                unit("not a dropper", "Paws", "3/8 Gnoll Paw", 456)
+                unit("a kill", "Paws", "2/10 Riverpaw Gnoll slain", 117)
+                unit("finished", "Paws", "1/1 Gnoll Paw Bracer", 117)
+                unit("not in the log", "Other Paws", "3/8 Gnoll Paw", 117)
+                unit("a header's name", "Riverpaw", "3/8 Gnoll Paw", 117)
+                unit("no npc", "Paws", "3/8 Gnoll Paw", nil)
+                print("quest drops unit under one", qd.Pct(0.4), qd.Pct(41.4))
+                C_QuestLog.GetNumQuestLogEntries, C_QuestLog.GetInfo, C_QuestLog.GetQuestObjectives =
+                    was[1], was[2], was[3]
+            end
             LibQuestieDB, QuestDB, ItemDB, NpcDB = nil, nil, nil, nil
         end)()
         C_QuestLine,C_QuestLog.GetTitleForQuestID, C_QuestLog.IsQuestFlaggedCompleted, GetQuestUiMapID =

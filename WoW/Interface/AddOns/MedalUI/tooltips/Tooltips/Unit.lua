@@ -446,11 +446,22 @@ end
 -- (the game's lines are a member's name and then their objectives, member
 -- after member): each objective once, under the quest, and the members
 -- under it, the furthest on first, their count at the right.
-function ns.unitQuestRows(list)
-    local rows, i, colorsOf = {}, 1, nil
+-- (2026-11-30, the user's) an objective this creature drops the item for
+-- has its rate at the right, dim, as the quest tracker shows it after one
+-- (quests/drops.lua: QuestieDB's, the creature's own)
+local DROP_COLOR = { 0.55, 0.52, 0.45 }
+local function dropRate(title, text, npc)
+    local qd = npc and title and medal.questDrops
+    local rate = qd and qd.ForUnit(title, text, npc)
+    return rate and string.format(medal.L and medal.L["%s drop"] or "%s drop", qd.Pct(rate)) or nil
+end
+
+function ns.unitQuestRows(list, npc)
+    local rows, i, colorsOf, title = {}, 1, nil, nil
     while i <= #list do
         local row = list[i]
         if row.title then
+            title = row.left
             rows[#rows + 1] = { left = row.left, right = row.right, color = colors.quest }
             i = i + 1
         else
@@ -462,8 +473,10 @@ function ns.unitQuestRows(list)
             if not players then
                 for k = i, j - 1 do
                     local r = list[k]
-                    rows[#rows + 1] = { left = r.left, right = r.right,
-                        color = r.completed and colors.done or colors.objective, indent = 8 }
+                    local drop = not r.completed and (r.right or "") == "" and dropRate(title, r.left, npc)
+                    rows[#rows + 1] = { left = r.left, right = drop or r.right,
+                        color = r.completed and colors.done or colors.objective, indent = 8,
+                        rightColor = drop and DROP_COLOR or nil }
                 end
             else
                 colorsOf = colorsOf or classColors()
@@ -487,7 +500,10 @@ function ns.unitQuestRows(list)
                 for _, g in ipairs(order) do
                     local all = true
                     for _, m in ipairs(g.members) do all = all and m.done end
-                    rows[#rows + 1] = { left = g.goal, color = all and colors.done or colors.objective, indent = 8 }
+                    local drop = not all and dropRate(title, g.goal, npc)
+                    rows[#rows + 1] = { left = g.goal, right = drop or nil,
+                        color = all and colors.done or colors.objective, indent = 8,
+                        rightColor = drop and DROP_COLOR or nil }
                     table.sort(g.members, function(a, b)
                         local x, y = a.have or (a.done and 1 or 0), b.have or (b.done and 1 or 0)
                         if x ~= y then return x > y end
@@ -539,7 +555,7 @@ local function unitView(panel, model, healthBar)
     end
     if #model.quests > 0 then
         sections[#sections + 1] = { separator = { divider = ui.GOLD_RULE },
-            kind = "rows", rows = ns.unitQuestRows(model.quests), style = styles.unitQuests, gap = 2 }
+            kind = "rows", rows = ns.unitQuestRows(model.quests, npcID(model.guid)), style = styles.unitQuests, gap = 2 }
     end
     -- (2026-11-29) the quests it gives that you can take (quests/available.lua)
     local offered = not model.isPlayer and medal.mapQuests and medal.mapQuests.Rows(npcID(model.guid))
