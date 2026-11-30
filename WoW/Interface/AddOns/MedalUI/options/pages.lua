@@ -52,6 +52,7 @@ end
 local function Button(label, click, tip)
     return { kind = "button", label = label, click = click, tip = tip }
 end
+local SOUND_TIP = Tr["MedalUI's own, or one another addon shares (LibSharedMedia). The one you pick plays."]
 -- the game's volume sliders a sound of ours can follow
 local function Channel(key, tip)
     return Choice(key, Tr["Sound channel"], {
@@ -99,6 +100,27 @@ local function FontChoice(key, label, tip)
         if name then table.insert(out, { chosen, format(Tr["%s (not loaded)"], name), nil, ns.font }) end
         return out
     end
+    spec.choices = spec.list()
+    return spec
+end
+-- (2026-11-30, the user's) a sound's file (ns.Sounds): MedalUI's own and
+-- those other addons share, asked as the list opens; the one picked
+-- plays. A shared one chosen whose addon is gone stays listed, saying so
+-- (the default plays meanwhile).
+local function SoundChoice(which, label, tip)
+    local key = ns.SOUNDS[which].key
+    local spec = { kind = "choice", key = key, label = label, tip = tip }
+    function spec.list()
+        local out, chosen, there = {}, ns.db and ns.db[key], false
+        for _, s in ipairs(ns.Sounds(which)) do
+            table.insert(out, { s[1], s[2] })
+            there = there or s[1] == chosen
+        end
+        local name = not there and type(chosen) == "string" and chosen:match("^lsm:(.+)$")
+        if name then table.insert(out, { chosen, format(Tr["%s (not loaded)"], name) }) end
+        return out
+    end
+    function spec.picked() ns.PlaySound(which) end
     spec.choices = spec.list()
     return spec
 end
@@ -774,14 +796,16 @@ local function Shared(list)
                 groups = {
                     Group(Tr["Professions"],
                         Check("skillUpSound", Tr["Sound on a skill up"],
-                            Tr["Two small bells as a profession's skill rises, a primary's or a secondary's. Not as "
-                                .. "you learn one, nor as a trainer raises its most."]),
+                            Tr["A sound as a profession's skill rises, a primary's or a secondary's. Not as you learn "
+                                .. "one, nor as a trainer raises its most."]),
+                        Needs("skillUpSound", SoundChoice("skillUp", Tr["Sound"], SOUND_TIP)),
                         Needs("skillUpSound", Channel("skillUpSoundChannel",
                             Tr["Which of the game's volume sliders the skill up's sound follows. Master: only the "
                                 .. "master volume, however low the others are."])),
-                        Button(Tr["Play it"], function() if ns.skillUp then ns.skillUp.Play() end end,
+                        Button(Tr["Play it"], function() ns.PlaySound("skillUp") end,
                             Tr["Hear the skill up's sound, on its channel."])),
-                    Mirror(Tr["Roll window"], { "rollsSoundOpen", "rollsSoundLate", "rollsSoundChannel" },
+                    Mirror(Tr["Roll window"], { "rollsSoundOpen", "rollsSoundOpenFile", "rollsSoundLate",
+                        "rollsSoundLateFile", "rollsSoundChannel" },
                         Tr["The Roll window's sounds, the same options as on its own page."]),
                 },
             },
@@ -1513,11 +1537,13 @@ function ns.OptionPages()
                                 tip = Tr["How long the Roll window stays once everything is decided."],
                                 text = function(v) return string.format(Tr["%ds"], math.floor(v + 0.5)) end },
                             Check("rollsSoundOpen", Tr["Sound when it pops up"],
-                                Tr["An item drops as an item to roll on pops the Roll window up. Not when you open "
-                                    .. "it with the die, nor when it is open already."]),
+                                Tr["A sound as an item to roll on pops the Roll window up. Not when you open it with "
+                                    .. "the die, nor when it is open already."]),
+                            Needs("rollsSoundOpen", SoundChoice("rollsOpen", Tr["Pop-up sound"], SOUND_TIP)),
                             Check("rollsSoundLate", Tr["Tick when time runs short"],
-                                Tr["A clock ticks each second once an item you have not chosen on has twenty "
-                                    .. "seconds left, until you choose or its time is up."]),
+                                Tr["A tick each second once an item you have not chosen on has twenty seconds left, "
+                                    .. "until you choose or its time is up."]),
+                            Needs("rollsSoundLate", SoundChoice("rollsTick", Tr["Tick sound"], SOUND_TIP)),
                             Channel("rollsSoundChannel",
                                 Tr["Which of the game's volume sliders the Roll window's sounds follow. Master: "
                                     .. "only the master volume, however low the others are."]),

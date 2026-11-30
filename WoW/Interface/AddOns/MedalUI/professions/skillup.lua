@@ -1,7 +1,7 @@
 -- A sound as a profession's skill rises (2026-11-30, the user's), MedalUI's
--- own (art/sounds/gen_sounds.py: two small bells, a step up), on the
--- channel skillUpSoundChannel names. Options: Settings > Shared > Sound
--- Effects.
+-- own (art/sounds/gen_sounds.py: two small bells, a step up, or the one
+-- chosen: sounds.lua), on the channel skillUpSoundChannel names. Options:
+-- Settings > Shared > Sound Effects.
 --
 -- Each profession's rank, by its name, as last read (GetProfessions: the
 -- two primaries and the secondaries); a rank above the one before plays it.
@@ -10,7 +10,6 @@
 -- not the rank). Several rising at once (a batch made) sound once.
 local _, ns = ...
 
-local SOUND = "skill-up.ogg"
 local QUIET = 0.5                       -- seconds: risings closer than this sound once
 
 local ranks                             -- name -> rank; nil until the first read
@@ -37,9 +36,9 @@ end
 
 local function Play()
     local t = GetTime and GetTime() or 0
-    if t - played < QUIET or not PlaySoundFile then return end
+    if t - played < QUIET then return end
     played = t
-    PlaySoundFile(ns.media .. "sounds\\" .. SOUND, ns.db.skillUpSoundChannel or "Master")
+    ns.PlaySound("skillUp")
 end
 
 ns.skillUp = { Read = Read, Play = Play, Ranks = function() return ranks end }

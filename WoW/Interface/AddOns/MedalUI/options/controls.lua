@@ -489,6 +489,8 @@ local function Row(i)
         end
         UI.CloseMenu()
         Set(spec, value)
+        -- (a sound's list: the one picked heard)
+        if spec.picked then spec.picked(value) end
     end)
     menu.rows[i] = row
     return row

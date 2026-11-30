@@ -3310,9 +3310,11 @@ L["Once every roll is chosen and the item decided, the Roll window closes by its
 L["Show everyone's rolls."] = "Показать броски всех."
 L["Hide everyone's rolls."] = "Скрыть броски всех."
 L["Sound when it pops up"] = "Звук при появлении"
-L["An item drops as an item to roll on pops the Roll window up. Not when you open it with the die, nor when it is open already."] = "Звук падающего предмета, когда предмет для броска открывает окно бросков. Не при открытии кубиком и не когда окно уже открыто."
+L["A sound as an item to roll on pops the Roll window up. Not when you open it with the die, nor when it is open already."] =
+    "Звук, когда предмет для броска открывает окно бросков. Не когда вы открываете его кубиком и не когда оно уже открыто."
 L["Tick when time runs short"] = "Тиканье, когда время на исходе"
-L["A clock ticks each second once an item you have not chosen on has twenty seconds left, until you choose or its time is up."] = "Часы тикают каждую секунду, когда до конца броска на предмет, по которому вы ещё не выбрали, остаётся двадцать секунд, пока вы не выберете или время не выйдет."
+L["A tick each second once an item you have not chosen on has twenty seconds left, until you choose or its time is up."] =
+    "Тиканье каждую секунду, когда у предмета, по которому вы ещё не выбрали, остаётся двадцать секунд, пока вы не выберете или время не выйдет."
 L["Sound channel"] = "Звуковой канал"
 L["Heal prediction"] = "Прогноз исцеления"
 L["Incoming heals"] = "Входящее исцеление"
@@ -3332,10 +3334,22 @@ L["Hold Shift: the set's quests."] = "Удерживайте Shift: задани
 L["Sound Effects"] = "Звуковые эффекты"
 L["MedalUI's own sounds, each part's in one place."] = "Собственные звуки MedalUI, все в одном месте."
 L["Sound on a skill up"] = "Звук при росте навыка"
-L["Two small bells as a profession's skill rises, a primary's or a secondary's. Not as you learn one, nor as a trainer raises its most."] =
-    "Два маленьких колокольчика, когда растёт навык профессии, основной или вспомогательной. Не при изучении профессии и не когда наставник поднимает её предел."
+L["A sound as a profession's skill rises, a primary's or a secondary's. Not as you learn one, nor as a trainer raises its most."] =
+    "Звук, когда растёт навык профессии, основной или вспомогательной. Не при изучении профессии и не когда наставник поднимает её предел."
 L["Which of the game's volume sliders the skill up's sound follows. Master: only the master volume, however low the others are."] =
     "Каким регулятором громкости игры подчиняется звук роста навыка. Общая: только общей громкости, как бы низко ни стояли остальные."
 L["Play it"] = "Прослушать"
 L["Hear the skill up's sound, on its channel."] = "Прослушать звук роста навыка на его канале."
 L["The Roll window's sounds, the same options as on its own page."] = "Звуки окна бросков, те же настройки, что и на его странице."
+L["Two bells"] = "Два колокольчика"
+L["Harp"] = "Арфа"
+L["Anvil"] = "Наковальня"
+L["Item dropped"] = "Упавший предмет"
+L["Coins"] = "Монеты"
+L["Small horn"] = "Маленький рог"
+L["Wood block"] = "Деревянный брусок"
+L["Soft pulse"] = "Мягкий сигнал"
+L["Pop-up sound"] = "Звук появления"
+L["Tick sound"] = "Звук тиканья"
+L["MedalUI's own, or one another addon shares (LibSharedMedia). The one you pick plays."] =
+    "Собственный звук MedalUI или звук другого аддона (LibSharedMedia). Выбранный звук проигрывается."

@@ -6491,6 +6491,66 @@ if barPass then
         ns.SetOption("skillUpSoundChannel", "Master")
         PlaySoundFile = real
         print("options.sounds play", play and "button" or "no button", table.concat(heard, ","))
+        -- (2026-11-30, the user's) a sound's list: MedalUI's own, then those
+        -- shared by LibSharedMedia (asked as it opens, its "None" left out);
+        -- the one picked kept and heard; a shared one whose addon is gone
+        -- listed as not loaded, the default played meanwhile
+        local stub = LibStub
+        local shared = { names = { "None", "Raid Warning", "Bell Toll" } }
+        function shared:List() return self.names end
+        function shared:Fetch(_, name)
+            return name ~= "Missing" and "Sound\\Shared\\" .. name:gsub(" ", "") .. ".ogg" or nil
+        end
+        LibStub = function(major) if major == "LibSharedMedia-3.0" then return shared end end
+        local choice = ns.optionControls.skillUpSoundFile
+        local function list(tag)
+            choice.button.scripts.OnClick(choice.button)
+            local out = {}
+            for _, row in ipairs(MedalUIOptionsMenu.rows) do
+                if row.shown then out[#out + 1] = (row.mark.shown and "*" or "") .. row.text.text end
+            end
+            print(tag, table.concat(out, " | "))
+        end
+        local function pick(value)
+            for _, row in ipairs(MedalUIOptionsMenu.rows) do
+                if row.shown and row.value == value then row.scripts.OnClick(row) end
+            end
+        end
+        PlaySoundFile = function(path, ch) heard[#heard + 1] = tostring(path):match("([^\\/]+)$") .. ":" .. tostring(ch) end
+        heard = {}
+        list("options.sounds list")
+        pick("lsm:Bell Toll")
+        print("options.sounds picked shared", tostring(ns.db.skillUpSoundFile), "heard=" .. table.concat(heard, ","))
+        heard = {}
+        list("options.sounds list again")
+        pick("skill-up-harp")
+        print("options.sounds picked own", tostring(ns.db.skillUpSoundFile), "heard=" .. table.concat(heard, ","))
+        -- the shared one chosen, its addon gone
+        ns.SetOption("skillUpSoundFile", "lsm:Bell Toll")
+        LibStub = stub
+        heard = {}
+        list("options.sounds list gone")
+        choice.button.scripts.OnClick(choice.button)
+        ns.PlaySound("skillUp")
+        print("options.sounds gone plays", "heard=" .. table.concat(heard, ","))
+        -- a choice unknown (a setting from a later version): the default
+        ns.SetOption("skillUpSoundFile", "skill-up-nothing")
+        heard = {}
+        ns.PlaySound("skillUp")
+        print("options.sounds unknown plays", "heard=" .. table.concat(heard, ","))
+        -- the Roll window's two, each its own choice on the Roll window's channel
+        ns.SetOption("skillUpSoundFile", "skill-up")
+        ns.SetOption("rollsSoundOpenFile", "rolls-horn")
+        ns.SetOption("rollsSoundLateFile", "rolls-pulse")
+        ns.SetOption("rollsSoundChannel", "Dialog")
+        heard = {}
+        ns.PlaySound("rollsOpen")
+        ns.PlaySound("rollsTick")
+        print("options.sounds rolls", "heard=" .. table.concat(heard, ","))
+        ns.SetOption("rollsSoundOpenFile", "rolls-drop")
+        ns.SetOption("rollsSoundLateFile", "rolls-tick")
+        ns.SetOption("rollsSoundChannel", "Master")
+        PlaySoundFile = real
     end
     -- (2026-11-25, mockup C) a section folds to its heading, kept; a chip
     -- opens it for a look and scrolls to it; a search shows it open, and it

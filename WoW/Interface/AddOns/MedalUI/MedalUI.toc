@@ -14,6 +14,7 @@ core.lua
 locale\locale.lua
 locale\ruRU.lua [AllowLoadTextLocale ruRU]
 settings.lua
+sounds.lua
 theme.lua
 bezel.lua
 dead.lua

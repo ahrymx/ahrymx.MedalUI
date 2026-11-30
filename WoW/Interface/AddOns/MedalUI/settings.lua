@@ -155,6 +155,8 @@ local DEFAULTS = {
                                     -- the Sound Effects slider does not quieten them
     skillUpSound = true,    -- (2026-11-30, the user's) a sound as a profession's skill rises
     skillUpSoundChannel = "Master", -- and the channel it plays on, as the Roll window's
+    -- (2026-11-30, the user's) each sound's file, chosen (sounds.lua)
+    skillUpSoundFile = "skill-up", rollsSoundOpenFile = "rolls-drop", rollsSoundLateFile = "rolls-tick",
     character = true,       -- MedalUI's character window instead of Blizzard's
     inspect = true,         -- MedalUI's inspect window instead of Blizzard's
     spellbook = true,       -- MedalUI's spellbook instead of Blizzard's (Forever)

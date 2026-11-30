@@ -14,6 +14,16 @@ Ogg Vorbis, written to media/sounds/:
   skill-up.ogg    a profession's skill rising: two small bells, a fifth
                   apart, the second brighter                   (~0.9 s)
 
+The others a player may choose instead (2026-11-30, Settings > Shared >
+Sound Effects), each sound's first its default:
+
+  skill-up-harp     a harp's run up, four plucked notes        (~1.0 s)
+  skill-up-anvil    a hammer's ping on an anvil, ringing       (~0.9 s)
+  rolls-coins       a few coins dropped on a table             (~0.6 s)
+  rolls-horn        a small horn's two notes, a call           (~0.7 s)
+  rolls-woodblock   a hollow wood block's knock                (~0.08 s)
+  rolls-pulse       a soft low blip                            (~0.08 s)
+
 Run: python3 art/sounds/gen_sounds.py   (needs numpy, soundfile, oggenc)
 """
 import os
@@ -115,6 +125,80 @@ def skill_up():
     return fade_edges(normalise(buf, -5.0), ms=3)
 
 
+def pluck(freq, seconds, decay):
+    # a plucked string (Karplus-Strong): noise round a loop its period
+    # long, softened each time round
+    n = int(RATE * seconds)
+    period = int(RATE / freq)
+    buf = rng.uniform(-1, 1, period)
+    out = np.empty(n)
+    keep = np.exp(-1 / (decay * freq))
+    for i in range(n):
+        j = i % period
+        v = buf[j]
+        out[i] = v
+        buf[j] = keep * 0.5 * (v + buf[(j + 1) % period])
+    return out
+
+
+def harp():
+    buf = np.zeros(int(RATE * 1.0))
+    for i, f in enumerate((1046.5, 1318.5, 1568.0, 2093.0)):     # C6 E6 G6 C7
+        place(buf, pluck(f, 0.9 - i * 0.07, 0.35) * (0.8 + 0.07 * i), i * 0.07)
+    return fade_edges(normalise(lowpass(buf, 7000), -5.0), ms=3)
+
+
+def anvil():
+    buf = np.zeros(int(RATE * 0.9))
+    parts = [(1120, 0.42, 1.0), (2740, 0.28, 0.6), (4180, 0.17, 0.4), (5960, 0.09, 0.25), (830, 0.2, 0.3)]
+    s = sum(a * ring(f, d, 0.85, rng.uniform(0, 6.28)) for f, d, a in parts)
+    n = int(RATE * 0.003)
+    s[:n] += rng.normal(0, 1, n) * np.exp(-np.arange(n) / (RATE * 0.0007)) * 1.2
+    place(buf, s, 0.0)
+    return fade_edges(normalise(buf, -6.0), ms=3)
+
+
+def coins():
+    buf = np.zeros(int(RATE * 0.6))
+    for at, scale in ((0.0, 0.6), (0.05, 0.45), (0.11, 0.5), (0.16, 0.3), (0.24, 0.25), (0.33, 0.15)):
+        parts = [(rng.uniform(3800, 4600), 0.07, 1.0), (rng.uniform(5800, 6800), 0.05, 0.6),
+                 (rng.uniform(8200, 9200), 0.03, 0.35)]
+        s = sum(a * ring(f, d, 0.25, rng.uniform(0, 6.28)) for f, d, a in parts)
+        n = int(RATE * 0.002)
+        s[:n] += rng.normal(0, 1, n) * 0.5
+        place(buf, s * scale, at)
+    return fade_edges(normalise(buf, -6.0), ms=2)
+
+
+def horn():
+    # brass: the odd and even harmonics of a tone swelling in, low-passed
+    def note(freq, seconds):
+        x = t(seconds)
+        tone = sum(np.sin(2 * np.pi * freq * k * x) / k ** 1.2 for k in range(1, 9))
+        env = np.minimum(1, x / 0.04) * np.exp(-np.maximum(0, x - seconds * 0.55) / 0.08)
+        return lowpass(tone * env, 2600)
+    buf = np.zeros(int(RATE * 0.72))
+    place(buf, note(392.0, 0.24) * 0.85, 0.0)              # G4
+    place(buf, note(523.3, 0.44), 0.22)                    # C5
+    # (a sustained tone: its peak lower, so it is as loud as the others)
+    return fade_edges(normalise(buf, -14.0), ms=3)
+
+
+def woodblock():
+    buf = np.zeros(int(RATE * 0.08))
+    n = int(RATE * 0.002)
+    place(buf, rng.normal(0, 1, n) * np.exp(-np.arange(n) / (RATE * 0.0004)) * 0.6, 0.0)
+    place(buf, ring(1050, 0.012, 0.07) + ring(1890, 0.006, 0.07) * 0.4, 0.0003)
+    return fade_edges(normalise(buf, -6.0), ms=1)
+
+
+def pulse():
+    buf = np.zeros(int(RATE * 0.08))
+    x = t(0.075)
+    place(buf, np.sin(2 * np.pi * 620 * x) * np.minimum(1, x / 0.004) * np.exp(-x / 0.02), 0.0)
+    return fade_edges(normalise(buf, -7.0), ms=1)
+
+
 def write(name, data):
     os.makedirs(OUT, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -129,3 +213,9 @@ if __name__ == "__main__":
     write("rolls-drop", drop())
     write("rolls-tick", tick())
     write("skill-up", skill_up())
+    write("skill-up-harp", harp())
+    write("skill-up-anvil", anvil())
+    write("rolls-coins", coins())
+    write("rolls-horn", horn())
+    write("rolls-woodblock", woodblock())
+    write("rolls-pulse", pulse())
