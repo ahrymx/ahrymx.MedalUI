@@ -788,49 +788,103 @@ end
 -- per column, false where that frame has no such option: a dash). A box
 -- whose frame chose its own over the shared one (the row's key in the
 -- first column) wears a gold corner.
+-- (2026-11-30) Shared > Auras, Look's: a column's width (spec.colWidth),
+-- a row of choices (row.kind "choice", its row.choices: a dropdown each),
+-- the row's tip as its label's second line (spec.tipLines), and a row of
+-- samples (row.kind "sample", row.sample(parent, column) making one: they
+-- are drawn again as the grid is).
 UI.GRID_COL = 58
+local GRID_TIP_H = 12
 function UI.Grid(parent, spec, width)
     local f = CreateFrame("Frame", nil, parent)
     f.spec = spec
     local n = #spec.cols
-    local left = width - n * UI.GRID_COL
-    f.heads, f.cells, f.labels, f.dashes = {}, {}, {}, {}
-    for i, col in ipairs(spec.cols) do
-        local h = UI.Plain(f, 10, C.goldDark)
-        h:SetPoint("TOP", f, "TOPLEFT", left + (i - 0.5) * UI.GRID_COL, -2)
-        h:SetWidth(UI.GRID_COL - 2)
-        h:SetText(col.label)
-        f.heads[i] = h
-    end
-    local y = -18
-    for r, row in ipairs(spec.rows) do
-        local label = UI.Plain(f, 12, C.text)
-        label:SetPoint("LEFT", f, "TOPLEFT", 0, y - UI.CHECK_H / 2)
-        label:SetWidth(left - 8)
-        label:SetJustifyH("LEFT")
-        label:SetText(row.label)
-        f.labels[r] = label
-        f.cells[r] = {}
-        for i, key in ipairs(row.keys) do
-            local x = left + (i - 0.5) * UI.GRID_COL
-            if key then
-                local cell = UI.Check(f, { kind = "check", key = key,
-                    label = row.label .. ": " .. spec.cols[i].label, tip = row.tip }, CHECK, false)
-                cell.label:SetText("")
-                cell:SetPoint("CENTER", f, "TOPLEFT", x, y - UI.CHECK_H / 2)
-                cell.corner = Fill(cell, "OVERLAY", C.gold)
-                cell.corner:SetSize(5, 5)
-                cell.corner:SetPoint("TOPRIGHT", cell, "TOPRIGHT", 1, 1)
-                cell.corner:Hide()
-                f.cells[r][i] = cell
-            else
-                local dash = UI.Plain(f, 12, C.dim)
-                dash:SetPoint("CENTER", f, "TOPLEFT", x, y - UI.CHECK_H / 2)
-                dash:SetText("-")
-                f.dashes[#f.dashes + 1] = dash
-            end
+    local colW = spec.colWidth or UI.GRID_COL
+    local left = width - n * colW
+    f.heads, f.cells, f.labels, f.dashes, f.tips, f.samples = {}, {}, {}, {}, {}, {}
+    local y = 0
+    local function Heads()
+        for i, col in ipairs(spec.cols) do
+            local h = UI.Plain(f, 10, C.goldDark)
+            h:SetPoint("TOP", f, "TOPLEFT", left + (i - 0.5) * colW, y - 2)
+            h:SetWidth(colW - 2)
+            h:SetText(col.label)
+            f.heads[i] = h
         end
-        y = y - UI.CHECK_H - 4
+        y = y - 18
+    end
+    if not (spec.rows[1] and spec.rows[1].kind == "sample") then Heads() end
+    for r, row in ipairs(spec.rows) do
+        local tall = UI.CHECK_H + (spec.tipLines and row.tip and GRID_TIP_H or 0)
+        if row.kind == "sample" then
+            -- the samples over the columns' heads, the row's label at their left
+            local label = UI.Plain(f, 11, C.dim)
+            label:SetPoint("LEFT", f, "TOPLEFT", 0, y - 20)
+            label:SetText(row.label)
+            f.tips[#f.tips + 1] = label
+            for i in ipairs(spec.cols) do
+                local made = row.sample and row.sample(f, i)
+                if made then
+                    made:SetPoint("CENTER", f, "TOPLEFT", left + (i - 0.5) * colW, y - 20)
+                    f.samples[#f.samples + 1] = made
+                end
+            end
+            y = y - 42
+            Heads()
+        else
+            local mid = y - tall / 2
+            local label = UI.Plain(f, 12, C.text)
+            if tall > UI.CHECK_H then
+                label:SetPoint("TOPLEFT", f, "TOPLEFT", 0, y - 3)
+            else
+                label:SetPoint("LEFT", f, "TOPLEFT", 0, mid)
+            end
+            label:SetWidth(left - 8)
+            label:SetJustifyH("LEFT")
+            label:SetText(row.label)
+            f.labels[r] = label
+            if spec.tipLines and row.tip then
+                local tip = UI.Plain(f, 10, C.dim)
+                tip:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -1)
+                tip:SetWidth(left - 8)
+                tip:SetJustifyH("LEFT")
+                tip:SetWordWrap(false)
+                tip:SetText(row.tip)
+                f.tips[#f.tips + 1] = tip
+            end
+            f.cells[r] = {}
+            for i, key in ipairs(row.keys) do
+                local x = left + (i - 0.5) * colW
+                local name = row.label .. ": " .. spec.cols[i].label
+                if key and row.kind == "choice" then
+                    local cell = UI.Choice(f, { kind = "choice", key = key, label = name, tip = row.tip,
+                        choices = row.choices }, colW - 10, false)
+                    cell.label:Hide()
+                    cell:SetHeight(22)
+                    cell:SetPoint("CENTER", f, "TOPLEFT", x, mid)
+                    cell.corner = Fill(cell.button, "OVERLAY", C.gold)
+                    cell.corner:SetSize(5, 5)
+                    cell.corner:SetPoint("TOPRIGHT", cell.button, "TOPRIGHT", 0, 0)
+                    cell.corner:Hide()
+                    f.cells[r][i] = cell
+                elseif key then
+                    local cell = UI.Check(f, { kind = "check", key = key, label = name, tip = row.tip }, CHECK, false)
+                    cell.label:SetText("")
+                    cell:SetPoint("CENTER", f, "TOPLEFT", x, mid)
+                    cell.corner = Fill(cell, "OVERLAY", C.gold)
+                    cell.corner:SetSize(5, 5)
+                    cell.corner:SetPoint("TOPRIGHT", cell, "TOPRIGHT", 1, 1)
+                    cell.corner:Hide()
+                    f.cells[r][i] = cell
+                else
+                    local dash = UI.Plain(f, 12, C.dim)
+                    dash:SetPoint("CENTER", f, "TOPLEFT", x, mid)
+                    dash:SetText("-")
+                    f.dashes[#f.dashes + 1] = dash
+                end
+            end
+            y = y - tall - 4
+        end
     end
     f:SetSize(width, -y)
     function f:Refresh(enabled)
@@ -841,7 +895,8 @@ function UI.Grid(parent, spec, width)
             end
         end
         local c = enabled and C.text or C.dim
-        for _, l in ipairs(self.labels) do l:SetTextColor(c[1], c[2], c[3]) end
+        for _, l in pairs(self.labels) do l:SetTextColor(c[1], c[2], c[3]) end
+        for _, s in ipairs(self.samples) do s:SetAlpha(enabled and 1 or 0.55) end
     end
     return f
 end

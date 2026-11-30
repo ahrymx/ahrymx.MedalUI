@@ -566,6 +566,9 @@ function Region:SetSwipeTexture(t) self.swipeTexture = t end
 function Region:SetUseCircularEdge(on) self.circular = on end
 function Region:SetDrawEdge(on) self.drawEdge = on end
 function Region:SetDrawBling(on) self.drawBling = on end
+-- (2026-11-30) an aura's shade: its darkness, and its side (Shared > Auras, Look)
+function Region:SetSwipeColor(r, g, b, a) self.swipeColor = { r, g, b, a } end
+function Region:SetReverse(on) self.reverse = on end
 function Region:GetCountdownFontString()
     if not modern then return end
     self.countdown = self.countdown or new("FontString", self)
@@ -6523,13 +6526,18 @@ if barPass then
             -- the header's, or one off the sheet shown
           elseif c.spec.kind == "grid" then
             local rows = {}
+            -- (a row of samples: how many; a choice's box: its value)
             for i, row in ipairs(c.spec.rows) do
                 local cells = {}
                 for j in ipairs(c.spec.cols) do
-                    local cell = c.cells[i][j]
-                    cells[j] = not cell and "-" or ((cell.tick.shown and "x" or "o") .. (cell.corner.shown and "*" or ""))
+                    local cell = c.cells[i] and c.cells[i][j]
+                    local mark = cell and cell.corner.shown and "*" or ""
+                    if not cell then cells[j] = "-"
+                    elseif cell.tick then cells[j] = (cell.tick.shown and "x" or "o") .. mark
+                    else cells[j] = "[" .. cell.button.value.text .. "]" .. mark end
                 end
-                rows[i] = row.label .. "=" .. table.concat(cells)
+                rows[i] = row.label .. "=" .. (row.kind == "sample" and (#c.samples .. " samples")
+                    or table.concat(cells))
             end
             local r = resolve(c)
             print("  grid", string.format("at=%d,%d %dx%d", r[1] - top[1], r[2] - top[2], c.w, c.h),
@@ -6840,10 +6848,13 @@ if barPass then
     ;(function()
         -- each family starts where its frames did: nothing changes for a
         -- player until the shared value is set
+        -- (but a loose family's: its pieces start apart, each as it was)
         local off = {}
         for shared, keys in pairs(ns.SHARED) do
             for _, k in ipairs(keys) do
-                if ns.OptionDefault(k) ~= ns.OptionDefault(shared) then table.insert(off, k) end
+                if ns.OptionDefault(k) ~= ns.OptionDefault(shared) and not ns.SHARED_LOOSE[shared] then
+                    table.insert(off, k)
+                end
             end
         end
         table.sort(off)
@@ -6888,7 +6899,7 @@ if barPass then
         ns.OpenOptions("shared/auras")
         local grid
         for _, c in ipairs(ns.optionPages[page.opened].controls) do
-            if c.spec.kind == "grid" then grid = c end
+            if c.spec.kind == "grid" and c.spec.label == ns.L["Auras"] then grid = c end
         end
         local function row(label)
             for i, r in ipairs(grid.spec.rows) do
@@ -6926,6 +6937,61 @@ if barPass then
         ns.SetOption("auraDebuffs", true)
         ns.SetOption("arenaMine", true)
         state("restored")
+    end)()
+    -- (2026-11-30) Shared > Auras, Look: a loose family. Each piece starts as
+    -- it was drawn; All, once set, moves every piece without its own; the
+    -- icons are drawn again as their piece's option changes
+    ;(function()
+        local b = ns.units.target
+        local row, cc, boss = b.buffWidgets[1], b.ccWidget, b.bossDebuff
+        local heard = {}
+        for _, k in ipairs({ "lookRowCd", "lookCCCd", "lookBossCd" }) do
+            ns.OnSetting(k, function(v) table.insert(heard, k .. "=" .. tostring(v)) end)
+        end
+        local function icon(btn)
+            local cd, t = btn.cooldown, btn.timer
+            local p = t.points and next(t.points)
+            return string.format("swipe=%s edge=%s reverse=%s timer=%s@%s size=%s", tostring(cd.swipeColor
+                and cd.swipeColor[4]), tostring(cd.drawEdge), tostring(cd.reverse), tostring(t.shown ~= false),
+                tostring(p), tostring(select(2, t:GetFont())))
+        end
+        local function state(tag)
+            local o = {}
+            for _, k in ipairs({ "lookRowCd", "lookCCCd", "lookBossCd" }) do
+                table.insert(o, k .. "=" .. tostring(ns.db[k]) .. (ns.OptionOwn(k) and " own" or ""))
+            end
+            print("look " .. tag, "all=" .. tostring(ns.db.lookCd), table.concat(o, " "),
+                "heard=" .. table.concat(heard, ","))
+            for i = #heard, 1, -1 do heard[i] = nil end
+        end
+        print("look row", icon(row))
+        print("look cc", icon(cc))
+        print("look boss", icon(boss))
+        state("start")
+        ns.SetOption("lookCd", false)
+        state("all off")
+        ns.SetOption("lookCd", true)
+        state("all on")
+        ns.SetOption("lookRowCd", false)
+        state("rows their own")
+        ns.SetOption("lookCdPos", "below")
+        ns.SetOption("lookCdSize", 1.5)
+        ns.SetOption("lookInvert", true)
+        ns.SetOption("lookShade", 0.4)
+        ns.SetOption("lookEdge", false)
+        print("look row moved", icon(row))
+        print("look cc moved", icon(cc))
+        ns.SetOption("lookCCEdge", true)
+        print("look cc its edge", icon(cc), "boss " .. icon(boss))
+        -- (the shared values unset, then each piece told: back to its own)
+        for k in pairs(ns.SHARED_LOOSE) do MedalUIDB.global[k] = nil end
+        for k in pairs(ns.SHARED_LOOSE) do
+            for _, f in ipairs(ns.SHARED[k]) do
+                MedalUIDB.global[f] = nil
+                ns.SetOption(f, ns.db[f])
+            end
+        end
+        print("look restored", icon(row), "cc " .. icon(cc))
     end)()
     -- the side panel off greys its page, each tab's own switch too
     page.settings.side:Set(false)
@@ -7178,7 +7244,8 @@ if barPass then
         found("switch")
         Search("s")
         print("options.search one letter", "shown=" .. tostring(win.finds.shown), ns.OptionsShown())
-        Search("sweep", 1)
+        -- (the second find: the first is Shared > Auras, Look's Sweep edge)
+        Search("sweep", 2)
         local f = ns.optionPages[ns.OptionsShown()]
         print("options.search chosen", ns.OptionsShown(), "scroll=" .. win.scroll:GetVerticalScroll(),
             "flash=" .. tostring(win.flash.shown) .. " on " .. tostring(win.flash.control and win.flash.control.spec.label),
@@ -7195,7 +7262,7 @@ if barPass then
         print("options./mdlui bar", ns.OptionsShown())
         -- sheets: the one shown, by path; each page remembers its own
         local function sheet(p) return tostring((ns.optionPages[p] or {}).sheet) end
-        Search("sweep", 1)
+        Search("sweep", 2)
         print("options.sheet search chosen", ns.OptionsShown(), "sheet=" .. sheet("console/bar"))
         ns.OpenOptions("console/bar#visibility")
         local direct = sheet("console/bar")

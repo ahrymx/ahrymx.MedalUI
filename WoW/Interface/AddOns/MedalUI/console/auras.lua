@@ -227,8 +227,132 @@ local function IsCCAura(aura)
     return false
 end
 
--- Timer text OnUpdate with throttling
+-- Its brightness as it pulses, from its running time.
+local function Pulse(at) return 0.65 + 0.35 * math.abs(math.sin(at * 3)) end
+
+-- ------------------------------------------------------------ the look
+-- (2026-11-30) Settings > Shared > Auras, Look (settings.lua's LOOK_PARTS):
+-- each piece's countdown, shade and effects. The pieces: the rows' icons
+-- ("row"), the crowd control and the boss debuff in the middle ("cc",
+-- "boss"). Every icon is drawn by StyleIcon, and drawn again as an option
+-- of its piece changes.
+local PIECE_KEY = {}
+for _, piece in ipairs(ns.LOOK_PIECES) do PIECE_KEY[piece[1]] = piece[2] end
+local LAST = 3                          -- the last seconds: red, and the pulse
+local TIME = { 1, 0.9, 0.2 }
+local TIME_LATE = { 1, 0.25, 0.2 }
+
+-- A piece's look, as its options are now.
+function ns.AuraLook(piece)
+    local k, db = "look" .. PIECE_KEY[piece], ns.db
+    return { cd = db[k .. "Cd"] and true or false, pos = db[k .. "CdPos"], size = tonumber(db[k .. "CdSize"]) or 1,
+        color = db[k .. "CdColor"] and true or false, invert = db[k .. "Invert"] and true or false,
+        shade = tonumber(db[k .. "Shade"]) or 0.6, edge = db[k .. "Edge"] and true or false,
+        flash = db[k .. "Flash"] and true or false, pulse = db[k .. "Pulse"] and true or false }
+end
+
+-- The countdown's place on the icon: its point, the icon's, a nudge in.
+local SPOTS = {
+    center = { "CENTER", "CENTER", 0, 0 }, top = { "TOP", "TOP", 0, -1 }, bottom = { "BOTTOM", "BOTTOM", 0, 1 },
+    topleft = { "TOPLEFT", "TOPLEFT", 1, -1 }, topright = { "TOPRIGHT", "TOPRIGHT", -1, -1 },
+    bottomleft = { "BOTTOMLEFT", "BOTTOMLEFT", 1, 1 }, bottomright = { "BOTTOMRIGHT", "BOTTOMRIGHT", -1, 1 },
+    below = { "TOP", "BOTTOM", 0, -1 },
+}
+
+-- The client's own time on a live row's icon (Blizzard's aura container,
+-- whose times this addon may not read in combat): red in the last seconds
+-- by a colour curve the client follows, where it has them.
+local lateCurve
+local function LateCurve()
+    if lateCurve == nil then
+        lateCurve = false
+        local Curve, Step = C_CurveUtil and C_CurveUtil.CreateColorCurve, Enum and Enum.LuaCurveType
+        if Curve and Step and CreateColor then
+            local ok, curve = pcall(Curve)
+            if ok and curve and pcall(function()
+                curve:SetType(Step.Step)
+                curve:AddPoint(0, CreateColor(TIME_LATE[1], TIME_LATE[2], TIME_LATE[3], 1))
+                curve:AddPoint(LAST, CreateColor(TIME[1], TIME[2], TIME[3], 1))
+            end) then
+                lateCurve = curve
+            end
+        end
+    end
+    return lateCurve or nil
+end
+local function BindTime(btn, look)
+    if not btn.SetDurationText then return end
+    local PROPERTY = Enum and Enum.DurationTextBindingProperty
+    local curve = look.color and PROPERTY and LateCurve()
+    pcall(btn.SetDurationText, btn, btn.timer,
+        curve and { textColor = { curve = curve, property = PROPERTY.RemainingDuration } } or nil)
+end
+
+local styled = setmetatable({}, { __mode = "k" })   -- every icon drawn, and its piece
+
+-- An icon drawn as its piece's look says: the shade (its side and
+-- darkness), the sweep's edge, the flash, the countdown's place and size
+-- (the stacks move to the top right when it takes theirs).
+local function StyleIcon(btn, piece)
+    styled[btn] = piece
+    local look = ns.AuraLook(piece)
+    btn.look = look
+    local cd = btn.cooldown
+    if cd then
+        if cd.SetReverse then cd:SetReverse(look.invert) end
+        cd:SetSwipeColor(0, 0, 0, look.shade)
+        cd:SetDrawSwipe(look.shade > 0)
+        cd:SetDrawEdge(look.edge)
+        if cd.SetDrawBling then cd:SetDrawBling(look.flash) end
+    end
+    local t = btn.timer
+    if t then
+        local spot = SPOTS[look.pos] or SPOTS.center
+        t:ClearAllPoints()
+        t:SetPoint(spot[1], btn, spot[2], spot[3], spot[4])
+        t:SetFont(ns.font, math.max(6, math.floor((btn.timerBase or 11) * look.size + 0.5)), "")
+        t:SetTextColor(TIME[1], TIME[2], TIME[3])
+        t:SetShown(look.cd)
+        if btn.live then BindTime(btn, look) end
+    end
+    if btn.count then
+        btn.count:ClearAllPoints()
+        if look.cd and look.pos == "bottomright" then
+            btn.count:SetPoint("TOPRIGHT", -1, -1)
+        else
+            btn.count:SetPoint("BOTTOMRIGHT", -1, 1)
+        end
+    end
+    if not btn.live and not look.pulse and btn.pulseAt then
+        btn.pulseAt = nil
+        btn:SetAlpha(1)
+    end
+end
+
+for _, part in ipairs(ns.LOOK_PARTS) do
+    for _, piece in ipairs(ns.LOOK_PIECES) do
+        ns.OnSetting("look" .. piece[2] .. part[1], function()
+            for btn, p in pairs(styled) do
+                if p == piece[1] then StyleIcon(btn, p) end
+            end
+        end)
+    end
+end
+
+-- Timer text OnUpdate with throttling; its colour and pulse in the last
+-- seconds, as the look says
 local function OnTimerUpdate(self, elapsed)
+    local look = self.look
+    if look and look.pulse and self.expires then
+        local rem = self.expires - GetTime()
+        if rem > 0 and rem < LAST then
+            self.pulseAt = (self.pulseAt or 0) + elapsed
+            self:SetAlpha(Pulse(self.pulseAt))
+        elseif self.pulseAt then
+            self.pulseAt = nil
+            self:SetAlpha(1)
+        end
+    end
     self.throttle = (self.throttle or 0) + elapsed
     if self.throttle < 0.1 then return end
     self.throttle = 0
@@ -241,6 +365,10 @@ local function OnTimerUpdate(self, elapsed)
         return
     end
     local rem = self.expires - GetTime()
+    if look and look.color then
+        local c = rem < LAST and TIME_LATE or TIME
+        self.timer:SetTextColor(c[1], c[2], c[3])
+    end
     if rem <= 0 then
         self.timer:SetText("")
     elseif rem >= 10 then
@@ -320,9 +448,6 @@ local function GlowEdges(f, h, side, window)
     return edges, cut
 end
 
--- Its brightness as it pulses, from its running time.
-local function Pulse(at) return 0.65 + 0.35 * math.abs(math.sin(at * 3)) end
-
 -- A glow round a frame's edges, behind the stone console art, pulsing: a
 -- debuff the player dispels, in its type's colour, or the unit's aggro.
 -- The canvas's copies draw theirs with it too (options/canvas.lua).
@@ -366,16 +491,13 @@ local function CreateCCWidget(parent, size)
 
     f.cooldown = CreateFrame("Cooldown", nil, f, "CooldownFrameTemplate")
     f.cooldown:SetAllPoints(f.icon)
-    f.cooldown:SetSwipeColor(0, 0, 0, 0.75)
-    f.cooldown:SetDrawEdge(true)
-    f.cooldown:SetDrawSwipe(true)
     if f.cooldown.SetHideCountdownNumbers then
         f.cooldown:SetHideCountdownNumbers(true)
     end
 
-    f.timer = ns.Text(f.cooldown, size <= 26 and 11 or 13)
-    f.timer:SetPoint("CENTER", f.cooldown, "CENTER", 0, 0)
-    f.timer:SetTextColor(1, 0.9, 0.2)
+    f.timerBase = size <= 26 and 11 or 13
+    f.timer = ns.Text(f.cooldown, f.timerBase)
+    StyleIcon(f, "cc")
 
     f:SetScript("OnUpdate", OnTimerUpdate)
     f:Hide()
@@ -478,13 +600,14 @@ local function RowIcon(health, size)
     btn.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     btn.cooldown = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate")
     btn.cooldown:SetAllPoints(btn.icon)
-    btn.cooldown:SetSwipeColor(0, 0, 0, 0.6)
-    btn.cooldown:SetDrawEdge(false)
-    btn.cooldown:SetDrawSwipe(true)
     if btn.cooldown.SetHideCountdownNumbers then btn.cooldown:SetHideCountdownNumbers(true) end
     btn.count = ns.Text(btn, 9)
-    btn.count:SetPoint("BOTTOMRIGHT", -1, 1)
     btn.count:SetTextColor(1, 1, 1)
+    -- its time (the look's Countdown), ticking as the middle's do
+    btn.timerBase = math.max(7, math.floor(size * 0.55 + 0.5))
+    btn.timer = ns.Text(btn.cooldown, btn.timerBase)
+    StyleIcon(btn, "row")
+    btn:SetScript("OnUpdate", OnTimerUpdate)
     AttachTooltip(btn)
     btn:Hide()
     return btn
@@ -541,24 +664,52 @@ local function CreateBossDebuffWidget(health, size)
 
     btn.cooldown = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate")
     btn.cooldown:SetAllPoints(btn.icon)
-    btn.cooldown:SetSwipeColor(0, 0, 0, 0.75)
-    btn.cooldown:SetDrawEdge(true)
-    btn.cooldown:SetDrawSwipe(true)
     if btn.cooldown.SetHideCountdownNumbers then
         btn.cooldown:SetHideCountdownNumbers(true)
     end
 
-    btn.timer = ns.Text(btn.cooldown, size <= 26 and 11 or 13)
-    btn.timer:SetPoint("CENTER", btn.cooldown, "CENTER", 0, 0)
-    btn.timer:SetTextColor(1, 0.9, 0.2)
+    btn.timerBase = size <= 26 and 11 or 13
+    btn.timer = ns.Text(btn.cooldown, btn.timerBase)
 
     btn.count = ns.Text(btn, 10)
-    btn.count:SetPoint("BOTTOMRIGHT", -1, 1)
     btn.count:SetTextColor(1, 1, 1)
+    StyleIcon(btn, "boss")
 
     btn:SetScript("OnUpdate", OnTimerUpdate)
     AttachTooltip(btn)
     btn:Hide()
+    return btn
+end
+
+-- (2026-11-30) A piece's icon for the settings (Shared > Auras, Look's
+-- sample row): made as the frames' are, drawn by the same look, over a
+-- ten-second aura that starts again as it runs out.
+local SAMPLE_ICONS = { row = "Interface\\Icons\\Spell_Nature_Rejuvenation",
+    cc = "Interface\\Icons\\Spell_Nature_Polymorph", boss = "Interface\\Icons\\Ability_Creature_Cursed_01" }
+local SAMPLE_TIME = 10
+function ns.AuraSample(parent, piece)
+    local btn
+    if piece == "row" then
+        btn = RowIcon(parent, 20)
+    elseif piece == "cc" then
+        btn = CreateCCWidget(parent, 30)
+    else
+        btn = CreateBossDebuffWidget(parent, 30)
+    end
+    btn:ClearAllPoints()
+    btn:SetFrameLevel(parent:GetFrameLevel() + 2)
+    btn:SetScript("OnEnter", nil)
+    btn:SetScript("OnLeave", nil)
+    btn.icon:SetTexture(SAMPLE_ICONS[piece])
+    btn:SetScript("OnUpdate", function(self, elapsed)
+        if not self.expires or self.expires <= GetTime() then
+            local now = GetTime()
+            self.expires = now + SAMPLE_TIME
+            self.cooldown:SetCooldown(now, SAMPLE_TIME)
+        end
+        OnTimerUpdate(self, elapsed)
+    end)
+    btn:Show()
     return btn
 end
 
@@ -592,6 +743,7 @@ local function StubAuras(unit)
     return { glow = has("glow") and SimDispel(i), cc = has("cc"), buffs = has("buffs"), boss = has("boss"),
         mine = has("mine") and MINE[(i - 1) % 3 + 1] }
 end
+local STUB_TIMES = { "14", "6", "22" }   -- the preview's debuffs' times
 local MINE_ICONS = { "Spell_Shadow_ShadowWordPain", "Spell_Holy_SearingLight", "Spell_Shadow_AbominationExplosion" }
 -- The preview's icons, for the editor's canvas too (options/canvas.lua).
 ns.STUB_ICONS = {
@@ -647,6 +799,7 @@ local function ApplyStubAuras(b)
             if b1 then
                 b1.icon:SetTexture("Interface\\Icons\\Spell_Nature_Rejuvenation")
                 b1.count:SetText("")
+                b1.stubText, b1.expires = "12", nil
                 b1.tooltipTitle = Tr["Rejuvenation"]
                 b1.tooltipDesc = Tr["Heals 1,420 over 15 sec."]
                 b1:Show()
@@ -655,6 +808,7 @@ local function ApplyStubAuras(b)
             if b2 then
                 b2.icon:SetTexture("Interface\\Icons\\Spell_Nature_ResistNature")
                 b2.count:SetText("3")
+                b2.stubText, b2.expires = "5", nil
                 b2.tooltipTitle = Tr["Lifebloom (3)"]
                 b2.tooltipDesc = Tr["Heals 3,150 over 15 sec. When it expires, blooms for direct healing."]
                 b2:Show()
@@ -685,6 +839,7 @@ local function ApplyStubAuras(b)
             if k <= n then
                 btn.icon:SetTexture("Interface\\Icons\\" .. MINE_ICONS[k])
                 btn.count:SetText("")
+                btn.stubText, btn.expires = STUB_TIMES[k], nil
                 btn.tooltipTitle = format(Tr["Debuff %d"], k)
                 btn.tooltipDesc = Tr["Simulated"]
             end
@@ -797,15 +952,17 @@ local function LiveIcon(row)
         btn:SetIcon(icon)
         local cd = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate")
         cd:SetAllPoints(icon)
-        cd:SetSwipeColor(0, 0, 0, 0.6)
-        cd:SetDrawEdge(false)
-        cd:SetDrawSwipe(true)
         if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(true) end
         btn:SetDurationCooldown(cd)
         local count = ns.Text(btn, 9)
-        count:SetPoint("BOTTOMRIGHT", -1, 1)
         count:SetTextColor(1, 1, 1)
         btn:SetApplicationCount(count)
+        -- (2026-11-30) its look: the time is the client's (BindTime), as
+        -- the container's times are secret in combat
+        btn.live, btn.cooldown, btn.count = true, cd, count
+        btn.timerBase = math.max(7, math.floor((row.liveSize or ICON) * 0.55 + 0.5))
+        btn.timer = ns.Text(cd, btn.timerBase)
+        StyleIcon(btn, "row")
         -- (2026-11-22) your own buffs: a right click takes it off, as the
         -- side panel's Auras tab does (the client's, so in combat too)
         if row.cancels then pcall(btn.SetCancelAuraButtons, btn, "RightButtonUp") end
@@ -1303,9 +1460,11 @@ local function ScanUnitAuras(b)
                 btn.icon:SetTexture(aura.icon)
                 local n = aura.applications
                 btn.count:SetText((n and not ns.IsSecret(n) and n > 1) and tostring(n) or "")
+                btn.stubText, btn.expires = nil, nil
                 if aura.duration and aura.expirationTime and not ns.IsSecret(aura.duration)
                     and not ns.IsSecret(aura.expirationTime) and aura.duration > 0 then
                     btn.cooldown:SetCooldown(aura.expirationTime - aura.duration, aura.duration)
+                    btn.expires = aura.expirationTime
                 end
                 btn:Show()
             end
@@ -1365,9 +1524,11 @@ local function ScanUnitAuras(b)
                 btn.icon:SetTexture(aura.icon)
                 local stacks = aura.applications
                 btn.count:SetText((stacks and not ns.IsSecret(stacks) and stacks > 1) and tostring(stacks) or "")
+                btn.stubText, btn.expires = nil, nil
                 if aura.duration and aura.expirationTime and not ns.IsSecret(aura.duration)
                     and not ns.IsSecret(aura.expirationTime) and aura.duration > 0 then
                     btn.cooldown:SetCooldown(aura.expirationTime - aura.duration, aura.duration)
+                    btn.expires = aura.expirationTime
                 end
             end
             for k, btn in ipairs(b.mineWidgets) do btn:SetShown(k <= #list) end

@@ -525,7 +525,8 @@ ns.PER_CLASS = PER_CLASS
 -- a frame's option the player has not set is the shared one; one set is
 -- the frame's own, and wins. Set back to the shared value, it follows it
 -- again (a choice equal to its base is not saved). Each family's defaults
--- are the same, so the shared value changes nothing until it is changed.
+-- are the same, so the shared value changes nothing until it is changed
+-- (but a loose family's, below: its pieces' own defaults until it is set).
 local SHARED = {
     moverHover = { "minimapMoverHover", "partyMoverHover", "raidMoverHover", "bgMoverHover",
         "bossMoverHover", "arenaMoverHover" },
@@ -537,6 +538,45 @@ local SHARED = {
     sharedDebuffs = { "auraDebuffs", "partyDebuffs", "raidDebuffs", "bgDebuffs", "bossMine", "arenaMine" },
     sharedBoss = { "auraBoss", "partyBoss", "raidBoss" },
 }
+-- (2026-11-30) Settings > Shared > Auras, Look: how an aura icon on the
+-- unit frames looks, piece by piece (console/auras.lua's StyleIcon): the
+-- rows' icons, the crowd control and the boss debuff in the middle. Each
+-- part has a shared value (look<Part>) and a piece's own (look<Piece><Part>).
+-- A loose family (SHARED_LOOSE): its pieces start apart, each as it was
+-- drawn before, and follow the shared value only once it is set.
+ns.LOOK_PIECES = { { "row", "Row" }, { "cc", "CC" }, { "boss", "Boss" } }
+-- part, the shared default, the pieces' own (nil: the shared one's), the
+-- piece that has none
+ns.LOOK_PARTS = {
+    { "Cd", true, { false, true, true } },          -- the countdown shown
+    { "CdPos", "center" },                          -- where on the icon
+    { "CdSize", 1 },                                -- a scale of its size
+    { "CdColor", false },                           -- red in the last seconds
+    { "Invert", false },                            -- the shade over the time gone
+    { "Shade", 0.75, { 0.6, 0.75, 0.75 } },         -- the shade's darkness
+    { "Edge", true, { false, true, true } },        -- the sweep's bright edge
+    { "Flash", true },                              -- the flash as it ends
+    { "Pulse", false, nil, "row" },                 -- throbs in the last seconds
+}
+local SHARED_LOOSE = {}
+for _, part in ipairs(ns.LOOK_PARTS) do
+    local shared = "look" .. part[1]
+    DEFAULTS[shared] = part[2]
+    SHARED_LOOSE[shared] = true
+    local keys = {}
+    for i, piece in ipairs(ns.LOOK_PIECES) do
+        if piece[1] ~= part[4] then
+            local key = "look" .. piece[2] .. part[1]
+            local own = part[3] and part[3][i]
+            if own == nil then own = part[2] end
+            DEFAULTS[key] = own
+            table.insert(keys, key)
+        end
+    end
+    SHARED[shared] = keys
+end
+ns.SHARED_LOOSE = SHARED_LOOSE
+
 local SHARED_OF = {}
 for shared, keys in pairs(SHARED) do
     for _, key in ipairs(keys) do SHARED_OF[key] = shared end
@@ -586,7 +626,8 @@ local function Base(key)
     local shared = v == nil and SHARED_OF[key]
     if shared then
         v = MedalUIDB and MedalUIDB.global and MedalUIDB.global[shared]
-        if v == nil then v = Base(shared) end
+        -- (a loose family's piece: its own default, until the shared is set)
+        if v == nil and not SHARED_LOOSE[shared] then v = Base(shared) end
     end
     if v == nil then v = DEFAULTS[key] end
     return v
@@ -611,7 +652,9 @@ local layered = setmetatable({}, {
     __newindex = function(_, key, value)
         if key == "consoleProfile" then
             MedalUIDB.consoleProfile = value
-        elseif value == Base(key) then
+        elseif value == Base(key) and not SHARED_LOOSE[key] then
+            -- (a loose family's shared value, once set, stays set: its
+            -- pieces follow it, not their own defaults, from then on)
             Store(key)[key] = nil
         else
             Store(key)[key] = value
