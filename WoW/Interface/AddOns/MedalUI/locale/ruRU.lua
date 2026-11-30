@@ -1633,7 +1633,6 @@ L["%s: the page, by macro conditional"] = "%s: страница по услов�
 L["A %s debuff's glow on the canvas, in its colour (Unit Frames > General > Highlights). One type at a time."] =
     "Свечение дебаффа типа «%s» на холсте, в его цвете (Рамки юнитов > Общее > Подсветка). По одному типу за раз."
 L["A dark edge round the letters."] = "Тёмная кайма вокруг букв."
-L["A party, a raid, bosses and an arena to edit out of a group"] = "Группа, рейд, боссы и арена для правки вне группы"
 L["A text's font size, an icon's width and height."] = "Размер шрифта текста, ширина и высота значка."
 L["Above"] = "Над"
 L["Addon off"] = "Модификация выключена"
@@ -3383,3 +3382,9 @@ L["The icon throbs."] = "Значок пульсирует."
 L["All sets every icon that has not chosen its own; a gold corner marks one that has. Each starts as it was drawn."] =
     "«Все» задаёт каждый значок без собственного выбора; золотой уголок отмечает значок со своим выбором. "
     .. "Каждый начинает таким, каким был нарисован."
+-- (2026-11-30) the unit-frame editor's footer
+L["Aura settings"] = "Настройки аур"
+L["Unit frame settings"] = "Настройки рамок"
+L["Settings > Shared > Auras: which auras each frame shows, the dispel glows, and how the icons look."] =
+    "Настройки > Общее > Ауры: какие ауры показывает каждая рамка, свечение рассеивания и вид значков."
+L["Settings > Unit Frames > General."] = "Настройки > Рамки юнитов > Общее."

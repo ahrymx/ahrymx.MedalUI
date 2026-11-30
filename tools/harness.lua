@@ -17719,6 +17719,19 @@ local function EditorPass()
     print("editor preview", tostring(was) .. "->" .. tostring(ns.db.simParty), w.preview.text.text,
         "pill=" .. tostring(w.preview.tick:IsShown()))
     w.preview.scripts.OnClick(w.preview)
+    -- (2026-11-30) the footer's ways to the settings, left of Close: each
+    -- opens its page over the editor, which stays open
+    do
+        local o = {}
+        for _, b in ipairs(w.settingsButtons) do
+            local p = b.points.RIGHT
+            b.scripts.OnClick(b)
+            table.insert(o, b.text.text .. "@" .. (p[1] == w.close and "close" or p[1] == w.settingsButtons[2] and "auras" or "?") .. "->"
+                .. tostring(ns.OptionsShown()) .. "#" .. tostring((ns.optionPages[ns.OptionsShown()] or {}).sheet))
+        end
+        print("editor settings", table.concat(o, " "), "editor shown=" .. tostring(w.shown))
+        ns.CloseOptions()
+    end
     w:Hide()
     w.scripts.OnHide(w)
     SlashCmdList.MDLUI("edit")

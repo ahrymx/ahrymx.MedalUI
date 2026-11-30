@@ -13,7 +13,8 @@
 -- the chosen piece's, its name, Changed and Shown in its band, its tabs
 -- (Place, Look, Auras) over its rows, applied as they change, Reset piece
 -- at its foot. The footer has the preview (simulate.lua's: a party, a
--- raid, bosses and an arena to edit out of a group) and Close. editor.lua
+-- raid, bosses and an arena to edit out of a group), the ways to the Unit
+-- Frames' and the Auras' settings, and Close. editor.lua
 -- is the model: what the pieces are, and where they go.
 --
 -- Opened by /mdlui edit, and by the button on each Unit Frames tab.
@@ -1015,7 +1016,9 @@ local function PieceCard()
 end
 
 -- The footer: the preview (a party, a raid, bosses and an arena to edit
--- out of a group) at its left, Close at its right.
+-- out of a group) at its left; at its right (2026-11-30, the user's) the
+-- ways to Settings > Unit Frames > General and Shared > Auras' General,
+-- then Close.
 local function Footer()
     local bar = Bar(false)
     window.foot = bar
@@ -1027,13 +1030,19 @@ local function Footer()
     preview.text = UI.Plain(bar, 12, C.text)
     preview.text:SetPoint("LEFT", preview, "RIGHT", 10, 0)
     preview.text:SetText(Tr["Preview"])
-    preview.line = UI.Plain(bar, 11, C.faint)
-    preview.line:SetPoint("LEFT", preview.text, "RIGHT", 10, 0)
-    preview.line:SetText(Tr["A party, a raid, bosses and an arena to edit out of a group"])
     window.preview = preview
     local close = UI.Button(bar, Tr["Close"], 64, 26, function() window:Hide() end, nil, "quiet")
     close:SetPoint("RIGHT", -8, 0)
     window.close = close
+    -- (the settings open over the editor, which stays open under them)
+    local auras = UI.Button(bar, Tr["Aura settings"], 112, 26, function() ns.OpenOptions("shared/auras#general") end,
+        Tr["Settings > Shared > Auras: which auras each frame shows, the dispel glows, and how the icons look."],
+        "secondary")
+    auras:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    local units = UI.Button(bar, Tr["Unit frame settings"], 140, 26, function() ns.OpenOptions("units/general") end,
+        Tr["Settings > Unit Frames > General."], "secondary")
+    units:SetPoint("RIGHT", auras, "LEFT", -8, 0)
+    window.settingsButtons = { units, auras }
 end
 
 local function Window()
