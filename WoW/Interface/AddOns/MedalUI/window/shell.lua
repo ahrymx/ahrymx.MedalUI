@@ -778,11 +778,43 @@ ns.window.scrollers = scrollers
 -- SetOwner, and an anchor ns.Tip takes. The windows' (w.Beside,
 -- ns.window.Outside), the side panel's (ns.side.Beside).
 local placing                                  -- PlaceTip's own SetPoint (the hook below)
-local function PlaceTip(frame, owner, side, tip, rise)
+local function PlaceTip(frame, owner, side, tip, rise, over)
     tip = tip or GameTooltip                   -- or another: the chat's clicked links (ItemRefTooltip)
     placing = true
     tip:ClearAllPoints()
     local k = frame:GetEffectiveScale() / tip:GetEffectiveScale()
+    if side == "up" or side == "below" then
+        -- (2026-11-30, the user's) clear of a console: over the highest of
+        -- the frame, the owner and what the mark clears (its over), or under
+        -- the lowest, hung from that piece itself, its middle across moved
+        -- over the owner's (in screen units, then the tooltip's)
+        local up = side == "up"
+        local edge, piece
+        local function Take(r)
+            local v = r and r.IsVisible and r:IsVisible() and (up and r:GetTop() or not up and r:GetBottom())
+            if type(v) ~= "number" or ns.IsSecret(v) then return end
+            v = v * r:GetEffectiveScale()
+            if not edge or (up and v > edge) or (not up and v < edge) then edge, piece = v, r end
+        end
+        Take(frame)
+        Take(owner)
+        for _, r in ipairs(over and over(frame, owner) or {}) do Take(r) end
+        piece = piece or frame
+        local function Middle(r)
+            local l, rr = r:GetLeft(), r:GetRight()
+            if not (l and rr) or ns.IsSecret(l) or ns.IsSecret(rr) then return nil end
+            return (l + rr) / 2 * r:GetEffectiveScale()
+        end
+        local mo, mp = Middle(owner), Middle(piece)
+        local dx = mo and mp and (mo - mp) / tip:GetEffectiveScale() or 0
+        if up then
+            tip:SetPoint("BOTTOM", piece, "TOP", dx, BESIDE)
+        else
+            tip:SetPoint("TOP", piece, "BOTTOM", dx, -BESIDE)
+        end
+        placing = false
+        return
+    end
     if side == "down" then
         -- under the frame, below the owner: its centre across, in the tooltip's scale
         local l, r, fl, fr = owner:GetLeft(), owner:GetRight(), frame:GetLeft(), frame:GetRight()
@@ -945,9 +977,9 @@ function ns.window.Choices(spec)
     return pop
 end
 
-function ns.window.Beside(frame, owner, side, rise)
+function ns.window.Beside(frame, owner, side, rise, over)
     GameTooltip:SetOwner(owner, "ANCHOR_NONE")
-    PlaceTip(frame, owner, side, nil, rise)
+    PlaceTip(frame, owner, side, nil, rise, over)
 end
 
 -- A frame tooltips stand outside: side its default (1: it stands on the
@@ -963,15 +995,26 @@ end
 -- ("ANCHOR_RIGHT" when not given). An anchor ns.Tip takes, as is.
 -- The marks are kept here, not on the frame: Blizzard's may be marked too
 -- (the Cooldown Manager's window), and nothing is written onto those.
-local marks = setmetatable({}, { __mode = "k" })    -- frame: { side, at, rise }
-function ns.window.Mark(frame, side, at, rise) marks[frame] = { side = side, at = at, rise = rise } end
+local marks = setmetatable({}, { __mode = "k" })    -- frame: { side, at, rise, over }
+-- (2026-11-30) side "up" or "below": over or under the frame, clear of it
+-- and of what over(frame, owner) lists (a console's pieces); a side
+-- function may answer either, or nil for the side towards the middle; at
+-- may be a function of the owner (the frame it stands for)
+function ns.window.Mark(frame, side, at, rise, over)
+    marks[frame] = { side = side, at = at, rise = rise, over = over }
+end
 
 local function Facing(frame, m)
     m = m or marks[frame]                       -- the mark of the frame it stands beside for (at)
-    if m and type(m.side) == "function" then return m.side() end
-    if m and m.side == "down" then return "down" end
+    if m and type(m.side) == "function" then
+        local s = m.side(frame)
+        if s ~= nil then return s end
+    elseif m and (m.side == "down" or m.side == "up" or m.side == "below") then
+        return m.side
+    end
+    local fallback = m and type(m.side) == "number" and m.side or 1
     local l, r, w = frame:GetLeft(), frame:GetRight(), UIParent:GetWidth()
-    if not (l and r and w and w > 0) then return m and m.side or 1 end
+    if not (l and r and w and w > 0) then return fallback end
     return (l + r) / 2 * frame:GetEffectiveScale() > w * UIParent:GetEffectiveScale() / 2 and 1 or -1
 end
 
@@ -979,7 +1022,10 @@ end
 local function Marked(owner)
     local f = owner
     while f and not marks[f] do f = f.GetParent and f:GetParent() end
-    if f then return marks[f].at or f, marks[f] end
+    if not f then return end
+    local at = marks[f].at
+    if type(at) == "function" then at = at(owner) end
+    return at or f, marks[f]
 end
 
 -- tip (a tooltip of its own, not GameTooltip: ItemRefTooltip; or a menu)
@@ -988,14 +1034,14 @@ end
 function ns.window.PlaceOutside(tip, owner, level)
     local f, m = Marked(owner)
     if not f then return false end
-    PlaceTip(f, level and owner or f, Facing(f, m), tip, m.rise)
+    PlaceTip(f, level and owner or f, Facing(f, m), tip, m.rise, m.over)
     return true
 end
 function ns.window.Unmark(frame) marks[frame] = nil end
 
 function ns.window.Outside(owner, fallback)
     local f, m = Marked(owner)
-    if f then return ns.window.Beside(f, owner, Facing(f, m), m.rise) end
+    if f then return ns.window.Beside(f, owner, Facing(f, m), m.rise, m.over) end
     GameTooltip:SetOwner(owner, type(fallback) == "string" and fallback or "ANCHOR_RIGHT")
 end
 
@@ -1011,7 +1057,7 @@ local function Own(owner)
     local f, m = Marked(owner)
     if not f then return end
     if GameTooltip.SetAnchorType then GameTooltip:SetAnchorType("ANCHOR_NONE") end
-    PlaceTip(f, owner, Facing(f, m), nil, m.rise)
+    PlaceTip(f, owner, Facing(f, m), nil, m.rise, m.over)
 end
 hooksecurefunc(GameTooltip, "SetOwner", function(_, owner) Own(owner) end)
 hooksecurefunc(GameTooltip, "SetPoint", function(self)

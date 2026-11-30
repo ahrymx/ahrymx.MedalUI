@@ -1065,6 +1065,28 @@ function GameTooltip_SetDefaultAnchor(tooltip, parent)
     tooltip:ClearAllPoints()
     tooltip:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -13, 64)
 end
+-- (2026-11-30) where the tooltip stands for owner hovered (console/tips.lua):
+-- by the game's default anchor and by an ANCHOR_RIGHT owner, its point, and
+-- its edge against the highest top (lowest foot) of what it must clear
+function harnessTipFor(owner, label)
+    local was = mouseOver
+    mouseOver = owner
+    local o = {}
+    for _, how in ipairs({ "default", "right" }) do
+        if how == "default" then GameTooltip_SetDefaultAnchor(GameTooltip, owner)
+        else GameTooltip:SetOwner(owner, "ANCHOR_RIGHT") end
+        local k = GameTooltip.order and GameTooltip.order[1]
+        local q = k and GameTooltip.points[k]
+        local rel = q and (q[1] == UIParent and "UIParent" or q[1] and (q[1].name or "frame")) or "-"
+        local r = q and resolve(GameTooltip)
+        o[#o + 1] = how .. "=" .. (q and string.format("%s>%s.%s(%.1f,%.1f)", k, rel, q[2], q[3], q[4]) or "none")
+            .. " anchor=" .. tostring(GameTooltip.anchor)
+            .. (r and string.format(" at=%.1f,%.1f", r[1], r[2]) or "")
+    end
+    o[#o + 1] = "beside=" .. tostring(MedalUI_TooltipBeside(owner))
+    mouseOver = was
+    print("tip outside " .. label, table.concat(o, " "))
+end
 function GameTooltip:ClearLines()
     if self.scripts.OnTooltipCleared then self.scripts.OnTooltipCleared(self) end
 end
@@ -6291,6 +6313,47 @@ local function out(tag, f, extra)
     print(string.format("%s\t%.1f\t%.1f\t%.1f\t%.1f\t%s", tag, r[1], r[2], r[3], r[4], extra or ""))
 end
 
+-- (2026-11-30, the user's) the console's tooltips outside it
+function TipOutsideCases()
+    local owners = { { "player", ns.units.player }, { "target", ns.units.target },
+        { "player buff", ns.units.player.buffWidgets[1] }, { "button 1", ActionButton1 },
+        { "bar 2 button", MultiBarBottomLeftButton1 }, { "bar 5 button", MultiBarLeftButton1 } }
+    -- a buff shown over the player's window: cleared, its own tooltip over it too
+    local buff = ns.units.player.buffWidgets[1]
+    local buffWas = buff.shown
+    buff:Show()
+    for _, pair in ipairs(owners) do
+        if pair[2] then harnessTipFor(pair[2], pair[1]) end
+    end
+    buff.shown = buffWas
+    -- what rises over every piece (bar 1's drawer opening upward, in the
+    -- game): cleared too, the tooltip over it
+    local tray = ns.unbound and ns.unboundHolders.bar1 or ns.actionBar
+    if tray then
+        harnessRiser = harnessRiser or CreateFrame("Button", nil, tray)
+        harnessRiser:SetSize(20, 20)
+        harnessRiser:ClearAllPoints()
+        harnessRiser:SetPoint("BOTTOM", tray, "TOP", 0, 300)
+        harnessRiser:Show()
+        harnessTipFor(harnessRiser, "riser over everything")
+        harnessRiser:Hide()
+    end
+    -- (Unbound) the target raised: the player's tooltip keeps to its own column
+    if ns.unbound then
+        ns.SetOption("targetY", 60)
+        harnessTipFor(ns.units.player, "player, the target raised")
+        harnessTipFor(ns.units.target, "target raised")
+        ns.SetOption("targetY", 0)
+    end
+    -- what each clears: the tops it stands over
+    local function top(f) local r = f and resolve(f) return r and string.format("%.1f", r[2]) or "-" end
+    local H = ns.unboundHolders or {}
+    print("tip outside tops", "console=" .. top(ns.console), "tray=" .. top(ns.actionBar),
+        "player=" .. top(ns.units.player), "pholder=" .. top(H.player), "bar1=" .. top(H.bar1),
+        "bar2=" .. top(H.bar2), "bar3=" .. top(H.bar3), "buff=" .. top(ns.units.player.buffWidgets[1]))
+    -- a minimap button, unmarked: as it was
+    if Minimap then harnessTipFor(Minimap, "minimap") end
+end
 if barPass then
     -- the screen in console units: the console's top-left is (612, 916)
     UIParent.fixed = { -612, -916, 1308, 164 }
@@ -8024,6 +8087,7 @@ if barPass then
         cursor = nil
         print("extraVisibility " .. mode, table.concat(line, " "))
     end
+    TipOutsideCases()
     return
 end
 
@@ -22687,6 +22751,7 @@ inCombat, threatOf = false, nil
 if keybindPass then KeybindPass() end
 if pagingPass then PagingPass() end
 if unboundPass then UnboundPass() end
+if unboundPass then TipOutsideCases() end
 if availablePass then AvailablePass() end
 if editorPass then EditorPass() end
 

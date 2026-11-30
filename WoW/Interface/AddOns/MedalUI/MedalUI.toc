@@ -38,6 +38,7 @@ console\overhead_art.lua
 console\overhead.lua
 console\fade.lua
 console\simulate.lua
+console\tips.lua
 editor.lua
 
 groups\box.lua

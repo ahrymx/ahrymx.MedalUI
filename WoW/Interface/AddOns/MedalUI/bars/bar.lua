@@ -351,4 +351,6 @@ function ns.FinishBar(tray, extra, powerParent, castParent, over)
         end
         return false
     end)
+    -- (2026-11-30) the bars' tooltips outside the console (console/tips.lua)
+    if ns.MarkConsoleTips then ns.MarkConsoleTips() end
 end
