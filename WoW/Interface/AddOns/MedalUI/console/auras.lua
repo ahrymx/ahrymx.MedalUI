@@ -245,7 +245,7 @@ local TIME_LATE = { 1, 0.25, 0.2 }
 -- A piece's look, as its options are now.
 function ns.AuraLook(piece)
     local k, db = "look" .. PIECE_KEY[piece], ns.db
-    return { color = db[k .. "CdColor"] and true or false, invert = db[k .. "Invert"] and true or false,
+    return { sweep = db[k .. "Sweep"] == "line" and "line" or "radial", color = db[k .. "CdColor"] and true or false, invert = db[k .. "Invert"] and true or false,
         shade = tonumber(db[k .. "Shade"]) or 0.6, edge = db[k .. "Edge"] and true or false,
         flash = db[k .. "Flash"] and true or false, pulse = db[k .. "Pulse"] and true or false }
 end
@@ -298,6 +298,80 @@ end
 
 local styled = setmetatable({}, { __mode = "k" })   -- every icon drawn, and its piece
 
+-- (2026-12-01, the user's) The line sweep: a line across the icon going
+-- down from its top as the aura runs, the shade under it (the time left)
+-- or, inverted, over it. A vertical bar filled from the bottom by the
+-- time left, its fill's top the line. A live icon's bar is the client's
+-- (SetDurationBar, the container's times secret in combat); another's is
+-- set as its spiral is: the times it is given, read each frame
+-- (OnTimerUpdate), or a duration object's (SetTimerDuration).
+local WHITE8 = "Interface\\Buttons\\WHITE8X8"
+local REMAINING = Enum and Enum.StatusBarTimerDirection and Enum.StatusBarTimerDirection.RemainingTime
+local function LineSweep(btn)
+    if btn.lineBar then return btn.lineBar end
+    local cd = btn.cooldown
+    local bar = CreateFrame("StatusBar", nil, btn)
+    bar:SetAllPoints(cd)
+    bar:SetFrameLevel(cd:GetFrameLevel())
+    cd:SetFrameLevel(bar:GetFrameLevel() + 1)        -- (the countdown, on the spiral's, over it)
+    bar:SetOrientation("VERTICAL")
+    bar:SetStatusBarTexture(WHITE8)
+    bar:SetMinMaxValues(0, 1)
+    bar:SetValue(0)
+    local fill = bar:GetStatusBarTexture()
+    local gone = bar:CreateTexture(nil, "ARTWORK")
+    gone:SetTexture(WHITE8)
+    gone:SetPoint("TOPLEFT")
+    gone:SetPoint("TOPRIGHT")
+    gone:SetPoint("BOTTOM", fill, "TOP")
+    local line = bar:CreateTexture(nil, "OVERLAY")
+    line:SetColorTexture(1, 1, 1, 0.9)
+    line:SetHeight(1)
+    line:SetPoint("LEFT", bar, "LEFT")
+    line:SetPoint("RIGHT", bar, "RIGHT")
+    line:SetPoint("TOP", fill, "TOP")
+    bar.fill, bar.gone, bar.line = fill, gone, line
+    bar:Hide()
+    btn.lineBar = bar
+    if btn.live then
+        pcall(btn.SetDurationBar, btn, bar, { direction = REMAINING })
+    else
+        hooksecurefunc(cd, "SetCooldown", function(_, start, dur)
+            btn.lineStart, btn.lineDur = start, dur
+            bar:SetShown(btn.look and btn.look.sweep == "line" and (dur or 0) > 0)
+        end)
+        if cd.SetCooldownFromDurationObject then
+            hooksecurefunc(cd, "SetCooldownFromDurationObject", function(_, d)
+                btn.lineStart, btn.lineDur = nil, nil
+                if not (bar.SetTimerDuration and REMAINING) then return end
+                pcall(bar.SetTimerDuration, bar, d, 0, REMAINING)
+                bar:SetShown(btn.look and btn.look.sweep == "line")
+            end)
+        end
+        hooksecurefunc(cd, "Clear", function()
+            btn.lineStart, btn.lineDur = nil, nil
+            bar:Hide()
+        end)
+    end
+    -- (as the spiral comes and goes: a live icon's is the client's)
+    cd:HookScript("OnHide", function() bar:Hide() end)
+    cd:HookScript("OnShow", function()
+        if btn.live then bar:SetShown(btn.look and btn.look.sweep == "line") end
+    end)
+    if cd.HasScript and cd:HasScript("OnCooldownDone") then
+        cd:HookScript("OnCooldownDone", function() bar:Hide() end)
+    end
+    return bar
+end
+
+-- A non-live icon's line, where it went (each frame, from OnTimerUpdate).
+local function LineAt(btn)
+    local bar = btn.lineBar
+    if not (bar and btn.lineDur and btn.lineDur > 0 and bar:IsShown()) then return end
+    local left = (btn.lineStart + btn.lineDur - GetTime()) / btn.lineDur
+    bar:SetValue(math.max(0, math.min(1, left)))
+end
+
 -- An icon drawn as its piece's look says: the shade (its side and
 -- darkness), the sweep's edge, the flash; the countdown's place and size
 -- as its frame's editor has them (on the icon, else on the row it is of:
@@ -312,12 +386,26 @@ local function StyleIcon(btn, piece)
     if at.timerShown ~= nil then look.cd = at.timerShown else look.cd = piece ~= "row" end
     btn.look = look
     local cd = btn.cooldown
+    local line = look.sweep == "line"
     if cd then
         if cd.SetReverse then cd:SetReverse(look.invert) end
         cd:SetSwipeColor(0, 0, 0, look.shade)
-        cd:SetDrawSwipe(look.shade > 0)
-        cd:SetDrawEdge(look.edge)
+        cd:SetDrawSwipe(not line and look.shade > 0)
+        cd:SetDrawEdge(not line and look.edge)
         if cd.SetDrawBling then cd:SetDrawBling(look.flash) end
+    end
+    -- the line sweep: its shade under the line, or over it inverted
+    if cd and (line or btn.lineBar) then
+        local bar = LineSweep(btn)
+        bar.fill:SetVertexColor(0, 0, 0, look.invert and 0 or look.shade)
+        bar.gone:SetVertexColor(0, 0, 0, look.invert and look.shade or 0)
+        if not line then
+            bar:Hide()
+        elseif btn.live then
+            bar:SetShown(cd:IsShown())
+        else
+            bar:SetShown((btn.lineDur or 0) > 0 and cd:IsShown())
+        end
     end
     local t = btn.timer
     if t then
@@ -365,6 +453,7 @@ end
 -- seconds, as the look says
 local function OnTimerUpdate(self, elapsed)
     local look = self.look
+    LineAt(self)
     if look and look.pulse and self.expires then
         local rem = self.expires - GetTime()
         if rem > 0 and rem < LAST then

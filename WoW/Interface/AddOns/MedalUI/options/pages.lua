@@ -734,6 +734,8 @@ local SHARED_NOTE = Tr["A frame's own choice, on its page, wins over a shared on
 -- on its pieces' Look tab in the unit-frame editor.
 local LOOK_COLS = { { label = Tr["All"] }, { label = Tr["Rows"] }, { label = Tr["Crowd control"] },
     { label = Tr["Boss debuff"] } }
+local LOOK_SWEEPS = { { "radial", Tr["Radial"], Tr["Round, as a clock's hand."] },
+    { "line", Tr["Line"], Tr["A line across the icon, going down from the top as it runs."] } }
 local LOOK_SHADES = { { 0, "0%", Tr["No shade: the countdown alone."] }, { 0.2, "20%" }, { 0.4, "40%" },
     { 0.6, "60%" }, { 0.75, "75%" }, { 0.9, "90%" } }
 -- a row per part: its keys, the shared then each piece's (false: none)
@@ -755,6 +757,8 @@ local function LookGrid()
             { kind = "sample", label = Tr["As each shows"], keys = {},
                 sample = function(parent, i) return pieces[i] and ns.AuraSample(parent, pieces[i]) end },
             LookRow("CdColor", Tr["Colour as it ends"], Tr["Red under 3 seconds."]),
+            LookRow("Sweep", Tr["Sweep"], Tr["Radial: round, as a clock. Line: a line down the icon."], "choice",
+                LOOK_SWEEPS),
             LookRow("Invert", Tr["Inverted shade"], Tr["Darkens as it runs."]),
             LookRow("Shade", Tr["Shade darkness"], Tr["0%: no shade."], "choice", LOOK_SHADES),
             LookRow("Edge", Tr["Sweep edge"], Tr["A bright leading line."]),

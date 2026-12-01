@@ -551,6 +551,7 @@ ns.LOOK_PARTS = {
     -- (the countdown, whether it shows, its place and size, is each
     -- frame's, in the unit-frame editor; 2026-12-01, the user's)
     { "CdColor", false },                           -- red in the last seconds
+    { "Sweep", "radial" },                          -- the shade's sweep: round, or a line down
     { "Invert", false },                            -- the shade over the time gone
     { "Shade", 0.75, { 0.6, 0.75, 0.75 } },         -- the shade's darkness
     { "Edge", true, { false, true, true } },        -- the sweep's bright edge

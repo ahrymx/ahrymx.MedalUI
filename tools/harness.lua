@@ -6989,6 +6989,26 @@ if barPass then
         print("look cc moved", icon(cc))
         ns.SetOption("lookCCEdge", true)
         print("look cc its edge", icon(cc), "boss " .. icon(boss))
+        -- (2026-12-01) the line sweep: no spiral, a bar filled by the time
+        -- left (its top the line), the shade under it, over it inverted
+        local function lineOf(btn)
+            local bar, cd = btn.lineBar, btn.cooldown
+            if not bar then return "no bar" end
+            local f, g = bar.fill.vertex or {}, bar.gone.vertex or {}
+            return string.format("bar=%s value=%s fill=%s gone=%s spiral=%s edge=%s", tostring(bar:IsShown()),
+                tostring(bar.value and math.floor(bar.value * 100 + 0.5) / 100), tostring(f[4]), tostring(g[4]),
+                tostring(cd.drawSwipe), tostring(cd.drawEdge))
+        end
+        ns.SetOption("lookCCSweep", "line")
+        cc.cooldown:SetCooldown(GetTime() - 2, 10)
+        cc:GetScript("OnUpdate")(cc, 0.2)
+        print("look cc line", lineOf(cc))
+        ns.SetOption("lookCCInvert", false)
+        print("look cc line not inverted", lineOf(cc))
+        cc.cooldown:Clear()
+        print("look cc line cleared", lineOf(cc))
+        ns.SetOption("lookCCSweep", "radial")
+        print("look cc radial again", lineOf(cc), "boss " .. lineOf(boss))
         E.ResetPiece(console, "cc")
         E.ResetPiece(console, "buffs")
         E.ResetPiece(console, "boss")
