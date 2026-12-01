@@ -190,8 +190,20 @@ local function Me()
 end
 G.Me = Me
 
+-- whether a map is a dungeon's (or a raid's)
+local DUNGEON = Enum and Enum.UIMapType and Enum.UIMapType.Dungeon or 4
+local dungeonMap = {}
+local function DungeonMap(map)
+    if dungeonMap[map] == nil then
+        local info = C_Map and C_Map.GetMapInfo and Try(C_Map.GetMapInfo, map)
+        dungeonMap[map] = type(info) == "table" and info.mapType == DUNGEON
+    end
+    return dungeonMap[map]
+end
+
 -- An entity's places (QuestieDB's spawns: area -> { { x, y }, ... }), each
--- { map, x, y, cont, wx, wy }; at most MOST, taken evenly
+-- { map, x, y, cont, wx, wy }; at most MOST, taken evenly. .inside: some of
+-- its spawns are in a dungeon (those have no place in the world)
 local spotsOf = {}
 local function Spots(t, id)
     local key = tostring(t) .. id
@@ -199,6 +211,7 @@ local function Spots(t, id)
     local out = {}
     for area, list in pairs(List(Get(t, id, "spawns"))) do
         local map = type(area) == "number" and AreaMap(area)
+        if map and DungeonMap(map) then out.inside = true end
         if map and type(list) == "table" then
             local step = math.max(1, floor(#list / MOST))
             for i = 1, #list, step do
@@ -215,7 +228,10 @@ local function Spots(t, id)
     return out
 end
 
-local function Add(out, list) for _, p in ipairs(list) do out[#out + 1] = p end end
+local function Add(out, list)
+    for _, p in ipairs(list) do out[#out + 1] = p end
+    if list.inside then out.inside = true end
+end
 
 -- where a quest is given ("startedBy") or taken back ("finishedBy"): its
 -- creatures' and objects' places; and the first creature's name
@@ -258,6 +274,7 @@ local function Work(id)
     local trigger = List(Get(db.quests, id, "triggerEnd"))
     for area, list in pairs(List(trigger[2])) do
         local map = type(area) == "number" and AreaMap(area)
+        if map and DungeonMap(map) then out.inside = true end
         for _, p in ipairs(map and List(list) or {}) do
             local cont, wx, wy = World(map, p[1], p[2])
             if cont then out[#out + 1] = { map = map, x = p[1], y = p[2], cont = cont, wx = wx, wy = wy } end
@@ -390,9 +407,24 @@ local function Ahead(id)
     return #c.ids - c.at, xp, top
 end
 
--- (2026-11-29) a dungeon's quest or a raid's: kept off the list
+-- (2026-12-01) a quest in the log whose work is done, or that has none (a
+-- quest to go and speak to someone: the game may not call it complete),
+-- is a hand-in
+local function Handing(q)
+    return q.state == 1 or (q.state == 0 and #(q.objectives or {}) == 0 and #Work(q.id) == 0)
+end
+
+-- (2026-11-29) a dungeon's quest or a raid's: kept off the list. One in
+-- the log stays while what is left of it is all out in the world
+-- (2026-12-01, the user's: Ragnar Thunderbrew, tagged a dungeon's as its
+-- chain is, only a walk to Kharanos): its hand-in, else its work, known
+-- and in no dungeon
+local function Indoors(q)
+    local points = Handing(q) and People(q.id, "finishedBy") or Work(q.id)
+    return points.inside == true or #points == 0
+end
 local function Instanced(id, q)
-    if q and q.kind == "dungeon" then return true end
+    if q and q.kind == "dungeon" then return Indoors(q) end
     local A = ns.mapQuests
     local f = A and A.Facts and A.Facts(id)
     return f ~= nil and type(f.tag) == "string" and f.tag:find("[DR]") ~= nil
@@ -511,7 +543,7 @@ G.OneEach = OneEach
 
 local function Held(q, cont, wx, wy, here)
     local g = { kind = "large" }
-    if q.state == 1 then
+    if Handing(q) then
         g.kind = "turnin"
         local points, npc = People(q.id, "finishedBy")
         g.where, g.yards, g.away = Aim(points, cont, wx, wy, here)
@@ -642,7 +674,7 @@ function G.Plan(frozen)
         local out = {}
         for _, q in ipairs(log) do
             if q.state ~= -1 and not Left(q.id, q) then
-                q.guide = last[q.id] or { kind = q.state == 1 and "turnin" or "large" }
+                q.guide = last[q.id] or { kind = Handing(q) and "turnin" or "large" }
                 out[#out + 1] = q
             end
         end

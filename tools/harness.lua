@@ -8807,7 +8807,10 @@ if sidePass then
             end
             local me = { 0.734, 0.441 }
             C_Map.GetPlayerMapPosition = function() return { GetXY = function() return me[1], me[2] end } end
-            C_Map.GetMapInfo = function(m) return { name = m == 48 and "Deadwind Pass" or "Duskwood" } end
+            C_Map.GetMapInfo = function(m)
+                if m == 50 then return { name = "The Deadmines", mapType = 4 } end    -- a dungeon's
+                return { name = m == 48 and "Deadwind Pass" or "Duskwood" }
+            end
             UnitLevel = function() return 23 end
             UnitRace = function() return "Human", "Human", 1 end
             UnitClass = function() return "Warrior", "WARRIOR", 1 end
@@ -8872,6 +8875,7 @@ if sidePass then
                 [2003] = npc("Jitters", { 75, 44.1 }),
                 [2004] = { name = "Far Away", spawns = { [11] = { { 10, 10 } } } }, -- Deadwind: out of reach
                 [2005] = { name = "Old Timer", spawns = { [12] = { { 76, 44.1 } } } }, -- a low zone's (49), near
+                [2006] = { name = "Deep Down", spawns = { [13] = { { 50, 50 } } } }, -- in a dungeon (50)
             }
             local quests = {
                 [201] = { questLevel = 24, objectives = { { { 1001 } } } },
@@ -8899,7 +8903,7 @@ if sidePass then
             local function lib()
                 LibQuestieDB = { RequireContract = function(v) return v == 4 end, Support = { Get = function(n)
                     if n == "ZoneDB" then
-                        return { private = { areaIdToUiMapId = "return { [10] = 47, [11] = 48, [12] = 49 }",
+                        return { private = { areaIdToUiMapId = "return { [10] = 47, [11] = 48, [12] = 49, [13] = 50 }",
                             areaIdToUiMapIdOverride = "return { [0] = 0 }" } }
                     end
                     if n == "QuestXP" then return { db = xp } end
@@ -9014,6 +9018,22 @@ if sidePass then
                 end
                 G.Reset()
                 plan("dungeon quests left out")
+                -- (2026-12-01, the user's: Ragnar Thunderbrew) one with nothing
+                -- to do but a walk to its hand-in, out in the world: on the
+                -- list, a hand-in; its hand-in in a dungeon: off again
+                local kept = ns.questSource.Log
+                ns.questSource.Log = function(...)
+                    local list = kept(...)
+                    for _, q in ipairs(list) do if q.id == 203 then q.state, q.objectives = 0, {} end end
+                    return list
+                end
+                quests[203].finishedBy = { { 1003 } }
+                G.Reset()
+                plan("dungeon quest, a walk to its hand-in in the world")
+                quests[203].finishedBy = { { 2006 } }
+                G.Reset()
+                plan("dungeon quest, a walk to its hand-in in a dungeon")
+                quests[203].finishedBy = nil
                 ns.questSource.Log = log
                 A.Facts = facts
                 G.Reset()
