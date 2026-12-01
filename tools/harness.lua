@@ -15167,6 +15167,11 @@ function AvailablePass()
     map.GetMapID = function() return mapID end
     map.GetCanvas = function() return canvas end
     map.GetCanvasScale = function() return zoom end
+    -- (2026-12-01) its levels manager, as Blizzard_WorldMap deals them: the
+    -- markers one under the game's quest pins
+    local levels = { definitions = { PIN_FRAME_LEVEL_AREA_POI = { startLevel = 40, range = 1 },
+        PIN_FRAME_LEVEL_ACTIVE_QUEST = { startLevel = 120, range = 35 } } }
+    map.GetPinFrameLevelsManager = function() return levels end
     WorldMapFrame = map
     MapCanvasDataProviderMixin = { OnAdded = function(self, m) self.owningMap = m end,
         GetMap = function(self) return self.owningMap end, OnMapChanged = function(self) self:RefreshAllData() end }
@@ -15206,6 +15211,7 @@ function AvailablePass()
         print("available " .. tag, used .. " pins", table.concat(o, " | "))
     end
     show("level 30")
+    print("available pin level", tostring(A.Pins()[1]:GetFrameLevel()) .. " (the area POIs' 40, under the quest pins' 120)")
     faction = "Horde"
     show("horde")
     faction = "Alliance"

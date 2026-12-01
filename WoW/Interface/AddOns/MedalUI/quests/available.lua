@@ -55,7 +55,13 @@ ns.mapQuests = A
 
 local ICON = "Interface\\GossipFrame\\AvailableQuestIcon"
 local DAILY = "Interface\\GossipFrame\\DailyQuestIcon"
-local LEVEL = 3000          -- over the map's own pins' levels
+-- (2026-12-01) the markers sit just under the game's own quest pins (its
+-- objectives and hand-ins: the user's, "pickupable quest icons appearing
+-- on top of blizzard's objective markers/turn in markers"), over the map
+-- and its ground (fog, blobs, dungeon entrances); were at 3000, over
+-- everything. Under the area POIs' level too: map addons' pins
+-- (HereBeDragons', Questie's among them) take it unless told otherwise
+local UNDER = { "PIN_FRAME_LEVEL_ACTIVE_QUEST", "PIN_FRAME_LEVEL_AREA_POI" }
 
 local G = ns.questGuide
 local qc = ns.questChains
@@ -696,6 +702,19 @@ local function Clear()
     trace.ours = trace.ours - 1
 end
 
+-- the markers' level: one under the lowest of those, as the map's levels
+-- manager deals them; without one, just over the canvas
+local function Level(map, canvas)
+    local m = map.GetPinFrameLevelsManager and map:GetPinFrameLevelsManager()
+    local low
+    for _, kind in ipairs(UNDER) do
+        local d = m and type(m.definitions) == "table" and m.definitions[kind]
+        if d and type(d.startLevel) == "number" and (not low or d.startLevel < low) then low = d.startLevel end
+    end
+    if low then return math.max(1, low - 1) end
+    return canvas:GetFrameLevel() + 1
+end
+
 local function Refresh()
     if not provider then return end
     Clear()
@@ -703,6 +722,7 @@ local function Refresh()
     local id = map and map:GetMapID()
     if not id then return end
     local canvas = map:GetCanvas()
+    local level = Level(map, canvas)
     for _, at in ipairs(A.Places(id)) do
         local pin = Pin(canvas)
         pin.at = at
@@ -723,7 +743,7 @@ local function Refresh()
         pin.high = high
         Badge(pin, not at.turnin and BadgeOf(at.quests) or nil)
         trace.ours = trace.ours + 1
-        pin:SetFrameLevel(canvas:GetFrameLevel() + LEVEL)
+        pin:SetFrameLevel(level)
         pin:Show()
         trace.ours = trace.ours - 1
     end
