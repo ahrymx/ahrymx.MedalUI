@@ -9616,7 +9616,7 @@ if sidePass then
                     for _, b in ipairs(select(2, R.Stops())) do
                         if b.shown then
                             g[#g + 1] = tostring(b.badge.label.text) .. (b.badge.more.text ~= "" and
-                                b.badge.more.text or "") .. (b.badge.halo.shown and "@" or "")
+                                b.badge.more.text or "") .. ((b.badge.halo.shown or b.badge.head) and "@" or "")
                         end
                     end
                     o[#o + 1] = "badges[" .. table.concat(g, " ") .. "]"

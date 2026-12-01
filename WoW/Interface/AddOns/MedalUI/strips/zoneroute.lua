@@ -344,11 +344,33 @@ function R.Badge(parent, size)
     b.more:SetTextColor(1, 0.95, 0.8)
     return b
 end
+-- A bare badge (the map's stops, 2026-12-01): the mark alone, no disc,
+-- ring or shadow; outlined so it reads on any art. The head's is larger
+-- and paler instead of haloed
+local BARE, BARE_HEAD = 18, 22  -- the bare mark's font, and the head's
+function R.Bare(b)
+    b.bare = true
+    for _, t in ipairs({ b.halo, b.shadow, b.ring, b.ink }) do t:Hide() end
+end
+
 -- Its look: work a cream number on ink; a quest to take ("!") and a
 -- hand-in ("?") dark on gold, as the game's own marks; more: stops it
 -- stands for besides
 function R.Paint(b, label, head, more)
     b.label:SetText(label)
+    b.more:SetText(more and more > 0 and ("+" .. more) or "")
+    if b.bare then
+        b.label:SetFont(ns.font, (head and BARE_HEAD or BARE) - (b.rim and 4 or 0), "OUTLINE")
+        if head then
+            b.label:SetTextColor(1, 0.95, 0.7)
+        elseif label == "!" or label == "?" then
+            b.label:SetTextColor(1, 0.82, 0.2)
+        else
+            b.label:SetTextColor(1, 0.95, 0.8)
+        end
+        b.head = head and true or false
+        return
+    end
     if label == "!" or label == "?" then
         b.ring:SetColorTexture(GOLD_D[1] * 0.7, GOLD_D[2] * 0.7, GOLD_D[3] * 0.7, 1)
         b.ink:SetColorTexture(1, 0.82, 0.2, 1)
@@ -359,7 +381,6 @@ function R.Paint(b, label, head, more)
         b.label:SetTextColor(1, 0.95, 0.8)
     end
     b.halo:SetShown(head and true or false)
-    b.more:SetText(more and more > 0 and ("+" .. more) or "")
 end
 
 local function Stop(i)
@@ -369,6 +390,7 @@ local function Stop(i)
     b:SetSize(STOP, STOP)
     b.badge = R.Badge(b, STOP)
     b.badge:SetAllPoints()
+    R.Bare(b.badge)
     b.glow = Disc(b, "BACKGROUND", 0, -4)
     b.glow:SetColorTexture(1, 0.9, 0.5, 0.5)
     b.glow:Hide()
@@ -501,7 +523,7 @@ local function Paint()
     if you then
         local yx, yy = Screen(v, you.x, you.y)
         for _, s in ipairs(route) do
-            if s.entry == head and not s.away then Dash(yx, yy, s.lx, s.ly, 8, cut, true) end
+            if s.entry == head and not s.away then Dash(yx, yy, s.lx, s.ly, 10, cut, true) end
         end
     end
     for i = used + 1, #legs do legs[i]:Hide() end
@@ -513,6 +535,7 @@ local function Paint()
         b.head = s.entry == head
         local size = g.rim and PIP or STOP
         b:SetSize(size, size)
+        b.badge.rim = g.rim
         R.Paint(b.badge, s.label, b.head, #g.members - 1)
         b:ClearAllPoints()
         b:SetPoint("CENTER", frame, "TOPLEFT", g.x, -g.y)
@@ -678,7 +701,7 @@ function R.Build(well_, list_, hooks_)
     over:SetFrameLevel(pins:GetFrameLevel() + 5)
     arrow = over:CreateTexture(nil, "OVERLAY", nil, 7)
     arrow:SetTexture(ARROW)
-    arrow:SetSize(22, 22)
+    arrow:SetSize(27.5, 27.5)     -- (2026-12-01: was 22)
     arrow:Hide()
     -- the corner's button: wide, or back
     -- (2026-12-01) in the windows' gold edge, the double chevron turned
