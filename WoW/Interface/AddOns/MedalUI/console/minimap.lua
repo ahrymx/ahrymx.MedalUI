@@ -581,9 +581,12 @@ ns.On("PLAYER_LOGIN", function()
     -- map lent to it hidden outright, its blips with it (they draw at whole
     -- alpha whatever the map's); shown again as it comes back, or as the
     -- Zone tab gives it back
+    -- (2026-12-01, the user's) lent away (opts.away: the Zone tab's route
+    -- up, the map's home the corner): kept, hidden, so the corner shows
+    -- nothing while the Zone tab is open
     local veiled, hidByVeil = false, false
     local function Veiled()
-        local hide = veiled and lent ~= nil
+        local hide = lent ~= nil and (veiled or (lentAs and lentAs.away) or false)
         if hide and Minimap:IsShown() then
             Minimap:Hide()
             hidByVeil = true
@@ -601,11 +604,12 @@ ns.On("PLAYER_LOGIN", function()
     local heldZoom
     function ns.LendMinimap(to, opts)
         if not to then opts = nil end
-        if to == lent and (opts and opts.cover or false) == (lentAs and lentAs.cover or false) then return end
-        if heldZoom and not opts then
+        if to == lent and (opts and opts.cover or false) == (lentAs and lentAs.cover or false)
+            and (opts and opts.away or false) == (lentAs and lentAs.away or false) then return end
+        if heldZoom and not (opts and opts.cover) then
             Minimap:SetZoom(heldZoom)
             heldZoom = nil
-        elseif opts and not heldZoom then
+        elseif opts and opts.cover and not heldZoom then
             heldZoom = Minimap:GetZoom()
         end
         lent, lentAs = to, opts

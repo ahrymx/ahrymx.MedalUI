@@ -973,6 +973,9 @@ function R.Build(well_, list_, hooks_)
                 or Tr["The map over the list too; the waypoint's stop at its foot."] } })
     end)
     widen:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- (2026-12-01, the user's) only while the pointer is over the map: it
+    -- fades in, and out after (R.frame's OnUpdate)
+    widen:SetAlpha(0)
     -- the wide view's foot
     strip = CreateFrame("Button", nil, frame)
     strip:SetPoint("BOTTOMLEFT")
@@ -1032,7 +1035,15 @@ function R.Build(well_, list_, hooks_)
     strip:Hide()
     frame:Hide()
     local wait = 0
+    local WIDEN_FADE = 0.15
     frame:SetScript("OnUpdate", function(_, elapsed)
+        -- the corner's button, under the pointer only (over the minimap
+        -- too, close in: the frame's rect, whatever is on it)
+        local a, want = widen:GetAlpha(), frame:IsMouseOver() and 1 or 0
+        if a ~= want then
+            local step = elapsed / WIDEN_FADE
+            widen:SetAlpha(want > a and math.min(want, a + step) or math.max(want, a - step))
+        end
         -- the zone's map fading over the minimap, or back
         if blend ~= blendGoal then
             local step = elapsed / FADE

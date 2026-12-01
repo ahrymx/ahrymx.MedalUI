@@ -826,7 +826,15 @@ function Lend()
     local R = ns.zoneRoute
     if body:IsVisible() and R.Shown() then
         local here = R.MinimapHere()
-        ns.LendMinimap(here, here and { cover = true, wheel = R.Zoom } or nil)
+        if here then
+            ns.LendMinimap(here, { cover = true, wheel = R.Zoom })
+        elseif ns.MinimapInCorner and ns.MinimapInCorner() then
+            -- (2026-12-01, the user's) never the corner's map while the
+            -- Zone tab is open: kept here, hidden
+            ns.LendMinimap(hold, { away = true })
+        else
+            ns.LendMinimap(nil)
+        end
         return
     end
     ns.LendMinimap(body:IsVisible() and hold or nil)

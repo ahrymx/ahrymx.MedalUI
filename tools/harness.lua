@@ -9812,6 +9812,41 @@ if sidePass then
                 close("out past it")
                 R.frame.scripts.OnUpdate(R.frame, 0.3)
                 close("faded back")
+                -- (2026-12-01, the user's) the wide button only under the pointer
+                local overMap = R.frame.IsMouseOver
+                for _, step in ipairs({ { false, 0.5, "pointer away" }, { true, 0.05, "pointer on, 0.05s" },
+                    { true, 0.2, "pointer on" }, { false, 0.5, "pointer off" } }) do
+                    R.frame.IsMouseOver = function() return step[1] end
+                    R.frame.scripts.OnUpdate(R.frame, step[2])
+                    print("zone route widen " .. step[3], string.format("alpha=%.2f", R.widen:GetAlpha()))
+                end
+                R.frame.IsMouseOver = overMap
+                -- (2026-12-01, the user's) the map's home the corner: never
+                -- shown there while the Zone tab is open (kept, hidden)
+                local inCorner = ns.MinimapInCorner
+                ns.MinimapInCorner = function() return true end
+                local function corner(tag)
+                    local pt = Minimap.points.CENTER
+                    print("zone route corner " .. tag, "minimap shown=" .. tostring(Minimap.shown ~= false),
+                        "in=" .. tostring(pt and pt[1] and (pt[1].name or "?") or "none"),
+                        "the corner's bezel shown=" .. tostring(_G.MedalUIMinimapBezel and
+                            _G.MedalUIMinimapBezel.shown))
+                end
+                ns.SetOption("zoneRoute", "off")
+                corner("route off")
+                ns.SetOption("zoneRoute", "well")
+                corner("route up")
+                for _ = 1, 8 do if not R.Closed() then R.Zoom(1) end end
+                R.frame.scripts.OnUpdate(R.frame, 0.3)
+                corner("close in")
+                for _ = 1, 8 do if R.Closed() then R.Zoom(-1) end end
+                R.frame.scripts.OnUpdate(R.frame, 0.3)
+                corner("out again")
+                ns.MinimapInCorner = inCorner
+                ns.SetOption("zoneRoute", "off")
+                corner("home the console's, route off")
+                ns.SetOption("zoneRoute", "well")
+                corner("home the console's, route up")
                 SetCVar("rotateMinimap", "1")
                 for _ = 1, 6 do R.Zoom(1) end
                 close("rotating minimap, in")
