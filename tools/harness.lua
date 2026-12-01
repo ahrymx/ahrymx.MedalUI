@@ -16408,6 +16408,35 @@ local function EditorPass()
         choose("unit", "mine")
         set("tmatch", false)
         text("unticked")
+        -- (2026-12-01, the user's) the stacks: where and how large, each
+        -- piece's; off the countdown's place; matched with the text
+        local function stacks(tag)
+            local function of(row)
+                local c = row[1] and row[1].count
+                if not c then return "none" end
+                local at = c.points and next(c.points)
+                return tostring(at) .. "/" .. tostring(select(2, c:GetFont()))
+            end
+            print("  stacks " .. tag, "buffs=" .. of(P.buffWidgets), "debuffs=" .. of(P.mineWidgets),
+                "rows=" .. tostring(get("spos")) .. "/" .. tostring(get("ssize"))
+                .. ((w.controls.spos.alpha or 1) < 1 and " (greyed)" or ""))
+        end
+        stacks("default")
+        set("spos", "top")
+        set("ssize", 12)
+        stacks("debuffs top, 12")
+        set("spos", "bottom")
+        stacks("debuffs where their countdown is")
+        set("tmatch", true)
+        choose("unit", "buffs")
+        set("spos", "topleft")
+        set("ssize", 14)
+        choose("unit", "mine")
+        stacks("matched, buffs top left 14")
+        set("tmatch", false)
+        stacks("unticked")
+        print("  stacks boss default", tostring(E.StacksOf(console or E.FRAMES[1], "boss")),
+            tostring(select(2, E.StacksOf(console or E.FRAMES[1], "boss"))))
         ns.SetOption("editUnit", keptUnit)
         ns.SetOption("editParty", keptWidget)
         choose("unit", "name")

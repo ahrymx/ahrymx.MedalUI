@@ -170,8 +170,8 @@ local function Specs()
         tmatch = { kind = "check", label = Tr["Match buffs text"],
             get = function() return Edits().tmatch == true end,
             set = function(v) SetField("tmatch", v or E.NIL) end,
-            tip = Tr["The debuffs' countdown placed and sized as the buffs', and following them as theirs "
-                .. "changes. Only while both rows are outside the frame."] },
+            tip = Tr["The debuffs' countdown and stacks placed and sized as the buffs', and following them as "
+                .. "theirs change. Only while both rows are outside the frame."] },
         tpos = { kind = "choice", label = Tr["Countdown at"], choices = E.TIMER_SPOTS,
             get = function() return (E.TimerOf(frame, piece)) end,
             set = function(v) SetField("tpos", v ~= select(2, E.TimerDefault(frame, piece)) and v or E.NIL) end,
@@ -180,6 +180,19 @@ local function Specs()
             get = function() return select(2, E.TimerOf(frame, piece)) end,
             set = function(v) SetField("tsize", v ~= E.TIMER_POINTS and v or E.NIL) end,
             tip = Tr["The time left's size, in points."] },
+        -- (2026-12-01, the user's) its stacks, this frame's
+        spos = { kind = "choice", label = Tr["Stacks at"], choices = E.TIMER_SPOTS,
+            get = function() return (E.StacksOf(frame, piece)) end,
+            set = function(v) SetField("spos", v ~= E.STACK_SPOT and v or E.NIL) end,
+            tip = Tr["Where the count of an aura's stacks stands on the icon. Where the countdown stands there "
+                .. "too, the stacks move to the top right."] },
+        ssize = { kind = "slider", label = Tr["Stacks size"], min = E.TIMER_MIN, max = E.TIMER_MAX,
+            get = function() return select(2, E.StacksOf(frame, piece)) end,
+            set = function(v)
+                if v == E.StackDefault(piece) then v = E.NIL end
+                SetField("ssize", v)
+            end,
+            tip = Tr["The stacks' size, in points."] },
         outline = { kind = "choice", label = Tr["Outline"], choices = E.OUTLINES,
             get = Outline, set = function(v) SetField("outline", v) end,
             tip = Tr["A dark edge round the letters."] },
@@ -291,6 +304,10 @@ local function Tabs()
     -- an aura's countdown, under its own heading, the icon's over its size
     -- (2026-11-30, the user's: Icon and Text subsections)
     local timed = E.PIECES[piece].timed and { "#text", "tcd", "tpos", "tsize" } or {}
+    if E.PIECES[piece].stacked then
+        timed[#timed + 1] = "spos"
+        timed[#timed + 1] = "ssize"
+    end
     if timed[1] then table.insert(look, 1, "#icon") end
     for _, f in ipairs(timed) do look[#look + 1] = f end
     if kind ~= "row" then
@@ -300,7 +317,7 @@ local function Tabs()
     -- the debuffs out with the buffs: a size of the buffs' to take
     local buffs = E.Edits(frame, "buffs")
     if piece == "mine" and Edits().out and buffs and buffs.out then
-        look = { "#icon", "match", "size", "#text", "tcd", "tmatch", "tpos", "tsize" }
+        look = { "#icon", "match", "size", "#text", "tcd", "tmatch", "tpos", "tsize", "spos", "ssize" }
     end
     -- a row outside its frame is placed by that, moved from there: no
     -- anchor, no way to grow
@@ -625,11 +642,12 @@ function Refresh()
             -- the debuffs' size, while it is the buffs'
             if field == "size" and piece == "mine" and E.Matched(frame) then enabled = false end
             -- its countdown, while it is the buffs'
-            if (field == "tpos" or field == "tsize") and piece == "mine" and E.TextMatched(frame) then
+            if (field == "tpos" or field == "tsize" or field == "spos" or field == "ssize") and piece == "mine"
+                and E.TextMatched(frame) then
                 enabled = false
             end
             -- its place and size, while it does not show
-            if (field == "tmatch" or field == "tpos" or field == "tsize") and E.PIECES[piece].timed
+            if (field == "tpos" or field == "tsize") and E.PIECES[piece].timed
                 and not select(3, E.TimerOf(frame, piece)) then
                 enabled = false
             end

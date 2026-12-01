@@ -3363,5 +3363,12 @@ L["Countdown at"] = "Место отсчёта"
 L["Countdown size"] = "Размер отсчёта"
 L["The time left's size, in points."] = "Размер оставшегося времени, в пунктах."
 L["Match buffs text"] = "Как текст баффов"
-L["The debuffs' countdown placed and sized as the buffs', and following them as theirs changes. Only while both rows are outside the frame."] =
-    "Отсчёт дебаффов стоит и выглядит как у баффов и следует за ними, когда он меняется. Только пока оба ряда вне рамки."
+L["The debuffs' countdown and stacks placed and sized as the buffs', and following them as theirs change. Only "
+    .. "while both rows are outside the frame."] =
+    "Отсчёт и стаки дебаффов стоят и выглядят как у баффов и следуют за ними, когда те меняются. Только пока оба "
+    .. "ряда вне рамки."
+L["Stacks at"] = "Место стаков"
+L["Where the count of an aura's stacks stands on the icon. Where the countdown stands there too, the stacks move to "
+    .. "the top right."] =
+    "Где на значке стоит число стаков ауры. Если там же стоит отсчёт, стаки переходят в правый верхний угол."
+L["The stacks' size, in points."] = "Размер стаков, в пунктах."

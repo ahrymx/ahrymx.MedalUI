@@ -90,10 +90,10 @@ local PIECES = {
     -- (timed: an aura's, with a countdown whose place and size its Look tab
     -- sets: tpos, tsize; ns.AuraTimerAt, console/auras.lua)
     cc = { label = Tr["Crowd control"], type = "icon", timed = true, get = function(b) return b.ccWidget end },
-    boss = { label = Tr["Boss debuff"], type = "icon", timed = true, get = function(b) return b.bossDebuff end },
+    boss = { label = Tr["Boss debuff"], type = "icon", timed = true, stacked = true, get = function(b) return b.bossDebuff end },
     -- (a row's From: whose auras, yours or all; E.FROM, ns.RowFrom)
-    buffs = { label = Tr["Buffs"], type = "row", timed = true, get = function(b) return b.buffWidgets end },
-    mine = { label = Tr["Debuffs"], type = "row", timed = true, get = function(b) return b.mineWidgets end },
+    buffs = { label = Tr["Buffs"], type = "row", timed = true, stacked = true, get = function(b) return b.buffWidgets end },
+    mine = { label = Tr["Debuffs"], type = "row", timed = true, stacked = true, get = function(b) return b.mineWidgets end },
 }
 E.PIECES = PIECES
 
@@ -455,6 +455,18 @@ function E.TimerDefault(frame, piece)
     return E.PIECES[piece].type ~= "row", "center"
 end
 
+-- (2026-12-01, the user's) An aura's stacks, on the icons that count them
+-- (stacked: the rows, the boss debuff): where on the icon, how large (spos,
+-- ssize); the buffs' where the debuffs match their text, as the countdown.
+E.STACK_SPOT = "bottomright"
+function E.StackDefault(piece) return piece == "boss" and 10 or 9 end
+function E.StacksOf(frame, piece)
+    local e, from = E.Edits(frame, piece) or {}, piece
+    if piece == "mine" and E.TextMatched(frame) then e, from = E.Edits(frame, "buffs") or {}, "buffs" end
+    local size = type(e.ssize) == "number" and e.ssize >= E.TIMER_MIN and e.ssize or E.StackDefault(from)
+    return e.spos or E.STACK_SPOT, size
+end
+
 -- The buffs' icon size on button b: their Size, else their own.
 local function BuffSize(frame, b)
     local e = E.Edits(frame, "buffs") or {}
@@ -761,6 +773,9 @@ local function ApplyButton(frame, b)
             if spec.timed and ns.AuraTimerAt then
                 local spot, points, shown = E.TimerOf(frame, piece)
                 ns.AuraTimerAt(spec.type == "row" and spec.get(b) or regions[1], spot, points, shown)
+            end
+            if spec.stacked and ns.AuraStacksAt then
+                ns.AuraStacksAt(spec.type == "row" and spec.get(b) or regions[1], E.StacksOf(frame, piece))
             end
             -- shown: an option's piece shows by its option (auras.lua);
             -- the rest are faded out, which their own code cannot undo

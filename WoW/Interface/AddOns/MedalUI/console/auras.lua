@@ -386,7 +386,7 @@ end
 -- An icon drawn as its piece's look says: the shade (its side and
 -- darkness), the sweep's edge, the flash; the countdown's place and size
 -- as its frame's editor has them (on the icon, else on the row it is of:
--- timerSpot, timerSize, timerShown), the stacks to the top right when it takes theirs.
+-- timerSpot, timerSize, timerShown), the stacks as it has them too to the top right when it takes theirs.
 local function StyleIcon(btn, piece)
     styled[btn] = piece
     local look = ns.AuraLook(piece)
@@ -420,13 +420,16 @@ local function StyleIcon(btn, piece)
         t:SetShown(look.cd)
         if btn.live then BindTime(btn, look) end
     end
+    -- the stacks where and as large as the frame's editor has them
+    -- (stackSpot, stackSize; 2026-12-01), out of the countdown's way: off
+    -- its place to the top right (or, there, the bottom right)
     if btn.count then
-        btn.count:ClearAllPoints()
-        if look.cd and look.pos == "bottomright" then
-            btn.count:SetPoint("TOPRIGHT", -1, -1)
-        else
-            btn.count:SetPoint("BOTTOMRIGHT", -1, 1)
-        end
+        local spot = at.stackSpot or "bottomright"
+        if look.cd and spot == look.pos then spot = spot == "topright" and "bottomright" or "topright" end
+        ns.AuraTimerSpot(btn.count, btn, spot)
+        local size = at.stackSize or btn.count.madeSize or 9
+        local face, _, flags = btn.count:GetFont()
+        btn.count:SetFont(face or ns.font, size, flags or "")
     end
     if not btn.live and not look.pulse and btn.pulseAt then
         btn.pulseAt = nil
@@ -439,6 +442,15 @@ end
 function ns.AuraTimerAt(target, spot, size, shown)
     if target.timerSpot == spot and target.timerSize == size and target.timerShown == shown then return end
     target.timerSpot, target.timerSize, target.timerShown = spot, size, shown
+    for btn, piece in pairs(styled) do
+        if btn == target or btn.lookRow == target then StyleIcon(btn, piece) end
+    end
+end
+
+-- (2026-12-01) the stacks' place and size, as the countdown's above
+function ns.AuraStacksAt(target, spot, size)
+    if target.stackSpot == spot and target.stackSize == size then return end
+    target.stackSpot, target.stackSize = spot, size
     for btn, piece in pairs(styled) do
         if btn == target or btn.lookRow == target then StyleIcon(btn, piece) end
     end
