@@ -158,6 +158,14 @@ local function Specs()
             tip = Tr["The debuffs as large as the buffs, and following them as the buffs' Size changes. Only "
                 .. "while both rows are outside the frame; each keeps its own side."] },
         -- (2026-11-30) an aura's countdown, this frame's
+        tcd = { kind = "check", label = Tr["Countdown"],
+            get = function() return select(3, E.TimerOf(frame, piece)) end,
+            set = function(v)
+                -- (a false kept as false where the default shows it)
+                if v == E.TimerDefault(frame, piece) then v = E.NIL end
+                SetField("tcd", v)
+            end,
+            tip = Tr["The time left, on the icon. Its colour and the rest of its look: Shared > Auras, Look."] },
         -- the debuffs', while both rows are outside: the buffs' countdown
         tmatch = { kind = "check", label = Tr["Match buffs text"],
             get = function() return Edits().tmatch == true end,
@@ -166,9 +174,8 @@ local function Specs()
                 .. "changes. Only while both rows are outside the frame."] },
         tpos = { kind = "choice", label = Tr["Countdown at"], choices = E.TIMER_SPOTS,
             get = function() return (E.TimerOf(frame, piece)) end,
-            set = function(v) SetField("tpos", v ~= "center" and v or E.NIL) end,
-            tip = Tr["Where the time left stands on the icon. Whether it shows, and its colour: Shared > Auras, "
-                .. "Look."] },
+            set = function(v) SetField("tpos", v ~= select(2, E.TimerDefault(frame, piece)) and v or E.NIL) end,
+            tip = Tr["Where the time left stands on the icon."] },
         tsize = { kind = "slider", label = Tr["Countdown size"], min = E.TIMER_MIN, max = E.TIMER_MAX,
             get = function() return select(2, E.TimerOf(frame, piece)) end,
             set = function(v) SetField("tsize", v ~= E.TIMER_POINTS and v or E.NIL) end,
@@ -283,7 +290,7 @@ local function Tabs()
     end
     -- an aura's countdown, under its own heading, the icon's over its size
     -- (2026-11-30, the user's: Icon and Text subsections)
-    local timed = E.PIECES[piece].timed and { "#text", "tpos", "tsize" } or {}
+    local timed = E.PIECES[piece].timed and { "#text", "tcd", "tpos", "tsize" } or {}
     if timed[1] then table.insert(look, 1, "#icon") end
     for _, f in ipairs(timed) do look[#look + 1] = f end
     if kind ~= "row" then
@@ -293,7 +300,7 @@ local function Tabs()
     -- the debuffs out with the buffs: a size of the buffs' to take
     local buffs = E.Edits(frame, "buffs")
     if piece == "mine" and Edits().out and buffs and buffs.out then
-        look = { "#icon", "match", "size", "#text", "tmatch", "tpos", "tsize" }
+        look = { "#icon", "match", "size", "#text", "tcd", "tmatch", "tpos", "tsize" }
     end
     -- a row outside its frame is placed by that, moved from there: no
     -- anchor, no way to grow
@@ -619,6 +626,11 @@ function Refresh()
             if field == "size" and piece == "mine" and E.Matched(frame) then enabled = false end
             -- its countdown, while it is the buffs'
             if (field == "tpos" or field == "tsize") and piece == "mine" and E.TextMatched(frame) then
+                enabled = false
+            end
+            -- its place and size, while it does not show
+            if (field == "tmatch" or field == "tpos" or field == "tsize") and E.PIECES[piece].timed
+                and not select(3, E.TimerOf(frame, piece)) then
                 enabled = false
             end
             c:Refresh(enabled)

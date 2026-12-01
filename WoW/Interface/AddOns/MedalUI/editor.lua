@@ -33,6 +33,15 @@ E.TIMER_SPOTS = {
     { "topleft", Tr["Top left"] }, { "topright", Tr["Top right"] },
     { "bottomleft", Tr["Bottom left"] }, { "bottomright", Tr["Bottom right"] },
     { "below", Tr["Below"], Tr["Under the icon, off it."] },
+    { "above", Tr["Above"], Tr["Over the icon, off it."] },
+}
+-- (2026-12-01, the user's) a frame's countdowns untouched: shown, and
+-- where; the crowd control's and the boss debuff's everywhere, the
+-- centre's; a row's only where named here.
+E.TIMER_DEFAULTS = {
+    unit = { buffs = { true }, mine = { true } },
+    party = { mine = { true, "below" } },
+    undocked = { buffs = { true, "above" }, mine = { true, "above" } },
 }
 -- (2026-12-01, the user's) its size in points, not by the icon's: the
 -- icon-scaled sizes came out far too large
@@ -425,11 +434,25 @@ end
 -- The countdown's place and size a piece's icons take: its own, the
 -- buffs' where the debuffs match their text.
 function E.TimerOf(frame, piece)
-    local e = E.Edits(frame, piece) or {}
-    if piece == "mine" and E.TextMatched(frame) then e = E.Edits(frame, "buffs") or {} end
+    local e, from = E.Edits(frame, piece) or {}, piece
+    if piece == "mine" and E.TextMatched(frame) then e, from = E.Edits(frame, "buffs") or {}, "buffs" end
     -- (a size kept from the scaled sizes, 0.8 to 1.75: the default)
     local size = type(e.tsize) == "number" and e.tsize >= E.TIMER_MIN and e.tsize or E.TIMER_POINTS
-    return e.tpos or "center", size
+    -- whether it shows: its own (2026-12-01, the user's: each frame's),
+    -- by default the middle's and not the rows'
+    local own = E.Edits(frame, piece) or {}
+    local shown = own.tcd
+    if shown == nil then shown = E.TimerDefault(frame, piece) end
+    return e.tpos or select(2, E.TimerDefault(frame, from)), size, shown
+end
+
+-- A piece's countdown untouched on a frame: whether it shows, and where
+-- (E.TIMER_DEFAULTS).
+function E.TimerDefault(frame, piece)
+    local d = E.TIMER_DEFAULTS[frame.id]
+    d = d and d[piece]
+    if d then return d[1], d[2] or "center" end
+    return E.PIECES[piece].type ~= "row", "center"
 end
 
 -- The buffs' icon size on button b: their Size, else their own.
@@ -736,8 +759,8 @@ local function ApplyButton(frame, b)
             -- an aura's countdown: where on the icon, how large (a row's
             -- every icon, its live ones too, by the row)
             if spec.timed and ns.AuraTimerAt then
-                local spot, points = E.TimerOf(frame, piece)
-                ns.AuraTimerAt(spec.type == "row" and spec.get(b) or regions[1], spot, points)
+                local spot, points, shown = E.TimerOf(frame, piece)
+                ns.AuraTimerAt(spec.type == "row" and spec.get(b) or regions[1], spot, points, shown)
             end
             -- shown: an option's piece shows by its option (auras.lua);
             -- the rest are faded out, which their own code cannot undo

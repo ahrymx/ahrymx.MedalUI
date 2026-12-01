@@ -754,7 +754,6 @@ local function LookGrid()
         colWidth = 96, tipLines = true, rows = {
             { kind = "sample", label = Tr["As each shows"], keys = {},
                 sample = function(parent, i) return pieces[i] and ns.AuraSample(parent, pieces[i]) end },
-            LookRow("Cd", Tr["Countdown"], Tr["The time left, on the icon."]),
             LookRow("CdColor", Tr["Colour as it ends"], Tr["Red under 3 seconds."]),
             LookRow("Invert", Tr["Inverted shade"], Tr["Darkens as it runs."]),
             LookRow("Shade", Tr["Shade darkness"], Tr["0%: no shade."], "choice", LOOK_SHADES),

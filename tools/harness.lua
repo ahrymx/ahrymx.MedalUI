@@ -6945,7 +6945,7 @@ if barPass then
         local b = ns.units.target
         local row, cc, boss = b.buffWidgets[1], b.ccWidget, b.bossDebuff
         local heard = {}
-        for _, k in ipairs({ "lookRowCd", "lookCCCd", "lookBossCd" }) do
+        for _, k in ipairs({ "lookRowEdge", "lookCCEdge", "lookBossEdge" }) do
             ns.OnSetting(k, function(v) table.insert(heard, k .. "=" .. tostring(v)) end)
         end
         local function icon(btn)
@@ -6957,10 +6957,10 @@ if barPass then
         end
         local function state(tag)
             local o = {}
-            for _, k in ipairs({ "lookRowCd", "lookCCCd", "lookBossCd" }) do
+            for _, k in ipairs({ "lookRowEdge", "lookCCEdge", "lookBossEdge" }) do
                 table.insert(o, k .. "=" .. tostring(ns.db[k]) .. (ns.OptionOwn(k) and " own" or ""))
             end
-            print("look " .. tag, "all=" .. tostring(ns.db.lookCd), table.concat(o, " "),
+            print("look " .. tag, "all=" .. tostring(ns.db.lookEdge), table.concat(o, " "),
                 "heard=" .. table.concat(heard, ","))
             for i = #heard, 1, -1 do heard[i] = nil end
         end
@@ -6968,11 +6968,11 @@ if barPass then
         print("look cc", icon(cc))
         print("look boss", icon(boss))
         state("start")
-        ns.SetOption("lookCd", false)
+        ns.SetOption("lookEdge", false)
         state("all off")
-        ns.SetOption("lookCd", true)
+        ns.SetOption("lookEdge", true)
         state("all on")
-        ns.SetOption("lookRowCd", false)
+        ns.SetOption("lookRowEdge", false)
         state("rows their own")
         ns.SetOption("lookInvert", true)
         ns.SetOption("lookShade", 0.4)
@@ -6982,7 +6982,8 @@ if barPass then
         local E, console = ns.editor, nil
         for _, fr in ipairs(E.FRAMES) do if fr.id == "unit" then console = fr end end
         E.Set(console, "cc", { tpos = "below", tsize = 14 })
-        E.Set(console, "buffs", { tpos = "topleft" })
+        E.Set(console, "buffs", { tpos = "topleft", tcd = true })
+        E.Set(console, "boss", { tcd = false })
         E.Apply(console)
         print("look row moved", icon(row), "its 2nd " .. icon(b.buffWidgets[2]))
         print("look cc moved", icon(cc))
@@ -6990,6 +6991,7 @@ if barPass then
         print("look cc its edge", icon(cc), "boss " .. icon(boss))
         E.ResetPiece(console, "cc")
         E.ResetPiece(console, "buffs")
+        E.ResetPiece(console, "boss")
         E.Apply(console)
         -- (the shared values unset, then each piece told: back to its own)
         for k in pairs(ns.SHARED_LOOSE) do MedalUIDB.global[k] = nil end
@@ -16344,9 +16346,28 @@ local function EditorPass()
         end
         choose("unit", "buffs")
         pickTab("look")
+        -- (2026-12-01) whether it shows, and where: each frame's, here; by
+        -- default as E.TIMER_DEFAULTS has it, place and size greyed while off
+        for _, fr in ipairs(E.FRAMES) do
+            local o = {}
+            for _, pc in ipairs({ "buffs", "mine", "cc", "boss" }) do
+                local spot, _, shown = E.TimerOf(fr, pc)
+                if E.PIECES[pc].timed then o[#o + 1] = pc .. "=" .. (shown and spot or "off") end
+            end
+            print("  countdown default " .. fr.id, table.concat(o, " "))
+        end
+        print("  countdown buffs " .. tostring(get("tcd")) .. ((w.controls.tpos.alpha or 1) < 1 and " (greyed)" or ""),
+            "shown=" .. tostring(P.buffWidgets[1].timer.shown ~= false))
+        set("tcd", false)
+        print("  countdown buffs " .. tostring(get("tcd")) .. ((w.controls.tpos.alpha or 1) < 1 and " (greyed)" or ""),
+            "shown=" .. tostring(P.buffWidgets[1].timer.shown ~= false))
+        set("tcd", true)
+        print("  countdown buffs " .. tostring(get("tcd")) .. ((w.controls.tpos.alpha or 1) < 1 and " (greyed)" or ""),
+            "shown=" .. tostring(P.buffWidgets[1].timer.shown ~= false))
         set("tpos", "topleft")
         set("tsize", 13)
         choose("unit", "mine")
+        set("tcd", true)
         set("tpos", "bottom")
         text("own")
         set("tmatch", true)

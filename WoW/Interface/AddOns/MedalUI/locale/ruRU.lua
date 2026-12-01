@@ -3363,8 +3363,10 @@ L["On the icons"] = "На значках"
 L["Aura look"] = "Вид аур"
 L["As each shows"] = "Как выглядит каждый"
 L["Countdown"] = "Отсчёт"
-L["The time left, on the icon."] = "Оставшееся время на значке."
+L["The time left, on the icon. Its colour and the rest of its look: Shared > Auras, Look."] =
+    "Оставшееся время на значке. Его цвет и остальной вид: Общее > Ауры, Вид."
 L["Under the icon, off it."] = "Под значком, вне его."
+L["Over the icon, off it."] = "Над значком, вне его."
 L["Colour as it ends"] = "Цвет к концу"
 L["Red under 3 seconds."] = "Красный, когда осталось меньше 3 секунд."
 L["Inverted shade"] = "Обратное затемнение"
@@ -3391,8 +3393,6 @@ L["Settings > Unit Frames > General."] = "Настройки > Рамки юни
 L["Countdown at"] = "Место отсчёта"
 L["Countdown size"] = "Размер отсчёта"
 L["The time left's size, in points."] = "Размер оставшегося времени, в пунктах."
-L["Where the time left stands on the icon. Whether it shows, and its colour: Shared > Auras, Look."] =
-    "Где на значке стоит оставшееся время. Показывать ли его и его цвет: Общее > Ауры, Вид."
 L["Match buffs text"] = "Как текст баффов"
 L["The debuffs' countdown placed and sized as the buffs', and following them as theirs changes. Only while both rows are outside the frame."] =
     "Отсчёт дебаффов стоит и выглядит как у баффов и следует за ними, когда он меняется. Только пока оба ряда вне рамки."

@@ -113,11 +113,9 @@ end
 -- such as the role icons'). While its button shows none, the role is the
 -- player's own and the ready check is ready: a sheet uncut is every icon.
 local CROP = { 0.08, 0.92, 0.08, 0.92 }
--- Whether a piece's countdown shows (Shared > Auras, Look): the rows' by
--- the row piece's option.
-local function TimerShown(id)
-    local look = ns.AuraLook and ns.AuraLook((id == "buffs" or id == "mine") and "row" or id)
-    return look and look.cd or false
+-- Whether a piece's countdown shows: its frame's, in the editor.
+local function TimerShown(frame, id)
+    return select(3, E.TimerOf(frame, id)) and true or false
 end
 
 local function Paint(f, id, real, stub, sweep)
@@ -409,7 +407,7 @@ local function Mirror(frame, b, p, k)
                 local real = live and live[pr[4]]
                 -- (2026-11-30) a previewed aura's countdown, as its frame's
                 -- Look tab places and sizes it, while its piece shows one
-                local timed = stub ~= nil and E.PIECES[id].timed and TimerShown(id)
+                local timed = stub ~= nil and E.PIECES[id].timed and TimerShown(frame, id)
                 Paint(dst, id, src, stub or real, timed)
                 if timed then
                     local spot, size = E.TimerOf(frame, id)

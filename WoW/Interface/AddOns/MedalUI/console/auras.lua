@@ -245,7 +245,7 @@ local TIME_LATE = { 1, 0.25, 0.2 }
 -- A piece's look, as its options are now.
 function ns.AuraLook(piece)
     local k, db = "look" .. PIECE_KEY[piece], ns.db
-    return { cd = db[k .. "Cd"] and true or false, color = db[k .. "CdColor"] and true or false, invert = db[k .. "Invert"] and true or false,
+    return { color = db[k .. "CdColor"] and true or false, invert = db[k .. "Invert"] and true or false,
         shade = tonumber(db[k .. "Shade"]) or 0.6, edge = db[k .. "Edge"] and true or false,
         flash = db[k .. "Flash"] and true or false, pulse = db[k .. "Pulse"] and true or false }
 end
@@ -257,7 +257,7 @@ local SPOTS = {
     center = { "CENTER", "CENTER", 0, 0 }, top = { "TOP", "TOP", 0, -1 }, bottom = { "BOTTOM", "BOTTOM", 0, 1 },
     topleft = { "TOPLEFT", "TOPLEFT", 1, -1 }, topright = { "TOPRIGHT", "TOPRIGHT", -1, -1 },
     bottomleft = { "BOTTOMLEFT", "BOTTOMLEFT", 1, 1 }, bottomright = { "BOTTOMRIGHT", "BOTTOMRIGHT", -1, 1 },
-    below = { "TOP", "BOTTOM", 0, -1 },
+    below = { "TOP", "BOTTOM", 0, -1 }, above = { "BOTTOM", "TOP", 0, 1 },
 }
 
 -- The client's own time on a live row's icon (Blizzard's aura container,
@@ -301,12 +301,15 @@ local styled = setmetatable({}, { __mode = "k" })   -- every icon drawn, and its
 -- An icon drawn as its piece's look says: the shade (its side and
 -- darkness), the sweep's edge, the flash; the countdown's place and size
 -- as its frame's editor has them (on the icon, else on the row it is of:
--- timerSpot, timerScale), the stacks to the top right when it takes theirs.
+-- timerSpot, timerSize, timerShown), the stacks to the top right when it takes theirs.
 local function StyleIcon(btn, piece)
     styled[btn] = piece
     local look = ns.AuraLook(piece)
     local at = btn.lookRow or btn
     look.pos, look.size = at.timerSpot or "center", at.timerSize or 10
+    -- (shown as its frame's editor has it; else the rows' not, the
+    -- middle's as ever)
+    if at.timerShown ~= nil then look.cd = at.timerShown else look.cd = piece ~= "row" end
     btn.look = look
     local cd = btn.cooldown
     if cd then
@@ -340,9 +343,9 @@ end
 
 -- (the unit-frame editor's, editor.lua) the countdown's place and size on
 -- an icon, or on every icon of a row (its own and its live ones)
-function ns.AuraTimerAt(target, spot, size)
-    if target.timerSpot == spot and target.timerSize == size then return end
-    target.timerSpot, target.timerSize = spot, size
+function ns.AuraTimerAt(target, spot, size, shown)
+    if target.timerSpot == spot and target.timerSize == size and target.timerShown == shown then return end
+    target.timerSpot, target.timerSize, target.timerShown = spot, size, shown
     for btn, piece in pairs(styled) do
         if btn == target or btn.lookRow == target then StyleIcon(btn, piece) end
     end
@@ -718,6 +721,7 @@ function ns.AuraSample(parent, piece)
     btn:SetScript("OnEnter", nil)
     btn:SetScript("OnLeave", nil)
     btn.icon:SetTexture(SAMPLE_ICONS[piece])
+    ns.AuraTimerAt(btn, "center", 10, true)         -- (its countdown always: the style's sample)
     btn:SetScript("OnUpdate", function(self, elapsed)
         if not self.expires or self.expires <= GetTime() then
             local now = GetTime()
