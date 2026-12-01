@@ -26,6 +26,8 @@ local FAILED_COLOR = { 1, .35, .30 }
 local EXTRAS_RULE = { .50, .50, .54 }
 local REPEAT_COLOR = { .45, .70, 1 }
 local CHAIN_COLOR = { .62, .60, .56 }
+local CHAIN_DONE = { .45, .44, .41 }       -- a step done, dimmer than the rest
+local CHAIN_XP = { .85, .76, .49 }         -- a step's XP, as the map's quests to take write it
 local CHAIN_TAG = { .71, .61, .89 }        -- the chain's chip, in the Chain band's violet
 -- (2026-11-22) each section's heading band in a colour of its own, so the
 -- sections are told apart at a glance
@@ -240,6 +242,29 @@ function fromQuestie(model, id, game, words)
         end
         chain.left = left
         model.chain = chain
+    end
+    -- (2026-12-01, the user's: "xp reward numbers to chain quests ...
+    -- similar to the pickup quest markers") the whole chain, as the map's
+    -- quests to take list it (quests/available.lua): each step's level and
+    -- tag, its XP short at the right, done dim, this one gold
+    local qc, map = medal.questChains, medal.mapQuests
+    local walk = qc and qc.Of(id)
+    if walk then
+        local steps = {}
+        for i, step in ipairs(walk.ids) do
+            local level = qc.Level(step)
+            -- (the game's tag, asked of a log that may not be there)
+            local ok, facts = pcall(map and map.Facts or error, step)
+            local tag = ok and type(facts) == "table" and facts.tag or ""
+            local head = level and (tostring(level) .. tag) or (tag ~= "" and tag) or nil
+            local done = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
+                and C_QuestLog.IsQuestFlaggedCompleted(step) and true or false
+            steps[i] = { name = (head and ("[%s] "):format(head) or "") .. (qc.Title(step) or questName(game, step)
+                or ("#" .. step)), xp = qc.XP(step), done = done, here = i == walk.at }
+        end
+        model.chain = model.chain or {}
+        model.chain.steps = steps
+        model.chain.left = #walk.ids - walk.at
     end
     if quest.IsRepeatable == true then model.repeatable = true end
     -- the reputation it gives, ahead of the other rows
@@ -714,7 +739,17 @@ local function questView(model, details, page)
             style = styles.extras, color = ui.EXTRA_COLOR, gap = 2, wrap = true }
     end
     local chain = model.chain
-    if chain and shown((chain.before or chain.after) and 1 or 0) then
+    if chain and chain.steps and shown(1) then
+        local rows, short = {}, medal.mapQuests and medal.mapQuests.ShortXP
+        for i, step in ipairs(chain.steps) do
+            rows[#rows + 1] = { left = ("%d. %s"):format(i, step.name),
+                right = step.xp and short and short(step.xp) or "",
+                color = step.here and QUEST_GOLD or step.done and CHAIN_DONE or CHAIN_COLOR,
+                rightColor = step.done and CHAIN_DONE or CHAIN_XP }
+        end
+        sections[#sections + 1] = { separator = captioned(L["Chain"], SECTION_HUES.chain), kind = "rows", rows = rows,
+            style = styles.extras, color = ui.EXTRA_COLOR, gap = 2, wrap = true }
+    elseif chain and shown((chain.before or chain.after) and 1 or 0) then
         local rows = {}
         if chain.before then rows[#rows + 1] = { left = "\194\171  " .. chain.before, color = CHAIN_COLOR } end
         rows[#rows + 1] = { left = "\226\128\162  " .. model.name, color = QUEST_GOLD }

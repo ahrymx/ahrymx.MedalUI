@@ -1266,6 +1266,35 @@ do
         modules.l10n = function(phrase) return phrase == "Hold Shift" and "Shift halten" or phrase end
         game("questie's words")
         modules.l10n = nil
+        -- (2026-12-01, the user's) the chain as the map's quests to take
+        -- list it: every step numbered, its level, its XP short at the
+        -- right; done dim, this one gold (MedalUI's questChains)
+        do
+            local M = H.medalui
+            local qc, kept = M.questChains, {}
+            for _, k in ipairs({ "Of", "Title", "Level", "XP" }) do kept[k] = qc[k] end
+            local steps = { [66] = { "The Legend of Stalvan", 26, 850 }, [67] = { "Stalvan II", 27, 1450 },
+                [68] = { "Stalvan III", 28 } }
+            qc.Of = function(id) if steps[id] then return { ids = { 66, 67, 68 }, at = id - 65 } end end
+            qc.Title = function(id) return steps[id] and steps[id][1] end
+            qc.Level = function(id) return steps[id] and steps[id][2] end
+            qc.XP = function(id) return steps[id] and steps[id][3] end
+            local CQ = C_QuestLog
+            C_QuestLog = setmetatable({ IsQuestFlaggedCompleted = function(id) return id == 66 end },
+                { __index = CQ })
+            quests[67] = { name = "Stalvan II", level = 27, preQuestSingle = { 66 }, nextQuestInChain = 68 }
+            local m = ui.questModel({ name = "Stalvan II" }, 67)
+            local o = {}
+            for _, st in ipairs(m.chain and m.chain.steps or {}) do
+                o[#o + 1] = st.name .. "=" .. tostring(st.xp) .. (st.here and " here" or "") .. (st.done and " done" or "")
+            end
+            print("tooltips quest chain steps", "left=" .. tostring(m.chain and m.chain.left), table.concat(o, "; "))
+            IsShiftKeyDown = function() return true end
+            game("chain xp", m)
+            IsShiftKeyDown = function() return false end
+            quests[67], C_QuestLog = nil, CQ
+            for k, v in pairs(kept) do qc[k] = v end
+        end
         -- nothing to hide: no hint
         game("nothing held", ui.questModel({ name = "Plain Quest", objectives = { { left = "A thing", right = "0/1" } } }))
         -- (2026-11-22) the reward's experience as a chip after the level
