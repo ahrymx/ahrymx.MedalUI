@@ -9863,8 +9863,34 @@ if sidePass then
                 R.strip.next.scripts.OnClick(R.strip.next)
                 settle()
                 route("wide, stepped on")
+                -- (2026-12-01, the user's) pulled taller: the wide map grows to
+                -- a square and stays; the list under it, the rest of the height
+                local body = z.body
+                local bw, bh = body.w, body.h
+                local function shape(tag)
+                    local rows = 0
+                    for _, r in ipairs(list.all_) do
+                        if r.kind == "Button" and r.shown and r.line then rows = rows + 1 end
+                    end
+                    local lp = list.points and list.points.TOPLEFT
+                    print("zone shape " .. tag, string.format("body %.0fx%.0f well %.0fx%.0f", body.w, body.h,
+                        well.w, well.h), "list shown=" .. tostring(list.shown ~= false),
+                        string.format("list %.0fx%.0f off the well's %s rows=%d", list.w, list.h,
+                            lp and lp[2] or "-", list.shown ~= false and rows or 0))
+                end
+                for _, h in ipairs({ bh, bw - 20, bw, bw + 40, bw + 200 }) do
+                    body:SetSize(bw, h)
+                    z.Resized()
+                    z.Refresh()
+                    shape(string.format("wide, %d tall", h))
+                end
                 R.Widen()
                 settle()
+                shape(string.format("narrow, %d tall", bw + 200))
+                body:SetSize(bw, bh)
+                z.Resized()
+                z.Refresh()
+                shape("narrow, as built")
                 route("narrow")
                 -- in a dungeon: the minimap back, the route aside
                 harnessInstance = "party"
@@ -11550,6 +11576,28 @@ if sidePass then
         drag("up 80", 80)
         drag("down 300 (the least)", -300)
         drag("up 2000 (the most)", 2000)
+        -- (2026-12-01, the user's) the Zone tab but wide holds the chat's
+        -- height; the dragged one back on the others, and wide
+        drag("up 80 (on the meter)", 80)
+        local zone, meter = views.zone, views.meter
+        if zone and meter then
+            local wide = ns.zoneRoute.Wide
+            zone.tab.scripts.OnClick(zone.tab, "LeftButton")
+            state("the Zone tab")
+            drag("the Zone tab, up 60", 60)
+            ns.zoneRoute.Wide = function() return true end
+            side.FitHeight()
+            state("the Zone tab, wide")
+            ns.zoneRoute.Wide = wide
+            side.FitHeight()
+            state("the Zone tab, narrow again")
+            inCombat = true
+            meter.tab.scripts.OnClick(meter.tab, "LeftButton")
+            state("the meter, in combat (waits)")
+            inCombat = false
+            fire("PLAYER_REGEN_ENABLED")
+            state("the meter, combat over")
+        end
         ns.db.sideHeight = 0
         side.Resize(side.Natural())
         state("back")

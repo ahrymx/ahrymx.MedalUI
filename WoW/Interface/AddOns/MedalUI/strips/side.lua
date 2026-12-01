@@ -240,6 +240,7 @@ local function Select(view)
             if v.Shown then v.Shown(shown and not closed) end
         end
     end
+    if ns.side.FitHeight then ns.side.FitHeight() end
     if view and not closed then view.Refresh() end
     ns.side.Changed()
 end
@@ -399,6 +400,31 @@ local function Tall()
 end
 ns.side.Tall, ns.side.Natural = Tall, Natural
 
+-- (2026-12-01, the user's) a tab may hold the panel at the chat's height
+-- (view.Natural: the Zone tab but for its wide map): the dragged height
+-- kept for the others, and the edge not dragged meanwhile
+local function Held()
+    return current ~= nil and current.Natural ~= nil and current.Natural() and true or false
+end
+ns.side.Held = Held
+local fitting
+function ns.side.FitHeight()
+    if not (ns.side.Resize and ns.side.Height) then return end
+    if InCombatLockdown() then
+        -- (out of combat: the quest items hang off the Zone tab's rows)
+        if not fitting then
+            fitting = true
+            ns.OutOfCombat(function()
+                fitting = false
+                ns.side.FitHeight()
+            end)
+        end
+        return
+    end
+    local t = Held() and Natural() or Tall()
+    if t ~= ns.side.Height() then ns.side.Resize(t) end
+end
+
 local function Build()
     local strip = ns.strips[1]
     local width = L.chatLeft + L.chatWidth
@@ -519,6 +545,7 @@ local function Build()
         ns.side.Changed()
     end
     ns.side.Resize = Resize
+    ns.side.Height = function() return tall end
 
     local function Lit(on, snapped)
         grip.line:SetShown(on and true or false)
@@ -549,7 +576,7 @@ local function Build()
     ns.side.StopDrag = Stop
     ns.side.Dragging = function() return drag ~= nil end
     grip:SetScript("OnMouseDown", function(_, mouse)
-        if mouse ~= "LeftButton" or InCombatLockdown() or closed then return end
+        if mouse ~= "LeftButton" or InCombatLockdown() or closed or Held() then return end
         drag = { y = CursorY(), from = tall, t = tall, most = Most() }
         grip:SetScript("OnUpdate", function()
             local t = math.floor(drag.from + CursorY() - drag.y + 0.5)
@@ -565,7 +592,7 @@ local function Build()
     end)
     grip:SetScript("OnMouseUp", Stop)
     grip:SetScript("OnEnter", function()
-        if not drag then Lit(not closed, false) end
+        if not drag then Lit(not closed and not Held(), false) end
     end)
     grip:SetScript("OnLeave", function()
         if not drag then Lit(false) end

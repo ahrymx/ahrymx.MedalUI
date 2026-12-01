@@ -1469,8 +1469,8 @@ function ns.OptionPages()
             groups = {
                 Part("side/zone", Tr["Zone tab"], false,
                     Needs("side", Check("sideZone", Tr["Zone tab"],
-                        Tr["The minimap, moved into the panel while the tab is up, and the quests of the zone you "
-                        .. "are in beside it. Its place on the console stands empty meanwhile."])),
+                        Tr["The zone's map in the panel, the minimap taking over as you zoom in close, and the "
+                        .. "quests of the zone you are in beside it. In an instance, the minimap."])),
                     {
                         Group(Tr["Quests"],
                             Choice("zoneSort", Tr["Sort"], {
@@ -1482,15 +1482,15 @@ function ns.OptionPages()
                             }, Tr["How the zone's quests are ordered; the waypoint's quest stays first. The tab's "
                                 .. "own button changes it too."]),
                             -- (2026-12-01, the user's) the Guide's route on the zone's map
-                            Choice("zoneRoute", Tr["Route"], {
-                                { "off", Tr["Off"], Tr["The minimap in the well."] },
-                                { "well", Tr["In the well"], Tr["The zone's map in the minimap's place, the list "
-                                    .. "beside it."] },
+                            Choice("zoneRoute", Tr["Map"], {
+                                { "well", Tr["In the well"], Tr["The zone's map, the list beside it."] },
                                 { "wide", Tr["Wide"], Tr["The zone's map over the list too; the waypoint's stop at "
                                     .. "its foot."] },
-                            }, Tr["The Guide's quests on the zone's map, in its order, a line from you through "
-                                .. "them; the list's rows numbered to match. With the Guide only; the tab's own "
-                                .. "button switches it too."]),
+                            }, Tr["Where the zone's map sits; its corner button switches it too."]),
+                            Check("zoneRouteMarks", Tr["Route on the map"],
+                                Tr["The Guide's quests on the zone's map, in its order, a line from you through "
+                                .. "them. The list's rows keep their numbers either way. With the Guide only; the "
+                                .. "tab's own button switches it too."]),
                             -- (2026-12-01, the user's)
                             { kind = "slider", key = "zoneRouteScale", label = Tr["Map icon size"], min = 0.6,
                                 max = 1.8, step = 0.05, tip = Tr["The route map's stops and your arrow, against "

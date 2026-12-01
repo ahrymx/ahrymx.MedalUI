@@ -4,12 +4,15 @@
 -- or data is here, its ways on foot neither: a leg here is a straight
 -- dashed line.
 --
--- The route button in the tab's column (strips/zone.lua) turns the map's
--- well from the minimap to the zone's own map (zoneRoute "well"); its
--- corner button spreads it over the list too ("wide"), a strip at its foot
--- holding the stop the waypoint is at, with a step back and on. While the
--- route is up the minimap goes back to its own place (the console's, or
--- the corner).
+-- (2026-12-01, the user's: "the route mode should be the only mode") The
+-- tab's map is the zone's own, always (the minimap, close in: below); in an
+-- instance the minimap, as before. Its corner button spreads it over the
+-- list too (zoneRoute "wide", else "well"), a strip at its foot holding the
+-- stop the waypoint is at, with a step back and on. The route button in the
+-- tab's column (strips/zone.lua) shows or hides the route's marks on the
+-- map, its stops and line (zoneRouteMarks); the list's badges stay. Away
+-- from the map, the minimap goes back to its own place (the console's; not
+-- the corner's: zone.lua keeps it, hidden).
 --
 -- The stops are the Guide's rows in its order (quests/guide.lua), the
 -- skipped ones left out: a number for work, "?" for a hand-in, "!" for a
@@ -98,15 +101,23 @@ local mmZoom = 0                -- its zoom, while close
 local blend, blendGoal = 1, 1   -- the zone's map's alpha over it
 
 -- ---------------------------------------------------------------- state
+-- ("off", from before the map was the only one, is "well")
 local function Mode()
-    local m = ns.db.zoneRoute
-    return (m == "well" or m == "wide") and m or "off"
+    return ns.db.zoneRoute == "wide" and "wide" or "well"
 end
 function R.Mode() return Mode() end
--- up: chosen, and the Guide is the tab's order here
-function R.Shown() return Mode() ~= "off" and hooks ~= nil and hooks.Guide() and true or false end
+-- up: the tab is built, and you are not in an instance
+function R.Shown()
+    if hooks == nil then return false end
+    return not (IsInInstance and IsInInstance())
+end
 function R.Wide() return R.Shown() and Mode() == "wide" end
-function R.Label(e) return R.Shown() and labels[e] or nil end
+-- the route's marks on the map: chosen, and the Guide the tab's order
+function R.Marks()
+    return R.Shown() and ns.db.zoneRouteMarks ~= false and hooks.Guide() and true or false
+end
+-- the list's badges: with the Guide, the marks on the map or not
+function R.Label(e) return labels[e] end
 
 -- ---------------------------------------------------------------- places
 local function Try(fn, ...)
@@ -668,9 +679,18 @@ local function Paint()
         return
     end
     if blend > 0 or blendGoal > 0 then Tiles(v) end
+    -- the marks hidden: the map and you on it alone
+    if not R.Marks() then
+        wipe(groups)
+        for _, b in ipairs(stops) do b:Hide() end
+        for _, l in ipairs(legs) do l:Hide() end
+        for _, l in ipairs(shades) do l:Hide() end
+        Arrow(v)
+        return
+    end
     local fw, fh = Size()
     -- the rim stays clear of the wide view's foot
-    local rh = fh - (R.Wide() and STRIP or 0)
+    local rh = fh - (strip:IsShown() and STRIP or 0)
     local k = IconScale()
     local STOP, PIP, SPREAD = STOP * k, PIP * k, SPREAD * k     -- (this paint's, scaled)
     -- each stop's place; out of this zone or the view, on the rim toward it.
@@ -757,7 +777,8 @@ end
 -- the foot of the wide view: the head's badge, what it is, its place in the list
 local function Strip()
     if not strip then return end
-    local on = R.Wide()
+    -- (the Guide's head: with another order, none)
+    local on = R.Wide() and hooks.Guide()
     strip:SetShown(on)
     if not on then return end
     local n, at = 0, nil
@@ -888,14 +909,15 @@ local function Say(text)
     if UIErrorsFrame then UIErrorsFrame:AddMessage("MedalUI: " .. text, 1, 0.82, 0) end
 end
 
--- the column's button: the route up or away (the Guide on too)
+-- the column's button: the route's marks on the map, or away (on, the
+-- Guide on too)
 function R.Toggle()
-    if Mode() ~= "off" and R.Shown() then
-        ns.SetOption("zoneRoute", "off")
+    if R.Marks() then
+        ns.SetOption("zoneRouteMarks", false)
         return
     end
     if ns.db.zoneSort ~= "guide" then ns.SetOption("zoneSort", "guide") end
-    ns.SetOption("zoneRoute", Mode() == "off" and "well" or Mode())
+    ns.SetOption("zoneRouteMarks", true)
 end
 
 -- the corner's: over the list too, or back in the well (not in combat
@@ -909,7 +931,7 @@ function R.Widen()
 end
 
 function R.ButtonTip()
-    if R.Shown() then return Tr["Route"], Tr["Back to the minimap."] end
+    if R.Marks() then return Tr["Route"], Tr["Hide the route's stops and line on the map."] end
     local line = Tr["The Guide's quests on the zone's map, in its order, a line from you through them."]
     if ns.db.zoneSort ~= "guide" then line = line .. " " .. Tr["Turns the Guide on."] end
     return Tr["Route"], line
@@ -918,6 +940,7 @@ end
 -- ---------------------------------------------------------------- build
 function R.Build(well_, list_, hooks_)
     well, list, hooks = well_, list_, hooks_
+    if ns.db.zoneRoute == "off" then ns.db.zoneRoute = "well" end
     frame = CreateFrame("Frame", "MedalUIZoneRoute", well)
     frame:SetPoint("TOPLEFT", 1, -1)
     frame:SetPoint("BOTTOMRIGHT", -1, 1)
@@ -1096,6 +1119,9 @@ function R.Tiles() return tiles end
 function R.ForgetYards() if art then art.yw = nil end end
 function R.Explored() return explored end
 
+ns.OnSetting("zoneRouteMarks", function()
+    if frame and frame:IsShown() then Paint() end
+end)
 ns.OnSetting("zoneRouteScale", function()
     if frame and frame:IsShown() then Paint() end
 end)

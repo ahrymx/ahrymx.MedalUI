@@ -90,7 +90,8 @@ local DEFAULTS = {
     zoneGuideWaypoint = true, -- the Guide's waypoint follows the head of its list (quests/guide.lua)
     zoneGuidePicks = true,  -- the Guide lists quests to take near you, not only the log's (its control too)
     zoneRouteScale = 1,     -- the route map's icons (its stops, your arrow), 0.6 to 1.8 of their size
-    zoneRoute = "off",      -- the Guide's route on the zone's map in the tab's well: "off", "well" or "wide"
+    zoneRoute = "well",     -- the zone's map: in the tab's well, or "wide" over the list ("off" was the minimap)
+    zoneRouteMarks = true,  -- the Guide's route on it: its stops and line (the list's badges stay)
                             -- (over the list too; strips/zoneroute.lua, its buttons)
     -- Extensions > QuestieDB (quests/available.lua): quests to take on the world map
     mapQuests = true,       -- a "!" at each giver of a quest you can take now

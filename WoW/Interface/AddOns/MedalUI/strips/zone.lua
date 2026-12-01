@@ -70,6 +70,7 @@ local STRIPES, RULE = 0.3, 0.6      -- an untracked quest's stripes (the quest l
 
 local body, well, hold, list, place, counts, empty, label
 local wellSide                  -- the well's width beside the list
+local Shape                     -- the well and the list laid out (below)
 local rows, quests, lines = {}, {}, {}
 local open = {}                 -- quest ids whose objectives are shown
 local first, shown = 0, 0
@@ -760,12 +761,10 @@ function Refresh()
     -- badges are its); wide, over the list: no rows drawn
     local R = ns.zoneRoute
     R.Draw(Guide() and quests or nil, head)
-    local wide = R.Wide()
-    well:SetWidth(wide and body:GetWidth() or wellSide)
-    list:SetShown(not wide)
+    Shape()
     R.Layout()
     Lend()
-    lines = wide and {} or Lines()
+    lines = list:IsShown() and Lines() or {}
     -- (2026-11-23, the user's) In combat the items' buttons cannot move: a
     -- change that would move a row under one (a quest done, a fold, the
     -- waypoint's quest opening, a scroll, the text size) waits for the end
@@ -1014,8 +1013,9 @@ function view.Build(f)
     ns.questSource.Listen(Update)
     for _, key in ipairs({ "zoneSort", "zoneGuidePicks", "zoneFontSize" }) do ns.OnSetting(key, Update) end
     -- the route up or away, wide or not: the minimap lent or given back too
-    for _, key in ipairs({ "zoneRoute", "zoneSort" }) do
+    for _, key in ipairs({ "zoneRoute", "zoneSort", "zoneRouteMarks" }) do
         ns.OnSetting(key, function()
+            if ns.side.IsCurrent(view) and ns.side.FitHeight then ns.side.FitHeight() end
             Update()
             Lend()
         end)
@@ -1098,16 +1098,61 @@ function view.Holds()
     return InCombatLockdown() and (Armed() or ns.zoneControls ~= nil and ns.zoneControls.Armed()) or false
 end
 
--- (2026-12-01) the panel's height dragged: the well as tall as the body and
--- square, the minimap fitted to it again, the list beside it
+-- The well and the list, for the body's size (the panel's height dragged,
+-- 2026-12-01) and the route's width:
+--   beside  the well square, as tall as the body but no wider than half of
+--           it; the list beside it, the body's height
+--   wide    the map over the list, as tall as the body up to a square
+--           (the user's: then it stays); past that the list under it, the
+--           rest of the height, once there is room for it
+-- Laid again only when one of those changed: in combat the quest items'
+-- buttons hang off the list's rows.
+local LIST_LEAST = 60           -- the list's least height under the wide map
+local GAP = 8                   -- between the well and the list
+local shaped
+function Shape()
+    local w, h = body:GetWidth(), body:GetHeight()
+    local wide = ns.zoneRoute.Wide()
+    local key = string.format("%s %.1f %.1f", tostring(wide), w, h)
+    if key == shaped then return end
+    shaped = key
+    well:ClearAllPoints()
+    well:SetPoint("TOPLEFT")
+    list:ClearAllPoints()
+    if wide then
+        local side = math.min(h, w)
+        well:SetSize(w, side)
+        hold:SetSize(side - 2, side - 2)
+        local under = h - side - GAP
+        if under >= LIST_LEAST then
+            list:SetPoint("TOPLEFT", well, "BOTTOMLEFT", 0, -GAP)
+            list:SetPoint("BOTTOMRIGHT")
+            list:SetSize(w, under)
+            list:Show()
+        else
+            list:Hide()
+        end
+    else
+        local side = math.max(0, math.min(h, math.floor((w - GAP) / 2)))
+        wellSide = side
+        well:SetSize(side, side)
+        hold:SetSize(side - 2, side - 2)
+        list:SetPoint("TOPLEFT", well, "TOPRIGHT", GAP, 0)
+        list:SetPoint("BOTTOMRIGHT")
+        list:SetSize(w - side - GAP, h)
+        list:Show()
+    end
+end
+
+-- (2026-12-01, the user's) the tab but for its wide map holds the panel at
+-- the chat's height (strips/side.lua's FitHeight)
+function view.Natural() return not ns.zoneRoute.Wide() end
+
+-- (2026-12-01) the panel's height dragged: laid out again, the minimap
+-- fitted to the well again
 function view.Resized()
     if not body then return end
-    local side = body:GetHeight()
-    wellSide = side
-    well:SetHeight(side)
-    well:SetWidth(ns.zoneRoute.Wide() and body:GetWidth() or side)
-    hold:SetSize(side - 2, side - 2)
-    list:SetSize(body:GetWidth() - side - 8, side)
+    Shape()
     if ns.RefitMinimap then ns.RefitMinimap() end
 end
 
@@ -1206,10 +1251,10 @@ view.buttons = {
         tip = function() return Tr["World map"], Tr["Open or close the world map."] end,
     },
     SORT,
-    -- (2026-12-01, the user's) the Guide's route on the zone's map, in the well
+    -- (2026-12-01, the user's) the Guide's route's marks on the zone's map
     {
         glyph = function() return "side-route" end,
-        lit = function() return ns.zoneRoute.Shown() end,
+        lit = function() return ns.zoneRoute.Marks() end,
         click = function() ns.zoneRoute.Toggle() end,
         tip = function() return ns.zoneRoute.ButtonTip() end,
     },
