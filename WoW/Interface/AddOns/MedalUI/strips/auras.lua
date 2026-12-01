@@ -311,6 +311,14 @@ end
 
 view.Refresh = Refresh
 
+-- (2026-12-01) the panel's height dragged: as many rows as now fit
+function view.Resized()
+    if not body then return end
+    rows = math.floor((body:GetHeight() - HEAD - 1 + GAP) / (ROW + GAP))
+    first = math.max(0, math.min(first, total - rows))
+    if lists then Place() end
+end
+
 -- In combat the count is the last one read, so the wheel may go on as far
 -- as a list can hold.
 function view.Scroll(by)

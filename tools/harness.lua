@@ -11404,6 +11404,54 @@ if sidePass then
         meterData()
     end
 
+    -- --------------------------------------------------------- height
+    -- (2026-12-01, the user's) a left drag on the top edge (no modifier):
+    -- the panel's height, the meter's rows with it; near the chat's, it snaps
+    -- back and letting go forgets it; in combat, nothing; the pointer over
+    -- it, its line
+    ;(function()
+        local grip = side.grip
+        local cy = 400
+        local realCursor = GetCursorPosition
+        GetCursorPosition = function() return 500, cy end
+        local function state(tag)
+            local _, top, _, bottom = rect(side.panel)
+            local mb = views.meter and views.meter.body
+            local n = 0
+            if mb then
+                for _, row in ipairs(mb.all_[1].all_) do if row.bar and row.shown then n = n + 1 end end
+            end
+            print("side height " .. tag, string.format("panel=%.0f body=%.0f", bottom - top, mb and mb.h or 0),
+                "line=" .. tostring(grip.line.shown), "saved=" .. tostring(ns.db.sideHeight), "meter rows=" .. n)
+        end
+        local function drag(tag, by, combat)
+            inCombat = combat or false
+            cy = 400
+            grip.scripts.OnMouseDown(grip, "LeftButton")
+            cy = 400 + by
+            if grip.scripts.OnUpdate then grip.scripts.OnUpdate(grip, 0.016) end
+            state(tag .. ", held")
+            grip.scripts.OnMouseUp(grip, "LeftButton")
+            inCombat = false
+            state(tag .. ", let go")
+        end
+        state("as built")
+        grip.scripts.OnEnter(grip)
+        state("the pointer over it")
+        grip.scripts.OnLeave(grip)
+        state("the pointer gone")
+        drag("in combat, up 60", 60, true)
+        drag("up 60", 60)
+        drag("down 55 (near the chat's: snapped)", -55)
+        drag("up 80", 80)
+        drag("down 300 (the least)", -300)
+        drag("up 2000 (the most)", 2000)
+        ns.db.sideHeight = 0
+        side.Resize(side.Natural())
+        state("back")
+        GetCursorPosition = realCursor
+    end)()
+
     -- --------------------------------------------------------- auras
     local A = views.auras
     if not A or not A.body then

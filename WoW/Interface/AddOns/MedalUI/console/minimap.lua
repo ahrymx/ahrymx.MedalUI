@@ -561,4 +561,9 @@ ns.On("PLAYER_LOGIN", function()
         lent = to
         Locate()
     end
+    -- (2026-12-01) the well it is lent to resized (the side panel's height
+    -- dragged): fitted to it again
+    function ns.RefitMinimap()
+        if lent then Locate() end
+    end
 end)

@@ -557,6 +557,9 @@ end
 
 view.Refresh = Refresh
 
+-- (2026-12-01) the panel's height dragged: the rows fitted again
+function view.Resized() shape.h = nil end
+
 -- (2026-12-01, the user's) the meter emptied on entering an instance:
 -- zoning in, or logging in inside one; not on a reload, nor walking back in
 -- as a ghost (a corpse run keeps the run's numbers)

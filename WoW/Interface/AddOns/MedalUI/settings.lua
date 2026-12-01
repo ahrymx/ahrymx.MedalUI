@@ -105,6 +105,7 @@ local DEFAULTS = {
     zoneControls = false,   -- the Zone tab's controls drawer left open (not on the page: its button)
     sideTab = "meter",      -- the tab last shown (not on the page: the tabs set it)
     sideClosed = false,     -- closed to its tab row (not on the page: a click on the lit tab)
+    sideHeight = 0,         -- its box's height, Alt-dragged by its top edge; 0 the chat's (not on the page)
     -- Immersion (Shared > Visibility & fading): the chat bare when idle, its
     -- box back on use (strips/chat.lua); the side panel faded when idle,
     -- whole again on what is ticked (strips/side.lua)

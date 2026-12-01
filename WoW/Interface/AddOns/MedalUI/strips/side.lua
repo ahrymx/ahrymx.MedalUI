@@ -157,16 +157,27 @@ local function Button(view, spec, y, from)
 end
 
 -- A ladder: its swatches from y down to bottom (from the panel's top),
--- sharing their edges, the room shared out among them.
+-- sharing their edges, the room shared out among them. Laid again when the
+-- panel's height changes (PlaceLadder).
+local ladders = {}
+local function PlaceLadder(l, bottom)
+    l.bottom = bottom
+    local room = l.y - bottom - 1
+    for i, b in ipairs(l.buttons) do
+        local t = math.floor((i - 1) * room / #l.buttons + 0.5)
+        local h = math.floor(i * room / #l.buttons + 0.5) - t + 1
+        b:SetSize(COLUMN, h)
+        b:ClearAllPoints()
+        b:SetPoint("TOPRIGHT", panel, l.from, 0, l.y - t)
+    end
+end
 local function Ladder(view, spec, y, bottom, from)
-    local room = y - bottom - 1
+    local l = { view = view, y = y, from = from, foot = view.foot ~= nil, buttons = {} }
+    table.insert(ladders, l)
     for i = 1, spec.steps do
-        local t = math.floor((i - 1) * room / spec.steps + 0.5)
-        local h = math.floor(i * room / spec.steps + 0.5) - t + 1
         local b = CreateFrame("Button", nil, view.column)
         b.spec, b.step = spec, i
-        b:SetSize(COLUMN, h)
-        b:SetPoint("TOPRIGHT", panel, from, 0, y - t)
+        l.buttons[i] = b
         ns.window.Face(b)
         b.fill = b:CreateTexture(nil, "ARTWORK")
         b.fill:SetPoint("TOPLEFT", 3, -3)
@@ -182,6 +193,7 @@ local function Ladder(view, spec, y, bottom, from)
         table.insert(view.paint, b)
         Paint(b)
     end
+    PlaceLadder(l, bottom)
 end
 
 -- ----------------------------------------------------------------- tabs
@@ -221,6 +233,7 @@ local function Close(on)
     closed = on and true or false
     ns.db.sideClosed = closed
     area:SetShown(not closed)
+    ns.side.grip:SetShown(not closed)
     ns.side.dress:SetShown(not closed)
     ns.side.divider:SetShown(not closed)
     -- the views told after the body went or came (the Zone lends the
@@ -340,12 +353,28 @@ function ns.side.Corner(box, strength)
     end
 end
 
+-- ---------------------------------------------------------------- height
+-- (2026-12-01, the user's) A left drag on the panel's top edge sets its
+-- height (no modifier: the user's, at first Alt) (sideHeight: the box's, the body's room; 0 the chat's, as
+-- built). Near the chat's it snaps back to it, and letting go there forgets
+-- the drag. Not in combat: the Zone tab's quest items are protected buttons
+-- that cannot move then.
+local SNAP = 12                                 -- within this of the chat's height, it is the chat's
+local LEAST = 100                               -- the box's least height
+local function Natural() return L.chatHeight + TABS - PAD end
+local function Tall()
+    local h = tonumber(ns.db.sideHeight) or 0
+    if h <= 0 then return Natural() end
+    return math.max(LEAST, math.floor(h + 0.5))
+end
+ns.side.Tall, ns.side.Natural = Tall, Natural
+
 local function Build()
     local strip = ns.strips[1]
     local width = L.chatLeft + L.chatWidth
     local margin = ns.window.band               -- the windows' margin, as the chat's
     local foot = margin + RULE                  -- the body's foot, over the margin's rule
-    local tall = L.chatHeight + TABS - PAD      -- the chat's messages and tab row: the same box
+    local tall = Tall()                         -- the chat's messages and tab row: the same box, or as dragged
     panel = CreateFrame("Frame", "MedalUISide", strip)
     panel:SetFrameStrata("BACKGROUND")
     panel:SetWidth(width)
@@ -423,6 +452,93 @@ local function Build()
     thumb = area:CreateTexture(nil, "ARTWORK")
     thumb:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.8)
     thumb:SetWidth(6)
+
+    -- the grip: a strip over the box's top edge; a gold line along the edge
+    -- while it is under the pointer, or dragged (paler when snapped to the
+    -- chat's height)
+    local grip = CreateFrame("Frame", nil, panel)
+    grip:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 4)
+    grip:SetPoint("TOPRIGHT", panel, "TOPRIGHT", 0, 4)
+    grip:SetHeight(7)
+    grip:SetFrameLevel(panel:GetFrameLevel() + 20)
+    grip:EnableMouse(true)
+    grip.line = grip:CreateTexture(nil, "OVERLAY")
+    grip.line:SetHeight(2)
+    grip.line:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 1)
+    grip.line:SetPoint("TOPRIGHT", panel, "TOPRIGHT", 0, 1)
+    grip.line:Hide()
+    ns.side.grip = grip
+
+    -- the panel at height t (the box's): its frame, the room, the scroll
+    -- bar's track, the ladders, and every view told
+    local function Resize(t)
+        tall = t
+        panel:SetHeight(foot + t + PAD)
+        area:SetSize(width - 2 * PAD, t)
+        track:SetSize(TRACK, t - 12)
+        for _, l in ipairs(ladders) do
+            PlaceLadder(l, -(foot + t + PAD) + margin + (l.foot and BUTTON + SPACE or 0))
+        end
+        for _, v in ipairs(views) do
+            if v.body then
+                v.body:SetSize(width - 2 * PAD - OUTER - INNER, t - 8)
+                if v.Resized then v.Resized() end
+            end
+        end
+        if current and not closed then current.Refresh() end
+        ns.side.Changed()
+    end
+    ns.side.Resize = Resize
+
+    local function Lit(on, snapped)
+        grip.line:SetShown(on and true or false)
+        if snapped then
+            grip.line:SetColorTexture(1, 0.96, 0.82, 0.95)
+        else
+            grip.line:SetColorTexture(ns.gold.light[1], ns.gold.light[2], ns.gold.light[3], 0.9)
+        end
+    end
+    local drag
+    -- the cursor's height, in the panel's scale
+    local function CursorY()
+        local _, y = GetCursorPosition()
+        return y / panel:GetEffectiveScale()
+    end
+    local function Most()
+        local top = UIParent:GetTop() * UIParent:GetEffectiveScale() / panel:GetEffectiveScale()
+        return math.max(LEAST, math.floor(top - (panel:GetBottom() or 0) - foot - PAD - 20))
+    end
+    local function Stop()
+        if not drag then return end
+        local t = drag.t
+        drag = nil
+        grip:SetScript("OnUpdate", nil)
+        ns.db.sideHeight = (t == Natural()) and 0 or t
+        Lit(grip:IsMouseOver() and not closed, false)
+    end
+    ns.side.StopDrag = Stop
+    grip:SetScript("OnMouseDown", function(_, mouse)
+        if mouse ~= "LeftButton" or InCombatLockdown() or closed then return end
+        drag = { y = CursorY(), from = tall, t = tall, most = Most() }
+        grip:SetScript("OnUpdate", function()
+            local t = math.floor(drag.from + CursorY() - drag.y + 0.5)
+            t = math.max(LEAST, math.min(drag.most, t))
+            local snapped = math.abs(t - Natural()) <= SNAP
+            if snapped then t = Natural() end
+            Lit(true, snapped)
+            if t ~= drag.t then
+                drag.t = t
+                Resize(t)
+            end
+        end)
+    end)
+    grip:SetScript("OnMouseUp", Stop)
+    grip:SetScript("OnEnter", function()
+        if not drag then Lit(not closed, false) end
+    end)
+    grip:SetScript("OnLeave", function()
+        if not drag then Lit(false) end
+    end)
 
     ns.side.panel, ns.side.area, ns.side.row, ns.side.dress = panel, area, row, dress
     ns.side.divider = divider
@@ -516,7 +632,11 @@ local function Immersion()
     Immerse(true)
 end
 
-ns.On("PLAYER_REGEN_DISABLED", function() inCombat = true; Immerse() end)
+ns.On("PLAYER_REGEN_DISABLED", function()
+    inCombat = true
+    if ns.side.StopDrag then ns.side.StopDrag() end
+    Immerse()
+end)
 ns.On("PLAYER_REGEN_ENABLED", function() inCombat = false; Immerse() end)
 ns.On("PLAYER_TARGET_CHANGED", function() Immerse() end)
 ns.On("GROUP_ROSTER_UPDATE", function() Immerse() end)

@@ -1083,6 +1083,19 @@ function view.Holds()
     return InCombatLockdown() and (Armed() or ns.zoneControls ~= nil and ns.zoneControls.Armed()) or false
 end
 
+-- (2026-12-01) the panel's height dragged: the well as tall as the body and
+-- square, the minimap fitted to it again, the list beside it
+function view.Resized()
+    if not body then return end
+    local side = body:GetHeight()
+    wellSide = side
+    well:SetHeight(side)
+    well:SetWidth(ns.zoneRoute.Wide() and body:GetWidth() or side)
+    hold:SetSize(side - 2, side - 2)
+    list:SetSize(body:GetWidth() - side - 8, side)
+    if ns.RefitMinimap then ns.RefitMinimap() end
+end
+
 function view.Scroll(by)
     first = math.max(0, math.min(first + by, #lines - shown))
     Refresh()
