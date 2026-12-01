@@ -1523,6 +1523,26 @@ function ns.OptionPages()
                             .. "meter."])),
                     {
                         Group(Tr["Lists"],
+                            -- (2026-12-01, the user's)
+                            Choice("meterStyle", Tr["Look"], {
+                                { "gilded", Tr["Bars"], Tr["Full bars in each class's colour, shaded, the icon "
+                                    .. "beside them."] },
+                                { "steps", Tr["Steps"], Tr["Two lines a row: the name, tinted by its class, and the "
+                                    .. "amount over a thin bar."] },
+                            }, Tr["Out of combat each row shows its share of the whole too."]),
+                            -- (2026-12-01, the user's)
+                            Check("meterFit", Tr["Fit the rows to the panel"],
+                                Tr["The rows grow to fill the panel when the list is short, up to the most height; "
+                                .. "a long list shrinks them to the least, then scrolls. Off: always the least."]),
+                            Slider("meterRowMin", Tr["Least row height"], 12, 40, 1,
+                                Tr["A row's least height, in pixels. Steps rows stay at least 22, for their two "
+                                .. "lines."]),
+                            Needs("meterFit", Slider("meterRowMax", Tr["Most row height"], 12, 48, 1,
+                                Tr["How tall a row may grow when the list is short, in pixels."])),
+                            Check("meterAutoReset", Tr["Reset on entering an instance"],
+                                Tr["Clear every fight from the meter when you enter a dungeon, raid or "
+                                .. "battleground, or log in inside one. Not on a reload, nor when you walk back in "
+                                .. "as a ghost."]),
                             Choice("meterColumns", Tr["Meter lists"], {
                                 { 1, Tr["One"], Tr["One list across the panel."] },
                                 { 2, Tr["Two"], Tr["Two lists side by side, each showing its own thing: damage and "

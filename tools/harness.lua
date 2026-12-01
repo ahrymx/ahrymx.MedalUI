@@ -11230,17 +11230,20 @@ if sidePass then
                     local title, when
                     for _, fs in ipairs(head.all_) do
                         if fs.kind == "FontString" then
-                            if title then when = fs else title = fs end
+                            if not title then title = fs elseif not when then when = fs end
                         end
                     end
                     print("", string.format("list %.0f-%.0f", l, r), title.text, when.text)
                     for _, row in ipairs(list.all_) do
-                        if row.kind == "StatusBar" and row.shown then
+                        if row.bar and row.shown then
+                            -- (2026-12-01) a row: its bar, the share, the "?" of no class, its height
+                            local bar = row.bar
                             local _, t = rect(row)
-                            print("", string.format("bar@%.0f", t), tostring(row.label.text), tostring(row.amount.text),
-                                string.format("%s/%s", tostring(row.value), tostring(row.max)),
-                                string.format("(%.2f,%.2f,%.2f)", unpack(row.barColor)),
-                                tostring(row.icon.atlas or row.icon.texture))
+                            print("", string.format("bar@%.0f h=%.0f", t, row.h or 0), tostring(row.label.text),
+                                tostring(row.amount.text), tostring(row.share.text),
+                                string.format("%s/%s", tostring(bar.value), tostring(bar.max)),
+                                string.format("(%.2f,%.2f,%.2f)", unpack(bar.barColor)),
+                                tostring(row.icon.atlas or row.icon.texture) .. (row.unknown.shown and " ?" or ""))
                         elseif row.kind == "FontString" and row.shown and row.text ~= "" then
                             print("", "empty", row.text)
                         end
@@ -11322,6 +11325,83 @@ if sidePass then
         tick()
         meterState("meter unavailable")
         meter.available = true
+        -- (2026-12-01, the user's) the rows fit the space: three sources, taller
+        -- rows; the steps' look; ten again, the smallest
+        meter.data = { [0] = { { "Thalen", "MAGE", 300, 61 }, { "Aldren", "WARRIOR", 200, 62 },
+            { "Beast", "", 100, 0 } } }
+        fire("DAMAGE_METER_RESET")
+        tick()
+        meterState("meter three, fitted")
+        ns.SetOption("meterStyle", "steps")
+        meterState("meter three, steps")
+        local l1 = M.body.all_[1]
+        local head
+        for _, c in ipairs(l1.all_) do if c.kind == "Button" then head = c end end
+        local arrows = {}
+        for _, fs in ipairs(head.all_) do
+            if fs.kind == "FontString" and fs.shown and (fs.text == "\226\128\185" or fs.text == "\226\128\186") then
+                arrows[#arrows + 1] = fs.text
+            end
+        end
+        print("meter steps heading", "arrows=" .. #arrows)
+        meterData()
+        fire("DAMAGE_METER_RESET")
+        tick()
+        meterState("meter ten, steps")
+        ns.SetOption("meterStyle", "gilded")
+        meterState("meter ten, gilded")
+        -- (2026-12-01, the user's) the rows' heights: three sources, the most 22;
+        -- not fitted, the least; the least raised past the most
+        local function heights(tag)
+            local o = {}
+            for _, row in ipairs(M.body.all_[1].all_) do
+                if row.bar and row.shown then o[#o + 1] = string.format("%.0f", row.h or 0) end
+            end
+            print("meter heights " .. tag, table.concat(o, ","))
+        end
+        meter.data = { [0] = { { "Thalen", "MAGE", 300, 61 }, { "Aldren", "WARRIOR", 200, 62 },
+            { "Beast", "", 100, 0 } } }
+        fire("DAMAGE_METER_RESET")
+        tick()
+        heights("three")
+        ns.SetOption("meterRowMax", 22)
+        heights("three, most 22")
+        ns.SetOption("meterFit", false)
+        heights("three, not fitted")
+        ns.SetOption("meterRowMin", 30)
+        heights("three, not fitted, least 30")
+        ns.SetOption("meterFit", true)
+        heights("three, fitted, least 30 over most 22")
+        ns.SetOption("meterStyle", "steps")
+        ns.SetOption("meterRowMin", 12)
+        heights("three, steps, least 12 (its floor 22)")
+        ns.SetOption("meterStyle", "gilded")
+        for _, k in ipairs({ "meterRowMin", "meterRowMax", "meterFit" }) do ns.SetOption(k, nil) end
+        ns.db.meterRowMin, ns.db.meterRowMax, ns.db.meterFit = 16, 28, true
+        meterData()
+        -- (2026-12-01, the user's) reset on entering an instance: zoning in and
+        -- logging in inside one; not a reload, a ghost, the world, or off
+        local function enter(tag, login, reload)
+            local was = meter.resets
+            fire("PLAYER_ENTERING_WORLD", login, reload)
+            print("meter auto reset " .. tag, meter.resets - was)
+        end
+        enter("off, in a dungeon", false, false)
+        ns.db.meterAutoReset = true
+        local wasInstance = harnessInstance
+        harnessInstance = "none"
+        enter("in the world", false, false)
+        harnessInstance = "party"
+        enter("into a dungeon", false, false)
+        enter("logging in inside", true, false)
+        enter("a reload inside", false, true)
+        local dead = UnitIsDeadOrGhost
+        UnitIsDeadOrGhost = function(u) return u == "player" end
+        enter("as a ghost", false, false)
+        UnitIsDeadOrGhost = dead
+        harnessInstance = wasInstance
+        ns.db.meterAutoReset = false
+        meterData()
     end
 
     -- --------------------------------------------------------- auras

@@ -120,6 +120,11 @@ local DEFAULTS = {
     meterRight = "healing", -- what the second list shows
     meterSession = 1,       -- see METER_SESSION
     meterRate = true,       -- damage and healing per second instead of totals
+    meterFit = true,        -- the rows grow to fill the panel when the list is short
+    meterRowMin = 16,       -- a row's least height (and its height without meterFit)
+    meterRowMax = 28,       -- a row's most height, fitted
+    meterAutoReset = false, -- the meter emptied on entering an instance (and logging in inside one)
+    meterStyle = "gilded",  -- the rows' look: "gilded" (full shaded bars) or "steps" (two lines, a thin bar)
     lootWho = 1,            -- see LOOT_WHO
     lootQuality = 2,        -- the least item quality shown (2 = uncommon)
     lootMoney = true,       -- money and currencies in the loot log
