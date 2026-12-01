@@ -1479,6 +1479,16 @@ function ns.OptionPages()
                                     .. "then quick work, hand-ins and wide work, nearest first. Needs QuestieDB."] },
                             }, Tr["How the zone's quests are ordered; the waypoint's quest stays first. The tab's "
                                 .. "own button changes it too."]),
+                            -- (2026-12-01, the user's) the Guide's route on the zone's map
+                            Choice("zoneRoute", Tr["Route"], {
+                                { "off", Tr["Off"], Tr["The minimap in the well."] },
+                                { "well", Tr["In the well"], Tr["The zone's map in the minimap's place, the list "
+                                    .. "beside it."] },
+                                { "wide", Tr["Wide"], Tr["The zone's map over the list too; the waypoint's stop at "
+                                    .. "its foot."] },
+                            }, Tr["The Guide's quests on the zone's map, in its order, a line from you through "
+                                .. "them; the list's rows numbered to match. With the Guide only; the tab's own "
+                                .. "button switches it too."]),
                             Check("zoneGuideWaypoint", Tr["Guide sets the waypoint"],
                                 Tr["While the Guide is shown, the waypoint follows the head of its list: a quest "
                                 .. "to take points at its giver. A waypoint you set yourself is left alone until "

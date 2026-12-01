@@ -69,6 +69,7 @@ local DIM = { 0.70, 0.66, 0.55 }
 local STRIPES, RULE = 0.3, 0.6      -- an untracked quest's stripes (the quest log's); the hairline's alpha
 
 local body, well, hold, list, place, counts, empty, label
+local wellSide                  -- the well's width beside the list
 local rows, quests, lines = {}, {}, {}
 local open = {}                 -- quest ids whose objectives are shown
 local first, shown = 0, 0
@@ -385,7 +386,7 @@ local function Tip(r)
     ns.Tip(r, ns.side.Beside, spec)
 end
 
-local Refresh, Moved, SORT
+local Refresh, Moved, SORT, Lend
 
 -- Under the pointer, a quest's rows all lit together (its title, its
 -- objectives, its item), and the row itself glowing over that, as the
@@ -396,6 +397,38 @@ local function Light(id)
     for _, r in ipairs(rows) do
         r.lit:SetShown(id ~= nil and r.line ~= nil and r.line.quest ~= nil and r.line.quest.id == id)
     end
+    -- (2026-12-01) and its stop on the route's map
+    if ns.zoneRoute then ns.zoneRoute.Light(id) end
+end
+
+-- A line's click (a row's; the route's stops and strip too: owner, their
+-- tooltip's): a quest to take, the waypoint at its giver or away (Ctrl+
+-- right-click: ignored, or not); else as the quest log's (Q.Click)
+local function ClickLine(owner, line, mouse)
+    local q = line and line.quest
+    if not q or line.item then return end
+    if q.pick then
+        -- (stays put; the Guide's waypoint passes it by)
+        if mouse == "RightButton" and IsControlKeyDown() then
+            ns.questGuide.Ignore(q)
+            Refresh()
+            if GameTooltip:IsOwned(owner) then Tip(owner) end
+            return
+        end
+        local p = q.guide.where
+        if mouse ~= "LeftButton" or not p then return end
+        if ns.waypoint.IsPoint(p.map, p.x, p.y) then
+            ns.waypoint.ClearPoint()
+        else
+            ns.waypoint.Point(p.map, p.x, p.y)
+        end
+        return
+    end
+    -- (a waypoint is drawn again by its change); an objective's
+    -- Shift-click puts its line in the chat box
+    if ns.questSource.ClickObjective(q, line.objective, mouse) ~= "track" then return end
+    Refresh()
+    if GameTooltip:IsOwned(owner) then Tip(owner) end
 end
 
 local function Row()
@@ -487,34 +520,11 @@ local function Row()
     r.rate:SetPoint("LEFT", 20, 0)
     r.rate:SetTextColor(unpack(GOLD_D))
     r:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
-    r:SetScript("OnClick", function(self, mouse)
-        local q = self.line and self.line.quest
-        if not q or self.line.item then return end
-        -- a quest to take: the waypoint at its giver, or away
-        if q.pick then
-            -- Ctrl+right-click: ignored, or not (stays put; the Guide's
-            -- waypoint passes it by)
-            if mouse == "RightButton" and IsControlKeyDown() then
-                ns.questGuide.Ignore(q)
-                Refresh()
-                if GameTooltip:IsOwned(self) then Tip(self) end
-                return
-            end
-            local p = q.guide.where
-            if mouse ~= "LeftButton" or not p then return end
-            if ns.waypoint.IsPoint(p.map, p.x, p.y) then
-                ns.waypoint.ClearPoint()
-            else
-                ns.waypoint.Point(p.map, p.x, p.y)
-            end
-            return
-        end
-        -- (a waypoint is drawn again by its change); an objective's
-        -- Shift-click puts its line in the chat box
-        if ns.questSource.ClickObjective(q, self.line.objective, mouse) ~= "track" then return end
-        Refresh()
-        if GameTooltip:IsOwned(self) then Tip(self) end
-    end)
+    r:SetScript("OnClick", function(self, mouse) ClickLine(self, self.line, mouse) end)
+    -- (2026-12-01) its stop's badge on the route's map, after the + or -
+    r.badge = ns.zoneRoute.Badge(r, 13)
+    r.badge:SetPoint("LEFT", 13, 0)
+    r.badge:Hide()
     r:SetScript("OnEnter", function(self)
         Light(self.line and self.line.quest and self.line.quest.id)
         Tip(self)
@@ -554,6 +564,10 @@ end
 local function Fill(r, line, odd, top)
     r.line = line
     Sized(r)
+    local badge = not (line.objective or line.item) and ns.zoneRoute.Label(line.quest)
+    r.badge:SetShown(badge and true or false)
+    if badge then ns.zoneRoute.Paint(r.badge, badge, false) end
+    local lead = badge and 30 or 14       -- the title's left: after the badge, when there is one
     r.stripes:Hide()
     r.rule:Hide()
     r.folder:Hide()
@@ -590,7 +604,7 @@ local function Fill(r, line, odd, top)
         r.tick:Hide()
         r.count:SetText("")
         r.rule:SetShown(not top)
-        r.text:SetPoint("LEFT", 14, 0)
+        r.text:SetPoint("LEFT", lead, 0)
         r.text:SetPoint("RIGHT", r.count, "LEFT", -4, 0)
         r.text:SetText(q.title)
         r.text:SetTextColor(unpack(LevelColor(q.level)))
@@ -638,7 +652,7 @@ local function Fill(r, line, odd, top)
         r.count:SetTextColor(unpack(q.state == -1 and { 0.8, 0.3, 0.25 } or GOLD))
         r.stripes:SetShown(not q.tracked)
         r.rule:SetShown(not top)
-        r.text:SetPoint("LEFT", 14, 0)
+        r.text:SetPoint("LEFT", lead, 0)
         r.text:SetPoint("RIGHT", done and r.tick or r.count, "LEFT", -4, 0)
         r.text:SetText(q.title)
         r.text:SetTextColor(unpack(done and DIM or ns.colors.text))
@@ -741,7 +755,16 @@ function Refresh()
     Header()
     local head
     quests, head = Here()
-    lines = Lines()
+    -- (2026-12-01) the route on the zone's map, before the rows (their
+    -- badges are its); wide, over the list: no rows drawn
+    local R = ns.zoneRoute
+    R.Draw(Guide() and quests or nil, head)
+    local wide = R.Wide()
+    well:SetWidth(wide and body:GetWidth() or wellSide)
+    list:SetShown(not wide)
+    R.Layout()
+    Lend()
+    lines = wide and {} or Lines()
     -- (2026-11-23, the user's) In combat the items' buttons cannot move: a
     -- change that would move a row under one (a quest done, a fold, the
     -- waypoint's quest opening, a scroll, the text size) waits for the end
@@ -795,8 +818,11 @@ end
 -- ---------------------------------------------------------- the minimap
 -- Lent while the body is on the screen, given back when it is not: the tab
 -- picked or another one, the panel shown or hidden.
-local function Lend()
-    if ns.LendMinimap then ns.LendMinimap(body:IsVisible() and hold or nil) end
+function Lend()
+    -- (2026-12-01) the route up in its place: the minimap back in its own
+    if ns.LendMinimap then
+        ns.LendMinimap(body:IsVisible() and not ns.zoneRoute.Shown() and hold or nil)
+    end
 end
 
 -- The game's tracking types, as a menu of ticks just outside the panel,
@@ -858,6 +884,7 @@ function view.Build(f)
     well = CreateFrame("Frame", nil, f)
     well:SetPoint("TOPLEFT")
     well:SetSize(side, side)
+    wellSide = side
     ns.window.Face(well)
     hold = CreateFrame("Frame", "MedalUIZoneMap", well)
     hold:SetPoint("TOPLEFT", 1, -1)
@@ -921,12 +948,28 @@ function view.Build(f)
     label.text:SetTextColor(unpack(GOLD))
     label:Hide()
     view.nameBand = label
+    -- (2026-12-01) the Guide's route on the zone's map, over the minimap's place
+    ns.zoneRoute.Build(well, list, {
+        Guide = Guide, Click = ClickLine, Tip = Tip, Light = Light, Refresh = function() Refresh() end,
+        Holds = function() return view.Holds() end,
+        Describe = function(e)
+            local g, out = e.guide, e.title
+            if not e.pick then
+                local have, need = Progress(e)
+                if e.state == 1 then out = out .. "  \194\183  " .. Tr["Complete."]
+                elseif need > 0 then out = out .. "  \194\183  " .. have .. "/" .. need end
+            end
+            if g and g.yards then out = out .. "  \194\183  " .. format(Tr["%d yd"], math.floor(g.yards)) end
+            return out
+        end,
+    })
     local look = 0
     well:SetScript("OnUpdate", function(_, elapsed)
         look = look - elapsed
         if look > 0 then return end
         look = 0.1
-        label:SetShown(well:IsMouseOver())
+        -- (2026-12-01, the user's) not over the route's map
+        label:SetShown(well:IsMouseOver() and not ns.zoneRoute.Shown())
     end)
     f:HookScript("OnShow", Lend)
     f:HookScript("OnHide", function()
@@ -954,6 +997,13 @@ function view.Build(f)
     end
     ns.questSource.Listen(Update)
     for _, key in ipairs({ "zoneSort", "zoneGuidePicks", "zoneFontSize" }) do ns.OnSetting(key, Update) end
+    -- the route up or away, wide or not: the minimap lent or given back too
+    for _, key in ipairs({ "zoneRoute", "zoneSort" }) do
+        ns.OnSetting(key, function()
+            Update()
+            Lend()
+        end)
+    end
     ns.OnSetting("zoneCoords", function() place:SetText(Place()) end)
     -- the waypoint: its wash moves; its distance, in place
     ns.waypoint.OnChange(Update)
@@ -1127,6 +1177,13 @@ view.buttons = {
         tip = function() return Tr["World map"], Tr["Open or close the world map."] end,
     },
     SORT,
+    -- (2026-12-01, the user's) the Guide's route on the zone's map, in the well
+    {
+        glyph = function() return "side-route" end,
+        lit = function() return ns.zoneRoute.Shown() end,
+        click = function() ns.zoneRoute.Toggle() end,
+        tip = function() return ns.zoneRoute.ButtonTip() end,
+    },
 }
 view.foot = {
     glyph = function() return "side-trackall" end,

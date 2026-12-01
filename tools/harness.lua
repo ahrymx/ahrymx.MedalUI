@@ -9574,6 +9574,174 @@ if sidePass then
             quests[202].nextQuestInChain, quests[205] = nil, nil
             fire("QUEST_TURNED_IN")
             G.Reset()
+            -- (2026-12-01, the user's) the route: the Guide's rows as stops on
+            -- the zone's map, in its order, a line from you; the minimap back
+            -- home meanwhile; wide over the list, a strip with the head
+            do
+                local R = ns.zoneRoute
+                local kept = { C_Map.GetMapArtLayers, C_Map.GetMapArtLayerTextures, C_Map.GetMapPosFromWorldPos,
+                    GetPlayerFacing }
+                C_Map.GetMapArtLayers = function()
+                    return { { layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256 } }
+                end
+                C_Map.GetMapArtLayerTextures = function(m)
+                    local t = {}
+                    for i = 1, 12 do t[i] = m * 100 + i end
+                    return t
+                end
+                C_Map.GetMapPosFromWorldPos = function(cont, v, m)
+                    if cont ~= 1 then return nil end
+                    return m, v2((v.x - (m == 48 and 5000 or 0)) / 1000, v.y / 1000)
+                end
+                GetPlayerFacing = function() return 1.2 end
+                -- two places explored (300x200 at 100,50: 2x1 pieces, the
+                -- second 44 wide from a 64 file), one shown under the pointer only
+                local keptExplored = C_MapExplorationInfo
+                C_MapExplorationInfo = { GetExploredMapTextures = function()
+                    return { { textureWidth = 300, textureHeight = 200, offsetX = 100, offsetY = 50,
+                        fileDataIDs = { 901, 902 } },
+                        { textureWidth = 128, textureHeight = 128, offsetX = 0, offsetY = 0,
+                            isShownByMouseOver = true, fileDataIDs = { 903 } } }
+                end }
+                done[302] = nil             -- (Big Reward to take again: a "!" on the route)
+                local well, list = z.body:GetChildren()
+                local function route(tag)
+                    local stops = R.Stops()
+                    local o = {}
+                    for _, st in ipairs(stops) do
+                        o[#o + 1] = st.label .. "=" .. st.entry.id .. (st.rim and "(rim)" or "")
+                            .. (st.entry == R.HeadEntry() and "*" or "")
+                    end
+                    local g = {}
+                    for _, b in ipairs(select(2, R.Stops())) do
+                        if b.shown then
+                            g[#g + 1] = tostring(b.badge.label.text) .. (b.badge.more.text ~= "" and
+                                b.badge.more.text or "") .. (b.badge.halo.shown and "@" or "")
+                        end
+                    end
+                    o[#o + 1] = "badges[" .. table.concat(g, " ") .. "]"
+                    local tiles = 0
+                    for _, t in ipairs(R.Tiles()) do if t.shown then tiles = tiles + 1 end end
+                    local badges = {}
+                    for _, r in ipairs(list.all_) do
+                        if r.kind == "Button" and r.shown and r.badge and r.badge.shown then
+                            badges[#badges + 1] = tostring(r.badge.label.text) .. ":" .. tostring(r.line.quest.id)
+                        end
+                    end
+                    print("zone route " .. tag, "shown=" .. tostring(R.Shown()) .. " mode=" .. R.Mode(),
+                        "map=" .. tostring(R.frame.shown) .. " tiles=" .. tiles .. " arrow="
+                        .. tostring(R.Arrow().shown and R.Arrow().rotation),
+                        "stops=" .. table.concat(o, " "), "badges=" .. table.concat(badges, " "),
+                        string.format("well=%.0f list=%s", well.w or 0, tostring(list.shown)),
+                        "strip=" .. tostring(R.strip.shown and R.strip.text.text .. " | "
+                            .. tostring(R.strip.place.text)))
+                end
+                -- not in the Guide: the button turns it on
+                ns.SetOption("zoneSort", "log")
+                print("zone route button tip", R.ButtonTip())
+                R.Toggle()
+                settle()
+                route("on")
+                where("route on")
+                do
+                    local o = {}
+                    for _, t in ipairs(R.Explored()) do
+                        if t.shown then
+                            o[#o + 1] = string.format("%s %.0fx%.0f u=%.3f v=%.3f", tostring(t.texture), t.w, t.h,
+                                t.coords and t.coords[2] or -1, t.coords and t.coords[4] or -1)
+                        end
+                    end
+                    print("zone route explored", table.concat(o, " | "))
+                    -- the zone's name band: not over the route's map
+                    local isOver = well.IsMouseOver
+                    well.IsMouseOver = function() return true end
+                    well.scripts.OnUpdate(well, 1)
+                    print("zone route name band", "shown=" .. tostring(z.nameBand.shown))
+                    well.IsMouseOver = isOver
+                end
+                -- its stops: one leg a dash, a pick's click the waypoint at its giver,
+                -- its hover lights its row
+                local pins = select(2, R.Stops())
+                local b
+                for _, p in ipairs(pins) do if p.shown and p.badge.label.text == "!" then b = p break end end
+                if b then
+                    b.scripts.OnClick(b, "LeftButton")
+                    settle()
+                    local m, x, y = ns.waypoint.PointAt()
+                    print("zone route pick clicked", b.entry.id,
+                        "pin=" .. (m and string.format("%d %.1f,%.1f", m, x, y) or "none"))
+                    b.scripts.OnEnter(b)
+                    local lit = {}
+                    for _, r in ipairs(list.all_) do
+                        if r.kind == "Button" and r.shown and r.lit.shown then lit[#lit + 1] = r.line.quest.id end
+                    end
+                    print("zone route pick hovered", "rows lit=" .. table.concat(lit, ","),
+                        "glow=" .. tostring(b.glow.shown), "tip=" .. tostring(GameTooltip:GetOwner() == b))
+                    b.scripts.OnLeave(b)
+                    b.scripts.OnClick(b, "LeftButton")
+                    settle()
+                end
+                -- the wheel: in about the pointer, back out to the fit
+                local tile = R.Tiles()[1]
+                local w0 = tile.w
+                R.Zoom(1)
+                local w1 = tile.w
+                -- (2026-12-01, the user's) zoomed in, kept: walked off, and a
+                -- plan again, leave it be; you in the view's middle, always
+                local me0, me1 = me[1], me[2]
+                local function mid(tag)
+                    local ar = R.Arrow()
+                    local p = ar.points and ar.points.CENTER
+                    print("zone route centred " .. tag, p and string.format("arrow at %.1f,%.1f of %.0fx%.0f",
+                        p[3], -p[4], well.w - 2, well.h - 2) or "no arrow")
+                end
+                mid("first")
+                me[1], me[2] = 0.05, 0.95
+                R.frame.scripts.OnUpdate(R.frame, 1)
+                z.Refresh()
+                mid("walked to the corner")
+                local held = tile.w
+                me[1], me[2] = me0, me1
+                R.frame.scripts.OnUpdate(R.frame, 1)
+                R.Zoom(-1)
+                local back = tile.w
+                for _ = 1, 6 do R.Zoom(-1) end
+                print("zone route zoom", string.format("tile %.1f -> in %.1f -> walked off %.1f -> back %.1f "
+                    .. "-> out %.1f (the whole zone %.1f)", w0, w1, held, back, tile.w, 256 * 190 / 1002))
+                R.Zoom(1)
+                for _ = 1, 6 do R.Zoom(1) end
+                print("zone route zoom, in through the fit", string.format("%.1f", tile.w))
+                for _ = 1, 6 do R.Zoom(-1) end
+                for _ = 1, 6 do R.Zoom(1) end
+                while math.abs(tile.w - w0) > 0.5 and tile.w > w0 do R.Zoom(-1) end
+                -- wide, and a step on from the strip
+                R.Widen()
+                settle()
+                route("wide")
+                R.strip.next.scripts.OnClick(R.strip.next)
+                settle()
+                route("wide, stepped on")
+                R.Widen()
+                settle()
+                route("narrow")
+                -- in a dungeon: the minimap back, the route aside
+                harnessInstance = "party"
+                fire("ZONE_CHANGED_NEW_AREA")
+                route("in a dungeon")
+                where("route in a dungeon")
+                harnessInstance = "none"
+                fire("ZONE_CHANGED_NEW_AREA")
+                route("out again")
+                R.Toggle()
+                settle()
+                route("off")
+                where("route off")
+                C_Map.GetMapArtLayers, C_Map.GetMapArtLayerTextures, C_Map.GetMapPosFromWorldPos,
+                    GetPlayerFacing = unpack(kept, 1, 4)
+                done[302] = true
+                C_MapExplorationInfo = keptExplored
+                G.Reset()
+            end
             -- nothing at all: the log empty, nothing to take; the zone at your level named
             local was = {}
             for i = #log, 1, -1 do was[i] = table.remove(log, i) end

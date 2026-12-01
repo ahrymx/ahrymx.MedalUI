@@ -1,0 +1,803 @@
+-- The Zone tab's route (2026-12-01, the user's): the Guide's list drawn on
+-- the zone's map. BetterZoneMap's route on the Shift+M map was the model
+-- for the idea (numbered stops joined by a line from you); none of its code
+-- or data is here, its ways on foot neither: a leg here is a straight
+-- dashed line.
+--
+-- The route button in the tab's column (strips/zone.lua) turns the map's
+-- well from the minimap to the zone's own map (zoneRoute "well"); its
+-- corner button spreads it over the list too ("wide"), a strip at its foot
+-- holding the stop the waypoint is at, with a step back and on. While the
+-- route is up the minimap goes back to its own place (the console's, or
+-- the corner).
+--
+-- The stops are the Guide's rows in its order (quests/guide.lua), the
+-- skipped ones left out: a number for work, "?" for a hand-in, "!" for a
+-- quest to take; the list's rows carry the same badges. A dashed line runs
+-- from you through them all, the leg from you to the waypoint's stop (the
+-- Guide's head, ringed in white) the brightest. A stop out of this zone,
+-- or out of the view, waits on the map's rim, smaller, toward where it is.
+-- A stop clicks and tips as its row does, and lights its row (and its row
+-- it).
+--
+-- The view (2026-12-01, the user's: "it should center on player"): you in
+-- its middle always, the map moving under you as the minimap's does. Its
+-- size takes in the head and the next few stops of this zone, at the
+-- frame's shape (no narrower than LEAST of the zone, no wider than all of
+-- it), sized again when the plan's stops change, not as you move. The
+-- mouse wheel zooms about you, in to ZOOM_MAX and out till the whole zone
+-- is in view from anywhere in it; while zoomed, a new plan keeps the zoom.
+--
+-- In an instance, or with another order than the Guide, the route stands
+-- aside (zone.lua's Guide()); the button turns the Guide on too.
+local _, ns = ...
+local Tr = ns.L
+
+local R = {}
+ns.zoneRoute = R
+
+local GOLD, GOLD_D = ns.gold.light, ns.gold.dark
+local INK = { 0.078, 0.063, 0.039 }
+local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+local ARROW = "Interface\\Minimap\\MinimapArrow"
+local STOP, PIP = 20, 16        -- a stop's ring, and a rim pip's, in pixels (2026-12-01: were 15, 11)
+local SPREAD = 18               -- stops nearer than this are pushed apart
+local DASH, GAP = 4, 3          -- the line's dashes, and the gaps between
+local DASHES = 600              -- at most, on the whole route
+local MARGIN = 0.15             -- room round the stops, of the view's size
+local LEAST = 0.33              -- the view at its narrowest, of the zone's width
+local ZOOM_MAX = 4
+local STRIP = 20                -- the wide view's foot
+local TICK = 0.1                -- seconds between looks at where you stand
+
+local hooks                     -- zone.lua's: Guide, Click, Tip, Light, Describe, Refresh, Holds
+local well, list, frame, canvas, pins, back, arrow, widen, strip
+local tiles, legs, stops = {}, {}, {}
+local explored = {}             -- the explored areas' textures, over the tiles
+local art                       -- the map's art: { map, w, h, tw, th, textures }
+local fit                       -- the view fitted, in the art's pixels: { x, y, w, h }
+local zoom = 1                  -- the wheel's zoom, about you
+local route, labels = {}, {}    -- the stops in order; entry -> its label
+local you                       -- where you stand: { x, y } of the map, 0-1
+local head                      -- the Guide's head (the waypoint's)
+local zone                      -- the map drawn
+local lit                       -- the quest id lit (its stop, its rows)
+local used = 0                  -- dashes drawn
+
+-- ---------------------------------------------------------------- state
+local function Mode()
+    local m = ns.db.zoneRoute
+    return (m == "well" or m == "wide") and m or "off"
+end
+function R.Mode() return Mode() end
+-- up: chosen, and the Guide is the tab's order here
+function R.Shown() return Mode() ~= "off" and hooks ~= nil and hooks.Guide() and true or false end
+function R.Wide() return R.Shown() and Mode() == "wide" end
+function R.Label(e) return R.Shown() and labels[e] or nil end
+
+-- ---------------------------------------------------------------- places
+local function Try(fn, ...)
+    if type(fn) ~= "function" then return end
+    local ok, a, b = pcall(fn, ...)
+    if ok then return a, b end
+end
+local function Plain(v) return type(v) == "number" and not ns.IsSecret(v) end
+
+-- the zone you stand in: its map (a cave or district's zone)
+local function ZoneMap()
+    local best = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    local G = ns.questGuide
+    return best and (G and G.ZoneOf and G.ZoneOf(best) or best) or nil
+end
+
+-- A Guide place ({ map, x, y out of 100, cont, wx, wy }) on this zone's
+-- map: x, y (0-1; beyond them off the map), or nil when it cannot be told
+local function OnMap(p)
+    if not p then return end
+    if p.map == zone and Plain(p.x) and Plain(p.y) then return p.x / 100, p.y / 100 end
+    if p.cont and Plain(p.wx) and Plain(p.wy) and C_Map.GetMapPosFromWorldPos and CreateVector2D then
+        local _, pos = Try(C_Map.GetMapPosFromWorldPos, p.cont, CreateVector2D(p.wx, p.wy), zone)
+        if pos and pos.GetXY then
+            local x, y = pos:GetXY()
+            if Plain(x) and Plain(y) then return x, y end
+        end
+    end
+end
+
+local function Me()
+    local pos = zone and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(zone, "player")
+    if not (pos and pos.GetXY) then return end
+    local x, y = pos:GetXY()
+    if not (Plain(x) and Plain(y)) or (x == 0 and y == 0) then return end
+    return { x = x, y = y }
+end
+
+-- ------------------------------------------------------------------ art
+-- The zone's art: its first layer's tiles, row by row (C_Map's)
+local function Art(map)
+    if art and art.map == map then return art end
+    art = nil
+    local layers = map and Try(C_Map.GetMapArtLayers, map)
+    local l = type(layers) == "table" and layers[1]
+    local textures = l and Try(C_Map.GetMapArtLayerTextures, map, 1)
+    if not (l and type(textures) == "table" and #textures > 0) then return end
+    if not (Plain(l.layerWidth) and l.layerWidth > 0 and Plain(l.tileWidth) and l.tileWidth > 0) then return end
+    art = { map = map, w = l.layerWidth, h = l.layerHeight, tw = l.tileWidth, th = l.tileHeight,
+        textures = textures }
+    return art
+end
+
+-- (2026-12-01, the user's: "map is shrouded?") The base art is the zone
+-- unexplored; each place you have explored is painted over it, as the
+-- game's own map does (its MapExplorationPinMixin): every place's pieces,
+-- 256 pixels square but the last of a row or column, cut from a file the
+-- next power of two up. Those shown only under the pointer are left out.
+-- Each { x, y, w, h (layer pixels), file, u, v (texture coordinates) }
+local TILE = 256
+local function Explored(map)
+    if art.explored then return art.explored end
+    local out = {}
+    local get = C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures
+    local list = get and Try(get, map)
+    for _, info in ipairs(type(list) == "table" and list or {}) do
+        local files = info.fileDataIDs
+        if not info.isShownByMouseOver and type(files) == "table" and Plain(info.textureWidth) then
+            local wide = math.ceil(info.textureWidth / TILE)
+            local tall = math.ceil(info.textureHeight / TILE)
+            local function Piece(n, total, size)
+                if n < total then return TILE, TILE end
+                local px = size % TILE
+                if px == 0 then px = TILE end
+                local file = 16
+                while file < px do file = file * 2 end
+                return px, file
+            end
+            for row = 1, tall do
+                local ph, fh = Piece(row, tall, info.textureHeight)
+                for col = 1, wide do
+                    local pw, fw = Piece(col, wide, info.textureWidth)
+                    local file = files[(row - 1) * wide + col]
+                    if file then
+                        out[#out + 1] = { x = info.offsetX + TILE * (col - 1), y = info.offsetY + TILE * (row - 1),
+                            w = pw, h = ph, file = file, u = pw / fw, v = ph / fh }
+                    end
+                end
+            end
+        end
+    end
+    art.explored = out
+    return out
+end
+
+-- (2026-12-01, the user's: "it should center on player") the view now:
+-- you in its middle (the zone's, while where you stand is not known), the
+-- fit's size, zoomed. Near the zone's edge it stops at the edge, you off
+-- its middle, rather than show the void past it (the user's, after: black
+-- past the map); a view wider than the zone is centred on it.
+local function Keep(c, size, whole)
+    if size >= whole then return (whole - size) / 2 end
+    return math.max(0, math.min(whole - size, c - size / 2))
+end
+local function View()
+    if not fit then return end
+    local w, h = fit.w / zoom, fit.h / zoom
+    local cx, cy = (you and you.x or 0.5) * art.w, (you and you.y or 0.5) * art.h
+    return { x = Keep(cx, w, art.w), y = Keep(cy, h, art.h), w = w, h = h }
+end
+
+
+-- the view's scale (screen pixels an art pixel), and a map point (0-1) on
+-- the frame: x right, y down from its top left
+-- the frame's size: the well's, inside its edge (wide or not)
+local function Size() return math.max(0, well:GetWidth() - 2), math.max(0, well:GetHeight() - 2) end
+local function Scale(v) return (Size()) / v.w end
+
+-- the whole zone's width at the frame's shape
+local function Whole()
+    local fw, fh = Size()
+    local shape = fh > 0 and fw / fh or 1
+    return art.w / art.h > shape and art.w or art.h * shape
+end
+-- the least zoom: the whole zone in view
+local function Least()
+    if not fit then return 1 end
+    return math.min(1, fit.w / Whole())
+end
+local function Screen(v, x, y)
+    local k = Scale(v)
+    return (x * art.w - v.x) * k, (y * art.h - v.y) * k
+end
+
+-- The view's size round you: room for the head and the next NEXT stops
+-- of this zone, at the frame's shape; no narrower than LEAST of the zone,
+-- no wider than all of it. The rest wait on its rim.
+local NEXT = 3
+local function Fit()
+    local fw, fh = Size()
+    if not (art and fw > 0 and fh > 0) then fit = nil return end
+    local shape = fw / fh
+    local cx, cy = (you and you.x or 0.5) * art.w, (you and you.y or 0.5) * art.h
+    local dx, dy, taken = 0, 0, 0
+    for _, s in ipairs(route) do
+        if not s.away and (taken < NEXT or s.entry == head) then
+            taken = taken + 1
+            dx = math.max(dx, math.abs(s.x * art.w - cx))
+            dy = math.max(dy, math.abs(s.y * art.h - cy))
+        end
+    end
+    local w = math.max(2 * dx, 2 * dy * shape) * (1 + 2 * MARGIN)
+    w = math.min(Whole(), math.max(w, art.w * LEAST))
+    fit = { w = w, h = w / shape, fw = fw, fh = fh }
+    zoom = 1
+end
+
+-- ---------------------------------------------------------------- draw
+local function Tiles(v)
+    local k = Scale(v)
+    local across = math.ceil(art.w / art.tw)
+    for i, tex in ipairs(art.textures) do
+        local t = tiles[i]
+        if not t then
+            t = canvas:CreateTexture(nil, "ARTWORK")
+            tiles[i] = t
+        end
+        local col, row = (i - 1) % across, math.floor((i - 1) / across)
+        t:SetTexture(tex)
+        t:SetSize(art.tw * k, art.th * k)
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", canvas, "TOPLEFT", (col * art.tw - v.x) * k, -(row * art.th - v.y) * k)
+        t:Show()
+    end
+    for i = #art.textures + 1, #tiles do tiles[i]:Hide() end
+    local places = Explored(art.map)
+    for i, p in ipairs(places) do
+        local t = explored[i]
+        if not t then
+            t = canvas:CreateTexture(nil, "ARTWORK", nil, 1)
+            explored[i] = t
+        end
+        t:SetTexture(p.file)
+        t:SetTexCoord(0, p.u, 0, p.v)
+        t:SetSize(p.w * k, p.h * k)
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", canvas, "TOPLEFT", (p.x - v.x) * k, -(p.y - v.y) * k)
+        t:Show()
+    end
+    for i = #places + 1, #explored do explored[i]:Hide() end
+end
+
+-- (2026-12-01, the user's: "improve the look and feel") the line: a soft
+-- dark shade under each leg, gold dashes over it, the leg to the head
+-- brighter and wider
+local LINE = { 1, 0.86, 0.45 }
+local shades, shaded = {}, 0
+local function Shade(ax, ay, bx, by)
+    shaded = shaded + 1
+    local l = shades[shaded]
+    if not l then
+        l = pins:CreateLine(nil, "ARTWORK", nil, 0)
+        l:SetColorTexture(0, 0, 0, 0.4)
+        shades[shaded] = l
+    end
+    l:SetThickness(4.5)
+    l:SetStartPoint("TOPLEFT", frame, ax, -ay)
+    l:SetEndPoint("TOPLEFT", frame, bx, -by)
+    l:Show()
+end
+
+-- a dashed leg from a to b (frame pixels), its ends cut back
+local function Dash(ax, ay, bx, by, cutA, cutB, bright)
+    local dx, dy = bx - ax, by - ay
+    local length = math.sqrt(dx * dx + dy * dy)
+    if length <= cutA + cutB + 1 then return end
+    local ux, uy = dx / length, dy / length
+    Shade(ax + ux * cutA, ay + uy * cutA, bx - ux * cutB, by - uy * cutB)
+    local t = cutA
+    while t < length - cutB and used < DASHES do
+        local e = math.min(length - cutB, t + DASH)
+        used = used + 1
+        local l = legs[used]
+        if not l then
+            l = pins:CreateLine(nil, "ARTWORK", nil, 1)
+            legs[used] = l
+        end
+        l:SetThickness(bright and 2.5 or 1.8)
+        l:SetColorTexture(LINE[1], LINE[2], LINE[3], bright and 1 or 0.8)
+        l:SetStartPoint("TOPLEFT", frame, ax + ux * t, -(ay + uy * t))
+        l:SetEndPoint("TOPLEFT", frame, ax + ux * e, -(ay + uy * e))
+        l:Show()
+        t = e + GAP
+    end
+end
+
+local function Disc(parent, layer, sub, inset, dx, dy)
+    local t = parent:CreateTexture(nil, layer, nil, sub)
+    t:SetPoint("TOPLEFT", inset + (dx or 0), -inset + (dy or 0))
+    t:SetPoint("BOTTOMRIGHT", -inset + (dx or 0), inset + (dy or 0))
+    if parent.CreateMaskTexture and t.AddMaskTexture then
+        local m = parent:CreateMaskTexture()
+        m:SetAllPoints(t)
+        m:SetTexture(ROUND, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        t:AddMaskTexture(m)
+    end
+    return t
+end
+
+-- A badge (a stop's, a row's, the strip's): a disc in a gold ring, a soft
+-- shadow under it; the head's with a pale halo round it; a "+n" at its
+-- foot for stops that share it
+function R.Badge(parent, size)
+    local b = CreateFrame("Frame", nil, parent)
+    b:SetSize(size, size)
+    b.halo = Disc(b, "BACKGROUND", 0, -3)
+    b.halo:SetColorTexture(1, 0.97, 0.85, 0.9)
+    b.halo:Hide()
+    b.shadow = Disc(b, "BORDER", 0, -1, 1, -1.5)
+    b.shadow:SetColorTexture(0, 0, 0, 0.55)
+    b.ring = Disc(b, "ARTWORK", 1, 0)
+    b.ink = Disc(b, "ARTWORK", 2, size >= STOP and 2 or 1.5)
+    b.label = ns.Text(b, size >= STOP and 12 or size >= PIP and 10 or 9)
+    b.label:SetPoint("CENTER", 0.5, 0)
+    b.more = ns.Text(b, 9)
+    b.more:SetFont(ns.font, 9, "OUTLINE")
+    b.more:SetPoint("TOPLEFT", b, "BOTTOMRIGHT", -7, 5)
+    b.more:SetTextColor(1, 0.95, 0.8)
+    return b
+end
+-- Its look: work a cream number on ink; a quest to take ("!") and a
+-- hand-in ("?") dark on gold, as the game's own marks; more: stops it
+-- stands for besides
+function R.Paint(b, label, head, more)
+    b.label:SetText(label)
+    if label == "!" or label == "?" then
+        b.ring:SetColorTexture(GOLD_D[1] * 0.7, GOLD_D[2] * 0.7, GOLD_D[3] * 0.7, 1)
+        b.ink:SetColorTexture(1, 0.82, 0.2, 1)
+        b.label:SetTextColor(INK[1], INK[2], INK[3])
+    else
+        b.ring:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+        b.ink:SetColorTexture(INK[1], INK[2], INK[3], 1)
+        b.label:SetTextColor(1, 0.95, 0.8)
+    end
+    b.halo:SetShown(head and true or false)
+    b.more:SetText(more and more > 0 and ("+" .. more) or "")
+end
+
+local function Stop(i)
+    local b = stops[i]
+    if b then return b end
+    b = CreateFrame("Button", nil, pins)
+    b:SetSize(STOP, STOP)
+    b.badge = R.Badge(b, STOP)
+    b.badge:SetAllPoints()
+    b.glow = Disc(b, "BACKGROUND", 0, -4)
+    b.glow:SetColorTexture(1, 0.9, 0.5, 0.5)
+    b.glow:Hide()
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
+    b:SetScript("OnClick", function(self, mouse) hooks.Click(self, self.line, mouse) end)
+    b:SetScript("OnEnter", function(self)
+        hooks.Light(self.line.quest.id)
+        hooks.Tip(self)
+        -- a shared badge: the others under it, by their labels
+        if #self.members > 1 and GameTooltip:IsOwned(self) then
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine(Tr["Here too:"], GOLD[1], GOLD[2], GOLD[3])
+            for _, s in ipairs(self.members) do
+                if s.entry ~= self.entry then
+                    GameTooltip:AddLine(s.label .. "  " .. tostring(s.entry.title), 1, 0.95, 0.8)
+                end
+            end
+            GameTooltip:Show()
+        end
+    end)
+    b:SetScript("OnLeave", function()
+        hooks.Light(nil)
+        GameTooltip:Hide()
+    end)
+    b:SetScript("OnMouseWheel", function(_, delta) R.Zoom(delta) end)
+    stops[i] = b
+    return b
+end
+
+local function Glow()
+    for _, b in ipairs(stops) do
+        local on = false
+        if b:IsShown() and lit ~= nil then
+            for _, s in ipairs(b.members or {}) do if s.entry.id == lit then on = true end end
+        end
+        b.glow:SetShown(on)
+    end
+end
+function R.Light(id)
+    lit = id
+    if frame then Glow() end
+end
+
+-- a point off the frame, on its rim, toward it from the middle
+local function Rim(x, y, fw, fh, pad)
+    local cx, cy = fw / 2, fh / 2
+    local dx, dy = x - cx, y - cy
+    local sx = dx ~= 0 and (cx - pad) / math.abs(dx) or math.huge
+    local sy = dy ~= 0 and (cy - pad) / math.abs(dy) or math.huge
+    local k = math.min(sx, sy, 1)
+    return cx + dx * k, cy + dy * k
+end
+
+local function Arrow(v)
+    if not (you and v) then arrow:Hide() return end
+    local x, y = Screen(v, you.x, you.y)
+    arrow:ClearAllPoints()
+    arrow:SetPoint("CENTER", frame, "TOPLEFT", x, -y)
+    local facing = GetPlayerFacing and GetPlayerFacing()
+    if Plain(facing) then arrow:SetRotation(facing) end
+    arrow:Show()
+end
+
+-- every stop, leg, tile and the arrow, for the view as it is
+local groups = {}               -- the badges drawn: stops close together share one
+function R.Groups() return groups end
+local function Paint()
+    local v = View()
+    if not (v and art) then
+        for _, t in ipairs(tiles) do t:Hide() end
+        for _, t in ipairs(explored) do t:Hide() end
+        for _, b in ipairs(stops) do b:Hide() end
+        for _, l in ipairs(legs) do l:Hide() end
+        for _, l in ipairs(shades) do l:Hide() end
+        arrow:Hide()
+        return
+    end
+    Tiles(v)
+    local fw, fh = Size()
+    -- the rim stays clear of the wide view's foot
+    local rh = fh - (R.Wide() and STRIP or 0)
+    -- each stop's place; out of this zone or the view, on the rim toward it.
+    -- Stops close together share a badge (the head's, else the first's),
+    -- the rest pushed off those before them (flight.lua's rule)
+    wipe(groups)
+    for _, s in ipairs(route) do
+        local x, y = Screen(v, s.x, s.y)
+        s.rim = s.away or x < 0 or y < 0 or x > fw or y > rh
+        s.lx, s.ly = x, y               -- (its legs go to where it is, clipped)
+        if s.rim then x, y = Rim(x, y, fw, rh, PIP / 2 + 2) end
+        local near = (s.rim and PIP or STOP) * 0.8
+        local into
+        for _, g in ipairs(groups) do
+            if g.rim == s.rim then
+                local dx, dy = x - g.x, y - g.y
+                if dx * dx + dy * dy < near * near then into = g break end
+            end
+        end
+        if into then
+            into.members[#into.members + 1] = s
+            if s.entry == head then into.lead = s end
+        else
+            groups[#groups + 1] = { x = x, y = y, rim = s.rim, members = { s }, lead = s }
+        end
+    end
+    for i, g in ipairs(groups) do
+        local x, y = g.x, g.y
+        local gap = g.rim and PIP + 2 or SPREAD
+        for j = 1, i - 1 do
+            local o = groups[j]
+            local dx, dy = x - o.x, y - o.y
+            local d2 = dx * dx + dy * dy
+            if d2 < gap * gap then
+                local k = d2 > 0 and gap / math.sqrt(d2) or 1
+                x, y = o.x + (d2 > 0 and dx * k or gap), o.y + (d2 > 0 and dy * k or 0)
+            end
+        end
+        g.x, g.y = x, y
+    end
+    -- the legs: through the stops in order; from you to the head, bright
+    used, shaded = 0, 0
+    local cut = STOP / 2 + 1
+    local prev
+    for _, s in ipairs(route) do
+        if not s.away then
+            if prev then Dash(prev.lx, prev.ly, s.lx, s.ly, cut, cut, false) end
+            prev = s
+        end
+    end
+    if you then
+        local yx, yy = Screen(v, you.x, you.y)
+        for _, s in ipairs(route) do
+            if s.entry == head and not s.away then Dash(yx, yy, s.lx, s.ly, 8, cut, true) end
+        end
+    end
+    for i = used + 1, #legs do legs[i]:Hide() end
+    for i = shaded + 1, #shades do shades[i]:Hide() end
+    for i, g in ipairs(groups) do
+        local b = Stop(i)
+        local s = g.lead
+        b.members, b.entry, b.line = g.members, s.entry, { quest = s.entry }
+        b.head = s.entry == head
+        local size = g.rim and PIP or STOP
+        b:SetSize(size, size)
+        R.Paint(b.badge, s.label, b.head, #g.members - 1)
+        b:ClearAllPoints()
+        b:SetPoint("CENTER", frame, "TOPLEFT", g.x, -g.y)
+        b:SetFrameLevel(pins:GetFrameLevel() + (b.head and 4 or g.rim and 2 or 3))
+        b:Show()
+    end
+    for i = #groups + 1, #stops do
+        stops[i]:Hide()
+        stops[i].line, stops[i].entry, stops[i].members = nil, nil, nil
+    end
+    Arrow(v)
+    Glow()
+end
+
+-- the foot of the wide view: the head's badge, what it is, its place in the list
+local function Strip()
+    if not strip then return end
+    local on = R.Wide()
+    strip:SetShown(on)
+    if not on then return end
+    local n, at = 0, nil
+    for i, s in ipairs(route) do
+        n = n + 1
+        if s.entry == head then at = i end
+    end
+    if head and labels[head] then
+        strip.badge:Show()
+        R.Paint(strip.badge, labels[head], false)
+        strip.text:SetPoint("LEFT", strip.badge, "RIGHT", 5, 0)
+    else
+        strip.badge:Hide()
+        strip.text:SetPoint("LEFT", 6, 0)
+    end
+    strip.text:SetText(head and hooks.Describe(head) or Tr["Nothing here at your level."])
+    strip.place:SetText(at and format(Tr["%d of %d"], at, n) or "")
+    local G = ns.questGuide
+    for _, b in ipairs({ strip.back, strip.next }) do
+        local on = G ~= nil and (b == strip.next and G.CanNext(head) or b ~= strip.next and G.CanBack(head)) or false
+        b:SetEnabled(on)
+        b.label:SetAlpha(on and 1 or 0.35)
+    end
+end
+
+-- The Guide's list drawn: called by zone.lua's Refresh, before its rows
+function R.Draw(plan, top)
+    wipe(labels)
+    wipe(route)
+    if not frame then return end
+    local shown = R.Shown()
+    frame:SetShown(shown)
+    if not shown then return end
+    local before = zone
+    zone = ZoneMap()
+    if zone ~= before then fit = nil end
+    Art(zone)
+    head = top
+    local n = 0
+    local G = ns.questGuide
+    for _, e in ipairs(plan or {}) do
+        local g = e.guide
+        if g and not (G and G.Skipped(e)) then
+            local x, y = OnMap(g.where)
+            local away = g.away == true or (x ~= nil and (x < 0 or x > 1 or y < 0 or y > 1))
+            if x then
+                local label
+                if g.kind == "pick" then label = "!"
+                elseif g.kind == "turnin" then label = "?"
+                else n = n + 1; label = tostring(n) end
+                labels[e] = label
+                route[#route + 1] = { entry = e, x = x, y = y, away = away, label = label }
+            end
+        end
+    end
+    you = Me()
+    -- fitted again for a new plan's stops (zoomed in, kept till you leave it)
+    local key = {}
+    -- (2026-12-01, the user's: the wheel's zoom thrown away) the stops and
+    -- their order, not their places: a wide quest's nearest spot moves as you do
+    for _, s in ipairs(route) do key[#key + 1] = s.label .. ":" .. tostring(s.entry.id) end
+    key = table.concat(key, " ")
+    -- (and for a frame of another size: wide, or back)
+    local fw, fh = Size()
+    if not fit or fit.fw ~= fw or fit.fh ~= fh or key ~= frame.fitted and zoom == 1 then
+        frame.fitted = key
+        Fit()
+    end
+    Paint()
+    Strip()
+end
+
+-- where you stand, every TICK: the view follows you
+local function Tick()
+    if not (art and fit) then return end
+    you = Me()
+    Paint()
+end
+
+-- The mouse wheel: in about you, to ZOOM_MAX; out till the whole zone is
+-- in view from anywhere in it; through the fit on the way
+function R.Zoom(delta)
+    if not fit then return end
+    local was = zoom
+    zoom = math.max(Least(), math.min(ZOOM_MAX, zoom * (delta > 0 and 1.5 or 1 / 1.5)))
+    if (was - 1) * (zoom - 1) < 0 then zoom = 1 end
+    if math.abs(zoom - 1) < 0.01 then zoom = 1 end
+    Paint()
+end
+
+-- ------------------------------------------------------------- the buttons
+local function Say(text)
+    if UIErrorsFrame then UIErrorsFrame:AddMessage("MedalUI: " .. text, 1, 0.82, 0) end
+end
+
+-- the column's button: the route up or away (the Guide on too)
+function R.Toggle()
+    if Mode() ~= "off" and R.Shown() then
+        ns.SetOption("zoneRoute", "off")
+        return
+    end
+    if ns.db.zoneSort ~= "guide" then ns.SetOption("zoneSort", "guide") end
+    ns.SetOption("zoneRoute", Mode() == "off" and "well" or Mode())
+end
+
+-- the corner's: over the list too, or back in the well (not in combat
+-- while a quest item's button is out over the list)
+function R.Widen()
+    if hooks.Holds() then
+        Say(Tr["Its quest items are out: after combat."])
+        return
+    end
+    ns.SetOption("zoneRoute", Mode() == "wide" and "well" or "wide")
+end
+
+function R.ButtonTip()
+    if R.Shown() then return Tr["Route"], Tr["Back to the minimap."] end
+    local line = Tr["The Guide's quests on the zone's map, in its order, a line from you through them."]
+    if ns.db.zoneSort ~= "guide" then line = line .. " " .. Tr["Turns the Guide on."] end
+    return Tr["Route"], line
+end
+
+-- ---------------------------------------------------------------- build
+function R.Build(well_, list_, hooks_)
+    well, list, hooks = well_, list_, hooks_
+    frame = CreateFrame("Frame", "MedalUIZoneRoute", well)
+    frame:SetPoint("TOPLEFT", 1, -1)
+    frame:SetPoint("BOTTOMRIGHT", -1, 1)
+    frame:SetFrameLevel(well:GetFrameLevel() + 2)
+    frame:SetClipsChildren(true)
+    frame:EnableMouseWheel(true)
+    frame:SetScript("OnMouseWheel", function(_, delta) R.Zoom(delta) end)
+    back = frame:CreateTexture(nil, "BACKGROUND")
+    back:SetAllPoints()
+    -- past the zone's art (a view wider than it): its parchment, darkened
+    back:SetColorTexture(0.13, 0.105, 0.07, 1)
+    canvas = CreateFrame("Frame", nil, frame)
+    canvas:SetAllPoints()
+    pins = CreateFrame("Frame", nil, frame)
+    pins:SetAllPoints()
+    pins:SetFrameLevel(frame:GetFrameLevel() + 2)
+    -- you, over the stops (2026-12-01: larger, on a layer of its own)
+    local over = CreateFrame("Frame", nil, frame)
+    over:SetAllPoints()
+    over:SetFrameLevel(pins:GetFrameLevel() + 5)
+    arrow = over:CreateTexture(nil, "OVERLAY", nil, 7)
+    arrow:SetTexture(ARROW)
+    arrow:SetSize(22, 22)
+    arrow:Hide()
+    -- the corner's button: wide, or back
+    -- (2026-12-01) in the windows' gold edge, the double chevron turned
+    -- outward to widen, inward to narrow (R.Layout)
+    widen = CreateFrame("Button", nil, frame)
+    widen:SetSize(20, 20)
+    widen:SetPoint("TOPRIGHT", -4, -4)
+    -- (over the zone's name, the band zone.lua shows under the pointer)
+    widen:SetFrameLevel(well:GetFrameLevel() + 12)
+    ns.window.Face(widen)
+    widen.glyph = widen:CreateTexture(nil, "ARTWORK")
+    widen.glyph:SetSize(20, 20)
+    widen.glyph:SetPoint("CENTER")
+    widen.glyph:SetTexture(ns.media .. "strips\\chevron-double")
+    widen.lit = widen:CreateTexture(nil, "HIGHLIGHT")
+    widen.lit:SetAllPoints()
+    widen.lit:SetColorTexture(1, 1, 1, 0.08)
+    widen:SetScript("OnClick", function(self)
+        R.Widen()
+        if GameTooltip:IsOwned(self) then self:GetScript("OnEnter")(self) end
+    end)
+    widen:SetScript("OnEnter", function(self)
+        local wide = Mode() == "wide"
+        ns.Tip(self, "ANCHOR_TOP", { title = wide and Tr["Narrow"] or Tr["Widen"], color = GOLD, wrap = true,
+            { "body", wide and Tr["The map back in its well, the list beside it."]
+                or Tr["The map over the list too; the waypoint's stop at its foot."] } })
+    end)
+    widen:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- the wide view's foot
+    strip = CreateFrame("Button", nil, frame)
+    strip:SetPoint("BOTTOMLEFT")
+    strip:SetPoint("BOTTOMRIGHT")
+    strip:SetHeight(STRIP)
+    strip:SetFrameLevel(pins:GetFrameLevel() + 6)
+    strip.bg = strip:CreateTexture(nil, "BACKGROUND")
+    strip.bg:SetAllPoints()
+    strip.bg:SetColorTexture(INK[1], INK[2], INK[3], 0.94)
+    strip.rule = strip:CreateTexture(nil, "ARTWORK")
+    strip.rule:SetPoint("TOPLEFT")
+    strip.rule:SetPoint("TOPRIGHT")
+    strip.rule:SetHeight(1)
+    strip.rule:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
+    strip.badge = R.Badge(strip, 15)
+    strip.badge:SetPoint("LEFT", 5, 0)
+    local function Step(text, by)
+        local b = CreateFrame("Button", nil, strip)
+        b:SetSize(18, STRIP - 2)
+        b.label = ns.Text(b, 14)
+        b.label:SetPoint("CENTER")
+        b.label:SetText(text)
+        b.label:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+        b:SetScript("OnClick", function()
+            local G = ns.questGuide
+            if G and (by > 0 and G.Next(head) or by < 0 and G.Back(head)) then hooks.Refresh() end
+        end)
+        return b
+    end
+    strip.next = Step(">", 1)
+    strip.next:SetPoint("RIGHT", -3, 0)
+    strip.back = Step("<", -1)
+    strip.back:SetPoint("RIGHT", strip.next, "LEFT", -1, 0)
+    strip.place = ns.Text(strip, 10)
+    strip.place:SetPoint("RIGHT", strip.back, "LEFT", -4, 0)
+    strip.place:SetTextColor(0.70, 0.66, 0.55)
+    strip.text = ns.Text(strip, 11)
+    strip.text:SetPoint("RIGHT", strip.place, "LEFT", -6, 0)
+    strip.text:SetJustifyH("LEFT")
+    strip.text:SetWordWrap(false)
+    strip.text:SetTextColor(1, 0.95, 0.8)
+    strip:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
+    strip:SetScript("OnClick", function(self, mouse)
+        if head then hooks.Click(self, { quest = head }, mouse) end
+    end)
+    strip:SetScript("OnEnter", function(self)
+        if not head then return end
+        self.line = { quest = head }
+        hooks.Light(head.id)
+        hooks.Tip(self)
+    end)
+    strip:SetScript("OnLeave", function()
+        hooks.Light(nil)
+        GameTooltip:Hide()
+    end)
+    strip:Hide()
+    frame:Hide()
+    local wait = 0
+    frame:SetScript("OnUpdate", function(_, elapsed)
+        wait = wait - elapsed
+        if wait > 0 then return end
+        wait = TICK
+        Tick()
+    end)
+    frame:SetScript("OnSizeChanged", function()
+        fit = nil
+        if frame:IsShown() then
+            Fit()
+            Paint()
+        end
+    end)
+    R.frame, R.strip, R.widen = frame, strip, widen
+end
+
+-- the corner button's mark: spread or gather
+function R.Layout()
+    if not frame then return end
+    -- (the chevrons point down: a quarter turn to the right, or the left)
+    widen.glyph:SetRotation(Mode() == "wide" and -math.pi / 2 or math.pi / 2)
+    Strip()
+end
+
+-- (the harness's look in)
+function R.Stops() return route, stops end
+function R.Tiles() return tiles end
+function R.Explored() return explored end
+
+-- a place newly explored: painted in at once
+ns.On("MAP_EXPLORATION_UPDATED", function()
+    if art then art.explored = nil end
+    if frame and frame:IsShown() then Paint() end
+end)
+function R.Arrow() return arrow end
+function R.HeadEntry() return head end

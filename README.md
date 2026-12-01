@@ -72,7 +72,7 @@ Runs on **WoW Forever** (`16001`) and **Retail** (`120105`).
 
 ![MedalUI's side panel card: the Zone tab with the minimap beside the zone's quests, the Meter tab, and the Loot tab with who won each roll](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/07-side-panel.png)
 
-- **Zone:** the minimap beside the zone's quests. Click a quest for its objectives, or shift-click it to track it. Its sort button holds a **Guide** to what to do next for experience, and the waypoint follows the top of that list. The Guide needs [QuestieDB](https://www.curseforge.com/wow/addons/questiedb).
+- **Zone:** the minimap beside the zone's quests. Click a quest for its objectives, or shift-click it to track it. Its sort button holds a **Guide** to what to do next for experience, and the waypoint follows the top of that list. Its **Route** button draws the Guide's quests on the zone's map, numbered in its order with a line from you, in the minimap's place or wide over the list. The Guide needs [QuestieDB](https://www.curseforge.com/wow/addons/questiedb).
 - **Zone controls:** a bar of the quests' usable items, which work in combat, plus text size and coordinates.
 - **Meter** docks the game's own damage meter. **Auras** lists your buffs and debuffs. **Loot** shows the group's drops and who won each roll.
 - Addons' minimap buttons gather in a drawer at the end of the action bar.

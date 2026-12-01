@@ -145,7 +145,7 @@ local GILT_STRIPS = {
     "lfg", "log", "map", "menu", "misc", "mouse-left", "mouse-middle", "mouse-right", "mouse", "plans", "plus",
     "profession", "pvp", "questlog", "quests", "radial", "reputation", "role-damage", "role-healer", "role-tank",
     "side-auras", "side-controls", "side-current", "side-filter", "side-group", "side-loot", "side-meter",
-    "side-mine", "side-one", "side-overall", "side-rate", "side-reset", "side-roll", "side-sort", "side-timeless",
+    "side-mine", "side-one", "side-overall", "side-rate", "side-reset", "side-roll", "side-route", "side-sort", "side-timeless",
     "side-trackall", "side-tracking", "side-two", "side-well-on", "side-well", "side-worldmap", "side-zone",
     "skills", "social", "sort", "sound-off", "sound", "spellbook", "statistics", "store", "tab-selected", "tab",
     "talents", "track-off", "track", "undo", "view-bags", "view-full", "view-grid", "view-groups",

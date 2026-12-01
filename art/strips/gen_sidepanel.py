@@ -231,6 +231,17 @@ def g_sort(cx, cy):           # zone: the quests' order (2026-11-21), three bars
     return bars + pin
 
 
+def g_route(cx, cy):          # zone: the Guide's route on the zone's map (2026-12-01), three stops joined
+    pts = [(cx - 7, cy + 5), (cx - 1, cy - 5), (cx + 7, cy + 2)]
+    path = "M" + " L".join(f"{x},{y}" for x, y in pts)
+    dots = "".join(f'<circle cx="{x}" cy="{y}" r="2.6" fill="url(#gold)" stroke="#2a1e08" stroke-width="0.75"/>'
+                   for x, y in pts)
+    return (f'<path d="{path}" fill="none" stroke="#2a1e08" stroke-width="3.2" stroke-linecap="round" '
+            f'stroke-linejoin="round"/>'
+            f'<path d="{path}" fill="none" stroke="url(#gold)" stroke-width="1.6" stroke-linecap="round" '
+            f'stroke-linejoin="round" stroke-dasharray="2.6 1.6"/>' + dots)
+
+
 def g_controls(cx, cy):       # zone: the tab's controls drawer (2026-11-23, took zoom's place), three sliders
     out = ""
     for i, k in enumerate((-3.5, 3, -1)):
@@ -612,6 +623,7 @@ def parts():
         "side-worldmap": g_worldmap(c, c),
         "side-trackall": g_trackall(c, c),
         "side-sort": g_sort(c, c),
+        "side-route": g_route(c, c),
     }
     for name, inner in pieces.items():
         doc = S.svg(inner).replace(f'width="{W}" height="{H}"', 'width="32" height="32"')

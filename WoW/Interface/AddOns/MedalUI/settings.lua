@@ -89,6 +89,8 @@ local DEFAULTS = {
                             -- (its button too)
     zoneGuideWaypoint = true, -- the Guide's waypoint follows the head of its list (quests/guide.lua)
     zoneGuidePicks = true,  -- the Guide lists quests to take near you, not only the log's (its control too)
+    zoneRoute = "off",      -- the Guide's route on the zone's map in the tab's well: "off", "well" or "wide"
+                            -- (over the list too; strips/zoneroute.lua, its buttons)
     -- Extensions > QuestieDB (quests/available.lua): quests to take on the world map
     mapQuests = true,       -- a "!" at each giver of a quest you can take now
     mapQuestsZones = "all", -- every zone's ("all"), or only the zone you are in's ("here")

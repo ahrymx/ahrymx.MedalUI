@@ -3109,6 +3109,28 @@ L["While the Guide is shown, the waypoint follows the head of its list: a quest 
 L["Controls"] = "Управление"
 L["Coordinates"] = "Координаты"
 L["Guide lists quests to take"] = "Гид показывает задания, которые можно взять"
+-- (2026-12-01) the Zone tab's route (strips/zoneroute.lua)
+L["Route"] = "Маршрут"
+L["Back to the minimap."] = "Обратно к миникарте."
+L["The Guide's quests on the zone's map, in its order, a line from you through them."] =
+    "Задания Гида на карте зоны, в его порядке, линией от вас через них."
+L["Turns the Guide on."] = "Включает Гида."
+L["Widen"] = "Расширить"
+L["Narrow"] = "Сузить"
+L["Here too:"] = "Здесь же:"
+L["The map back in its well, the list beside it."] = "Карта снова в своём окне, список рядом с ней."
+L["The map over the list too; the waypoint's stop at its foot."] =
+    "Карта и поверх списка; остановка путевой точки внизу."
+L["In the well"] = "В окне карты"
+L["Wide"] = "Широко"
+L["The minimap in the well."] = "Миникарта в окне карты."
+L["The zone's map in the minimap's place, the list beside it."] = "Карта зоны на месте миникарты, список рядом."
+L["The zone's map over the list too; the waypoint's stop at its foot."] =
+    "Карта зоны и поверх списка; остановка путевой точки внизу."
+L["The Guide's quests on the zone's map, in its order, a line from you through them; the list's rows numbered "
+    .. "to match. With the Guide only; the tab's own button switches it too."] =
+    "Задания Гида на карте зоны, в его порядке, линией от вас через них; строки списка пронумерованы так же. "
+    .. "Только с Гидом; переключается и кнопкой самой вкладки."
 L["Hidden. Click: show where you stand after the subzone."] =
     "Скрыты. Щелчок: показывать, где вы стоите, после подзоны."
 L["Hide the tab's controls."] = "Скрыть управление вкладкой."
