@@ -3,10 +3,9 @@
 -- 73..82), with state-configurable paging across pages 8, 9 and 10 (slots
 -- 85..118) and the skyriding page 11 (121..130) via a state driver.
 --
--- Out of combat with no target, the square minimap occupies the center bay and
--- the grid's alpha is 0. In combat, with a target, skyriding or a party row up,
--- the minimap relocates to the top-right and the grid's alpha is 1
--- (console/minimap.lua).
+-- The minimap stands in the screen's top-right corner and the grid's alpha
+-- is 1, always (console/minimap.lua; 2026-12-01: it no longer moves into
+-- the bay out of combat).
 local _, ns = ...
 
 local console = ns.console
@@ -107,6 +106,6 @@ ns.On("PLAYER_LOGIN", function()
         ns.OutOfCombat(Mouse)
     end
 
-    -- shown by console/minimap.lua's one rule (combat, a target, skyriding, a party row),
-    -- first at PLAYER_ENTERING_WORLD, which always follows login
+    -- shown by console/minimap.lua, the minimap in the corner, first at
+    -- PLAYER_ENTERING_WORLD, which always follows login
 end)

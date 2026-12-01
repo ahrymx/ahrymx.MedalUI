@@ -213,10 +213,8 @@ local keybindPass = args[2] == "keybind" or args[3] == "keybind"
 local pagingPass = args[2] == "paging" or args[3] == "paging"
 -- "row" (after "light") plays the horizontal party row (console/party_row.lua):
 -- "minimap" (alone: the Medallion; after "light": the Central Console) plays
--- Console > Minimap: the rule's triggers, the key's pin, the corner's size and place.
--- "light minimap corner" (or "console") is saved with that place for the load.
+-- the minimap: in the corner always (2026-12-01), its size and place, Shared > Minimap.
 local minimapPass = args[2] == "minimap" or args[3] == "minimap"
-local savedStart = (args[4] == "corner" or args[4] == "console") and args[4] or nil
 local fadePass = args[2] == "fade" or args[3] == "fade"      -- the console's and the overhead's fading
 -- "predict": heal prediction on the health bars (console/predict.lua); a global
 predictPass = args[2] == "predict" or args[3] == "predict"
@@ -2701,10 +2699,9 @@ MedalUIDB = args[2] == "face" and { global = { medaluiFace = "forum" } }
     -- prints that default)
     or unboundPass and { consoleProfile = "unbound", global = {}, profiles = { unbound = { bar5On = true,
         bar2Slots = 8, bar2Rows = 2, bar3X = 40, bar3Y = -10, playerScale = 1.2,
-        -- the load's place a player chose: there is no console to load it in
+        -- (2026-12-01) the minimap's load place, a switch no more: let go
         minimapStart = "console" } } }
-    or lightPass and { consoleProfile = "light", bareIcons = true, simParty = grouped,
-        minimapStart = savedStart, minimapAuto = true }
+    or lightPass and { consoleProfile = "light", bareIcons = true, simParty = grouped }
     or barOff and { actionBar = false } or savedRows and { rows = savedRows }
     or pagingPass and { rows = 3 }
     or savedBare and { bareIcons = true } or savedNoChat and { chat = false }
@@ -6570,9 +6567,9 @@ if barPass then
     end
     print("window", "size=" .. win.w .. "x" .. win.h, "strata=" .. tostring(win.strata),
         "esc=" .. tostring(UISpecialFrames[1]), "title=" .. win.title.text)
-    for _, path in ipairs({ "general", "shared/visibility", "shared/auras", "shared/sounds", "shared/look",
-        "console/general", "console/layout", "console/bar", "console/paging", "console/overhead",
-        "console/minimap", "units/general", "units/party", "units/raid", "units/battleground", "units/boss",
+    for _, path in ipairs({ "general", "shared/visibility", "shared/auras", "shared/minimap", "shared/sounds",
+        "shared/look", "console/general", "console/layout", "console/bar", "console/paging", "console/overhead",
+        "units/general", "units/party", "units/raid", "units/battleground", "units/boss",
         "units/arena", "chat", "side", "windows" }) do dump(path) end
     -- (2026-11-30, the user's) Shared > Sound Effects: each option, its
     -- value, greyed or not; Play it plays the skill up's sound on its channel
@@ -6723,8 +6720,8 @@ if barPass then
         ns.OptionsFold(sec, false)
         print("options.fold open again", "h=" .. sec.h, "saved=" .. tostring(ns.db.optionsFolded))
         -- a page of one or two sections has no chips
-        ns.OpenOptions("console/minimap")
-        local mf = ns.optionPages["console/minimap"]
+        ns.OpenOptions("shared/minimap")
+        local mf = ns.optionPages["shared/minimap"]
         local n = 0
         for _, b in ipairs(mf.chips or {}) do if b.shown ~= false then n = n + 1 end end
         print("options.chips minimap", "sections=" .. #mf.sections, "chips=" .. n, "head=" .. mf.head.h,
@@ -7256,7 +7253,7 @@ if barPass then
         end
         -- the queries in the language under test (ruRU: also its case folding)
         local RU = { sweep = "затемнение", ["edit conditional"] = "Изменить Условие", bags = "сумк",
-            ["move automatically"] = "перемещать автоматически", s = "з", fade = "исчезан",
+            ["fade when idle"] = "скрывать в покое", s = "з", fade = "исчезан",
             ["skill up"] = "росте навыка" }
         local search = ns.SearchOptions
         local function Search(q, ...) return search(argLocale == "ruRU" and RU[q] or q, ...) end
@@ -7297,7 +7294,7 @@ if barPass then
         Search("zzzq")
         found("none")
         -- a section's switch is found by its own name
-        Search("move automatically")
+        Search("fade when idle")
         found("switch")
         Search("s")
         print("options.search one letter", "shown=" .. tostring(win.finds.shown), ns.OptionsShown())
@@ -8478,22 +8475,15 @@ if sidePass then
             fire("ZONE_CHANGED_NEW_AREA")
         end
         print("zone column", z.column.shown and "shown" or "hidden")
-        -- the key does not take it back while it is lent; nor the corner's triggers
-        ns.ToggleMinimap()
-        print("zone key", "pin=" .. tostring(ns.MinimapPinned()))
+        -- (2026-12-01) combat and a target leave the lent map be
         fire("PLAYER_REGEN_DISABLED")
         fire("PLAYER_TARGET_CHANGED")
         where("in combat")
         fire("PLAYER_REGEN_ENABLED")
         if ns.MinimapMoves() then
-            -- the corner's turn (the rule's combat trigger) moves the empty place, not the map
-            ns.db.minimapAuto, ns.db.minimapAutoCombat = true, true
-            fire("PLAYER_REGEN_DISABLED")
-            where("corner's turn")
+            -- the corner, the map's alone: gone while the panel has it
             print("zone corner", "bezel=" .. tostring(ns.minimapBezel.shown),
                 "grip visible=" .. tostring(ns.minimapGrip:IsVisible()), "empty shown=" .. tostring(hole.shown))
-            fire("PLAYER_REGEN_ENABLED")
-            where("console's turn")
         end
         -- the + or -, a button of its own, opens a quest's objectives; again,
         -- closes them (and says which in its tooltip)
@@ -13310,17 +13300,17 @@ if profilesPass then
             "old=" .. (#old == 0 and "none" or table.concat(old, ",")), "db.partyRange=" .. tostring(ns.db.partyRange))
     end
     if args[3] == "saved" then groupKeys("migrated") end
-    -- the Reticule's minimap stays in its bay by default: it moves by
-    -- itself only when ticked on (and the Arena's never moves)
-    print("profiles minimap auto", "profile=" .. ns.db.consoleProfile, "auto=" .. tostring(ns.db.minimapAuto),
-        "default=" .. tostring(S.minimapAuto and S.minimapAuto:Default()),
-        "corner=" .. tostring(ns.MinimapInCorner and ns.MinimapInCorner()))
-    -- where it loads: a new install's in the corner (the Reticule's own
-    -- default), an older one's as it moved, kept for it once
-    print("profiles minimap load place", "start=" .. tostring(ns.db.minimapStart),
-        "default=" .. tostring(S.minimapStart and S.minimapStart:Default()),
-        "kept=" .. tostring(MedalUIDB.profiles.reticule.minimapStart),
-        "once=" .. tostring(MedalUIDB.minimapCornerStart), "pin=" .. tostring(ns.MinimapPinned()))
+    -- (2026-12-01) the minimap in its corner, always; the switching's
+    -- options gone from the profiles, once
+    local kept = {}
+    for name, prof in pairs(MedalUIDB.profiles or {}) do
+        for _, k in ipairs({ "minimapAuto", "minimapStart" }) do
+            if type(prof) == "table" and prof[k] ~= nil then kept[#kept + 1] = name .. "." .. k end
+        end
+    end
+    print("profiles minimap", "profile=" .. ns.db.consoleProfile,
+        "corner=" .. tostring(ns.MinimapInCorner and ns.MinimapInCorner()),
+        "switching kept=" .. (#kept > 0 and table.concat(kept, ",") or "none"), "once=" .. tostring(MedalUIDB.minimapFixed))
     local heard = {}
     for _, key in ipairs({ "rows", "bareIcons", "drawer", "lootMoney", "sideTab", "bagsPoint", "bagsColumns" }) do
         ns.OnSetting(key, function(v) table.insert(heard, key .. "=" .. tostring(v)) end)
@@ -15704,18 +15694,11 @@ function UnboundPass()
     ns.ResetConsolePlace("player")
     print("unbound reset", "bar1=" .. at(H.bar1), "player=" .. at(H.player), "x=" .. tostring(ns.db.bar1X),
         "scale=" .. tostring(ns.db.playerScale))
-    -- the minimap: in its corner, whatever happens; the key says why not
-    local said = {}
-    local errors = UIErrorsFrame
-    UIErrorsFrame = { AddMessage = function(_, text) said[#said + 1] = text end }
+    -- the minimap: in its corner
     hasTarget = false
     fire("PLAYER_TARGET_CHANGED")
-    local before = ns.MinimapInCorner()
-    ns.ToggleMinimap()
-    print("unbound minimap", "corner=" .. tostring(before) .. "," .. tostring(ns.MinimapInCorner()),
-        "pin=" .. tostring(ns.MinimapPinned()), "said=" .. tostring(said[1]),
+    print("unbound minimap", "corner=" .. tostring(ns.MinimapInCorner()),
         "bezel=" .. tostring(Minimap.points.CENTER and Minimap.points.CENTER[1] == _G.MedalUIMinimapBezel))
-    UIErrorsFrame = errors
     -- paging: each bar built has its header, on its own page
     local p = {}
     for _, key in ipairs({ "bar1Paging", "row2Paging", "row3Paging", "bar4Paging", "bar5Paging", "gridPaging" }) do
@@ -17853,7 +17836,11 @@ function MinimapPass()
         for _, f in ipairs(events[e] or {}) do f.scripts.OnEvent(f, e, ...) end
     end
     local bezel = _G.MedalUIMinimapBezel
-    local function set(k, v) page.settings[k]:Set(v) end
+    -- (an option on no page now, Area name's: set as the page would)
+    local function set(k, v)
+        local c = page.settings[k]
+        if c then c:Set(v) else ns.SetOption(k, v) end
+    end
     -- the frame the map sits in, the shape shown, clipping what is on it
     local function clip()
         local c = _G.MedalUIMinimapClip
@@ -17912,10 +17899,10 @@ function MinimapPass()
     -- the square map drops the round map's edge rings; the round one keeps them
     print("minimap blob rings", ns.layout.minimap and ns.layout.minimap.square and "square" or "round", BlobRing())
     local function greyed()
-        ns.OpenOptions("console/minimap")
+        -- (2026-12-01, the user's) Shared > Minimap, its corner's alone
+        ns.OpenOptions("shared/minimap")
         local out = {}
-        for _, key in ipairs({ "MEDALUI_MINIMAP", "minimapStart", "minimapAuto", "minimapAutoCombat",
-            "minimapScale", "minimapAreaTime" }) do
+        for _, key in ipairs({ "minimapScale", "minimapMoverHover" }) do
             local c = ns.optionControls[key]
             -- a slider is greyed through its - and + buttons, a choice through its box
             local hit = c.box or c.less or c.button or c
@@ -18003,8 +17990,6 @@ function MinimapPass()
             "page " .. greyed())
         print("minimap shape medallion", string.format("map=%.0fx%.0f mask=%s hit insets=%s", Minimap.w, Minimap.h,
             tostring(Minimap.mask):match("[^\\]+$"), table.concat(Minimap.hitInsets or {}, ",")), clip())
-        ns.ToggleMinimap()
-        print("minimap medallion key", "corner=" .. tostring(ns.MinimapInCorner()), "pin=" .. tostring(ns.MinimapPinned()))
     else
         -- how many grid buttons take the pointer, and whether any was set
         -- during the lockdown (blocked on a protected button)
@@ -18019,18 +18004,14 @@ function MinimapPass()
         local function where(tag)
             print("minimap " .. tag, "corner=" .. tostring(Minimap.points.CENTER[1] == bezel),
                 "bezel=" .. tostring(bezel.shown), "grid=" .. tostring(ns.bar7Frame.alpha),
-                "art=" .. tostring(ns.consoleTex.texture):match("[^\\]+$"), "pin=" .. tostring(ns.MinimapPinned()),
-                "grid mouse=" .. gridMouse())
+                "art=" .. tostring(ns.consoleTex.texture):match("[^\\]+$"), "grid mouse=" .. gridMouse())
         end
-        -- the load's place (Console > Minimap: When the game loads) is let
-        -- go: the harness logs in with a target, which has cleared by now
-        where("load place " .. tostring(ns.db.minimapStart) .. ", target gone")
+        -- (2026-12-01, the user's) in the corner, the bay the grid's,
+        -- whatever happens: no target, a target, combat
         inCombat, hasTarget = false, false
         fire("PLAYER_REGEN_ENABLED")
         fire("PLAYER_TARGET_CHANGED")
-        ns.skyridingWatch.scripts.OnAttributeChanged(ns.skyridingWatch, "state-skyriding", "off")
         where("explore")
-        -- the map is square wherever it shows; its crop is the place's shape
         local function shape(tag)
             local i = Minimap.hitInsets or {}
             local _, _, _, x, y = Minimap:GetPoint()
@@ -18038,72 +18019,21 @@ function MinimapPass()
                 Minimap.w, Minimap.h, tostring(Minimap.mask):match("[^\\]+$"), tostring(i[1]), tostring(i[2]),
                 tostring(i[3]), tostring(i[4]), x, y), clip())
         end
-        shape("in the bay")
+        shape("in the corner")
         hasTarget = true
         fire("PLAYER_TARGET_CHANGED")
         where("target")
-        shape("in the corner")
-        set("minimapAutoTarget", false)
-        where("target, not ticked")
-        set("minimapAutoTarget", true)
-        set("minimapAuto", false)
-        where("target, not automatic")
-        print("minimap page, not automatic", greyed())
-        set("minimapAuto", true)
+        inCombat = true
+        fire("PLAYER_REGEN_DISABLED")
+        where("combat and target")
+        inCombat, hasTarget = false, false
+        fire("PLAYER_REGEN_ENABLED")
+        fire("PLAYER_TARGET_CHANGED")
+        where("after")
         print("minimap page", greyed())
-        inCombat = true
-        fire("PLAYER_REGEN_DISABLED")
-        set("minimapAutoCombat", false)
-        where("combat and target, combat not ticked")
-        set("minimapAutoTarget", false)
-        where("combat and target, neither ticked")
-        set("minimapAutoCombat", true)
-        set("minimapAutoTarget", true)
-        ns.skyridingWatch.scripts.OnAttributeChanged(ns.skyridingWatch, "state-skyriding", "on")
-        inCombat, hasTarget = false, false
-        fire("PLAYER_REGEN_ENABLED")
-        fire("PLAYER_TARGET_CHANGED")
-        where("skyriding")
-        set("minimapAutoSkyriding", false)
-        where("skyriding, not ticked")
-        set("minimapAutoSkyriding", true)
-        ns.skyridingWatch.scripts.OnAttributeChanged(ns.skyridingWatch, "state-skyriding", "off")
-
-        -- the key: back where the game loads it when it is not there (As it
-        -- moves: where rule 3 puts it, no pin); there, pinned in the other
-        -- place, through every trigger
-        MedalUIToggleMinimap()
-        where("key (from the binding), away from the load's place")
-        hasTarget, inCombat = true, true
-        fire("PLAYER_TARGET_CHANGED")
-        fire("PLAYER_REGEN_DISABLED")
-        where("pinned, combat and target")
-        ns.ToggleMinimap()
-        where("key again, at the load's place")
-        inCombat, hasTarget = false, false
-        fire("PLAYER_REGEN_ENABLED")
-        fire("PLAYER_TARGET_CHANGED")
-        where("pinned, out of combat")
-        ns.ToggleMinimap()
-        where("key, the pin let go")
-        ns.ToggleMinimap()
-        where("key, back")
-        -- the grid's buttons take the pointer only while it shows. Combat's
-        -- own move comes at PLAYER_REGEN_DISABLED, before the lockdown, so
-        -- it is made at once; one asked in combat waits for its end
-        fire("PLAYER_REGEN_DISABLED")
-        inCombat = true
-        where("grid, combat begins")
-        ns.ToggleMinimap()
-        where("grid, key in combat")
-        inCombat = false
-        fire("PLAYER_REGEN_ENABLED")
-        where("grid, combat over, still pinned")
-        ns.ToggleMinimap()
-        where("grid, key out of combat")
 
         -- size and place, in the corner; the console's scale leaves them be
-        if not ns.MinimapInCorner() then ns.ToggleMinimap() end
+
         local function corner(tag)
             local _, _, rp, x, y = bezel:GetPoint()
             print("minimap corner " .. tag, string.format("%s %d,%d size=%d onScreen=%.3f map=%.1f mapOnScreen=%.1f",
@@ -18274,63 +18204,27 @@ function MinimapPass()
         ns.ResetConsolePlace("minimap")
         gripLine("mouseover off")
         subzone = wasZone
-        ns.ToggleMinimap()
-        gripLine("in the bay")
-        tip("map, in the bay", Minimap)
-        -- the bay's label, showing when the key takes the map to the corner
-        mouseOver = _G.MedalUIMinimapClip
-        Minimap.scripts.OnEnter(Minimap)
-        local inBay = _G.MedalUIMinimapArea.shown
-        ns.ToggleMinimap()
-        print("minimap grip, the key takes the hovered map to the corner", "area in the bay=" .. tostring(inBay),
-            "then=" .. tostring(_G.MedalUIMinimapArea.shown))
-        mouseOver = false
-        ns.ToggleMinimap()
 
-        -- (2026-11-21) its default key, Ctrl+M, bound at login: once per
-        -- binding set, to a command with no key, on a key nothing holds
+        -- (2026-12-01) the minimap key, gone: a key it held let go once per
+        -- binding set, a key it never held left be
         ;(function()
             local db = MedalUICharDB   -- the harness's set is the character's
             local function bound(tag)
-                print("minimap default key " .. tag, "binding=" .. tostring((GetBindingKey("MEDALUI_MINIMAP"))),
+                print("minimap old key " .. tag, "binding=" .. tostring((GetBindingKey("MEDALUI_MINIMAP"))),
                     "ctrl-m=" .. tostring(GetBindingAction("CTRL-M")), "once=" .. tostring(db.keyDefaults
-                    and db.keyDefaults.MEDALUI_MINIMAP))
+                    and db.keyDefaults["-MEDALUI_MINIMAP"]))
             end
-            local function again(tag) db.keyDefaults = nil; ns.DefaultKeys(); bound(tag) end
-            bound("at login")
-            SetBinding("CTRL-M")
+            db.keyDefaults = nil
+            SetBinding("CTRL-M", "MEDALUI_MINIMAP")
             ns.DefaultKeys()
-            bound("removed, then a login: stays removed")
-            again("a fresh set, the key free")
+            bound("held, then a login: let go")
+            SetBinding("CTRL-M", "MEDALUI_MINIMAP")
+            ns.DefaultKeys()
+            bound("bound again later: left be")
             SetBinding("CTRL-M")
-            SetBinding("CTRL-M", "TOGGLEWORLDMAP")
-            again("a fresh set, the key taken")
-            SetBinding("CTRL-M")
-            SetBinding("N", "MEDALUI_MINIMAP")
-            again("a fresh set, the command keyed")
-            SetBinding("N")
-            again("back")
+            print("minimap binding", "global=" .. tostring(_G.MedalUIToggleMinimap),
+                "name=" .. tostring(_G.BINDING_NAME_MEDALUI_MINIMAP), "header=" .. tostring(_G.BINDING_HEADER_MEDALUI))
         end)()
-
-        -- the page's key control binds the key, and unbinds it
-        ns.OpenOptions("console/minimap")
-        local key = ns.optionControls.MEDALUI_MINIMAP
-        local box = key.box
-        box.scripts.OnClick(box, "LeftButton")
-        local listening = box.text.text
-        modsDown.SHIFT = true
-        box.scripts.OnKeyDown(box, "LSHIFT")
-        local afterModifier = box.text.text
-        box.scripts.OnKeyDown(box, "M")
-        modsDown.SHIFT = nil
-        print("minimap key bound", "listening=" .. listening, "after a modifier=" .. afterModifier,
-            "shows=" .. box.text.text, "binding=" .. tostring((GetBindingKey("MEDALUI_MINIMAP"))))
-        box.scripts.OnClick(box, "LeftButton")
-        box.scripts.OnKeyDown(box, "ESCAPE")
-        print("minimap key escape", "shows=" .. box.text.text, "binding=" .. tostring((GetBindingKey("MEDALUI_MINIMAP"))))
-        box.scripts.OnClick(box, "RightButton")
-        print("minimap key unbound", "shows=" .. box.text.text, "binding=" .. tostring((GetBindingKey("MEDALUI_MINIMAP"))))
-        ns.CloseOptions()
     end
     print("minimap saved", "reticule=" .. tostring(MedalUIDB.profiles.reticule.minimapScale),
         "arena=" .. tostring(MedalUIDB.profiles.arena.minimapScale), "window stale=" .. optionsStale())
@@ -19428,31 +19322,8 @@ if lightPass then
         "bar7Slot1=" .. tostring(ns.bar7Buttons[1].action),
         "bar7Slot10=" .. tostring(ns.bar7Buttons[10].action),
         "stateDriver=" .. tostring(ns.bar7Frame.stateDrivers and ns.bar7Frame.stateDrivers.page))
-    -- the load's place (Console > Minimap: When the game loads), then held
-    -- through an event that leaves the triggers' answer as it was
-    print("minimap load place", tostring(ns.db.minimapStart), "pin=" .. tostring(ns.MinimapPinned()),
-        "corner=" .. tostring(Minimap.points.CENTER[1] == _G.MedalUIMinimapBezel))
-    if savedStart then
-        fire("PLAYER_TARGET_CHANGED")
-        print("minimap load place, target kept", "pin=" .. tostring(ns.MinimapPinned()),
-            "corner=" .. tostring(Minimap.points.CENTER[1] == _G.MedalUIMinimapBezel))
-        -- the key, at the load's place, pins the other one: not let go when
-        -- the target, which the load's place was held against, clears.
-        -- Pressed again, it is back as the load left it, held until the
-        -- triggers change their answer
-        ns.ToggleMinimap()
-        local keyed = ns.MinimapPinned()
-        hasTarget = false
-        fire("PLAYER_TARGET_CHANGED")
-        print("minimap load place, key pressed then target gone", "pin " .. tostring(keyed) .. " -> "
-            .. tostring(ns.MinimapPinned()))
-        ns.ToggleMinimap()
-        print("minimap load place, key again", "pin=" .. tostring(ns.MinimapPinned()),
-            "corner=" .. tostring(Minimap.points.CENTER[1] == _G.MedalUIMinimapBezel))
-        hasTarget = true
-        fire("PLAYER_TARGET_CHANGED")
-        print("minimap load place, let go again with a target", "pin=" .. tostring(ns.MinimapPinned()))
-    end
+    -- (2026-12-01) in the corner from the load
+    print("minimap at load", "corner=" .. tostring(Minimap.points.CENTER[1] == _G.MedalUIMinimapBezel))
     print("bar7 buttons", ns.bar7Buttons[1]:GetName(), "parent=" .. tostring(ns.bar7Buttons[1].parent == ns.bar7Frame),
         "tainted=" .. tostring(ns.bar7Buttons[1].taintedBy), "key G=" .. tostring(bindings.G),
         "spare11=" .. tostring(_G.MultiBar6Button11 and _G.MultiBar6Button11.parent == ns.hidden),
@@ -19481,28 +19352,7 @@ if lightPass then
         "bezelShown=" .. tostring(_G.MedalUIMinimapBezel.shown),
         "bar7Alpha=" .. tostring(ns.bar7Frame.alpha))
     out("minimap(explore)", Minimap)
-    -- Skyriding out of combat, no target: the grid comes out to fly on page
-    -- 11, as the game's own conditional says, and goes back on landing
-    local flight = ns.skyridingWatch
-    local function sky(tag, value)
-        flight.scripts.OnAttributeChanged(flight, "state-skyriding", value)
-        print("skyriding " .. tag, "driver=" .. tostring(flight.stateDrivers and flight.stateDrivers.skyriding),
-            "art=" .. tostring(ns.consoleTex.texture):match("[^\\]+$"),
-            "minimapRelocated=" .. tostring(Minimap.points.CENTER[1] == _G.MedalUIMinimapBezel),
-            "bezelShown=" .. tostring(_G.MedalUIMinimapBezel.shown),
-            "bar7Alpha=" .. tostring(ns.bar7Frame.alpha))
-    end
-    sky("mounted", "on")
-    flight.scripts.OnAttributeChanged(flight, "state-page", "off")     -- another attribute: no answer
-    print("skyriding other attribute", "skyriding=" .. tostring(ns.skyriding),
-        "bar7Alpha=" .. tostring(ns.bar7Frame.alpha))
-    sky("landed", "off")
-    -- landing with a target keeps it out
-    hasTarget = true
-    sky("mounted, targeting", "on")
-    sky("landed, targeting", "off")
-    hasTarget = false
-    fire("PLAYER_TARGET_CHANGED")
+    -- (2026-12-01) the grid out always: skyriding moves nothing
     -- Enter combat without target -> combat mode: minimap moves to TOPRIGHT bezel, bar7 revealed
     inCombat = true
     fire("PLAYER_REGEN_DISABLED")
@@ -19541,11 +19391,6 @@ if lightPass then
     aura("two rows")
     ns.barWingPlates[2] = right
     ns.UpdateConsoleAura()
-    -- the minimap pinned to the bay in combat: the bay's glow is the minimap's
-    ns.ToggleMinimap()
-    aura("minimap pinned in the bay")
-    -- back as the load left it (a load place's pin is let go at combat's end)
-    if not savedStart or ns.MinimapPinned() ~= savedStart then ns.ToggleMinimap() end
     -- The game's update pages Bar 7: cat form (Bar 8, slots 85..94), then
     -- stealth in combat (Bar 10, slots 109..118); MedalUI's code never does
     stateTick()

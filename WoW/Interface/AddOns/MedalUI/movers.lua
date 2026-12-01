@@ -48,7 +48,7 @@ local CONSOLES = {
     },
     {
         -- the Reticule's minimap in the screen's corner (console/minimap.lua);
-        -- its mover shows where the corner is even while the minimap is in the bay
+        -- (where it always is, 2026-12-01)
         id = "minimap", name = Tr["Corner minimap"], label = Tr["Size"],
         frame = function() return ns.minimapBezel end,
         place = function() if ns.PlaceMinimap then ns.PlaceMinimap() end end,

@@ -408,15 +408,27 @@ end
 -- MedalUI's own commands' default keys (Bindings.xml says them too, for
 -- Reset to Default): each bound once per binding set, at the first login
 -- that has it, and only to a command with no key, on a key nothing holds; a
--- key the player removes later stays removed. (2026-11-21) Ctrl+M for the
--- minimap key.
-local DEFAULT_KEYS = { MEDALUI_MINIMAP = "CTRL-M" }
+-- key the player removes later stays removed. (Ctrl+M was the minimap
+-- key's, 2026-11-21, until the minimap stopped moving, 2026-12-01: GONE.)
+local DEFAULT_KEYS = {}
+-- the commands no more: their keys let go, once per binding set
+local GONE = { "MEDALUI_MINIMAP" }
+BINDING_HEADER_MEDALUI = "MedalUI"
 local function DefaultKeys()
     local account = GetCurrentBindingSet and GetCurrentBindingSet() == 1
     local db = account and MedalUIDB or MedalUICharDB
     if not db then return end
     db.keyDefaults = db.keyDefaults or {}
     local changed = false
+    for _, command in ipairs(GONE) do
+        if not db.keyDefaults["-" .. command] then
+            db.keyDefaults["-" .. command] = true
+            for _, key in ipairs(Keys(command)) do
+                SetBinding(key, nil)
+                changed = true
+            end
+        end
+    end
     for command, key in pairs(DEFAULT_KEYS) do
         if not db.keyDefaults[command] then
             db.keyDefaults[command] = true

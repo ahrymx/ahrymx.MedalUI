@@ -39,19 +39,13 @@ local DEFAULTS = {
     -- units (a 1080-high screen), so a place survives a resolution change
     consoleScale = 1, consoleX = 0, consoleY = 0,
     overheadScale = 1, overheadX = 0, overheadY = 0,
-    -- the Reticule's minimap (console/minimap.lua): whether it moves to
-    -- the screen's corner by itself, and on what; and the corner's size and
-    -- place, as the consoles' are (movers.lua)
-    minimapAuto = true,
-    minimapAutoCombat = true, minimapAutoTarget = true, minimapAutoSkyriding = true,
+    -- the minimap's corner (console/minimap.lua): its size and place, as
+    -- the consoles' are (movers.lua)
     minimapScale = 1, minimapX = 0, minimapY = 0,
     -- Unbound's free pieces (console/unbound.lua): each placed and scaled
     -- on its own, from where the profile draws it (movers.lua)
     playerScale = 1, playerX = 0, playerY = 0, targetScale = 1, targetX = 0, targetY = 0,
     castScale = 1, castX = 0, castY = 0, powerScale = 1, powerX = 0, powerY = 0, xpScale = 1, xpX = 0, xpY = 0,
-    -- where it is when the game loads: "auto" (rule 3 decides), "console" or
-    -- "corner", held until rule 3's answer changes or the key is pressed
-    minimapStart = "auto",
     -- seconds the area shows over the hovered minimap before it fades; 0
     -- keeps it until the pointer leaves (console/minimap.lua)
     minimapAreaTime = 3,
@@ -425,17 +419,13 @@ DEFAULTS.bar1Gryphons = true
 -- were "light" and "default" until 0.44 (Migrate renames them).
 local PROFILES = {
     arena = {},
-    -- (2026-11-21) the Reticule's minimap stays where it is until the
-    -- player asks it to move by itself (Console > Minimap); (2026-11-23,
-    -- the user's) a new install has it in the screen's corner, not docked
-    -- in the console (an older one keeps its place: Migrate)
-    reticule = { rows = 3, minimapAuto = false, minimapStart = "corner" },
+    reticule = { rows = 3 },
     -- (2026-11-27) nothing docked: the frames and bars each on their own,
     -- moved in Edit Mode (console/unbound.lua); the minimap in its corner
     -- (2026-11-30, the user's) its player and target with the buffs on top,
     -- from the outer end inward, and the debuffs large outside, as tall as
     -- the window, running outward (editor.lua)
-    unbound = { minimapAuto = false, minimapStart = "corner",
+    unbound = {
         editUnit = { buffs = { h = "outer", v = "top", ph = "outer", pv = "bottom", y = 5, grow = "inner", size = 24 },
             mine = { out = true, size = 38 } } },
 }
@@ -489,8 +479,7 @@ for _, key in ipairs({
     "consoleScale", "consoleX", "consoleY",
     "playerScale", "playerX", "playerY", "targetScale", "targetX", "targetY", "castScale", "castX", "castY",
     "powerScale", "powerX", "powerY", "xpScale", "xpX", "xpY",
-    "minimapAuto", "minimapAutoCombat", "minimapAutoTarget", "minimapAutoSkyriding",
-    "minimapScale", "minimapX", "minimapY", "minimapAreaTime", "minimapStart", "minimapMoverHover",
+    "minimapScale", "minimapX", "minimapY", "minimapAreaTime", "minimapMoverHover",
     "consoleFade", "consoleShowCombat", "consoleShowTarget", "consoleShowHurt", "consoleShowGroup",
     "consoleShowMouse", "consoleAlpha", "consoleFadedAlpha", "consoleFadeIn", "consoleFadeOut",
     "consoleMinimal", "consoleMinimalUnits", "consoleMinimalRest", "consoleMinimalRegen", "consoleMinimalTarget",
@@ -934,14 +923,16 @@ local function Migrate(fresh)
         end
         db.groupKeys = true
     end
-    -- The Reticule's minimap loads in the corner by default (2026-11-23):
-    -- an install from before that never chose keeps loading it as it
-    -- moves, its place until then. Once, as the moves above: set back to
-    -- the default later, it is the corner.
-    if not db.minimapCornerStart then
-        local here = db.profiles.reticule
-        if not fresh and here.minimapStart == nil then here.minimapStart = "auto" end
-        db.minimapCornerStart = true
+    -- (2026-12-01) the minimap no longer moves: its key's keys let go, once
+    -- (keybind.lua), and its switching's options gone from each profile
+    if not db.minimapFixed then
+        for _, p in pairs(db.profiles or {}) do
+            if type(p) == "table" then
+                for _, k in ipairs({ "minimapAuto", "minimapAutoCombat", "minimapAutoTarget", "minimapAutoSkyriding",
+                    "minimapStart" }) do p[k] = nil end
+            end
+        end
+        db.minimapCornerStart, db.minimapFixed = nil, true
     end
 end
 
@@ -1056,7 +1047,7 @@ local PAGES = {
     position = "console/general", scale = "console/general", place = "console/general",
     layout = "console/general", unitlayout = "console/general",
     cast = "console/general", castbars = "console/general", casting = "console/general",
-    minimap = "console/minimap", map = "console/minimap",
+    minimap = "shared/minimap", map = "shared/minimap",
     paging = "console/paging", page = "console/paging", pages = "console/paging",
     bar = "console/bar", actionbar = "console/bar", bars = "console/bar",
     unit = "units/general", units = "units/general", unitframe = "units/general", unitframes = "units/general",

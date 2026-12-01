@@ -926,10 +926,6 @@ L["Locked"] = "Защищено"
 -- -------------------------------------------------------------- the console
 -- (console/: the minimap, its button, the XP bar, the party, the overhead,
 -- the preview's units and auras, the simulation panel)
-L["MedalUI: only the Reticule profile's minimap moves."] = "MedalUI: двигается только миникарта профиля «Прицел»."
-L["MedalUI: the minimap is in the side panel's Zone tab."] =
-    "MedalUI: миникарта — во вкладке «Зона» боковой панели."
-L["Minimap: console or corner"] = "Миникарта: в консоли или в углу"
 L["Drag to move."] = "Перетащите, чтобы сдвинуть."
 L["Left click"] = "Левый щелчок"
 L["Right click"] = "Правый щелчок"
@@ -2546,40 +2542,6 @@ L["The stance, pet and totem bars and the tier they sit on. Faded, its keys stil
     "Панели стоек, питомца и тотемов и их ярус. Скрытые, клавиши нажимаются, а значки щёлкаются, если «В бою» не "
     .. "скрывает их до 0%. Видны целиком, пока раскрыты варианты тотема."
 L["Minimap"] = "Миникарта"
-L["Kept per profile. The Reticule's minimap: in the console's bay, or the corner."] =
-    "Свой у каждого профиля. Миникарта «Прицела»: в нише консоли или в углу."
-L["It is in the screen's corner while the 2x5 grid takes the bay. Arena's stays in its ring: of this page, only "
-    .. "Area name is for it too."] =
-    "Она в углу экрана, пока нишу занимает сетка 2x5. У «Арены» миникарта остаётся в кольце: с этой страницы к ней "
-    .. "относится только «Название местности»."
-L["Switching"] = "Переключение"
-L["Minimap key"] = "Клавиша миникарты"
-L["Puts the minimap back where the game loads it (When the game loads), or, when it is there, in its other place, "
-    .. "and keeps it there. Also under Options > Keybindings > AddOns."] =
-    "Возвращает миникарту туда, где она при загрузке игры («При загрузке игры»), а если она уже там — на другое "
-    .. "место, и оставляет там. Также в «Настройки > Назначение клавиш > Модификации»."
-L["When the game loads"] = "При загрузке игры"
-L["As it moves"] = "Как при перемещении"
-L["Where Moving by itself puts it."] = "Куда её ставит «Перемещение само»."
-L["In the console"] = "В консоли"
-L["Where the minimap is after a login or a reload. It stays there until a ticked trigger below starts or ends, or "
-    .. "the minimap key is pressed. On Arena the minimap stays in its ring."] =
-    "Где миникарта после входа или перезагрузки. Она остаётся там, пока не начнётся или не закончится отмеченное "
-    .. "ниже условие или не нажата клавиша миникарты. На «Арене» миникарта остаётся в кольце."
-L["A party row under the console always takes the corner: it needs the bay's foot."] =
-    "Ряд группы под консолью всегда занимает угол: ему нужен низ ниши."
-L["Move automatically"] = "Перемещать автоматически"
-L["Into the corner on what is ticked here, and back into the console after."] =
-    "В угол при отмеченном здесь и обратно в консоль после."
-L["Moving by itself"] = "Перемещение само"
-L["While skyriding"] = "В полёте"
-L["While you skyride: the grid shows the skyriding skills."] = "Пока вы летаете: сетка показывает умения полёта."
-L["Area name"] = "Название местности"
-L["Shown for"] = "Показывать"
-L["The area's name shows at the top of the minimap while the pointer is over it. After this long it fades out; "
-    .. "Always keeps it until the pointer leaves. In the corner the name is on the minimap's grip instead."] =
-    "Название местности показывается вверху миникарты при наведении. Через это время оно исчезает; «Всегда» держит "
-    .. "его, пока указатель не уйдёт. В углу название вместо этого на ручке миникарты."
 L["Unit Frames"] = "Рамки юнитов"
 L["Dead and offline"] = "Мёртвые и не в сети"
 L["Dead frame colour"] = "Цвет рамки мёртвого"
@@ -3266,7 +3228,6 @@ L["Shown on Action Bars > Bars."] = "Показывается на страни�
 L["Unbound has no console: open Edit Mode and drag each frame and bar where you want it, and click one for its scale (a bar's also for its shape). Without Edit Mode, /mdlui move."] = "У профиля «Без консоли» консоли нет: откройте режим редактирования, перетащите каждую рамку и панель куда нужно и щёлкните по ней, чтобы задать масштаб (у панели — и форму). Без режима редактирования — /mdlui move."
 L["Reset every place"] = "Сбросить все места"
 L["The frames and bars back where Unbound draws them, each at its own size."] = "Рамки и панели обратно туда, где их рисует профиль «Без консоли», каждая в своём размере."
-L["MedalUI: Unbound has no console: its minimap stays in the corner."] = "MedalUI: у профиля «Без консоли» консоли нет: его миникарта остаётся в углу."
 L["QuestieDB (ext)"] = "QuestieDB (расш.)"
 L["Other addons"] = "Другие аддоны"
 L["Enable the QuestieDB addon in your AddOns list: MedalUI reads it for the quests you can take and where they are given."] = "Включите аддон QuestieDB в списке аддонов: MedalUI берёт из него задания, которые можно взять, и где их выдают."
@@ -3367,6 +3328,8 @@ L["The time left, on the icon. Its colour and the rest of its look: Shared > Aur
     "Оставшееся время на значке. Его цвет и остальной вид: Общее > Ауры, Вид."
 L["Under the icon, off it."] = "Под значком, вне его."
 L["Over the icon, off it."] = "Над значком, вне его."
+L["Kept per profile. The minimap in the screen's corner, on the Reticule and Unbound."] =
+    "Своя у каждого профиля. Миникарта в углу экрана, у «Прицела» и «Без консоли»."
 L["+%d more"] = "ещё %d"
 L["Radial"] = "Круговое"
 L["Line"] = "Линия"

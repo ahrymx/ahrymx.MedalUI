@@ -843,6 +843,15 @@ local function Shared(list)
                     On("general", Mirror(Tr["Blizzard's auras"], { "blizzardAuras" })), On("look", LookGrid()) },
             },
             {
+                -- (2026-12-01, the user's: out of Console, into Shared) the
+                -- minimap in the screen's corner, where it always is now: its
+                -- size and place, and its movers
+                id = "minimap", name = Tr["Minimap"],
+                intro = Tr["Kept per profile. The minimap in the screen's corner, on the Reticule and Unbound."],
+                enabled = function() return ns.MinimapMoves and ns.MinimapMoves() end,
+                groups = MinimapCorner(),
+            },
+            {
                 -- (2026-11-30, the user's) every sound of MedalUI's own: the
                 -- skill up's options live here; the Roll window's are its
                 -- page's, gathered
@@ -1308,51 +1317,6 @@ function ns.OptionPages()
                             Opacity("overheadRowFaded", Tr["Faded opacity"], Tr["How see-through it is when faded: 0% "
                                 .. "is gone."]),
                             Seconds("overheadRowFadeTime", Tr["Fade time"], Tr["How long a fade in or out takes."])),
-                    })),
-                },
-                {
-                    id = "minimap", name = Tr["Minimap"],
-                    intro = Tr["Kept per profile. The Reticule's minimap: in the console's bay, or the corner."],
-                    more = Tr["It is in the screen's corner while the 2x5 grid takes the bay. Arena's stays "
-                        .. "in its ring: of this page, only Area name is for it too."],
-                    enabled = function() return ns.MinimapMoves and ns.MinimapMoves() end,
-                    -- Unbound has no bay: its minimap stays in the corner, so
-                    -- nothing here moves it (console/minimap.lua)
-                    groups = Concat(AllOn("behaviour", ns.unbound and {} or {
-                        Group(Tr["Switching"],
-                            { kind = "key", label = Tr["Minimap key"], command = "MEDALUI_MINIMAP",
-                                tip = Tr["Puts the minimap back where the game loads it (When the game loads), "
-                                    .. "or, when it is there, in its other place, and keeps it there. Also under "
-                                    .. "Options > Keybindings > AddOns."] },
-                            Choice("minimapStart", Tr["When the game loads"], {
-                                { "auto", Tr["As it moves"], Tr["Where Moving by itself puts it."] },
-                                { "console", Tr["In the console"] },
-                                { "corner", Tr["In the corner"] },
-                            }, Tr["Where the minimap is after a login or a reload. It stays there until a ticked "
-                                .. "trigger below starts or ends, or the minimap key is pressed. On "
-                                .. "Arena the minimap stays in its ring."])),
-                        Tip(Tr["A party row under the console always takes the corner: it needs the bay's foot."],
-                        Switched(Check("minimapAuto", Tr["Move automatically"],
-                                    Tr["Into the corner on what is ticked here, and back into the console after."]),
-                                Tr["Moving by itself"],
-                                { kind = "check", key = "minimapAutoCombat", label = Tr["In combat"],
-                                    tip = Tr["While you are in combat."], needs = "minimapAuto" },
-                                { kind = "check", key = "minimapAutoTarget", label = Tr["With a target"],
-                                    tip = Tr["While you have a target."], needs = "minimapAuto" },
-                                { kind = "check", key = "minimapAutoSkyriding", label = Tr["While skyriding"],
-                                    tip = Tr["While you skyride: the grid shows the skyriding skills."],
-                                    needs = "minimapAuto" })),
-                    }), AllOn("position", MinimapCorner()), AllOn("visibility", {
-                        Group(Tr["Area name"],
-                            { kind = "slider", key = "minimapAreaTime", label = Tr["Shown for"], min = 0, max = 10,
-                                step = 0.5, always = true,
-                                tip = Tr["The area's name shows at the top of the minimap while the pointer is over "
-                                    .. "it. After this long it fades out; Always keeps it until the pointer leaves. "
-                                    .. "In the corner the name is on the minimap's grip instead."],
-                                text = function(v)
-                                    if v < 0.25 then return Tr["Always"] end
-                                    return string.format("%gs", v)
-                                end }),
                     })),
                 },
             },
@@ -1991,9 +1955,9 @@ function ns.OptionCategories()
     return {
         { name = Tr["Overview"], glyph = "menu", items = { "modules", "general" } },
         { name = Tr["Shared"], glyph = "channels", scope = Tr["Every part's, in one place"],
-            items = { "shared/visibility", "shared/auras", "shared/sounds", "shared/look" } },
+            items = { "shared/visibility", "shared/auras", "shared/minimap", "shared/sounds", "shared/look" } },
         { name = Tr["Console"], glyph = "skills", scope = Tr["Kept per profile"],
-            items = { "console/general", "console/bar", "console/paging", "console/minimap" } },
+            items = { "console/general", "console/bar", "console/paging" } },
         -- shared by every profile, unlike the console (2026-11-15): its own
         -- heading, its one page opened by it (window.lua's Single)
         { name = Tr["Overhead"], glyph = "chevron-up", scope = Tr["Shared by every profile"],

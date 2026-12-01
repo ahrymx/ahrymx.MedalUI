@@ -26,7 +26,7 @@ Runs on **WoW Forever** (`16001`) and **Retail** (`120105`).
 
 ![MedalUI's consoles card: the Reticule console with player and target on its wings and the action bars between them, and the Unbound console's first bar on an iron plate between two gryphons](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/01-consoles.png)
 
-- **Reticule** (the default): slim, with player and target on its wings and the minimap in its bay.
+- **Reticule** (the default): slim, with player and target on its wings, the 2x5 grid in its bay and the minimap in the screen's corner.
 - **Unbound:** free action bars, the first on an iron plate between two gryphons (the gryphons can be turned off).
 - **Arena:** the round console. *Arena is a work in progress: expect rough edges.* More consoles are to come.
 - **Action bars:** one to three rows, with Blizzard's button art or bare icons. Empty buttons hide and come back while you drag a spell, item or macro.

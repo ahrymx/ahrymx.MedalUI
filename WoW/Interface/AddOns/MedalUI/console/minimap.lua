@@ -19,88 +19,19 @@ local DIM = { 0.659, 0.604, 0.486 }
 local HEAD_H, FOOT_H = 22, 18
 
 -- ------------------------------------------------------------ where it goes
--- The Reticule's minimap sits in the console's bay, or in the screen's
--- top-right corner while the 2x5 grid takes the bay (console/bar7.lua). One
--- rule decides, and the console's art follows it (console/frame.lua):
---
---   1. a pin, from the minimap key, holds it where the key put it (for
---      this session). The place chosen for the game's load (Console >
---      Minimap: When the game loads) is a pin too, held only until the
---      automatic moves change their answer
---   2. otherwise, with Move automatically on, it goes to the corner on each
---      trigger ticked on Console > Minimap: combat, a target, skyriding
-local inCombat = UnitAffectingCombat and UnitAffectingCombat("player") or false
-local pin                                   -- nil, "corner" or "console"
+-- The Reticule's minimap stands in the screen's top-right corner, and the
+-- console's bay is the 2x5 grid's (console/bar7.lua); the console's art
+-- follows (console/frame.lua). (2026-12-01, the user's: it no longer moves
+-- into the bay, by a key or by itself.) Unbound's is in the corner too.
 local lent                                  -- the side panel's Zone tab's well, while it has the map
-local held                                  -- the load's pin: rule 3's answer when it was set
 
 function ns.MinimapMoves()
     local mm = ns.layout and ns.layout.minimap
     return mm and mm.relocate and true or false
 end
 
--- rule 3 alone
-local function Auto()
-    if not ns.db.minimapAuto then return false end
-    local target = UnitExists and UnitExists("target")
-    return (inCombat and ns.db.minimapAutoCombat or target and ns.db.minimapAutoTarget
-        or ns.skyriding and ns.db.minimapAutoSkyriding) and true or false
-end
-
-function ns.MinimapInCorner()
-    if not ns.MinimapMoves() then return false end
-    -- Unbound has no bay: the corner always
-    if ns.unbound then return true end
-    if pin then return pin == "corner" end
-    return Auto()
-end
-
-function ns.MinimapPinned() return pin end
-
--- The key (Bindings.xml): the minimap back where the game loads it, when it
--- is not there; there, pinned in its other place. Where the game loads it is
--- the place chosen for the load, held as the load holds it (until rule 3
--- changes its answer), or, "As it moves", where rule 3 puts it (no pin).
-function ns.ToggleMinimap()
-    if ns.unbound then
-        if UIErrorsFrame then
-            UIErrorsFrame:AddMessage(Tr["MedalUI: Unbound has no console: its minimap stays in the corner."], 1, 0.82,
-                0)
-        end
-        return
-    end
-    if not ns.MinimapMoves() then
-        if UIErrorsFrame then
-            UIErrorsFrame:AddMessage(Tr["MedalUI: only the Reticule profile's minimap moves."], 1, 0.82, 0)
-        end
-        return
-    end
-    if lent then
-        if UIErrorsFrame then
-            UIErrorsFrame:AddMessage(Tr["MedalUI: the minimap is in the side panel's Zone tab."], 1, 0.82, 0)
-        end
-        return
-    end
-    local here = ns.MinimapInCorner() and "corner" or "console"
-    local other = here == "corner" and "console" or "corner"
-    local start = ns.db.minimapStart
-    if start ~= "corner" and start ~= "console" then
-        start = nil
-    end
-    local home = start or (Auto() and "corner" or "console")
-    if here ~= home then
-        -- back as the load left it: the load's pin, or none
-        pin, held = start, nil
-        if start then held = Auto() end
-    else
-        pin, held = other, nil
-    end
-    if ns.UpdateMinimapLocation then ns.UpdateMinimapLocation() end
-end
--- the binding's code runs outside the addon, so it calls a global
-function MedalUIToggleMinimap() ns.ToggleMinimap() end
-BINDING_HEADER_MEDALUI = "MedalUI"
-BINDING_NAME_MEDALUI_MINIMAP = Tr["Minimap: console or corner"]
+-- the corner's, wherever a profile has one (the Reticule, Unbound)
+function ns.MinimapInCorner() return ns.MinimapMoves() end
 
 ns.On("PLAYER_LOGIN", function()
     local _, r, top, bottom = unpack(ns.windows.ring)
@@ -485,8 +416,6 @@ ns.On("PLAYER_LOGIN", function()
         end
 
         local function UpdateLocation()
-            -- the load's place is let go once rule 3 says something new
-            if held ~= nil and Auto() ~= held then pin, held = nil, nil end
             local _, rx, rTop, rBottom = unpack(ns.windows.ring)
             local w = 2 * rx + 2 * ns.layout.minimapBleed
             local h = rBottom - rTop
@@ -527,31 +456,10 @@ ns.On("PLAYER_LOGIN", function()
         ns.UpdateMinimapLocation = UpdateLocation
         ns.PlaceMinimap = UpdateLocation
         Locate = UpdateLocation
-        for _, key in ipairs({ "minimapAuto", "minimapAutoCombat", "minimapAutoTarget", "minimapAutoSkyriding",
-            "minimapScale", "minimapX", "minimapY", "consoleScale" }) do
+        for _, key in ipairs({ "minimapScale", "minimapX", "minimapY", "consoleScale" }) do
             ns.OnSetting(key, UpdateLocation)
         end
-        ns.On("PLAYER_REGEN_DISABLED", function() inCombat = true; UpdateLocation() end)
-        ns.On("PLAYER_REGEN_ENABLED", function() inCombat = false; UpdateLocation() end)
-        ns.On("PLAYER_TARGET_CHANGED", UpdateLocation)
-        -- skyriding brings the grid out too: it flies on page 11
-        -- (bars/paging.lua), and its skills must be seen to be placed. The
-        -- game's own conditional decides, as it does the grid's page, so
-        -- the two cannot disagree; a state driver runs in combat too.
-        local flight = CreateFrame("Frame")
-        flight:SetScript("OnAttributeChanged", function(_, name, value)
-            if name ~= "state-skyriding" then return end
-            ns.skyriding = value == "on"
-            UpdateLocation()
-        end)
-        RegisterStateDriver(flight, "skyriding", "[bonusbar:5] on; off")
-        ns.skyridingWatch = flight
-        ns.On("PLAYER_ENTERING_WORLD", function()
-            inCombat = UnitAffectingCombat and UnitAffectingCombat("player") or false
-            UpdateLocation()
-        end)
-        local start = ns.db.minimapStart
-        if start == "corner" or start == "console" then pin, held = start, Auto() end
+        ns.On("PLAYER_ENTERING_WORLD", UpdateLocation)
         UpdateLocation()
     end
 

@@ -190,13 +190,13 @@ local threat = CreateFrame("Frame")
 ns.RegisterUnitEvent(threat, "UNIT_THREAT_SITUATION_UPDATE", "player")
 threat:SetScript("OnEvent", UpdateTint)
 
--- The console's art. The Reticule's plate swaps between its exploration
--- (minimap bay) and combat/target (2x5 Bar 7 bay) textures; the bay is the
--- grid's while the minimap is in the corner (console/minimap.lua). The
--- medallion has its one art.
+-- The console's art. The Reticule's plate has its exploration (minimap
+-- bay) and combat/target (2x5 Bar 7 bay) textures; the bay is the grid's
+-- while the minimap is in the corner (console/minimap.lua), now always
+-- (2026-12-01). The medallion has its one art.
 UpdateGroup = function()
     if ns.art.exploreFile then
-        -- the bay shows what is in it: the minimap's one rule (console/minimap.lua)
+        -- the bay shows what is in it: the grid, the minimap in the corner
         local active
         if ns.MinimapInCorner then
             active = ns.MinimapInCorner()

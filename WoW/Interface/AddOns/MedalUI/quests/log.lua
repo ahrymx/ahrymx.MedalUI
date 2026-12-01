@@ -1006,8 +1006,7 @@ end
 
 function log.IsShown() return frame ~= nil and frame:IsShown() end
 
--- The key's own binding (Bindings.xml), under the header console/minimap.lua
--- names.
+-- The key's own binding (Bindings.xml), under the header keybind.lua names.
 BINDING_NAME_MEDALUI_QUESTLOG = Tr["Quest log"]
 function MedalUIToggleQuestLog()
     if log.On() and frame then
