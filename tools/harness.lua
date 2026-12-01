@@ -26985,6 +26985,22 @@ if profPass then
     print("prof.unlearn combat", table.concat(P.calls, ","))
     inCombat = false
     P.calls = {}
+    -- (2026-12-01, the user's: ADDON_ACTION_BLOCKED ProfessionsFrame:SetParent)
+    -- a protected frame parked in combat: not moved then, see-through till
+    -- combat ends, parked after it, its alpha back
+    do
+        local f = new("Frame", UIParent)
+        function f:IsProtected() return true end
+        f:SetAlpha(0.8)
+        inCombat = true
+        ns.Park(f)
+        local during = string.format("parent=%s alpha=%.1f", f.parent == UIParent and "UIParent" or "moved",
+            f:GetAlpha())
+        inCombat = false
+        fire("PLAYER_REGEN_ENABLED")
+        print("park protected in combat", during, string.format("after: parent=%s alpha=%.1f",
+            f.parent == ns.hidden and "hidden" or "?", f:GetAlpha()))
+    end
 
     -- 2b. the next rank: red near the cap, dim when the level or skill is
     -- short, none at the expansion's top; a trainer's list says instead

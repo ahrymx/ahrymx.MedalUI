@@ -388,9 +388,28 @@ ns.veil = CreateFrame("Frame", nil, UIParent)
 ns.veil:SetAlpha(0)
 ns.veil:SetScale(0.01)
 local parkedUnder = {}                  -- a parked frame's parent, while it is parked
+--
+-- (2026-12-01, the user's: ADDON_ACTION_BLOCKED, ProfessionsFrame:SetParent)
+-- A protected frame cannot move in combat: one loaded then (Blizzard's
+-- professions, opened by its key mid-fight) is see-through until combat
+-- ends, and parked then.
+local waiting = {}                      -- protected frames to park after combat: their alpha before
 function ns.Park(frame, under)
     if not frame then return end
     under = under or ns.hidden
+    if InCombatLockdown() and frame.IsProtected and frame:IsProtected() then
+        if waiting[frame] == nil then
+            waiting[frame] = frame:GetAlpha()
+            frame:SetAlpha(0)
+        end
+        ns.OutOfCombat(function()
+            if waiting[frame] == nil then return end
+            frame:SetAlpha(waiting[frame])
+            waiting[frame] = nil
+            ns.Park(frame, under)
+        end)
+        return
+    end
     parkedUnder[frame] = under
     frame:SetParent(under)
     if killed[frame] then return end
@@ -410,6 +429,10 @@ end
 -- Blizzard's own button may press (npc/trainer.lua).
 function ns.Unpark(frame)
     if not frame then return end
+    if waiting[frame] ~= nil then         -- (not parked yet after all)
+        frame:SetAlpha(waiting[frame])
+        waiting[frame] = nil
+    end
     parkedUnder[frame] = nil
     frame:SetParent(UIParent)
 end
