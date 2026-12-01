@@ -1672,6 +1672,62 @@ do
         C_Item.GetItemInfo = was[1], was[2], was[3], was[4], was[5], was[6], was[7], was[8], was[9], was[10], was[11]
     RM.ForgetRanks()
 end
+-- (2026-12-01) the class utilities (Mage, Warlock, Priest, Rogue): each its class's only; a tier
+-- button the highest of its kind known (the healthstones, named apart as on Classic) or carried
+-- (the poisons); a named ring with none of its spells known gone
+do
+    local SPELLS = { [6201] = "Create Healthstone (Minor)", [6202] = "Create Healthstone (Lesser)",
+        [5699] = "Create Healthstone", [11729] = "Create Healthstone (Greater)", [693] = "Create Soulstone (Minor)",
+        [688] = "Summon Imp", [697] = "Summon Voidwalker", [3561] = "Teleport: Stormwind", [2842] = "Poisons",
+        [921] = "Pick Pocket" }
+    local learned = { [6201] = true, [6202] = true, [5699] = true, [693] = true, [688] = true, [697] = true, [3561] = true,
+        [921] = true, [2842] = true }
+    local carried = { [6947] = 3, [8926] = 1, [3775] = 2 }
+    local was = { C_Spell.GetSpellInfo, C_Spell.GetSpellName, C_Spell.GetSpellSubtext, C_SpellBook.IsSpellKnown,
+        UnitClass, C_Item.GetItemCount, C_Item.GetItemNameByID, C_Item.GetItemIconByID }
+    C_Spell.GetSpellInfo = function(id) return SPELLS[id] and { name = SPELLS[id], iconID = 8000 + id } end
+    C_Spell.GetSpellName = function(id) return SPELLS[id] end
+    C_Spell.GetSpellSubtext = function() return nil end
+    C_SpellBook.IsSpellKnown = function(id) return learned[id] or false end
+    C_Item.GetItemCount = function(id) return carried[id] or 0 end
+    C_Item.GetItemNameByID = function(id) return carried[id] and ("Poison " .. id) end
+    C_Item.GetItemIconByID = function(id) return "icon" .. id end
+    RM.ForgetRanks()
+    local function list(buttons)
+        local out = {}
+        for _, b in ipairs(buttons) do
+            local info = RM:ResolveEntry(b)
+            if info then
+                local a = info.attributes
+                out[#out + 1] = info.name .. (info.category and "(ring)" or "")
+                    .. (a and (a.spell or a.item) and ("=" .. tostring(a.spell or a.item)) or "")
+            end
+        end
+        return table.concat(out, ", ")
+    end
+    for _, class in ipairs({ "MAGE", "WARLOCK", "PRIEST", "ROGUE" }) do
+        UnitClass = function() return class, class end
+        local shown = {}
+        for _, key in ipairs(RM.ShownPresets()) do
+            if ns.PRESETS[key].class then shown[#shown + 1] = key end
+        end
+        print("radial utility shown, " .. class, table.concat(shown, ","))
+    end
+    local lock = ns.PRESETS.warlock.buttons
+    print("radial utility warlock", list(lock))
+    print("radial utility warlock stones", list(lock[2].buttons))
+    print("radial utility warlock demons", list(lock[1].buttons))
+    local rogue = ns.PRESETS.rogue.buttons
+    print("radial utility rogue", list(rogue))
+    print("radial utility rogue poisons", list(rogue[1].buttons))
+    print("radial utility mage (one teleport, nothing else)", list(ns.PRESETS.mage.buttons))
+    learned[3561] = nil
+    print("radial utility mage (none)", "[" .. list(ns.PRESETS.mage.buttons) .. "]")
+    C_Spell.GetSpellInfo, C_Spell.GetSpellName, C_Spell.GetSpellSubtext, C_SpellBook.IsSpellKnown, UnitClass,
+        C_Item.GetItemCount, C_Item.GetItemNameByID, C_Item.GetItemIconByID =
+        was[1], was[2], was[3], was[4], was[5], was[6], was[7], was[8]
+    RM.ForgetRanks()
+end
 local before = #RM:GetRadialOrder()
 local emo, voice = RM:AddPreset("emotes"), RM:AddPreset("voice")
 runTimers()

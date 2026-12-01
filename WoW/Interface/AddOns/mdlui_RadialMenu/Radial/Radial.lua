@@ -282,7 +282,18 @@ function RM.MarkRank(entry)
 end
 
 -- the lookup APIs raise an error on a nil id, so id-based resolvers bail out first
+-- (2026-12-01) tiers: the spells or items of one kind from the lowest to the highest (a warlock's
+-- healthstones, Minor to Major; a rogue's Instant Poisons), the button the highest one this
+-- character knows or carries. Each named apart (Classic's) or one spell's ranks (Wrath's): both.
+local function Tiered(entry, resolve)
+    for i = #entry.tiers, 1, -1 do
+        local name, icon, attributes = resolve({ id = entry.tiers[i], rankChecked = true })
+        if name and attributes then return name, icon, attributes end
+    end
+end
+
 ACTIONS.spell = function(entry)
+    if entry.tiers then return Tiered(entry, ACTIONS.spell) end
     if not entry.id then return nil end
     local info = C_Spell.GetSpellInfo(entry.id)
     if not info then return nil end
@@ -317,6 +328,7 @@ end
 -- button out until ITEM_DATA_LOAD_RESULT
 local awaitedItems = {}   -- item id -> true while a radial waits for its data
 ACTIONS.item = function(entry)
+    if entry.tiers then return Tiered(entry, ACTIONS.item) end
     if not entry.id then return nil end
     -- an item this character neither carries nor wears is left out (it comes back with the item)
     if C_Item.GetItemCount(entry.id) == 0 and not (C_Item.IsEquippedItem and C_Item.IsEquippedItem(entry.id)) then

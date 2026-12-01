@@ -1,3 +1,12 @@
+# mdlui_RadialMenu 0.86.0
+
+- **Class utility presets** for mages, warlocks, priests and rogues, each shown only to its class. Click a ring or turn the mouse wheel on it to open it. A ring is gone until you learn something in it.
+  - **Mage Utility:** **Teleports** and **Portals** (your faction's cities, Theramore or Stonard, Shattrath and Dalaran, as learned); **Conjure Water** with food, Refreshment and its Ritual, and the mana gems; **Arcane Intellect** with Brilliance, Dalaran's, Dampen and Amplify Magic, Slow Fall and Remove Curse; **Frost Armor** with Ice, Mage and Molten Armor.
+  - **Warlock Utility:** **Summon Imp** with the other demons, Fel Domination, Eye of Kilrogg and Enslave Demon; **Stones**: a healthstone, soulstone, spellstone and firestone, each the best you know, and the Ritual of Souls; **Ritual of Summoning** with the Ritual of Doom; **Armors**; **Unending Breath** with Detect Invisibility, Sense Demons and your steeds.
+  - **Priest Utility:** **Power Word: Fortitude** with Spirit, Shadow Protection and their Prayers, Inner Fire and Fear Ward; **Dispel Magic** with Cure and Abolish Disease and Mass Dispel; **Resurrection** with Levitate, Mind Vision, Mind Soothe, Shackle Undead and Mind Control.
+  - **Rogue Utility:** **Poisons**: Instant, Deadly, Wound, Crippling, Mind-numbing and Anesthetic, each the best you carry (use it, then click the weapon), and Poisons to make them; **Pick Pocket** with Pick Lock, Disarm Trap, Detect Traps and Distract.
+- A spell or item button can stand for a set of tiers and use the best one you know or carry.
+
 # mdlui_RadialMenu 0.73.0
 
 - **Pet Utility preset (hunters):** four rings, each opened by clicking it or turning the mouse wheel on it. **Call Pet** holds Call, Dismiss and Revive Pet. **Mend Pet** holds Mend Pet and **Feed**. **Tame Beast** holds Tame Beast, Beast Lore, Eyes of the Beast and Beast Training. **Pet Commands** holds Attack, Follow, Stay, Aggressive, Defensive and Passive. A ring stands for its first spell and is gone until you learn it. Pet Commands is gone while you have no pet out.
