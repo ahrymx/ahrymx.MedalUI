@@ -28,6 +28,18 @@
 -- mouse wheel zooms about you, in to ZOOM_MAX and out till the whole zone
 -- is in view from anywhere in it; while zoomed, a new plan keeps the zoom.
 --
+-- Close in (2026-12-01, the user's): wheeled in past the scale of the
+-- minimap's widest step, the zone's painted map gives way to the minimap
+-- itself, lent under the route (console/minimap.lua's ns.LendMinimap,
+-- covering the frame): the zone's map zooms to that very scale, then fades
+-- out over it, you in the middle of both, so only the art changes. In
+-- there the wheel steps the minimap's own zooms, and out past its widest
+-- the zone's map fades back in at its scale and the minimap goes home (its
+-- zoom as it was). The stops, the line and the arrow stay over it, placed
+-- by the yards from you. Not with the minimap turning with you (Rotate
+-- Minimap: the zone's map is north up), nor without the zone's size in
+-- yards.
+--
 -- In an instance, or with another order than the Guide, the route stands
 -- aside (zone.lua's Guide()); the button turns the Guide on too.
 local _, ns = ...
@@ -71,6 +83,19 @@ local head                      -- the Guide's head (the waypoint's)
 local zone                      -- the map drawn
 local lit                       -- the quest id lit (its stop, its rows)
 local used = 0                  -- dashes drawn
+
+-- close in: the minimap under the route
+-- (its width in yards at each zoom: HereBeDragons' table, as minimap.lua's)
+local MM = {
+    indoor = { [0] = 300, 240, 180, 120, 80, 50 },
+    outdoor = { [0] = 466 + 2 / 3, 400, 333 + 1 / 3, 266 + 2 / 3, 200, 133 + 1 / 3 },
+}
+local MM_MOST = 5               -- the minimap's closest zoom
+local FADE = 0.25               -- seconds, the zone's map fading out over it or back in
+local CLOSE_TICK = 0.03         -- the view's look at you while on the minimap (it moves as you do)
+local close = false             -- on the minimap
+local mmZoom = 0                -- its zoom, while close
+local blend, blendGoal = 1, 1   -- the zone's map's alpha over it
 
 -- ---------------------------------------------------------------- state
 local function Mode()
@@ -186,8 +211,10 @@ local function Keep(c, size, whole)
     if size >= whole then return (whole - size) / 2 end
     return math.max(0, math.min(whole - size, c - size / 2))
 end
+local Size, CloseView
 local function View()
     if not fit then return end
+    if close then return CloseView() end
     local w, h = fit.w / zoom, fit.h / zoom
     local cx, cy = (you and you.x or 0.5) * art.w, (you and you.y or 0.5) * art.h
     return { x = Keep(cx, w, art.w), y = Keep(cy, h, art.h), w = w, h = h }
@@ -197,7 +224,7 @@ end
 -- the view's scale (screen pixels an art pixel), and a map point (0-1) on
 -- the frame: x right, y down from its top left
 -- the frame's size: the well's, inside its edge (wide or not)
-local function Size() return math.max(0, well:GetWidth() - 2), math.max(0, well:GetHeight() - 2) end
+function Size() return math.max(0, well:GetWidth() - 2), math.max(0, well:GetHeight() - 2) end
 local function Scale(v) return (Size()) / v.w end
 
 -- the whole zone's width at the frame's shape
@@ -211,9 +238,93 @@ local function Least()
     if not fit then return 1 end
     return math.min(1, fit.w / Whole())
 end
+-- (each way its own scale: the same for the zone's view, at the frame's
+-- shape; on the minimap, its yards each way)
 local function Screen(v, x, y)
-    local k = Scale(v)
-    return (x * art.w - v.x) * k, (y * art.h - v.y) * k
+    local fw, fh = Size()
+    return (x * art.w - v.x) * fw / v.w, (y * art.h - v.y) * fh / v.h
+end
+
+-- ---------------------------------------------------------------- close
+-- The zone's size in yards: C_Map's, else its corners' world places
+-- (world x runs north, y west). Kept on the art; false when not told.
+local function WorldSize()
+    if art.yw == nil then
+        art.yw = false
+        local w, h = Try(C_Map.GetMapWorldSize, art.map)
+        if not (Plain(w) and w > 0 and Plain(h) and h > 0) and C_Map.GetWorldPosFromMapPos and CreateVector2D then
+            local _, a = Try(C_Map.GetWorldPosFromMapPos, art.map, CreateVector2D(0, 0))
+            local _, b = Try(C_Map.GetWorldPosFromMapPos, art.map, CreateVector2D(1, 1))
+            if a and b and a.GetXY and b.GetXY then
+                local ax, ay = a:GetXY()
+                local bx, by = b:GetXY()
+                if Plain(ax) and Plain(ay) and Plain(bx) and Plain(by) then
+                    w, h = math.abs(ay - by), math.abs(ax - bx)
+                end
+            end
+        end
+        if Plain(w) and w > 0 and Plain(h) and h > 0 then art.yw, art.yh = w, h end
+    end
+    if art.yw then return art.yw, art.yh end
+end
+
+-- the minimap's width in yards at zoom z, where you are
+local function Across(z)
+    return MM[IsIndoors and IsIndoors() and "indoor" or "outdoor"][z]
+end
+
+-- the minimap may take over: it is there to lend, it does not turn, the
+-- zone's yards are known and where you stand
+local function CanClose()
+    if not (art and fit and you and Minimap and Minimap.SetZoom and ns.LendMinimap) then return false end
+    if GetCVar and GetCVar("rotateMinimap") == "1" then return false end
+    return WorldSize() ~= nil
+end
+R.CanClose = CanClose
+
+-- the minimap, lent, is a square as wide as the frame's longer side: its
+-- width in yards across that many pixels. The view on it, in the art's
+-- pixels, you in its middle.
+function CloseView(z)
+    local fw, fh = Size()
+    local yw, yh = WorldSize()
+    local side = math.max(fw, fh)
+    if not (yw and side > 0) then return end
+    local yards = Across(z or mmZoom) / side            -- a pixel's
+    local w, h = fw * yards * art.w / yw, fh * yards * art.h / yh
+    local cx, cy = (you and you.x or 0.5) * art.w, (you and you.y or 0.5) * art.h
+    return { x = cx - w / 2, y = cy - h / 2, w = w, h = h }
+end
+
+-- the zoom at which the zone's map is at the minimap's widest
+local function Match()
+    local v = fit and CloseView(0)
+    if not v or v.w <= 0 then return end
+    return fit.w / v.w
+end
+R.Match = Match
+
+-- onto the minimap, or off it: the zone's map fades out over it, or back
+-- in (and the minimap goes home once it is whole: zone.lua's Lend asks
+-- R.MinimapHere)
+local function Close(on)
+    on = on and true or false
+    if close == on then return end
+    close = on
+    blendGoal = on and 0 or 1
+    if on then
+        mmZoom = 0
+        if hooks.Lend then hooks.Lend() end
+        Minimap:SetZoom(mmZoom)
+    end
+end
+R.Close = Close
+function R.Closed() return close end
+function R.MinimapZoom() return close and mmZoom or nil end
+-- where the minimap is, for zone.lua's Lend: the route's frame while close
+-- or fading back from it; else nil (home)
+function R.MinimapHere()
+    if frame and frame:IsVisible() and R.Shown() and (close or blend < 1) then return frame end
 end
 
 -- The view's size round you: room for the head and the next NEXT stops
@@ -556,7 +667,7 @@ local function Paint()
         arrow:Hide()
         return
     end
-    Tiles(v)
+    if blend > 0 or blendGoal > 0 then Tiles(v) end
     local fw, fh = Size()
     -- the rim stays clear of the wide view's foot
     local rh = fh - (R.Wide() and STRIP or 0)
@@ -723,6 +834,13 @@ end
 local function Tick()
     if not (art and fit) then return end
     you = Me()
+    if close then
+        if not CanClose() then
+            Close(false)
+        elseif Minimap:GetZoom() ~= mmZoom then
+            Minimap:SetZoom(mmZoom)
+        end
+    end
     Paint()
 end
 
@@ -730,8 +848,36 @@ end
 -- in view from anywhere in it; through the fit on the way
 function R.Zoom(delta)
     if not fit then return end
+    -- on the minimap: its own steps; out past its widest, the zone's map
+    -- back at its scale
+    if close then
+        if delta > 0 then
+            mmZoom = math.min(MM_MOST, mmZoom + 1)
+        elseif mmZoom > 0 then
+            mmZoom = mmZoom - 1
+        else
+            zoom = Match() or zoom
+            Close(false)
+            Paint()
+            return
+        end
+        Minimap:SetZoom(mmZoom)
+        Paint()
+        return
+    end
     local was = zoom
-    zoom = math.max(Least(), math.min(ZOOM_MAX, zoom * (delta > 0 and 1.5 or 1 / 1.5)))
+    local want = zoom * (delta > 0 and 1.5 or 1 / 1.5)
+    -- in to the minimap's widest scale (or the zone's closest): onto it
+    if delta > 0 and CanClose() then
+        local match = Match()
+        if match and (want >= match * 0.999 or was >= ZOOM_MAX) then
+            zoom = match
+            Close(true)
+            Paint()
+            return
+        end
+    end
+    zoom = math.max(Least(), math.min(ZOOM_MAX, want))
     if (was - 1) * (zoom - 1) < 0 then zoom = 1 end
     if math.abs(zoom - 1) < 0.01 then zoom = 1 end
     Paint()
@@ -783,11 +929,15 @@ function R.Build(well_, list_, hooks_)
     back:SetAllPoints()
     -- past the zone's art (a view wider than it): its parchment, darkened
     back:SetColorTexture(0.13, 0.105, 0.07, 1)
+    -- (the minimap, lent while close, sits at the frame's level + 2, its
+    -- addons' pins a few over it: the zone's map over them all, then the
+    -- route's)
     canvas = CreateFrame("Frame", nil, frame)
     canvas:SetAllPoints()
+    canvas:SetFrameLevel(frame:GetFrameLevel() + 10)
     pins = CreateFrame("Frame", nil, frame)
     pins:SetAllPoints()
-    pins:SetFrameLevel(frame:GetFrameLevel() + 2)
+    pins:SetFrameLevel(frame:GetFrameLevel() + 12)
     -- you, over the stops (2026-12-01: larger, on a layer of its own)
     local over = CreateFrame("Frame", nil, frame)
     over:SetAllPoints()
@@ -803,7 +953,7 @@ function R.Build(well_, list_, hooks_)
     widen:SetSize(20, 20)
     widen:SetPoint("TOPRIGHT", -4, -4)
     -- (over the zone's name, the band zone.lua shows under the pointer)
-    widen:SetFrameLevel(well:GetFrameLevel() + 12)
+    widen:SetFrameLevel(well:GetFrameLevel() + 24)
     ns.window.Face(widen)
     widen.glyph = widen:CreateTexture(nil, "ARTWORK")
     widen.glyph:SetSize(20, 20)
@@ -883,16 +1033,39 @@ function R.Build(well_, list_, hooks_)
     frame:Hide()
     local wait = 0
     frame:SetScript("OnUpdate", function(_, elapsed)
+        -- the zone's map fading over the minimap, or back
+        if blend ~= blendGoal then
+            local step = elapsed / FADE
+            blend = blendGoal < blend and math.max(blendGoal, blend - step) or math.min(blendGoal, blend + step)
+            canvas:SetAlpha(blend)
+            if blend == 1 and not close then
+                if hooks.Lend then hooks.Lend() end     -- whole again: the minimap home
+                Paint()
+            end
+        end
         wait = wait - elapsed
         if wait > 0 then return end
-        wait = TICK
+        wait = close and CLOSE_TICK or TICK
         Tick()
     end)
     frame:SetScript("OnSizeChanged", function()
         fit = nil
         if frame:IsShown() then
             Fit()
+            if close then
+                zoom = Match() or zoom
+                if ns.RefitMinimap then ns.RefitMinimap() end
+            end
             Paint()
+        end
+    end)
+    -- gone (the route away, the tab or the panel): off the minimap at once,
+    -- at its scale
+    frame:SetScript("OnHide", function()
+        if close or blend < 1 then
+            if close then zoom = Match() or zoom end
+            close, blend, blendGoal = false, 1, 1
+            canvas:SetAlpha(1)
         end
     end)
     R.frame, R.strip, R.widen = frame, strip, widen
@@ -909,6 +1082,7 @@ end
 -- (the harness's look in)
 function R.Stops() return route, stops end
 function R.Tiles() return tiles end
+function R.ForgetYards() if art then art.yw = nil end end
 function R.Explored() return explored end
 
 ns.OnSetting("zoneRouteScale", function()

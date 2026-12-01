@@ -820,10 +820,16 @@ end
 -- Lent while the body is on the screen, given back when it is not: the tab
 -- picked or another one, the panel shown or hidden.
 function Lend()
-    -- (2026-12-01) the route up in its place: the minimap back in its own
-    if ns.LendMinimap then
-        ns.LendMinimap(body:IsVisible() and not ns.zoneRoute.Shown() and hold or nil)
+    -- (2026-12-01) the route up in its place: the minimap back in its own;
+    -- but under the route, wheeled close in (zoneroute.lua's Close)
+    if not ns.LendMinimap then return end
+    local R = ns.zoneRoute
+    if body:IsVisible() and R.Shown() then
+        local here = R.MinimapHere()
+        ns.LendMinimap(here, here and { cover = true, wheel = R.Zoom } or nil)
+        return
     end
+    ns.LendMinimap(body:IsVisible() and hold or nil)
 end
 
 -- The game's tracking types, as a menu of ticks just outside the panel,
@@ -953,6 +959,7 @@ function view.Build(f)
     ns.zoneRoute.Build(well, list, {
         Guide = Guide, Click = ClickLine, Tip = Tip, Light = Light, Refresh = function() Refresh() end,
         Holds = function() return view.Holds() end,
+        Lend = function() Lend() end,
         Describe = function(e)
             local g, out = e.guide, e.title
             if not e.pick then

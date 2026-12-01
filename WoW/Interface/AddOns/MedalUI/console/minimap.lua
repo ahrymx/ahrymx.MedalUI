@@ -24,6 +24,7 @@ local HEAD_H, FOOT_H = 22, 18
 -- follows (console/frame.lua). (2026-12-01, the user's: it no longer moves
 -- into the bay, by a key or by itself.) Unbound's is in the corner too.
 local lent                                  -- the side panel's Zone tab's well, while it has the map
+local lentAs                                -- how: { cover, wheel } (the Zone tab's route, close in)
 
 function ns.MinimapMoves()
     local mm = ns.layout and ns.layout.minimap
@@ -72,8 +73,20 @@ ns.On("PLAYER_LOGIN", function()
     end
     -- w x h shown, from a square as big as the longer side; what the mask
     -- hides takes no clicks, pings or the wheel either
-    local function Fit(w, h, always)
+    -- (2026-12-01, the user's: "much larger than the zone tab") lent to the
+    -- route's frame, close in: the map's own drawing ignores its parent's
+    -- clipping, so a band mask the frame's shape cuts the square to it
+    -- (art/minimap/gen_bands.py: the middle k of 128, rounded down: never
+    -- past the frame, at most a pixel or two short of it)
+    local function Band(w, h)
+        local long, short = math.max(w, h), math.min(w, h)
+        local k = long > 0 and math.floor(128 * short / long) or 128
+        if k >= 128 then return square end
+        return ns.media .. "minimap\\band-" .. (w > h and "h" or "v") .. "-" .. math.max(8, k)
+    end
+    local function Fit(w, h, always, band)
         local side, mask = Shape(w, h, always)
+        if band then mask = Band(w, h) end
         ns.minimapShape = mask == round and "ROUND" or "SQUARE"
         Minimap:SetSize(side, side)
         clip:SetSize(w, h)
@@ -208,8 +221,14 @@ ns.On("PLAYER_LOGIN", function()
         Minimap:SetFrameStrata(lent:GetFrameStrata())
         Minimap:SetFrameLevel(lent:GetFrameLevel() + 2)
         Minimap:SetPoint("CENTER", lent, "CENTER")
-        local s = math.min(lent:GetWidth(), lent:GetHeight())
-        Fit(s, s, true)
+        if lentAs and lentAs.cover then
+            -- (2026-12-01) the route's frame, close in: all of it, a square
+            -- as wide as its longer side, clipped to it
+            Fit(lent:GetWidth(), lent:GetHeight(), true, true)
+        else
+            local s = math.min(lent:GetWidth(), lent:GetHeight())
+            Fit(s, s, true)
+        end
         if area then area:Hide() end
     end
     -- the profiles whose map stays in the ring; the moving one's is below
@@ -465,6 +484,8 @@ ns.On("PLAYER_LOGIN", function()
 
     Minimap:EnableMouseWheel(true)
     Minimap:SetScript("OnMouseWheel", function(self, delta)
+        -- lent to the route, close in: its wheel (it steps the zoom itself)
+        if lent and lentAs and lentAs.wheel then return lentAs.wheel(delta) end
         local zoom = self:GetZoom() + (delta > 0 and 1 or -1)
         self:SetZoom(math.max(0, math.min(self:GetZoomLevels() - 1, zoom)))
     end)
@@ -575,9 +596,19 @@ ns.On("PLAYER_LOGIN", function()
         veiled = on and true or false
         Veiled()
     end
-    function ns.LendMinimap(to)
-        if to == lent then return end
-        lent = to
+    -- opts (the route's, close in): cover, the map over all the frame;
+    -- wheel, its wheel's; and its zoom its own while lent, as it was after
+    local heldZoom
+    function ns.LendMinimap(to, opts)
+        if not to then opts = nil end
+        if to == lent and (opts and opts.cover or false) == (lentAs and lentAs.cover or false) then return end
+        if heldZoom and not opts then
+            Minimap:SetZoom(heldZoom)
+            heldZoom = nil
+        elseif opts and not heldZoom then
+            heldZoom = Minimap:GetZoom()
+        end
+        lent, lentAs = to, opts
         Locate()
         Veiled()
     end

@@ -9746,11 +9746,80 @@ if sidePass then
                 for _ = 1, 6 do R.Zoom(-1) end
                 print("zone route zoom", string.format("tile %.1f -> in %.1f -> walked off %.1f -> back %.1f "
                     .. "-> out %.1f (the whole zone %.1f)", w0, w1, held, back, tile.w, 256 * 190 / 1002))
+                -- (2026-12-01, the user's) close in: past the minimap's widest
+                -- scale, the minimap under the route, the zone's map fading
+                -- out over it at that very scale; its own steps in there;
+                -- out past its widest, the zone's map back at its scale and
+                -- the minimap home, its zoom as it was
+                local function close(tag)
+                    local pt = Minimap.points.CENTER
+                    local s1 = R.Stops()
+                    local st = R.Stops and select(2, R.Stops())[1]
+                    local sp = st and st.points and st.points.CENTER
+                    print("zone route close " .. tag, "closed=" .. tostring(R.Closed()),
+                        "minimap in=" .. tostring(pt and pt[1] and (pt[1].name or "?") or "none"),
+                        string.format("size=%.0fx%.0f mask=%s zoom=%s zone map alpha=%.2f tile=%.1f stop1 at=%s",
+                            Minimap.w, Minimap.h, tostring(Minimap.mask):match("[^\\]+$"), tostring(Minimap:GetZoom()), R.frame.all_ and
+                            (function() for _, c in ipairs(R.frame.all_) do if c.kind == "Frame" and c.level ==
+                                R.frame.level + 10 then return c:GetAlpha() end end return -1 end)() or -1, tile.w,
+                            sp and string.format("%.1f,%.1f", sp[3], -sp[4]) or "-"),
+                        (function()
+                            local tp = tile.points and tile.points.TOPLEFT
+                            local ap = R.Arrow().points and R.Arrow().points.CENTER
+                            return string.format("tile1 at=%.1f,%.1f arrow at=%.1f,%.1f", tp and tp[3] or -1,
+                                tp and -tp[4] or -1, ap and ap[3] or -1, ap and -ap[4] or -1)
+                        end)())
+                end
+                -- (the zone's yards in proportion to its art, as a real zone's)
+                local worldSize = C_Map.GetMapWorldSize
+                C_Map.GetMapWorldSize = function() return 2004, 1336 end
+                R.ForgetYards()
+                -- (the harness sizes no anchored frame: the route's, as the well's inside)
+                R.frame.w, R.frame.h = well.w - 2, well.h - 2
+                Minimap:SetZoom(2)
+                print("zone route close, the minimap's widest at", string.format("zoom %.2f", R.Match() or -1))
+                local n = 0
+                while not R.Closed() and n < 12 do
+                    close("in, a step")
+                    R.Zoom(1)
+                    n = n + 1
+                end
+                close("wheeled in")
+                local tileAt = tile.w
+                R.frame.scripts.OnUpdate(R.frame, 0.1)
+                close("0.1s on")
+                R.frame.scripts.OnUpdate(R.frame, 0.2)
+                close("faded")
+                -- (2026-12-01, the user's: "much larger than the zone tab")
+                -- wider than tall, and taller than wide: a band cut to it
+                local fw0, fh0 = R.frame.w, R.frame.h
+                for _, wh in ipairs({ { 540, 300 }, { 300, 540 }, { 400, 399 } }) do
+                    R.frame.w, R.frame.h = wh[1], wh[2]
+                    ns.RefitMinimap()
+                    close(string.format("a %dx%d frame", wh[1], wh[2]))
+                end
+                R.frame.w, R.frame.h = fw0, fh0
+                ns.RefitMinimap()
                 R.Zoom(1)
+                close("in a step")
+                for _ = 1, 9 do R.Zoom(1) end
+                close("in all the way")
+                Minimap.scripts.OnMouseWheel(Minimap, -1)
+                close("the minimap's own wheel, out")
+                for _ = 1, 4 do R.Zoom(-1) end
+                close("out to its widest")
+                R.Zoom(-1)
+                close("out past it")
+                R.frame.scripts.OnUpdate(R.frame, 0.3)
+                close("faded back")
+                SetCVar("rotateMinimap", "1")
                 for _ = 1, 6 do R.Zoom(1) end
-                print("zone route zoom, in through the fit", string.format("%.1f", tile.w))
+                close("rotating minimap, in")
+                SetCVar("rotateMinimap", "0")
                 for _ = 1, 6 do R.Zoom(-1) end
-                for _ = 1, 6 do R.Zoom(1) end
+                C_Map.GetMapWorldSize = worldSize
+                R.ForgetYards()
+                Minimap:SetZoom(0)
                 while math.abs(tile.w - w0) > 0.5 and tile.w > w0 do R.Zoom(-1) end
                 -- wide, and a step on from the strip
                 R.Widen()
