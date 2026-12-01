@@ -306,7 +306,7 @@ local function StyleIcon(btn, piece)
     styled[btn] = piece
     local look = ns.AuraLook(piece)
     local at = btn.lookRow or btn
-    look.pos, look.size = at.timerSpot or "center", at.timerScale or 1
+    look.pos, look.size = at.timerSpot or "center", at.timerSize or 10
     btn.look = look
     local cd = btn.cooldown
     if cd then
@@ -319,7 +319,7 @@ local function StyleIcon(btn, piece)
     local t = btn.timer
     if t then
         ns.AuraTimerSpot(t, btn, look.pos)
-        t:SetFont(ns.font, math.max(6, math.floor((btn.timerBase or 11) * look.size + 0.5)), "")
+        t:SetFont(ns.font, look.size, "")
         t:SetTextColor(TIME[1], TIME[2], TIME[3])
         t:SetShown(look.cd)
         if btn.live then BindTime(btn, look) end
@@ -340,9 +340,9 @@ end
 
 -- (the unit-frame editor's, editor.lua) the countdown's place and size on
 -- an icon, or on every icon of a row (its own and its live ones)
-function ns.AuraTimerAt(target, spot, scale)
-    if target.timerSpot == spot and target.timerScale == scale then return end
-    target.timerSpot, target.timerScale = spot, scale
+function ns.AuraTimerAt(target, spot, size)
+    if target.timerSpot == spot and target.timerSize == size then return end
+    target.timerSpot, target.timerSize = spot, size
     for btn, piece in pairs(styled) do
         if btn == target or btn.lookRow == target then StyleIcon(btn, piece) end
     end
@@ -514,8 +514,7 @@ local function CreateCCWidget(parent, size)
         f.cooldown:SetHideCountdownNumbers(true)
     end
 
-    f.timerBase = size <= 26 and 11 or 13
-    f.timer = ns.Text(f.cooldown, f.timerBase)
+    f.timer = ns.Text(f.cooldown, 10)
     StyleIcon(f, "cc")
 
     f:SetScript("OnUpdate", OnTimerUpdate)
@@ -623,8 +622,7 @@ local function RowIcon(health, size)
     btn.count = ns.Text(btn, 9)
     btn.count:SetTextColor(1, 1, 1)
     -- its time (the look's Countdown), ticking as the middle's do
-    btn.timerBase = math.max(7, math.floor(size * 0.55 + 0.5))
-    btn.timer = ns.Text(btn.cooldown, btn.timerBase)
+    btn.timer = ns.Text(btn.cooldown, 10)
     StyleIcon(btn, "row")
     btn:SetScript("OnUpdate", OnTimerUpdate)
     AttachTooltip(btn)
@@ -688,8 +686,7 @@ local function CreateBossDebuffWidget(health, size)
         btn.cooldown:SetHideCountdownNumbers(true)
     end
 
-    btn.timerBase = size <= 26 and 11 or 13
-    btn.timer = ns.Text(btn.cooldown, btn.timerBase)
+    btn.timer = ns.Text(btn.cooldown, 10)
 
     btn.count = ns.Text(btn, 10)
     btn.count:SetTextColor(1, 1, 1)
@@ -980,8 +977,7 @@ local function LiveIcon(row)
         -- (2026-11-30) its look: the time is the client's (BindTime), as
         -- the container's times are secret in combat
         btn.live, btn.cooldown, btn.count, btn.lookRow = true, cd, count, row
-        btn.timerBase = math.max(7, math.floor((row.liveSize or ICON) * 0.55 + 0.5))
-        btn.timer = ns.Text(cd, btn.timerBase)
+        btn.timer = ns.Text(cd, 10)
         StyleIcon(btn, "row")
         -- (2026-11-22) your own buffs: a right click takes it off, as the
         -- side panel's Auras tab does (the client's, so in combat too)

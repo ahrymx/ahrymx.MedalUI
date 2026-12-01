@@ -152,21 +152,27 @@ local function Specs()
             set = function(v) SetField("size", v) end,
             tip = Tr["A text's font size, an icon's width and height."] },
         -- the debuffs', while both rows are outside
-        match = { kind = "check", label = Tr["Match buffs size"],
+        match = { kind = "check", label = Tr["Match buffs icon"],
             get = function() return Edits().match == true end,
             set = function(v) SetField("match", v or E.NIL) end,
             tip = Tr["The debuffs as large as the buffs, and following them as the buffs' Size changes. Only "
                 .. "while both rows are outside the frame; each keeps its own side."] },
         -- (2026-11-30) an aura's countdown, this frame's
+        -- the debuffs', while both rows are outside: the buffs' countdown
+        tmatch = { kind = "check", label = Tr["Match buffs text"],
+            get = function() return Edits().tmatch == true end,
+            set = function(v) SetField("tmatch", v or E.NIL) end,
+            tip = Tr["The debuffs' countdown placed and sized as the buffs', and following them as theirs "
+                .. "changes. Only while both rows are outside the frame."] },
         tpos = { kind = "choice", label = Tr["Countdown at"], choices = E.TIMER_SPOTS,
-            get = function() return Edits().tpos or "center" end,
+            get = function() return (E.TimerOf(frame, piece)) end,
             set = function(v) SetField("tpos", v ~= "center" and v or E.NIL) end,
             tip = Tr["Where the time left stands on the icon. Whether it shows, and its colour: Shared > Auras, "
                 .. "Look."] },
-        tsize = { kind = "choice", label = Tr["Countdown size"], choices = E.TIMER_SIZES,
-            get = function() return Edits().tsize or 1 end,
-            set = function(v) SetField("tsize", v ~= 1 and v or E.NIL) end,
-            tip = Tr["The time left's size, by the icon's."] },
+        tsize = { kind = "slider", label = Tr["Countdown size"], min = E.TIMER_MIN, max = E.TIMER_MAX,
+            get = function() return select(2, E.TimerOf(frame, piece)) end,
+            set = function(v) SetField("tsize", v ~= E.TIMER_POINTS and v or E.NIL) end,
+            tip = Tr["The time left's size, in points."] },
         outline = { kind = "choice", label = Tr["Outline"], choices = E.OUTLINES,
             get = Outline, set = function(v) SetField("outline", v) end,
             tip = Tr["A dark edge round the letters."] },
@@ -287,7 +293,7 @@ local function Tabs()
     -- the debuffs out with the buffs: a size of the buffs' to take
     local buffs = E.Edits(frame, "buffs")
     if piece == "mine" and Edits().out and buffs and buffs.out then
-        look = { "#icon", "match", "size", unpack(timed) }
+        look = { "#icon", "match", "size", "#text", "tmatch", "tpos", "tsize" }
     end
     -- a row outside its frame is placed by that, moved from there: no
     -- anchor, no way to grow
@@ -611,6 +617,10 @@ function Refresh()
             if field == "reset" then enabled = E.Changed(frame, piece) end
             -- the debuffs' size, while it is the buffs'
             if field == "size" and piece == "mine" and E.Matched(frame) then enabled = false end
+            -- its countdown, while it is the buffs'
+            if (field == "tpos" or field == "tsize") and piece == "mine" and E.TextMatched(frame) then
+                enabled = false
+            end
             c:Refresh(enabled)
         end
     end

@@ -412,11 +412,10 @@ local function Mirror(frame, b, p, k)
                 local timed = stub ~= nil and E.PIECES[id].timed and TimerShown(id)
                 Paint(dst, id, src, stub or real, timed)
                 if timed then
-                    local te = E.Edits(frame, id) or {}
-                    local base = src.timerBase or 11
+                    local spot, size = E.TimerOf(frame, id)
                     local face, _, flags = dst.timer:GetFont()
-                    dst.timer:SetFont(face, math.max(6, math.floor(base * (te.tsize or 1) + 0.5)), flags)
-                    ns.AuraTimerSpot(dst.timer, dst, te.tpos or "center")
+                    dst.timer:SetFont(face, size, flags)
+                    ns.AuraTimerSpot(dst.timer, dst, spot)
                 end
                 dst:SetShown(stub ~= nil or id == chosen or src:IsShown() or real ~= nil)
             end

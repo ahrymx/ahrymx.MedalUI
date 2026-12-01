@@ -1711,7 +1711,7 @@ L["Letters before a name is cut. A name the game keeps secret is shown whole."] 
     "Букв до обрезки имени. Имя, которое игра скрывает, показывается целиком."
 L["Loaded"] = "Загружено"
 L["Longest name"] = "Длина имени"
-L["Match buffs size"] = "Как размер баффов"
+L["Match buffs icon"] = "Как значок баффов"
 L["Most icons"] = "Наибольшее число значков"
 L["Right-click to cancel"] = "Отмена правым щелчком"
 L["A right click on one of your buffs takes it off, in combat too. Your own frame only, and your row in the "
@@ -3390,7 +3390,9 @@ L["Settings > Unit Frames > General."] = "Настройки > Рамки юни
 -- (2026-11-30) the editor's countdown, each frame's
 L["Countdown at"] = "Место отсчёта"
 L["Countdown size"] = "Размер отсчёта"
-L["Largest"] = "Самый крупный"
-L["The time left's size, by the icon's."] = "Размер оставшегося времени, по размеру значка."
+L["The time left's size, in points."] = "Размер оставшегося времени, в пунктах."
 L["Where the time left stands on the icon. Whether it shows, and its colour: Shared > Auras, Look."] =
     "Где на значке стоит оставшееся время. Показывать ли его и его цвет: Общее > Ауры, Вид."
+L["Match buffs text"] = "Как текст баффов"
+L["The debuffs' countdown placed and sized as the buffs', and following them as theirs changes. Only while both rows are outside the frame."] =
+    "Отсчёт дебаффов стоит и выглядит как у баффов и следует за ними, когда он меняется. Только пока оба ряда вне рамки."

@@ -6981,7 +6981,7 @@ if barPass then
         -- row's every icon by the row)
         local E, console = ns.editor, nil
         for _, fr in ipairs(E.FRAMES) do if fr.id == "unit" then console = fr end end
-        E.Set(console, "cc", { tpos = "below", tsize = 1.5 })
+        E.Set(console, "cc", { tpos = "below", tsize = 14 })
         E.Set(console, "buffs", { tpos = "topleft" })
         E.Apply(console)
         print("look row moved", icon(row), "its 2nd " .. icon(b.buffWidgets[2]))
@@ -16295,7 +16295,7 @@ local function EditorPass()
         window("boss grouped")
         choose("unit", "name")
     end)()
-    -- Match buffs size: offered on the debuffs while both rows are out; the
+    -- Match buffs icon (its size): offered on the debuffs while both rows are out; the
     -- debuffs then take the buffs' size, and follow it; a row brought in
     -- leaves the tick stored and idle; a widget's sides stay its own
     ;(function()
@@ -16331,6 +16331,32 @@ local function EditorPass()
         state("buffs out again", P, "unit")
         set("match", false)
         state("unticked", P, "unit")
+        -- (2026-11-30) Match buffs text: the debuffs' countdown placed and
+        -- sized as the buffs', following them, its two rows greyed
+        local function text(tag)
+            choose("unit", "mine")
+            pickTab("look")
+            local mine, buffs = P.mineWidgets, P.buffWidgets      -- (the rows hold it)
+            print("  match text " .. tag, "buffs=" .. tostring(buffs.timerSpot) .. "/" .. tostring(buffs.timerSize),
+                "debuffs=" .. tostring(mine.timerSpot) .. "/" .. tostring(mine.timerSize),
+                "rows=" .. tostring(get("tpos")) .. "/" .. tostring(get("tsize"))
+                .. ((w.controls.tpos.alpha or 1) < 1 and " (greyed)" or ""))
+        end
+        choose("unit", "buffs")
+        pickTab("look")
+        set("tpos", "topleft")
+        set("tsize", 13)
+        choose("unit", "mine")
+        set("tpos", "bottom")
+        text("own")
+        set("tmatch", true)
+        text("matched")
+        choose("unit", "buffs")
+        set("tpos", "below")
+        text("buffs below")
+        choose("unit", "mine")
+        set("tmatch", false)
+        text("unticked")
         ns.SetOption("editUnit", keptUnit)
         ns.SetOption("editParty", keptWidget)
         choose("unit", "name")

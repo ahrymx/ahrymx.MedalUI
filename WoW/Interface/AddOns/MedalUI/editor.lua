@@ -34,8 +34,9 @@ E.TIMER_SPOTS = {
     { "bottomleft", Tr["Bottom left"] }, { "bottomright", Tr["Bottom right"] },
     { "below", Tr["Below"], Tr["Under the icon, off it."] },
 }
-E.TIMER_SIZES = { { 0.8, Tr["Small"] }, { 1, Tr["Normal"] }, { 1.25, Tr["Large"] }, { 1.5, Tr["Larger"] },
-    { 1.75, Tr["Largest"] } }
+-- (2026-12-01, the user's) its size in points, not by the icon's: the
+-- icon-scaled sizes came out far too large
+E.TIMER_POINTS, E.TIMER_MIN, E.TIMER_MAX = 10, 6, 18
 
 -- ------------------------------------------------------------ formats
 -- What a text piece can show: { value, name on the menu, tip }.
@@ -414,6 +415,23 @@ function E.Matched(frame)
     return mine and mine.match and mine.out and buffs and buffs.out and true or false
 end
 
+-- (2026-11-30) Whether the debuffs' countdown takes the buffs' place and
+-- size: their Match buffs text, while both rows are outside, as above.
+function E.TextMatched(frame)
+    local mine, buffs = E.Edits(frame, "mine"), E.Edits(frame, "buffs")
+    return mine and mine.tmatch and mine.out and buffs and buffs.out and true or false
+end
+
+-- The countdown's place and size a piece's icons take: its own, the
+-- buffs' where the debuffs match their text.
+function E.TimerOf(frame, piece)
+    local e = E.Edits(frame, piece) or {}
+    if piece == "mine" and E.TextMatched(frame) then e = E.Edits(frame, "buffs") or {} end
+    -- (a size kept from the scaled sizes, 0.8 to 1.75: the default)
+    local size = type(e.tsize) == "number" and e.tsize >= E.TIMER_MIN and e.tsize or E.TIMER_POINTS
+    return e.tpos or "center", size
+end
+
 -- The buffs' icon size on button b: their Size, else their own.
 local function BuffSize(frame, b)
     local e = E.Edits(frame, "buffs") or {}
@@ -718,8 +736,8 @@ local function ApplyButton(frame, b)
             -- an aura's countdown: where on the icon, how large (a row's
             -- every icon, its live ones too, by the row)
             if spec.timed and ns.AuraTimerAt then
-                local raw = E.Edits(frame, piece) or {}
-                ns.AuraTimerAt(spec.type == "row" and spec.get(b) or regions[1], raw.tpos or "center", raw.tsize or 1)
+                local spot, points = E.TimerOf(frame, piece)
+                ns.AuraTimerAt(spec.type == "row" and spec.get(b) or regions[1], spot, points)
             end
             -- shown: an option's piece shows by its option (auras.lua);
             -- the rest are faded out, which their own code cannot undo
