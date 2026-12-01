@@ -3367,6 +3367,7 @@ L["The time left, on the icon. Its colour and the rest of its look: Shared > Aur
     "Оставшееся время на значке. Его цвет и остальной вид: Общее > Ауры, Вид."
 L["Under the icon, off it."] = "Под значком, вне его."
 L["Over the icon, off it."] = "Над значком, вне его."
+L["+%d more"] = "ещё %d"
 L["Radial"] = "Круговое"
 L["Line"] = "Линия"
 L["Radial: round, as a clock. Line: a line down the icon."] = "Круговое: по кругу, как часы. Линия: линия вниз по значку."

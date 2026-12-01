@@ -62,6 +62,17 @@ local PAD, HEAD, TABS, BAND, CONTROL = 12, 36, 26, 28, 16
 local INNER = WIDTH - 2 * PAD                   -- a page's width
 local GUTTER = 10
 local RESULT, MEMBER, ACTIONS = 40, 20, 32      -- a result's row, a member's line under it, its buttons
+-- (2026-12-01, the user's: "show more, at least 3 lines ... one activity per
+-- line", smaller as they grow) a result's activities, a line each: their
+-- text size by how many, the most lines (the last "+3 more" past them)
+local ACT_SIZES, ACT_LINES = { 12, 11, 10, 9 }, 6
+local function ActSize(n) return ACT_SIZES[math.min(math.max(n, 1), #ACT_SIZES)] end
+-- a result's own height, closed: its activities' lines and new players under
+local function ResultTop(res)
+    local n = math.min(math.max(#(res.acts or {}), 1), ACT_LINES)
+    local h = 5 + n * (ActSize(n) + 2) + (res.newPlayers and 12 or 0) + 6
+    return math.max(RESULT, h)
+end
 local GO = 86                                   -- Browse's Search button, beside its pickers
 local PERSON = 34                               -- a Who row
 local ROW, PICK = 46, 22                        -- an activity's row (a plate, 6 under it), a dropdown
@@ -652,14 +663,17 @@ local function ResultRow(kind, parent)
     r.style:SetWidth(LEDGER.act - LEDGER.left - 10)
     r.style:SetJustifyH("LEFT")
     r.style:SetWordWrap(false)
-    -- the activity, new players under it
-    r.act = ns.PlainText(r, 12)
-    r.act:SetPoint("TOPLEFT", LEDGER.act, -5)
-    r.act:SetWidth(LEDGER.roles - LEDGER.act - 8)
-    r.act:SetJustifyH("LEFT")
-    r.act:SetWordWrap(false)
+    -- the activities, a line each, new players under them
+    r.acts = {}
+    for i = 1, ACT_LINES do
+        local t = ns.PlainText(r, 12)
+        t:SetWidth(LEDGER.roles - LEDGER.act - 8)
+        t:SetJustifyH("LEFT")
+        t:SetWordWrap(false)
+        r.acts[i] = t
+    end
+    r.act = r.acts[1]
     r.new = ns.Text(r, 9)
-    r.new:SetPoint("TOPLEFT", LEDGER.act, -23)
     r.new:SetTextColor(unpack(GREEN))
     r.new:SetText(Tr["new players welcome"])
     -- the roles, from the column's left; the age at the right
@@ -765,9 +779,31 @@ local function FillResult(r, item, n)
     if (r.name:GetStringWidth() or 0) > nameRoom then r.name:SetWidth(nameRoom) end
     r.lvl:SetText(res.leader.level and tostring(res.leader.level) or "")
     r.new:SetShown(res.newPlayers)
-    local c = Diff(res.max)
-    r.act:SetText(res.name)
-    r.act:SetTextColor(c[1], c[2], c[3])
+    -- each activity in its own difficulty's colour; past the lines, "+N more"
+    local acts = res.acts and #res.acts > 0 and res.acts or { { name = res.name, max = res.max } }
+    local n = math.min(#acts, ACT_LINES)
+    local size, y = ActSize(n), -5
+    for i, t in ipairs(r.acts) do
+        t:SetShown(i <= n)
+        if i <= n then
+            local face, _, flags = t:GetFont()
+            t:SetFont(face, size, flags)
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", LEDGER.act, y)
+            y = y - (size + 2)
+            local a, c = acts[i], nil
+            if i == ACT_LINES and #acts > ACT_LINES then
+                t:SetText(Tr["+%d more"]:format(#acts - ACT_LINES + 1))
+                c = DIM
+            else
+                t:SetText(a.name)
+                c = Diff(a.max)
+            end
+            t:SetTextColor(c[1], c[2], c[3])
+        end
+    end
+    r.new:ClearAllPoints()
+    r.new:SetPoint("TOPLEFT", LEDGER.act, y - 1)
     local ps = D.PlaystyleName(res.playstyle)
     local pc = D.PlaystyleColour(res.playstyle)
     local style = ps and (Hex(pc) .. ps .. "|r") or ""
@@ -787,7 +823,7 @@ local function FillResult(r, item, n)
         for i, who in ipairs(res.members) do
             local m = Member(r, i)
             m:ClearAllPoints()
-            m:SetPoint("TOPLEFT", 28, -(RESULT + (i - 1) * MEMBER))
+            m:SetPoint("TOPLEFT", 28, -(ResultTop(res) + (i - 1) * MEMBER))
             m:SetPoint("RIGHT", -8, 0)
             m.icon:Set(who.role or "DAMAGER", "on")
             -- (2026-11-27, the user's) the name cut short of the level and
@@ -912,8 +948,8 @@ function browse.Build(page)
             if item.gap then return PANE.gap end
             if item.head then return browse.folded[item.head] and PANE.bar or PANE.bar + PANE.cols end
             local res = item.result
-            if browseSel ~= res.id or res.solo then return RESULT end
-            return RESULT + #res.members * MEMBER + ACTIONS
+            if browseSel ~= res.id or res.solo then return ResultTop(res) end
+            return ResultTop(res) + #res.members * MEMBER + ACTIONS
         end,
     })
     browse.list.frame:SetPoint("TOPLEFT", 0, -60)

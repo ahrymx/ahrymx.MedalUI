@@ -245,16 +245,18 @@ local function Read(id)
     end
     if info.isDelisted then return nil end
     local ids = info.activityIDs or (info.activityID and { info.activityID }) or {}
-    local names = {}
+    local names, acts = {}, {}
     local lo, hi, size = nil, nil, 0
     for _, x in ipairs(ids) do
         local a = D.Activity(x)
         table.insert(names, a.name)
+        table.insert(acts, a)
         lo = lo and math.min(lo, a.min) or a.min
         hi = hi and math.max(hi, a.max) or a.max
         size = math.max(size, a.size)
     end
-    local r = { id = id, activityIDs = ids, name = #names > 0 and table.concat(names, ", ") or (info.name or "?"),
+    local r = { id = id, activityIDs = ids, acts = acts,
+        name = #names > 0 and table.concat(names, ", ") or (info.name or "?"),
         min = lo or 0, max = hi or 0, size = size > 0 and size or 5, members = {},
         comment = info.comment or "", age = info.age or 0, self = info.hasSelf and true or false,
         count = info.numMembers or 1, playstyle = info.generalPlaystyle, voice = info.voiceMode,

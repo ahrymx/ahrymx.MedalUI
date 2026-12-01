@@ -32204,8 +32204,16 @@ if lfgPass then (function()
                         .. (x.tag and x.tag.text ~= "" and " " .. x.tag.text or "") .. "(" .. x.what.text .. ")") end
                 end
                 local style = r.style.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                -- (2026-12-01) its activities, a line each: "+"-joined, the
+                -- text size after them when more than one
+                local acts = {}
+                for _, t in ipairs(r.acts or { r.act }) do
+                    if t.shown ~= false and (t.text or "") ~= "" then acts[#acts + 1] = t.text end
+                end
+                local actText = table.concat(acts, " + ")
+                    .. (#acts > 1 and ("@" .. tostring(r.act.font and r.act.font[2])) or "")
                 table.insert(out, string.format("%s %s%s / %s / %s%s [%s] %s%s%s%s", r.name.text, tostring(r.lvl.text),
-                    r.new.shown and " (new)" or "", r.act.text, r.zebra.shown and "~ " or "", style, slots(r), r.meta.text,
+                    r.new.shown and " (new)" or "", actText, r.zebra.shown and "~ " or "", style, slots(r), r.meta.text,
                     r.mark.shown and " OPEN" or "", r.pane[4].shown and " ]" or "",
                     #m > 0 and (" {" .. table.concat(m, " ") .. " | " .. seg(r.actions) .. "}") or ""))
             end
