@@ -310,10 +310,11 @@ local REMAINING = Enum and Enum.StatusBarTimerDirection and Enum.StatusBarTimerD
 local function LineSweep(btn)
     if btn.lineBar then return btn.lineBar end
     local cd = btn.cooldown
-    local bar = CreateFrame("StatusBar", nil, btn)
+    -- (2026-12-01) the spiral's child: shown as it is, never asked (a live
+    -- icon's spiral is the client's, whether it shows secret in combat:
+    -- "Secret values are only allowed during untainted execution")
+    local bar = CreateFrame("StatusBar", nil, cd)
     bar:SetAllPoints(cd)
-    bar:SetFrameLevel(cd:GetFrameLevel())
-    cd:SetFrameLevel(bar:GetFrameLevel() + 1)        -- (the countdown, on the spiral's, over it)
     bar:SetOrientation("VERTICAL")
     bar:SetStatusBarTexture(WHITE8)
     bar:SetMinMaxValues(0, 1)
@@ -333,33 +334,43 @@ local function LineSweep(btn)
     bar.fill, bar.gone, bar.line = fill, gone, line
     bar:Hide()
     btn.lineBar = bar
+    -- the countdown over the line's shade: on a frame of the spiral's above
+    -- the bar, shown as the spiral is
+    if btn.timer then
+        local top = CreateFrame("Frame", nil, cd)
+        top:SetAllPoints(cd)
+        top:SetFrameLevel(bar:GetFrameLevel() + 1)
+        btn.timer:SetParent(top)
+    end
     if btn.live then
+        -- the client's: the time left, and the spiral shown with it
         pcall(btn.SetDurationBar, btn, bar, { direction = REMAINING })
+        btn.lineActive = true
     else
+        -- ours: running while its spiral is (lineActive), from the times
+        -- it is given or from a duration object
+        local function Active(on)
+            btn.lineActive = on
+            bar:SetShown(on and btn.look and btn.look.sweep == "line" or false)
+        end
         hooksecurefunc(cd, "SetCooldown", function(_, start, dur)
             btn.lineStart, btn.lineDur = start, dur
-            bar:SetShown(btn.look and btn.look.sweep == "line" and (dur or 0) > 0)
+            Active((dur or 0) > 0)
         end)
         if cd.SetCooldownFromDurationObject then
             hooksecurefunc(cd, "SetCooldownFromDurationObject", function(_, d)
                 btn.lineStart, btn.lineDur = nil, nil
-                if not (bar.SetTimerDuration and REMAINING) then return end
-                pcall(bar.SetTimerDuration, bar, d, 0, REMAINING)
-                bar:SetShown(btn.look and btn.look.sweep == "line")
+                local ok = bar.SetTimerDuration and REMAINING and pcall(bar.SetTimerDuration, bar, d, 0, REMAINING)
+                Active(ok and true or false)
             end)
         end
         hooksecurefunc(cd, "Clear", function()
             btn.lineStart, btn.lineDur = nil, nil
-            bar:Hide()
+            Active(false)
         end)
-    end
-    -- (as the spiral comes and goes: a live icon's is the client's)
-    cd:HookScript("OnHide", function() bar:Hide() end)
-    cd:HookScript("OnShow", function()
-        if btn.live then bar:SetShown(btn.look and btn.look.sweep == "line") end
-    end)
-    if cd.HasScript and cd:HasScript("OnCooldownDone") then
-        cd:HookScript("OnCooldownDone", function() bar:Hide() end)
+        if cd.HasScript and cd:HasScript("OnCooldownDone") then
+            cd:HookScript("OnCooldownDone", function() Active(false) end)
+        end
     end
     return bar
 end
@@ -367,7 +378,7 @@ end
 -- A non-live icon's line, where it went (each frame, from OnTimerUpdate).
 local function LineAt(btn)
     local bar = btn.lineBar
-    if not (bar and btn.lineDur and btn.lineDur > 0 and bar:IsShown()) then return end
+    if not (bar and btn.lineActive and btn.lineDur and btn.lineDur > 0) then return end
     local left = (btn.lineStart + btn.lineDur - GetTime()) / btn.lineDur
     bar:SetValue(math.max(0, math.min(1, left)))
 end
@@ -399,13 +410,7 @@ local function StyleIcon(btn, piece)
         local bar = LineSweep(btn)
         bar.fill:SetVertexColor(0, 0, 0, look.invert and 0 or look.shade)
         bar.gone:SetVertexColor(0, 0, 0, look.invert and look.shade or 0)
-        if not line then
-            bar:Hide()
-        elseif btn.live then
-            bar:SetShown(cd:IsShown())
-        else
-            bar:SetShown((btn.lineDur or 0) > 0 and cd:IsShown())
-        end
+        bar:SetShown(line and btn.lineActive or false)
     end
     local t = btn.timer
     if t then

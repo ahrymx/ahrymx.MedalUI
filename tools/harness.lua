@@ -7009,6 +7009,33 @@ if barPass then
         print("look cc line cleared", lineOf(cc))
         ns.SetOption("lookCCSweep", "radial")
         print("look cc radial again", lineOf(cc), "boss " .. lineOf(boss))
+        -- (2026-12-01, the user's error) a live icon's line: the client's bar
+        -- (SetDurationBar), the spiral's child, its shown state never asked
+        -- (secret in combat: asking it is an error)
+        do
+            local rowT, live = nil, nil
+            for _, u in ipairs({ "player", "target" }) do
+                local r = ns.units[u] and ns.units[u].buffWidgets
+                local f = r and r.live and r.live.GetAuraGroupFrame and r.live:GetAuraGroupFrame("row", 1)
+                if f and not live then rowT, live = r, f end
+            end
+            if live then
+                local cd = live.cooldown
+                local asked = 0
+                cd.IsShown = function() asked = asked + 1 error("secret: IsShown") end
+                local ok, err = pcall(ns.SetOption, "lookRowSweep", "line")
+                local bar = live.lineBar
+                print("look live line", "ok=" .. tostring(ok) .. (ok and "" or (" " .. tostring(err))),
+                    "asked=" .. asked, "bound=" .. tostring(bar ~= nil and live.barEl == bar),
+                    "parent=" .. tostring(bar and bar:GetParent() == cd), "shown=" .. tostring(bar and bar:IsShown()),
+                    "spiral=" .. tostring(cd.drawSwipe), "timer over=" .. tostring(live.timer:GetParent() ~= cd))
+                ns.SetOption("lookRowSweep", "radial")
+                print("look live radial", "shown=" .. tostring(bar and bar:IsShown()), "spiral=" .. tostring(cd.drawSwipe))
+                cd.IsShown = nil
+            else
+                print("look live line", "no live row")
+            end
+        end
         E.ResetPiece(console, "cc")
         E.ResetPiece(console, "buffs")
         E.ResetPiece(console, "boss")
