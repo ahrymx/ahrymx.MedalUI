@@ -42,6 +42,14 @@ local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local ARROW = "Interface\\Minimap\\MinimapArrow"
 local STOP, PIP = 20, 16        -- a stop's ring, and a rim pip's, in pixels (2026-12-01: were 15, 11)
 local SPREAD = 18               -- stops nearer than this are pushed apart
+local ARROW_SIZE = 27.5         -- the player's arrow (2026-12-01: was 22)
+-- (2026-12-01, the user's) the map's icons, its stops and arrow, scaled by
+-- zoneRouteScale (Interface > Side panel > Zone tab)
+local SCALE_MIN, SCALE_MAX = 0.6, 1.8
+local function IconScale()
+    local k = tonumber(ns.db and ns.db.zoneRouteScale) or 1
+    return math.max(SCALE_MIN, math.min(SCALE_MAX, k))
+end
 local DASH, GAP = 4, 3          -- the line's dashes, and the gaps between
 local DASHES = 600              -- at most, on the whole route
 local MARGIN = 0.15             -- room round the stops, of the view's size
@@ -344,33 +352,109 @@ function R.Badge(parent, size)
     b.more:SetTextColor(1, 0.95, 0.8)
     return b
 end
--- A bare badge (the map's stops, 2026-12-01): the mark alone, no disc,
--- ring or shadow; outlined so it reads on any art. The head's is larger
--- and paler instead of haloed
-local BARE, BARE_HEAD = 18, 22  -- the bare mark's font, and the head's
-function R.Bare(b)
-    b.bare = true
+-- (2026-12-01, the user's pick of the mockups) two looks of their own, the
+-- plates hidden; their art is art/quests/gen_route.py's, white to tint:
+--   lozenge  the map's stops: a small dark diamond, gold-edged, its mark in
+--            it; nothing round to mistake for the game's own markers. The
+--            head's larger, filled pale gold, its mark dark; a stop off the
+--            map drawn out to a point toward where it is
+--   keel     the list's: the heavy mark alone, dark-edged
+local ART = ns.media .. "quests\\route-"
+local MARK = { ["!"] = "bang", ["?"] = "ask" }
+local LOZ_INK = { 0.10, 0.08, 0.05, 0.85 }
+local LOZ_EDGE = { 0.94, 0.80, 0.47 }
+local HEAD_FILL, HEAD_EDGE = { 1, 0.91, 0.59 }, { 1, 0.98, 0.88 }
+local CREAM = { 1, 0.95, 0.8 }
+local MARK_GOLD = { 1, 0.82, 0.2 }
+local function Plates(b, look)
+    b.look = look
     for _, t in ipairs({ b.halo, b.shadow, b.ring, b.ink }) do t:Hide() end
+    b.mark = b:CreateTexture(nil, "OVERLAY", nil, 2)
+    b.mark:SetPoint("CENTER")
+end
+function R.Lozenge(b)
+    Plates(b, "lozenge")
+    b.drop = b:CreateTexture(nil, "BORDER")
+    b.fill = b:CreateTexture(nil, "ARTWORK", nil, 1)
+    b.edge = b:CreateTexture(nil, "ARTWORK", nil, 2)
+    b.drop:SetPoint("CENTER", 1, -1)
+    b.fill:SetPoint("CENTER")
+    b.edge:SetPoint("CENTER")
+    b.drop:SetVertexColor(0, 0, 0, 0.55)
+end
+function R.Keel(b)
+    Plates(b, "keel")
+    b.markEdge = b:CreateTexture(nil, "OVERLAY", nil, 1)
+    b.markEdge:SetPoint("CENTER")
+    b.markEdge:SetVertexColor(0, 0, 0, 0.85)
+end
+
+-- a mark's texture at h pixels tall (the art's marks are 13 of its 16)
+local function Mark(t, label, h, edge)
+    t:SetTexture(ART .. MARK[label] .. (edge and "-edge" or ""))
+    t:SetSize(h * 16 / 13, h * 16 / 13)
+end
+
+local function PaintLozenge(b, label, head, turn)
+    local s = (b.size or STOP) * (head and 1.15 or 1)
+    local shape = turn and "point" or "lozenge"
+    -- the pointed art's body is smaller of its square: drawn larger to match
+    local ts = turn and s * 1.4 or s
+    for _, t in ipairs({ b.drop, b.fill, b.edge }) do
+        t:SetSize(ts, ts)
+        t:SetRotation(turn or 0)
+    end
+    b.drop:SetTexture(ART .. shape)
+    b.fill:SetTexture(ART .. shape)
+    b.edge:SetTexture(ART .. shape .. "-edge")
+    local fill, edge = head and HEAD_FILL or LOZ_INK, head and HEAD_EDGE or LOZ_EDGE
+    b.fill:SetVertexColor(fill[1], fill[2], fill[3], fill[4] or 1)
+    b.edge:SetVertexColor(edge[1], edge[2], edge[3])
+    local ink = head and INK or nil
+    if MARK[label] then
+        Mark(b.mark, label, s * 0.52)
+        local c = ink or MARK_GOLD
+        b.mark:SetVertexColor(c[1], c[2], c[3])
+        b.mark:Show()
+        b.label:Hide()
+    else
+        b.mark:Hide()
+        b.label:SetFont(ns.font, math.floor(s * 0.55 + 0.5), head and "" or "OUTLINE")
+        local c = ink or CREAM
+        b.label:SetTextColor(c[1], c[2], c[3])
+        b.label:SetShadowOffset(head and 0 or 1, head and 0 or -1)
+        b.label:Show()
+    end
+end
+
+local KEEL = 13                 -- the list's mark, in pixels tall
+local function PaintKeel(b, label)
+    if MARK[label] then
+        Mark(b.mark, label, KEEL)
+        Mark(b.markEdge, label, KEEL, true)
+        b.mark:SetVertexColor(MARK_GOLD[1], MARK_GOLD[2], MARK_GOLD[3])
+        b.mark:Show()
+        b.markEdge:Show()
+        b.label:Hide()
+    else
+        b.mark:Hide()
+        b.markEdge:Hide()
+        b.label:SetFont(ns.font, KEEL + 1, "OUTLINE")
+        b.label:SetTextColor(CREAM[1], CREAM[2], CREAM[3])
+        b.label:Show()
+    end
 end
 
 -- Its look: work a cream number on ink; a quest to take ("!") and a
 -- hand-in ("?") dark on gold, as the game's own marks; more: stops it
--- stands for besides
-function R.Paint(b, label, head, more)
+-- stands for besides; turn: a stop off the map, the way to it (radians, as
+-- SetRotation's, from up)
+function R.Paint(b, label, head, more, turn)
     b.label:SetText(label)
     b.more:SetText(more and more > 0 and ("+" .. more) or "")
-    if b.bare then
-        b.label:SetFont(ns.font, (head and BARE_HEAD or BARE) - (b.rim and 4 or 0), "OUTLINE")
-        if head then
-            b.label:SetTextColor(1, 0.95, 0.7)
-        elseif label == "!" or label == "?" then
-            b.label:SetTextColor(1, 0.82, 0.2)
-        else
-            b.label:SetTextColor(1, 0.95, 0.8)
-        end
-        b.head = head and true or false
-        return
-    end
+    b.head = head and true or false
+    if b.look == "lozenge" then return PaintLozenge(b, label, head, turn) end
+    if b.look == "keel" then return PaintKeel(b, label) end
     if label == "!" or label == "?" then
         b.ring:SetColorTexture(GOLD_D[1] * 0.7, GOLD_D[2] * 0.7, GOLD_D[3] * 0.7, 1)
         b.ink:SetColorTexture(1, 0.82, 0.2, 1)
@@ -390,9 +474,12 @@ local function Stop(i)
     b:SetSize(STOP, STOP)
     b.badge = R.Badge(b, STOP)
     b.badge:SetAllPoints()
-    R.Bare(b.badge)
-    b.glow = Disc(b, "BACKGROUND", 0, -4)
-    b.glow:SetColorTexture(1, 0.9, 0.5, 0.5)
+    R.Lozenge(b.badge)
+    b.glow = b:CreateTexture(nil, "BACKGROUND")
+    b.glow:SetTexture(ART .. "lozenge")
+    b.glow:SetVertexColor(1, 0.9, 0.5, 0.6)
+    b.glow:SetPoint("CENTER")
+    b.glow:SetSize(STOP + 10, STOP + 10)
     b.glow:Hide()
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
     b:SetScript("OnClick", function(self, mouse) hooks.Click(self, self.line, mouse) end)
@@ -449,6 +536,7 @@ local function Arrow(v)
     local x, y = Screen(v, you.x, you.y)
     arrow:ClearAllPoints()
     arrow:SetPoint("CENTER", frame, "TOPLEFT", x, -y)
+    arrow:SetSize(ARROW_SIZE * IconScale(), ARROW_SIZE * IconScale())
     local facing = GetPlayerFacing and GetPlayerFacing()
     if Plain(facing) then arrow:SetRotation(facing) end
     arrow:Show()
@@ -472,6 +560,8 @@ local function Paint()
     local fw, fh = Size()
     -- the rim stays clear of the wide view's foot
     local rh = fh - (R.Wide() and STRIP or 0)
+    local k = IconScale()
+    local STOP, PIP, SPREAD = STOP * k, PIP * k, SPREAD * k     -- (this paint's, scaled)
     -- each stop's place; out of this zone or the view, on the rim toward it.
     -- Stops close together share a badge (the head's, else the first's),
     -- the rest pushed off those before them (flight.lua's rule)
@@ -523,7 +613,7 @@ local function Paint()
     if you then
         local yx, yy = Screen(v, you.x, you.y)
         for _, s in ipairs(route) do
-            if s.entry == head and not s.away then Dash(yx, yy, s.lx, s.ly, 10, cut, true) end
+            if s.entry == head and not s.away then Dash(yx, yy, s.lx, s.ly, 10 * k, cut, true) end
         end
     end
     for i = used + 1, #legs do legs[i]:Hide() end
@@ -535,8 +625,11 @@ local function Paint()
         b.head = s.entry == head
         local size = g.rim and PIP or STOP
         b:SetSize(size, size)
-        b.badge.rim = g.rim
-        R.Paint(b.badge, s.label, b.head, #g.members - 1)
+        b.badge.size = size
+        b.glow:SetSize(size + 10 * k, size + 10 * k)
+        -- off the map: pointed from the middle out to it
+        local turn = g.rim and math.atan2(-(g.x - fw / 2), -(g.y - rh / 2)) or nil
+        R.Paint(b.badge, s.label, b.head, #g.members - 1, turn)
         b:ClearAllPoints()
         b:SetPoint("CENTER", frame, "TOPLEFT", g.x, -g.y)
         b:SetFrameLevel(pins:GetFrameLevel() + (b.head and 4 or g.rim and 2 or 3))
@@ -701,7 +794,7 @@ function R.Build(well_, list_, hooks_)
     over:SetFrameLevel(pins:GetFrameLevel() + 5)
     arrow = over:CreateTexture(nil, "OVERLAY", nil, 7)
     arrow:SetTexture(ARROW)
-    arrow:SetSize(27.5, 27.5)     -- (2026-12-01: was 22)
+    arrow:SetSize(ARROW_SIZE, ARROW_SIZE)
     arrow:Hide()
     -- the corner's button: wide, or back
     -- (2026-12-01) in the windows' gold edge, the double chevron turned
@@ -745,6 +838,7 @@ function R.Build(well_, list_, hooks_)
     strip.rule:SetHeight(1)
     strip.rule:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
     strip.badge = R.Badge(strip, 15)
+    R.Keel(strip.badge)
     strip.badge:SetPoint("LEFT", 5, 0)
     local function Step(text, by)
         local b = CreateFrame("Button", nil, strip)
@@ -816,6 +910,10 @@ end
 function R.Stops() return route, stops end
 function R.Tiles() return tiles end
 function R.Explored() return explored end
+
+ns.OnSetting("zoneRouteScale", function()
+    if frame and frame:IsShown() then Paint() end
+end)
 
 -- a place newly explored: painted in at once
 ns.On("MAP_EXPLORATION_UPDATED", function()

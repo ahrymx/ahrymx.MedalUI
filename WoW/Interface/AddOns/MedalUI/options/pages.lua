@@ -1489,6 +1489,11 @@ function ns.OptionPages()
                             }, Tr["The Guide's quests on the zone's map, in its order, a line from you through "
                                 .. "them; the list's rows numbered to match. With the Guide only; the tab's own "
                                 .. "button switches it too."]),
+                            -- (2026-12-01, the user's)
+                            { kind = "slider", key = "zoneRouteScale", label = Tr["Map icon size"], min = 0.6,
+                                max = 1.8, step = 0.05, tip = Tr["The route map's stops and your arrow, against "
+                                .. "their usual size."],
+                                text = function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end },
                             Check("zoneGuideWaypoint", Tr["Guide sets the waypoint"],
                                 Tr["While the Guide is shown, the waypoint follows the head of its list: a quest "
                                 .. "to take points at its giver. A waypoint you set yourself is left alone until "

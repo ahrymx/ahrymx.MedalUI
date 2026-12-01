@@ -3258,6 +3258,8 @@ L["A \"!\" on the world map at each place a quest you can take now is given: its
 L["Repeatable quests"] = "Повторяемые задания"
 L["Quests you can take again and again, with a blue marker."] = "Задания, которые можно брать снова и снова, с синим значком."
 L["Marker size"] = "Размер значка"
+L["Map icon size"] = "Размер значков карты"
+L["The route map's stops and your arrow, against their usual size."] = "Остановки на карте маршрута и ваша стрелка, относительно их обычного размера."
 L["A marker's size on the screen, the same at every zoom."] = "Размер значка на экране, одинаковый при любом масштабе."
 L["Questie"] = "Questie"
 L["Also beside Questie's"] = "И рядом со значками Questie"

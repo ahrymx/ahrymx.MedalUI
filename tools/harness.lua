@@ -9637,6 +9637,9 @@ if sidePass then
                         if b.shown then
                             g[#g + 1] = tostring(b.badge.label.text) .. (b.badge.more.text ~= "" and
                                 b.badge.more.text or "") .. ((b.badge.halo.shown or b.badge.head) and "@" or "")
+                                -- (2026-12-01) a lozenge's shape; off the map, its turn
+                                .. (b.badge.fill and tostring(b.badge.fill.texture):match("route%-point$")
+                                    and string.format("^%.2f", b.badge.fill.rotation or 0) or "")
                         end
                     end
                     o[#o + 1] = "badges[" .. table.concat(g, " ") .. "]"
@@ -9662,6 +9665,21 @@ if sidePass then
                 R.Toggle()
                 settle()
                 route("on")
+                -- (2026-12-01, the user's) the map's icons scaled: its stops, the arrow
+                ;(function()
+                    local function sizes(tag)
+                        local o = {}
+                        for _, b in ipairs(select(2, R.Stops())) do
+                            if b.shown then o[#o + 1] = string.format("%.1f", b.w) end
+                        end
+                        print("zone route icons " .. tag, "stops=" .. table.concat(o, ","),
+                            string.format("arrow=%.1f", R.Arrow().w or 0))
+                    end
+                    sizes("100%")
+                    ns.SetOption("zoneRouteScale", 1.5)
+                    sizes("150%")
+                    ns.SetOption("zoneRouteScale", 1)
+                end)()
                 where("route on")
                 do
                     local o = {}

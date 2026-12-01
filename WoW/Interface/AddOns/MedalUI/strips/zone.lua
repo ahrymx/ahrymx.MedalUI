@@ -523,6 +523,7 @@ local function Row()
     r:SetScript("OnClick", function(self, mouse) ClickLine(self, self.line, mouse) end)
     -- (2026-12-01) its stop's badge on the route's map, after the + or -
     r.badge = ns.zoneRoute.Badge(r, 13)
+    ns.zoneRoute.Keel(r.badge)       -- (2026-12-01) the heavy mark alone
     r.badge:SetPoint("LEFT", 13, 0)
     r.badge:Hide()
     r:SetScript("OnEnter", function(self)
