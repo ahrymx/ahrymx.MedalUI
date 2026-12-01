@@ -1780,9 +1780,10 @@ function ns.OptionPages()
                         .. "all, and a letter to send, the names you write to offered as you type. Needs the chat box. "
                         .. "Untick it to keep the game's windows, or to use an addon for them."], true)),
                     {
-                        Group(Tr["Keys"], Check("npcSpace", Tr["Spacebar accepts quests"],
+                        Group(Tr["Keys"], Check("npcSpace", Tr["Spacebar for quests and gossip"],
                             Tr["Space presses a quest's Accept, Continue or Complete Quest while its page is open, "
-                            .. "instead of jumping. A gossip window's choices are numbered either way: the keys 1 to "
+                            .. "and picks a gossip window's first choice, instead of jumping. A gossip window's "
+                            .. "choices are numbered either way: the keys 1 to "
                             .. "0, - and = pick them, and the action bar buttons on those keys wait until it "
                                 .. "closes."])),
                         Group(Tr["Quests"], Check("npcQuestItems", Tr["Open quest items"],

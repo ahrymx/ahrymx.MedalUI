@@ -2870,13 +2870,13 @@ L["What an NPC says, its quest pages, its wares and what it teaches in one box s
     .. "адресатов подсказываются при вводе. Нужен блок чата. Снимите отметку, чтобы оставить окна игры или "
     .. "использовать для них модификацию."
 L["Keys"] = "Клавиши"
-L["Spacebar accepts quests"] = "Пробел принимает задания"
-L["Space presses a quest's Accept, Continue or Complete Quest while its page is open, instead of jumping. A gossip "
-    .. "window's choices are numbered either way: the keys 1 to 0, - and = pick them, and the action bar buttons on "
-    .. "those keys wait until it closes."] =
-    "Пробел нажимает «Принять», «Далее» или «Завершить задание», пока открыта страница задания, вместо прыжка. "
-    .. "Варианты окна разговора пронумерованы в любом случае: клавиши 1–0, - и = выбирают их, а кнопки панелей на "
-    .. "этих клавишах ждут, пока окно не закроется."
+L["Spacebar for quests and gossip"] = "Пробел для заданий и разговоров"
+L["Space presses a quest's Accept, Continue or Complete Quest while its page is open, and picks a gossip window's "
+    .. "first choice, instead of jumping. A gossip window's choices are numbered either way: the keys 1 to 0, - and = "
+    .. "pick them, and the action bar buttons on those keys wait until it closes."] =
+    "Пробел нажимает «Принять», «Далее» или «Завершить задание», пока открыта страница задания, и выбирает первый "
+    .. "вариант окна разговора, вместо прыжка. Варианты окна разговора пронумерованы в любом случае: клавиши 1–0, - "
+    .. "и = выбирают их, а кнопки панелей на этих клавишах ждут, пока оно не закроется."
 L["Open quest items"] = "Открывать предметы заданий"
 L["When you get an item that begins a quest, the box opens on it: Read the quest (or Space, with the Spacebar "
     .. "option) shows the quest, Later puts it away. Items you carry already when you log in do not ask."] =

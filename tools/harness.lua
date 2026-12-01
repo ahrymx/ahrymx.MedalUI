@@ -30643,6 +30643,16 @@ if npcPass then
     local function key(k) keyer.scripts.OnClick(keyer, k) end
     key("2"); key("4"); key("9"); key("SPACE")
     calls("npc gossip keys pressed")
+    -- (2026-12-01, the user's) Space picks option 1, as the key 1 does;
+    -- not with the Space option off (Space bound no more)
+    key("SPACE")
+    calls("npc gossip space")
+    ns.SetOption("npcSpace", false)
+    bound("npc gossip space off")
+    key("SPACE")
+    calls("npc gossip space off")
+    ns.SetOption("npcSpace", true)
+    bound("npc gossip space on")
     -- combat: the bars have their keys back until it ends
     inCombat = true
     fire("PLAYER_REGEN_DISABLED")

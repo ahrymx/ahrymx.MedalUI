@@ -50,7 +50,8 @@
 --                             mailbox),
 --                             keys (true: its rows numbered, and picked
 --                             with the keys 1 to 0, - and =), space (Space presses the foot's primary
---                             button, while the Space option is on), spaceClick
+--                             button, while the Space option is on; "row": its first row,
+--                             the gossip's option 1, 2026-12-01), spaceClick
 --                             (Space clicks this secure button by name
 --                             instead: what an addon's click cannot do,
 --                             using an item) }
@@ -114,7 +115,7 @@
 -- The keys: while a page with keys is in front, its first twelve rows wear
 -- their key ("1." in grey) and the keys 1 to 0, - and = pick them; on a page
 -- with space, Space presses the primary button (Accept, Continue, Complete
--- Quest). They are priority override bindings of the box's own, so the
+-- Quest), or picks row 1 (a gossip window's first choice). They are priority override bindings of the box's own, so the
 -- action bar buttons on those keys do nothing meanwhile. Bindings cannot
 -- change in combat: they are cleared as it begins (PLAYER_REGEN_DISABLED,
 -- still allowed), so a fight always has its bars, and set again after.
@@ -990,7 +991,8 @@ function ns.npc.Keys()
     if not keyer or InCombatLockdown() then return end
     local shown = box:IsShown() and current
     local rows = shown and #keyed > 0
-    local space = shown and current.space and ns.db.npcSpace and primary ~= nil
+    local space = shown and current.space and ns.db.npcSpace
+        and (current.space == "row" and rows or current.space ~= "row" and primary ~= nil) or false
     -- (a secure button of the page's, by name, takes Space instead)
     local target = space and current.spaceClick or keyer:GetName()
     local want = (rows and "rows" or "") .. (space and " space " .. target or "")
@@ -1008,6 +1010,11 @@ local function Press(_, key)
     if not bound then return end
     if key == "SPACE" then
         if not bound:find("space") then return end
+        if current and current.space == "row" then
+            local row = keyed[1]
+            if row and row.click then row.click("LeftButton") end
+            return
+        end
         if primary and primary.enabled ~= false and primary.click then primary.click() end
         return
     end
