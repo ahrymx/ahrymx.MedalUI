@@ -2668,6 +2668,15 @@ L["Items below this quality are left out. The diamond button steps through these
 L["Money and currencies"] = "Деньги и валюта"
 L["Your share of looted money on each heading, and the currencies you loot as lines."] =
     "Ваша доля добытых денег в каждом заголовке и добытая валюта строками."
+L["Side panel: Auto hide"] = "Боковая панель: автоскрытие"
+L["Left alone, the whole panel fades away but for the glyph of the tab it shows, lit. The pointer where the panel is brings it back, and so does combat; it never fades in combat, nor while the Zone tab shows the Guide's route. It fades in and out at the speeds set above."] =
+    "Без дела вся панель растворяется, кроме значка открытой вкладки, подсвеченного. Указатель там, где "
+    .. "панель, возвращает её, как и бой; она не растворяется в бою и пока вкладка «Зона» показывает маршрут "
+    .. "Гида. Появляется и растворяется со скоростью, заданной выше."
+L["Auto hide"] = "Автоскрытие"
+L["After inactivity"] = "После бездействия"
+L["How long the pointer is off the panel, out of combat, before it hides."] =
+    "Сколько указатель должен быть вне панели вне боя, прежде чем она скроется."
 L["Faded when idle"] = "Бледнее в покое"
 L["Left alone, the panel's background fades to its faded opacity, whole again on what is ticked here. Its text, "
     .. "buttons and tabs stay as they are."] =

@@ -203,8 +203,23 @@ local closed = false
 -- the tabs' glyphs' strength in minimal mode (strips/corners.lua)
 local cornerStrength = 1
 
+-- (2026-12-01) auto-hidden (sideAutoHide): veil is the panel's alpha over
+-- its own fades, 0 hidden; the current tab's glyph goes the other way, to
+-- whole and lit. Only alpha: nothing hides, so the Zone tab keeps the
+-- minimap and every frame stays where the pointer finds it.
+local veiled = false            -- going or gone
+local veil = 1
+
 local function Glyph(view)
-    view.tab.glyph:SetAlpha((view.tab.mark:IsShown() and 1 or 0.6) * cornerStrength)
+    local a = (view.tab.mark:IsShown() and 1 or 0.6) * cornerStrength
+    if view == current then
+        a = a * veil + (1 - veil)
+        if view.tab.lit then view.tab.lit:SetAlpha(1 - veil) end
+    else
+        a = a * veil
+        if view.tab.lit then view.tab.lit:SetAlpha(0) end
+    end
+    view.tab.glyph:SetAlpha(a)
 end
 
 local function Selected(view, on)
@@ -289,6 +304,20 @@ local function Tab(view)
     tab.glyph:SetSize(GLYPH, GLYPH)
     tab.glyph:SetPoint("CENTER")
     tab.glyph:SetTexture(PARTS .. "side-" .. view.key)
+    -- auto-hidden, the current tab's glyph lit: a soft gold glow round the
+    -- glyph itself, its own shape added over twice, a little larger each
+    -- time (tab.lit's alpha the glow's)
+    tab.lit = CreateFrame("Frame", nil, tab)
+    tab.lit:SetAllPoints(tab.glyph)
+    tab.lit:SetAlpha(0)
+    for i, grow in ipairs({ 3, 7 }) do
+        local g = tab.lit:CreateTexture(nil, "ARTWORK", nil, -1)
+        g:SetTexture(PARTS .. "side-" .. view.key)
+        g:SetBlendMode("ADD")
+        g:SetVertexColor(ns.gold.light[1], ns.gold.light[2], ns.gold.light[3], i == 1 and 0.45 or 0.22)
+        g:SetPoint("TOPLEFT", tab.glyph, "TOPLEFT", -grow, grow)
+        g:SetPoint("BOTTOMRIGHT", tab.glyph, "BOTTOMRIGHT", grow, -grow)
+    end
     tab:SetScript("OnClick", function(self)
         if Holds() then return end      -- (told so by its tooltip)
         if closed then
@@ -342,12 +371,13 @@ function ns.side.Closed() return closed end
 function ns.side.Corner(box, strength)
     cornerStrength = strength
     if not panel then return end
-    ns.side.well:SetAlpha(box)
+    ns.side.well:SetAlpha(box * veil)
     for _, v in ipairs(views) do
         if v.tab then
-            v.tab.well:SetAlpha(box)
-            v.tab.edge:SetAlpha(box)
-            v.tab.mark:SetAlpha(box)
+            local a = box * veil
+            v.tab.well:SetAlpha(a)
+            v.tab.edge:SetAlpha(a)
+            v.tab.mark:SetAlpha(a)
             Glyph(v)
         end
     end
@@ -355,10 +385,10 @@ end
 
 -- ---------------------------------------------------------------- height
 -- (2026-12-01, the user's) A left drag on the panel's top edge sets its
--- height (no modifier: the user's, at first Alt) (sideHeight: the box's, the body's room; 0 the chat's, as
--- built). Near the chat's it snaps back to it, and letting go there forgets
--- the drag. Not in combat: the Zone tab's quest items are protected buttons
--- that cannot move then.
+-- height (sideHeight: the box's, the body's room; 0 the chat's, as built;
+-- at first with Alt, then none). Near the chat's it snaps back to it, and
+-- letting go there forgets the drag. Not in combat: the Zone tab's quest
+-- items are protected buttons that cannot move then.
 local SNAP = 12                                 -- within this of the chat's height, it is the chat's
 local LEAST = 100                               -- the box's least height
 local function Natural() return L.chatHeight + TABS - PAD end
@@ -517,6 +547,7 @@ local function Build()
         Lit(grip:IsMouseOver() and not closed, false)
     end
     ns.side.StopDrag = Stop
+    ns.side.Dragging = function() return drag ~= nil end
     grip:SetScript("OnMouseDown", function(_, mouse)
         if mouse ~= "LeftButton" or InCombatLockdown() or closed then return end
         drag = { y = CursorY(), from = tall, t = tall, most = Most() }
@@ -569,6 +600,83 @@ local function Build()
     if ns.db.sideClosed then Close(true) end
 end
 
+-- --------------------------------------------------------------- auto hide
+-- (2026-12-01, the user's) Side panel: Auto hide: left alone sideHideAfter
+-- seconds (the pointer off it, out of combat), the panel fades to nothing
+-- but the current tab's glyph, lit (sideFadeOut), and the minimap lent to
+-- its Zone tab hides; the pointer where the panel is, or combat, brings it
+-- back (sideFadeIn). Not while the Zone tab
+-- shows the Guide's route (the user's: it is followed).
+local idle = 0
+local veiler
+
+-- the veil's alpha on everything but the tab's glyph: the room (the views,
+-- their columns, the scroll bar), the grip, the dress over its own fade,
+-- the tabs' boxes and the backpack's well (ns.side.Corner)
+local function ApplyVeil()
+    area:SetAlpha(veil)
+    ns.side.grip:SetAlpha(veil)
+    ns.side.grip:EnableMouse(not veiled)
+    ns.side.dress:SetAlpha((ns.sideFader and ns.sideFader.alpha or 1) * veil)
+    if ns.CornerPaint then ns.CornerPaint(1) else ns.side.Corner(1, cornerStrength) end
+end
+
+local function Num(key, lo, hi)
+    local v = tonumber(ns.db[key])
+    if v == nil then v = tonumber(ns.OptionBase(key)) or lo end
+    return math.max(lo, math.min(hi, v))
+end
+
+-- now: at once (the option turned off), rather than fade
+local function Veil(on, now)
+    on = on and true or false
+    if not panel or (veiled == on and not now) then return end
+    veiled = on
+    if not veiler then
+        veiler = ns.Fader({ GetAlpha = function() return veil end,
+            SetAlpha = function(_, a) veil = a; ApplyVeil() end })
+    end
+    -- the minimap: hidden once faded away, back as the fade in starts
+    if not on and ns.VeilMinimap then ns.VeilMinimap(false) end
+    veiler:Go(on and 0 or 1, (not now) and Num(on and "sideFadeOut" or "sideFadeIn", 0, 10) or 0, function()
+        if veiled and ns.VeilMinimap then ns.VeilMinimap(true) end
+    end)
+    ApplyVeil()
+end
+ns.side.Veil = Veil
+function ns.side.Veiled() return veiled end
+function ns.side.VeilAlpha() return veil end
+
+-- the pointer where the panel is, unseen or not: its tabs, its room
+-- (2026-12-01, the user's: not the glyph alone)
+local function Over()
+    if panel:IsMouseOver(4, -2, -2, 2) then return true end
+    for _, v in ipairs(views) do
+        if v.available and v.tab:IsShown() and v.tab:IsMouseOver(4, -4, -4, 4) then return true end
+    end
+    return false
+end
+
+function ns.side.AutoHide(dt)
+    if not panel then return end
+    if not ns.db.sideAutoHide or not panel:IsShown() then
+        idle = 0
+        if veiled then Veil(false, true) end
+        return
+    end
+    local fighting = UnitAffectingCombat("player") or InCombatLockdown()
+    local over = Over()
+    local routing = current and current.key == "zone" and not closed
+        and ns.zoneRoute and ns.zoneRoute.Shown()
+    if fighting or over or routing or (ns.side.Dragging and ns.side.Dragging()) then
+        idle = 0
+        if veiled then Veil(false) end
+        return
+    end
+    idle = idle + dt
+    if not veiled and idle >= Num("sideHideAfter", 1, 600) then Veil(true) end
+end
+
 -- --------------------------------------------------------------- immersion
 -- Faded when idle (Shared > Visibility & fading, Immersion Mode): the
 -- panel's box (the dress: its ink, trim, rules and the divider) at its faded
@@ -579,12 +687,6 @@ end
 -- with the chat's bare chrome).
 local inCombat = false
 local fader, wanted
-
-local function Num(key, lo, hi)
-    local v = tonumber(ns.db[key])
-    if v == nil then v = tonumber(ns.OptionBase(key)) or lo end
-    return math.max(lo, math.min(hi, v))
-end
 
 function ns.SideWanted()
     local db = ns.db
@@ -613,7 +715,7 @@ local function Immersion()
     fader = ns.Fader({
         GetAlpha = function() return dress:GetAlpha() end,
         SetAlpha = function(_, a)
-            dress:SetAlpha(a)
+            dress:SetAlpha(a * veil)
             if ns.CornerPaint then ns.CornerPaint(1) end
         end,
     })
@@ -624,6 +726,7 @@ local function Immersion()
     watch:SetScript("OnUpdate", function(_, dt)
         since = since + dt
         if since < 0.1 then return end
+        if ns.side.AutoHide then ns.side.AutoHide(since) end
         since = 0
         Immerse()
     end)

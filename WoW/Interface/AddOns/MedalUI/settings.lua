@@ -112,6 +112,8 @@ local DEFAULTS = {
     chatImmersion = false, chatBareCombat = false, chatBareDelay = 4, chatBands = 0.45,
     sideImmersion = false, sideFadedAlpha = 0.5, sideShowCombat = true, sideShowTarget = true,
     sideShowHurt = false, sideShowGroup = false, sideShowMouse = true, sideFadeIn = 0.2, sideFadeOut = 0.6,
+    -- (2026-12-01) left alone sideHideAfter seconds, the panel gone but the current tab's glyph
+    sideAutoHide = true, sideHideAfter = 10,
     -- the corner strips as drawers (strips/drawer.lua): information resting
     -- on the row, the menu keys unrolled over it by the chevron beside the medallion
     stripDrawerLeft = true, stripDrawerRight = true,

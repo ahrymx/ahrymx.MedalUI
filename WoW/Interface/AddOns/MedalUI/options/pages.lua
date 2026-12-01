@@ -808,7 +808,8 @@ local function Shared(list)
                         or Tip(Tr["The Reticule's: choose it on Profiles to use it."],
                             Group(Tr["Console: Minimal OoC Mode"]))),
                     On("immersion", Mirror(Tr["Chat & side panel"], { "chatImmersion", "chatBareCombat",
-                        "sideImmersion", "sideFadedAlpha", "sideShowCombat", "sideShowTarget", "sideShowMouse" },
+                        "sideImmersion", "sideFadedAlpha", "sideShowCombat", "sideShowTarget", "sideShowMouse",
+                        "sideAutoHide", "sideHideAfter" },
                         Tr["The chat bare when idle, its box back on use; the side panel's background faded when "
                             .. "idle."])),
                     On("immersion", GroupMinimal()),
@@ -834,7 +835,8 @@ local function Shared(list)
                     Mirror(Tr["Edge Draw"], { "trayDelay" }),
                     Mirror(Tr["Chat"], { "chatImmersion", "chatBareCombat", "chatBareDelay", "chatBands" }),
                     Mirror(Tr["Side panel"], { "sideImmersion", "sideFadedAlpha", "sideShowCombat", "sideShowTarget",
-                        "sideShowHurt", "sideShowGroup", "sideShowMouse", "sideFadeIn", "sideFadeOut" }),
+                        "sideShowHurt", "sideShowGroup", "sideShowMouse", "sideFadeIn", "sideFadeOut", "sideAutoHide",
+                        "sideHideAfter" }),
                 })),
             },
             {
@@ -1625,6 +1627,16 @@ function ns.OptionPages()
                     Check("sideShowMouse", Tr["On mouseover"], Tr["Whole while the pointer is over the panel."]),
                     Seconds("sideFadeIn", Tr["Fade in"], Tr["How long it takes to come back."]),
                     Seconds("sideFadeOut", Tr["Fade out"], Tr["How long it takes to fade."])),
+                -- (2026-12-01, the user's)
+                Switched(Check("sideAutoHide", Tr["Side panel: Auto hide"],
+                        Tr["Left alone, the whole panel fades away but for the glyph of the tab it shows, lit. "
+                            .. "The pointer where the panel is brings it back, and so does combat; it never fades "
+                            .. "in combat, nor while the Zone tab shows the Guide's route. It fades in and out "
+                            .. "at the speeds set above."]),
+                    Tr["Auto hide"],
+                    { kind = "slider", key = "sideHideAfter", label = Tr["After inactivity"], min = 2, max = 120,
+                        step = 1, tip = Tr["How long the pointer is off the panel, out of combat, before it hides."],
+                        text = function(v) return string.format(Tr["%ds"], math.floor(v + 0.5)) end }),
             },
         },
         {

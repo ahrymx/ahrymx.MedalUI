@@ -556,10 +556,30 @@ ns.On("PLAYER_LOGIN", function()
 
     -- The side panel's Zone tab takes the map into its well (a frame), and
     -- gives it back (nil). The well clips the pins, as the clip here does.
+    -- (2026-12-01, the user's) the side panel faded away (Auto hide): the
+    -- map lent to it hidden outright, its blips with it (they draw at whole
+    -- alpha whatever the map's); shown again as it comes back, or as the
+    -- Zone tab gives it back
+    local veiled, hidByVeil = false, false
+    local function Veiled()
+        local hide = veiled and lent ~= nil
+        if hide and Minimap:IsShown() then
+            Minimap:Hide()
+            hidByVeil = true
+        elseif not hide and hidByVeil then
+            hidByVeil = false
+            Minimap:Show()
+        end
+    end
+    function ns.VeilMinimap(on)
+        veiled = on and true or false
+        Veiled()
+    end
     function ns.LendMinimap(to)
         if to == lent then return end
         lent = to
         Locate()
+        Veiled()
     end
     -- (2026-12-01) the well it is lent to resized (the side panel's height
     -- dragged): fitted to it again

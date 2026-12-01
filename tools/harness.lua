@@ -11452,6 +11452,89 @@ if sidePass then
         GetCursorPosition = realCursor
     end)()
 
+    -- --------------------------------------------------------- auto hide
+    -- (2026-12-01, the user's) left alone sideHideAfter seconds, the panel
+    -- fades to nothing but the current tab's glyph, lit (nothing hidden: the
+    -- Zone tab keeps the minimap); the pointer where the tabs are, or
+    -- combat, brings it back; off, never
+    ;(function()
+        local fin, fout = ns.db.sideFadeIn, ns.db.sideFadeOut
+        ns.db.sideFadeIn, ns.db.sideFadeOut = 0, 0
+        local function state(tag)
+            local tabs, lit = {}, {}
+            for _, v in ipairs(side.views) do
+                if v.tab and v.tab.shown then
+                    table.insert(tabs, v.key .. string.format("@%.1f", v.tab.glyph:GetAlpha()))
+                    if v.tab.lit:GetAlpha() > 0 then table.insert(lit, v.key) end
+                end
+            end
+            local zb = views.zone and views.zone.body
+            print("side autohide " .. tag, "veiled=" .. tostring(side.Veiled()),
+                string.format("area=%s@%.1f dress@%.1f", tostring(side.area.shown), side.area:GetAlpha(),
+                    side.dress:GetAlpha()),
+                "tabs=" .. table.concat(tabs, ","), "lit=" .. table.concat(lit, ","),
+                "zone body shown=" .. tostring(zb and zb.shown), "minimap shown=" .. tostring(Minimap.shown ~= false))
+        end
+        local over = side.panel.IsMouseOver
+        local rowOver = side.row.IsMouseOver
+        side.panel.IsMouseOver = function() return false end
+        side.row.IsMouseOver = function() return false end
+        ns.db.sideAutoHide = false
+        side.AutoHide(30)
+        state("off, 30s alone")
+        ns.db.sideAutoHide, ns.db.sideHideAfter = true, 10
+        side.AutoHide(4)
+        state("on, 4s alone")
+        side.AutoHide(7)
+        state("on, 11s alone")
+        side.panel.IsMouseOver = function() return true end
+        side.AutoHide(0.1)
+        state("the pointer where the panel was")
+        side.panel.IsMouseOver = function() return false end
+        side.AutoHide(11)
+        state("11s alone again")
+        fire("PLAYER_REGEN_DISABLED")
+        inCombat = true
+        side.AutoHide(0.1)
+        state("combat")
+        side.AutoHide(60)
+        state("combat, 60s")
+        inCombat = false
+        fire("PLAYER_REGEN_ENABLED")
+        side.AutoHide(11)
+        state("out of combat, 11s alone")
+        -- the Zone tab with the Guide's route up: held; another tab, not
+        local zone = views.zone
+        local was = ns.zoneRoute.Shown
+        ns.zoneRoute.Shown = function() return true end
+        if zone then
+            local meter
+            for _, v in ipairs(side.views) do if v.key == "meter" then meter = v end end
+            zone.tab.scripts.OnClick(zone.tab, "LeftButton")
+            side.AutoHide(30)
+            state("zone, route on, 30s alone")
+            ns.zoneRoute.Shown = function() return false end
+            zone.Refresh()
+            side.AutoHide(11)
+            state("zone, route off, 11s alone")
+            side.panel.IsMouseOver = function() return true end
+            side.AutoHide(0.1)
+            state("zone, the pointer where the panel was")
+            side.panel.IsMouseOver = function() return false end
+            ns.zoneRoute.Shown = function() return true end
+            meter.tab.scripts.OnClick(meter.tab, "LeftButton")
+            side.AutoHide(11)
+            state("meter, route on, 11s alone")
+            side.Veil(false)
+        end
+        ns.zoneRoute.Shown = was
+        ns.db.sideAutoHide = false
+        side.AutoHide(0.1)
+        state("off again")
+        side.panel.IsMouseOver, side.row.IsMouseOver = over, rowOver
+        ns.db.sideFadeIn, ns.db.sideFadeOut = fin, fout
+    end)()
+
     -- --------------------------------------------------------- auras
     local A = views.auras
     if not A or not A.body then
