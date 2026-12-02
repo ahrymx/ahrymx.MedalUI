@@ -254,6 +254,16 @@ def plate():
     return slab(shape(), FADE_A, FADE_B)
 
 
+def plate_foot():
+    """(2026-12-02, the user's pick "A") the Zone tab's step row, hung from
+    the wide map's foot: the plate's end, its top corner square (flush with
+    the map's), its foot's cut as the plate's (CHAMFER: plate-face starts
+    from FADE_A, where the cut ends); strips/zoneroute.lua lays it as
+    bars/free.lua lays the plate's"""
+    pts = [(EDGE_X, TOP), (W + 40, TOP), (W + 40, BOT), (EDGE_X + CHAMFER, BOT), (EDGE_X, BOT - CHAMFER)]
+    return slab(pts, FADE_A, FADE_B)
+
+
 def pier():
     """the pier: rows TOP..BOT as the plate's (bars/free.lua stretches its
     middle row to its height), its face its own, whole"""
@@ -618,6 +628,7 @@ if __name__ == "__main__":
     glyphs = {n: toolkit_glyph(n) for n in ("toolkit", "toolkit-pushed")}
     keys = {(w, p): key(w, p) for w in ("up", "down") for p in (False, True)}
     to_tga(plate(), "plate")
+    to_tga(plate_foot(), "plate-foot")
     to_tga(plate_face(), "plate-face")
     to_tga(pier(), "pier")
     to_tga(socket(), "socket")
@@ -633,5 +644,5 @@ if __name__ == "__main__":
     to_tga(key_highlight(), "key-highlight")
     to_tga(glyphs["toolkit"], "toolkit-glyph")
     to_tga(glyphs["toolkit-pushed"], "toolkit-glyph-pushed")
-    print("media/bar: plate, plate-face, pier, socket, rule, seat-drawer, seat-pager, groove, groove-sink, fill-cap,"
+    print("media/bar: plate, plate-foot, plate-face, pier, socket, rule, seat-drawer, seat-pager, groove, groove-sink, fill-cap,"
           " key-up(-pushed), key-down(-pushed), key-highlight, toolkit-glyph(-pushed)")

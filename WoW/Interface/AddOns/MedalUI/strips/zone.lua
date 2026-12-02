@@ -59,6 +59,12 @@ local Tr = ns.L
 
 local PARTS = ns.media .. "strips\\"
 local ROW, LINE, HEAD, GAP = 18, 13, 22, 1    -- a quest's row and an objective's line: at 11 points (Sized)
+-- (2026-12-02, the user's: the step row's plate on the drawn map's foot) the
+-- head line given up while it shows: the rows start under the plate's
+-- overhang past the map into the list (zoneroute.lua's plate, 22 tall, its
+-- top a pixel over the well's foot, the list GAP below it)
+local STEP_TOP = 14
+local stepping = false
 local SIZE, SIZE_MIN, SIZE_MAX = 11, 9, 14   -- the list's text, in points (zoneFontSize)
 local TICK = "Interface\\RaidFrame\\ReadyCheck-Ready"
 local SWORD = "Interface\\CURSOR\\Attack"    -- the game's attack cursor
@@ -66,6 +72,8 @@ local GOLD = ns.gold.light
 local GOLD_D = ns.gold.dark
 local LABEL_RULE = ns.Themed({ 0.353, 0.29, 0.157 })    -- a label's rule
 local DIM = { 0.70, 0.66, 0.55 }
+local DONE_A = 0.45             -- a finished objective's words and count: dimmed so
+local PROGRESS_H = 2            -- a quest's progress hairline, at its row's foot
 local STRIPES, RULE = 0.3, 0.6      -- an untracked quest's stripes (the quest log's); the hairline's alpha
 
 local body, well, hold, list, place, counts, empty, label
@@ -497,6 +505,38 @@ local function Row()
     r.rule:SetPoint("BOTTOMRIGHT", r, "TOPRIGHT", 0, 0)
     r.rule:SetHeight(1)
     r.rule:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], RULE)
+    -- (2026-12-02, the user's pick 5 "A") a quest's progress: a hairline
+    -- across its row's foot, from its title, filled to have / need
+    r.track = r:CreateTexture(nil, "BORDER", nil, 1)
+    r.track:SetHeight(PROGRESS_H)
+    r.track:SetColorTexture(0, 0, 0, 0.45)
+    r.fill = r:CreateTexture(nil, "BORDER", nil, 2)
+    r.fill:SetHeight(PROGRESS_H)
+    r.fill:SetColorTexture(GOLD_D[1] * 1.4, GOLD_D[2] * 1.4, GOLD_D[3] * 1.4, 0.9)
+    r.fill:SetPoint("BOTTOMLEFT", r.track, "BOTTOMLEFT")
+    -- (pick 4 "A") a finished objective: dimmed, its words struck through
+    r.strike = r:CreateTexture(nil, "OVERLAY")
+    r.strike:SetHeight(1)
+    r.strike:SetColorTexture(DIM[1], DIM[2], DIM[3], DONE_A)
+    -- (pick 6 "A") the step on the wide map's plate: a gold edge round its
+    -- row, heavier down its left
+    r.step = {}
+    for i, side in ipairs({ "LEFT", "TOP", "RIGHT", "BOTTOM" }) do
+        local t = r:CreateTexture(nil, "OVERLAY", nil, 1)
+        t:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], i == 1 and 1 or 0.7)
+        local w = i == 1 and 2 or 1
+        if side == "LEFT" or side == "RIGHT" then
+            t:SetPoint("TOP" .. side)
+            t:SetPoint("BOTTOM" .. side)
+            t:SetWidth(w)
+        else
+            t:SetPoint(side .. "LEFT")
+            t:SetPoint(side .. "RIGHT")
+            t:SetHeight(w)
+        end
+        t:Hide()
+        r.step[i] = t
+    end
     -- a kill objective's sword, before the line's indent
     r.sword = r:CreateTexture(nil, "ARTWORK")
     r.sword:SetSize(12, 12)
@@ -579,7 +619,15 @@ local function Fill(r, line, odd, top)
     r.far = nil
     r.icon:SetShown(item and true or false)
     r.sword:Hide()
+    r.sword:SetAlpha(1)
     r.rate:Hide()
+    r.track:Hide()
+    r.fill:Hide()
+    r.strike:Hide()
+    -- the step on the wide map's plate (zoneroute.lua's): its row edged
+    local R = ns.zoneRoute
+    local step = stepping and not (line.objective or line.item) and q ~= nil and R.HeadEntry() == q
+    for _, t in ipairs(r.step) do t:SetShown(step) end
     if item then
         local n = ItemCount(item)
         r:SetHeight(ROW)
@@ -635,8 +683,18 @@ local function Fill(r, line, odd, top)
         local room = (list:GetWidth() or 0) - 20 - lead - 6 - 3 - (r.count:GetStringWidth() or 0)
         local words, kill = Short(Words(o), room, r.text, o.kind)
         r.text:SetText(words)
-        r.text:SetTextColor(unpack(DIM))
+        local done = o.done or (b > 0 and a >= b)
+        local alpha = done and DONE_A or 1
+        r.text:SetTextColor(DIM[1], DIM[2], DIM[3], alpha)
+        r.count:SetTextColor(DIM[1], DIM[2], DIM[3], alpha)
         r.sword:SetShown(kill)
+        r.sword:SetAlpha(alpha)
+        if done then
+            r.strike:ClearAllPoints()
+            r.strike:SetPoint("LEFT", r.text, "LEFT", 0, 0)
+            r.strike:SetWidth(math.max(1, math.min(r.text:GetStringWidth() or 0, room)))
+            r.strike:Show()
+        end
         -- its own clicks (Shift: its line in the chat box) and its quest's tooltip
         r:EnableMouse(true)
         Wash(r, q)
@@ -658,6 +716,15 @@ local function Fill(r, line, odd, top)
         r.text:SetPoint("RIGHT", done and r.tick or r.count, "LEFT", -4, 0)
         r.text:SetText(q.title)
         r.text:SetTextColor(unpack(done and DIM or ns.colors.text))
+        if not done and need > 0 then
+            r.track:ClearAllPoints()
+            r.track:SetPoint("BOTTOMLEFT", lead, 1)
+            r.track:SetPoint("BOTTOMRIGHT", -3, 1)
+            r.track:Show()
+            local w = math.max(0, (list:GetWidth() or 0) - lead - 3)
+            r.fill:SetWidth(math.max(0.01, w * math.min(1, have / need)))
+            r.fill:SetShown(have > 0)
+        end
         r:EnableMouse(true)
         if Wash(r, q) then
             r.far = q.title
@@ -697,7 +764,7 @@ end
 
 -- the rows from first, as many as fit: { line, y, h }
 local function Plan(from)
-    local out, y, height = {}, HEAD, list:GetHeight()
+    local out, y, height = {}, stepping and STEP_TOP or HEAD, list:GetHeight()
     for i = from + 1, #lines do
         local l = lines[i]
         local h = l.objective and LINE or ROW + GAP
@@ -978,10 +1045,11 @@ function view.Build(f)
         Guide = Guide, Click = ClickLine, Tip = Tip, Light = Light, Refresh = function() Refresh() end,
         -- (2026-12-02, the user's) the wide map's step row takes the head
         -- line: the counts and the coordinates away while it shows
-        HeadLine = function(stepping)
-            counts:SetShown(not stepping)
-            counts.hold:SetShown(not stepping)
-            place:SetShown(not stepping)
+        HeadLine = function(on)
+            stepping = on and true or false
+            counts:SetShown(not on)
+            counts.hold:SetShown(not on)
+            place:SetShown(not on)
         end,
         Holds = function() return view.Holds() end,
         Lend = function() Lend() end,

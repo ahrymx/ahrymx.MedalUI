@@ -8469,7 +8469,9 @@ if sidePass then
                         r.fold.text or "", r.line.objective and "  " or "",
                         r.sword and r.sword.shown and "(sword)" or "",
                         tostring(r.text.text), tostring(r.count.text), r.stripes.shown and " striped" or "",
-                        r.tick.shown and " tick" or "", r.h) .. (r.lock and r.lock.shown and " lock" or ""))
+                        r.tick.shown and " tick" or "", r.h) .. (r.lock and r.lock.shown and " lock" or "")
+                        -- (2026-12-02, the user's pick 4 "A") a finished objective struck through
+                        .. (r.strike and r.strike.shown and " struck" or ""))
                 end
             end
         end
@@ -10162,18 +10164,65 @@ if sidePass then
                 -- the head's title cut before the time, the time at the right;
                 -- the counts and coordinates gone while it shows
                 local row = R.row
+                -- (2026-12-02, the user's pick 6 "A") the title off the plate: the
+                -- route's steps as their badges, the head's lit, those before it
+                -- dimmed; the list's row of the step edged in gold
                 local function stepRow(tag)
-                    local tp = row.title.points or {}
-                    local hp = row.hit.points or {}
+                    local pips = {}
+                    for _, b in ipairs(row.pip or {}) do
+                        if b.shown ~= false and b.line then
+                            pips[#pips + 1] = tostring(b.badge.label.text)
+                                .. (b.badge.head and "*" or "") .. ((b.alpha or 1) < 1 and "~" or "")
+                                .. "=" .. tostring(b.line.quest.title)
+                        end
+                    end
+                    local edged = {}
+                    for _, r in ipairs(list.all_) do
+                        if r.kind == "Button" and r.shown and r.line and r.step and r.step[1].shown ~= false then
+                            edged[#edged + 1] = tostring(r.line.quest.title)
+                        end
+                    end
                     print("zone step row " .. tag, "shown=" .. tostring(row.shown ~= false),
-                        "count=" .. tostring(row.count.text), "title=" .. tostring(row.title.text),
+                        "count=" .. tostring(row.count.text), "pips=" .. table.concat(pips, " "),
                         "time=" .. tostring(row.time.text),
                         "back=" .. tostring(row.back:IsEnabled()) .. " next=" .. tostring(row.next:IsEnabled()),
-                        "title to " .. tostring(hp.RIGHT and hp.RIGHT[1] == row.well and "the time's seat" or "?")
-                            .. " nowrap=" .. tostring(row.title.wrap == false),
-                        "counts=" .. tostring(z.counts.shown ~= false) .. " place=" .. tostring(z.place.shown ~= false))
+                        "edged=" .. table.concat(edged, ","),
+                        "counts=" .. tostring(z.counts.shown ~= false) .. " place=" .. tostring(z.place.shown ~= false),
+                        (function()
+                            -- the list's first row: under the plate's overhang while
+                            -- the row shows, else under the head line
+                            local lq, top = resolve(list), nil
+                            for _, r in ipairs(list.all_) do
+                                if r.kind == "Button" and r.shown and r.line then
+                                    local y = resolve(r)[2] - lq[2]
+                                    top = top and math.min(top, y) or y
+                                end
+                            end
+                            return "first row " .. (top and string.format("%.0f", top) or "-") .. " under the list's top"
+                        end)())
                 end
                 stepRow("wide")
+                -- (picks 4 and 5 "A") each quest's progress hairline, filled to
+                -- have / need; a finished objective dimmed, struck through
+                ;(function()
+                    local o = {}
+                    for _, r in ipairs(list.all_) do
+                        if r.kind == "Button" and r.shown and r.line then
+                            local l = r.line
+                            if l.objective then
+                                o[#o + 1] = string.format("  %s %s a=%.2f strike=%s", tostring(r.text.text),
+                                    tostring(r.count.text), r.text.textColor and r.text.textColor[4] or 1,
+                                    tostring(r.strike.shown ~= false and r.strike.w and string.format("%.0f", r.strike.w) or "-"))
+                            elseif not l.item then
+                                local tr = r.track.shown ~= false and resolve(r.track)
+                                o[#o + 1] = string.format("%s %s track=%s fill=%s", tostring(r.line.quest.title),
+                                    tostring(r.count.text), tr and string.format("%.0f", tr[3] - tr[1]) or "-",
+                                    r.fill.shown ~= false and r.track.shown ~= false and string.format("%.0f", r.fill.w or -1) or "-")
+                            end
+                        end
+                    end
+                    print("zone list progress, wide", table.concat(o, " | "))
+                end)()
                 -- (2026-12-02, the user's) the row as bar 1's plate: its ends at
                 -- the art's scale either side of the holder, the body across,
                 -- the face at bar 1's grain, bar 1's keys turned, the seats
@@ -10182,14 +10231,29 @@ if sidePass then
                         local q = resolve(t)
                         return string.format("%.1f,%.1f %.1fx%.1f", q[1], q[2], q[3] - q[1], q[4] - q[2])
                     end
-                    local lq, hq = resolve(list), resolve(row.hold)
+                    -- (on the map's frame's foot and sides, whatever the zoom: here
+                    -- the art drawn shorter than the frame; then zoomed out)
+                    local fq, hq = resolve(_G.MedalUIZoneRoute), resolve(row.hold)
                     local tc = row.face.coords or {}
+                    local edge = (48 - 16) * 22 / 224
                     print("zone step plate", "hold " .. rr(row.hold),
-                        string.format("plate top %.1f over the list's", lq[2] - (hq[2] - 4)), string.format("visible ends %.1f, %.1f from the list's sides", (hq[1] - (48 - 16) * 22 / 224) - lq[1], lq[3] - (hq[3] + (48 - 16) * 22 / 224)),
+                        string.format("plate top %.1f under the frame's top, of %.1f", (hq[2] - 3) - fq[2], fq[4] - fq[2]),
+                        string.format("visible ends %.1f, %.1f from the frame's sides", (hq[1] - edge) - fq[1], fq[3] - (hq[3] + edge)),
+                        "ends " .. tostring(row.endL.texture):match("[^\\]*$") .. "/" .. tostring(row.endR.texture):match("[^\\]*$"),
                         "endL " .. rr(row.endL), "body " .. rr(row.body), "endR " .. rr(row.endR),
                         "face " .. rr(row.face), string.format("face coords %.3f-%.3f x %.3f-%.3f",
                             tc[1] or -1, tc[2] or -1, tc[3] or -1, tc[4] or -1),
                         "seat " .. rr(row.seat), "time's seat " .. rr(row.well),
+                        (function()
+                            R.Zoom(-1)
+                            settle()
+                            local q = resolve(row.hold)
+                            local out = string.format("zoomed out: plate top %.1f, ends %.1f, %.1f",
+                                (q[2] - 3) - fq[2], (q[1] - edge) - fq[1], fq[3] - (q[3] + edge))
+                            R.Zoom(1)
+                            settle()
+                            return out
+                        end)(),
                         "keys " .. tostring(row.back:GetNormalTexture() and row.back:GetNormalTexture().texture)
                             .. "@" .. tostring(row.back:GetNormalTexture() and row.back:GetNormalTexture().rotation)
                             .. " " .. tostring(row.next:GetNormalTexture() and row.next:GetNormalTexture().texture))

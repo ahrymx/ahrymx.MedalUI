@@ -55,21 +55,23 @@ local GOLD, GOLD_D = ns.gold.light, ns.gold.dark
 local INK = { 0.078, 0.063, 0.039 }
 local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local ARROW = "Interface\\Minimap\\MinimapArrow"
-local ROW_HEAD = 22              -- the step row: the list's head line (zone.lua's HEAD)
 -- (2026-12-02, the user's) the row as Unbound bar 1's plate (bars/free.lua's
 -- numbers, media/bar's art): its holder HOLD_H tall, the plate PLATE_PAD
--- past it, its top on the map's foot (MAP_GAP over the list's top); its
--- visible ends (the art's shadow, PLATE_EDGE columns, past them) flush with
--- the map's sides. (2026-12-02, the user's: "a bit bulky") slimmer than
--- bar 1's proportions: a thinner pad, so a thinner rim
+-- past it. (2026-12-02, the user's: flush with the map's borders; then
+-- "it should not stick to the map, just its container") it hangs from the
+-- map's frame's foot, its visible ends (the art's shadow, PLATE_EDGE
+-- columns, past them) on the frame's sides, whatever the zoom draws in it
+-- (RowPlace). ("a bit bulky", twice) slimmer than bar 1's proportions: a
+-- thinner pad, so a thinner rim; ("bigger text ... a little taller") 22
+-- tall, its words the list's size
 local BAR = ns.media .. "bar\\"
-local PLATE_ROWS, PLATE_EDGE, PLATE_PAD = 224, 16, 4
+local PLATE_ROWS, PLATE_EDGE, PLATE_PAD = 224, 16, 3
 local PLATE_JOIN, PLATE_FADE = 48, 8
 local PLATE_BODY = { 246, 250 }
 local UA = 224 / 80             -- bar 1's art rows per game unit (art/bars/gen_plate.py): the face's grain
-local HOLD_H, MAP_GAP = 14, 8   -- (MAP_GAP: zone.lua's GAP, the map over the list)
+local HOLD_H = 16
 local SEAT = 1.5                -- a seat round its box
-local KEY, COUNT_W = 13, 24     -- the stepper's keys, and its count between them
+local KEY, COUNT_W = 14, 30     -- the stepper's keys, and its count between them
 local TIME_PAD = 6              -- the time's seat round its words, each side
 local STOP, PIP = 20, 16        -- a stop's ring, and a rim pip's, in pixels (2026-12-01: were 15, 11)
 local SPREAD = 18               -- stops nearer than this are pushed apart
@@ -89,8 +91,10 @@ local TICK = 0.1                -- seconds between looks at where you stand
 local hooks                     -- zone.lua's: Guide, Click, Tip, Light, Refresh, Holds, Lend
 local well, list, frame, canvas, pins, back, arrow, widen, eta
 local row                       -- the wide map's step row, over the list's head line
-local RowFace                   -- (below)
+local RowFace, RowPlace         -- (below)
+local rowAt                     -- where RowPlace put the plate
 local stepAt, stepCount         -- the head's place among the route's stops, in the Guide's order
+local stepOrder = {}            -- those stops in that order: { entry, label }
 local tiles, stops = {}, {}
 local explored = {}             -- the explored areas' textures, over the tiles
 local art                       -- the map's art: { map, w, h, tw, th, textures }
@@ -771,9 +775,70 @@ end
 
 -- (2026-12-02, the user's pick "A, Stepper first") the wide map's row,
 -- in the list's head line (zone.lua hides its counts and coordinates
--- then): < 3/7 > stepping through the Guide, a rule, the head's quest
--- title (cut short with "..." before it reaches the time), the time to
--- reach it at the right. Only with the Guide's order: its steps.
+-- then): < 3/7 > stepping through the Guide, the route's steps as their
+-- badges (Pips: the title off the plate, 2026-12-02, the user's; the list
+-- edges the step's row), the time to reach it at the right. Only with the
+-- Guide's order: its steps.
+-- (2026-12-02, the user's pick 6 "A", "instead of diamonds, use the icon
+-- of the step") the plate's middle: the route's steps in the Guide's order,
+-- each its map stop's badge (its mark or number); the head's as on the map,
+-- those before it dimmed. As many as fit between the stepper's seat and the
+-- time's, round the head. Each tips and clicks as its quest's row.
+local PIP_S, PIP_GAP = 15, 4
+local DONE_PIP = 0.4
+local function Pip(i)
+    local b = row.pip[i]
+    if b then return b end
+    b = CreateFrame("Button", nil, row.pips)
+    b:SetSize(PIP_S, PIP_S)
+    b.badge = R.Badge(b, PIP_S)
+    b.badge:SetAllPoints()
+    R.Lozenge(b.badge)
+    b.badge.size = PIP_S
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
+    b:SetScript("OnClick", function(self, mouse) if self.line then hooks.Click(self, self.line, mouse) end end)
+    b:SetScript("OnEnter", function(self)
+        if not self.line then return end
+        hooks.Light(self.line.quest.id)
+        hooks.Tip(self)
+    end)
+    b:SetScript("OnLeave", function()
+        hooks.Light(nil)
+        GameTooltip:Hide()
+    end)
+    row.pip[i] = b
+    return b
+end
+local function Pips()
+    if not (row and row:IsShown()) then return end
+    local px = (HOLD_H + 2 * PLATE_PAD) / PLATE_ROWS
+    local holdW = (row.span or 0) - 2 * (PLATE_JOIN - PLATE_EDGE) * px
+    local wellW = row.well:IsShown() and (row.well:GetWidth() or 0) - SEAT or 0
+    local room = math.max(0, holdW - (2 * KEY + COUNT_W) - 8 - wellW - 8)
+    local pitch = PIP_S + PIP_GAP
+    local n = #stepOrder
+    local fit = math.min(n, math.max(0, math.floor((room + PIP_GAP) / pitch)))
+    local at = stepAt or 1
+    local from = math.max(1, math.min(at - math.floor(fit / 2), n - fit + 1))
+    local x0 = (room - (fit * pitch - PIP_GAP)) / 2 + PIP_S / 2
+    for j = 1, fit do
+        local i = from + j - 1
+        local s = stepOrder[i]
+        local b = Pip(j)
+        b:ClearAllPoints()
+        b:SetPoint("CENTER", row.pips, "LEFT", x0 + (j - 1) * pitch, 0)
+        b.line = { quest = s.entry }
+        b.step = i
+        R.Paint(b.badge, s.label, i == stepAt)
+        b:SetAlpha(stepAt and i < stepAt and DONE_PIP or 1)
+        b:Show()
+    end
+    for j = fit + 1, #row.pip do
+        row.pip[j]:Hide()
+        row.pip[j].line = nil
+    end
+end
+
 local function RowTime()
     if not (row and row:IsShown()) then return end
     local c = head and Clock() or ""
@@ -782,13 +847,32 @@ local function RowTime()
     -- the time's seat as wide as its words; none without a time
     row.well:SetShown(c ~= "")
     row.well:SetWidth(c ~= "" and math.ceil(row.time:GetStringWidth() or 0) + 2 * TIME_PAD + 2 * SEAT or 0.01)
+    Pips()
+end
+-- The plate on the map's frame: its foot and sides, the frame's (not the
+-- art drawn in it, which zooming moves). Kept in rowAt (x0, x1, foot, from
+-- the frame's top left) for the rim (Paint).
+function RowPlace()
+    if not row then return end
+    local fw, fh = Size()
+    local x0, x1, foot = 0, fw, fh
+    x0, x1, foot = math.floor(x0 + 0.5), math.floor(x1 + 0.5), math.floor(foot + 0.5)
+    local at = rowAt
+    if at and at[1] == x0 and at[2] == x1 and at[3] == foot then return end
+    rowAt = { x0, x1, foot }
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", frame, "TOPLEFT", x0, -foot)
+    row:SetPoint("TOPRIGHT", frame, "TOPLEFT", x1, -foot)
+    row.span = x1 - x0
+    RowFace()
+    Pips()
 end
 -- the face's band of rows and its tiles, for the plate's size
 function RowFace()
     if not row then return end
-    -- (the list's width: the holder is its, less the ends)
+    -- (the placed width: the holder is its, less the ends)
     local px = (HOLD_H + 2 * PLATE_PAD) / PLATE_ROWS
-    local w = math.max(0, (list:GetWidth() or 0) - 2 * (PLATE_JOIN - PLATE_EDGE) * px)
+    local w = math.max(0, (row.span or 0) - 2 * (PLATE_JOIN - PLATE_EDGE) * px)
     local fade = PLATE_FADE * px
     local rows = math.min(256, (HOLD_H + 2 * PLATE_PAD) * UA)
     local top = (256 - rows) / 2
@@ -803,8 +887,6 @@ local function StepRow()
     if not on then return end
     RowFace()
     row.count:SetText(stepAt and format("%d/%d", stepAt, stepCount) or "-")
-    row.title:SetText(head and head.title or Tr["Nothing here at your level."])
-    row.title:SetTextColor(head and 1 or 0.55, head and 0.95 or 0.52, head and 0.8 or 0.45)
     local G = ns.questGuide
     for _, b in ipairs({ row.back, row.next }) do
         local can = G ~= nil and head ~= nil
@@ -814,6 +896,7 @@ local function StepRow()
         b:SetAlpha(can and 1 or 0.45)
     end
     RowTime()
+    Pips()
 end
 function R.StepRow() return row end
 
@@ -822,6 +905,7 @@ local groups = {}               -- the badges drawn: stops close together share 
 function R.Groups() return groups end
 local function Paint()
     local v = View()
+    RowPlace()
     if not (v and art) then
         for _, t in ipairs(tiles) do t:Hide() end
         for _, t in ipairs(explored) do t:Hide() end
@@ -842,8 +926,10 @@ local function Paint()
         return
     end
     local fw, fh = Size()
-    -- the rim stays clear of the wide view's foot
+    -- the rim stays clear of the wide view's foot: above the step row's
+    -- plate, while it shows
     local rh = fh
+    if row and row:IsShown() and rowAt then rh = math.min(fh, rowAt[3]) end
     local k = IconScale()
     local STOP, PIP, SPREAD = STOP * k, PIP * k, SPREAD * k     -- (this paint's, scaled)
     -- each stop's place; out of this zone or the view, on the rim toward it.
@@ -957,6 +1043,7 @@ function R.Draw(plan, top)
     local shown = R.Shown()
     frame:SetShown(shown)
     stepAt, stepCount = nil, 0
+    stepOrder = {}
     if not shown then StepRow() return end
     local before = zone
     zone = ZoneMap()
@@ -985,6 +1072,8 @@ function R.Draw(plan, top)
     -- route from you: the head first, then the rest still to do in the
     -- Guide's order, those before the head among them (their labels kept)
     stepCount = #route
+    stepOrder = {}
+    for i, s in ipairs(route) do stepOrder[i] = { entry = s.entry, label = s.label } end
     for i, s in ipairs(route) do
         if s.entry == head then
             stepAt = i
@@ -1146,18 +1235,19 @@ function R.Build(well_, list_, hooks_)
     -- stepper's keys (bar 1's, turned) in its stepper's seat, the time in
     -- the drawer's; the title on the face
     row = CreateFrame("Frame", nil, list)
-    row:SetPoint("TOPLEFT", 0, 0)
-    row:SetPoint("TOPRIGHT", 0, 0)
-    row:SetHeight(ROW_HEAD)
-    row:SetFrameLevel(list:GetFrameLevel() + 20)
-    -- the holder the plate stands round: PLATE_PAD past it above (to the
-    -- map's foot, the GAP above the list) and below
+    row:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, 0)
+    row:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+    row:SetHeight(HOLD_H + 2 * PLATE_PAD)
+    -- (over the map's pins and its labels: it may lie on the frame)
+    row:SetFrameLevel(math.max(list:GetFrameLevel() + 20, eta:GetFrameLevel() + 4))
+    -- the holder the plate stands round: PLATE_PAD past it above (its top
+    -- on the drawn map's foot) and below
     local px = (HOLD_H + 2 * PLATE_PAD) / PLATE_ROWS
     local reach, tall = PLATE_JOIN * px, 256 * px
     local inset = (PLATE_JOIN - PLATE_EDGE) * px        -- the end's visible part
     local hold = CreateFrame("Frame", nil, row)
-    hold:SetPoint("TOPLEFT", inset, MAP_GAP - PLATE_PAD)
-    hold:SetPoint("TOPRIGHT", -inset, MAP_GAP - PLATE_PAD)
+    hold:SetPoint("TOPLEFT", inset, -PLATE_PAD)
+    hold:SetPoint("TOPRIGHT", -inset, -PLATE_PAD)
     hold:SetHeight(HOLD_H)
     row.hold = hold
     local function tex(layer, sub, file)
@@ -1173,11 +1263,13 @@ function R.Build(well_, list_, hooks_)
     row.face:SetTexture(BAR .. "plate-face", "REPEAT", "CLAMP")
     row.face:SetPoint("TOPLEFT", -PLATE_FADE * px, PLATE_PAD)
     row.face:SetPoint("BOTTOMRIGHT", PLATE_FADE * px, -PLATE_PAD)
-    row.endL = tex("BACKGROUND", -1, "plate")
+    -- (2026-12-02, the user's pick "A") the ends' top corners square, flush
+    -- with the map's: plate-foot, the plate's end so cut (art/bars/gen_plate.py)
+    row.endL = tex("BACKGROUND", -1, "plate-foot")
     row.endL:SetTexCoord(0, PLATE_JOIN / 256, 0, 1)
     row.endL:SetSize(reach, tall)
     row.endL:SetPoint("TOPRIGHT", hold, "TOPLEFT", 0, artTop)
-    row.endR = tex("BACKGROUND", -1, "plate")
+    row.endR = tex("BACKGROUND", -1, "plate-foot")
     row.endR:SetTexCoord(PLATE_JOIN / 256, 0, 0, 1)
     row.endR:SetSize(reach, tall)
     row.endR:SetPoint("TOPLEFT", hold, "TOPRIGHT", 0, artTop)
@@ -1212,7 +1304,7 @@ function R.Build(well_, list_, hooks_)
     -- (key-up turned a quarter left points left; key-down, right)
     row.back = Step("key-up", -1, Tr["Back a step"])
     row.back:SetPoint("LEFT", 0.5, 0)
-    row.count = ns.Text(hold, 10)
+    row.count = ns.Text(hold, 11)
     row.count:SetPoint("LEFT", KEY, 0)
     row.count:SetWidth(COUNT_W)
     row.count:SetJustifyH("CENTER")
@@ -1223,38 +1315,17 @@ function R.Build(well_, list_, hooks_)
     row.well = tex("BACKGROUND", 1, "seat-drawer")
     row.well:SetPoint("TOPRIGHT", SEAT, SEAT)
     row.well:SetHeight(HOLD_H + 2 * SEAT)
-    row.time = ns.Text(hold, 10)
+    row.time = ns.Text(hold, 11)
     row.time:SetPoint("RIGHT", -TIME_PAD, 0)
     row.time:SetJustifyH("RIGHT")
     row.time:SetWordWrap(false)
     row.time:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-    -- the title on the face: from the stepper's seat to the time's, cut
-    -- short ("...") before it; it clicks, tips and lights as the head's row
-    row.hit = CreateFrame("Button", nil, hold)
-    row.hit:SetPoint("LEFT", stepW + 8, 0)
-    row.hit:SetPoint("RIGHT", row.well, "LEFT", -6, 0)
-    row.hit:SetHeight(HOLD_H)
-    row.title = ns.Text(row.hit, 11)
-    row.title:SetPoint("LEFT", 0, 0)
-    row.title:SetPoint("RIGHT", 0, 0)
-    row.title:SetJustifyH("LEFT")
-    row.title:SetWordWrap(false)
-    row.title:SetShadowColor(0, 0, 0, 1)
-    row.title:SetShadowOffset(1, -1)
-    row.hit:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
-    row.hit:SetScript("OnClick", function(self, mouse)
-        if head then hooks.Click(self, { quest = head }, mouse) end
-    end)
-    row.hit:SetScript("OnEnter", function(self)
-        if not head then return end
-        self.line = { quest = head }
-        hooks.Light(head.id)
-        hooks.Tip(self)
-    end)
-    row.hit:SetScript("OnLeave", function()
-        hooks.Light(nil)
-        GameTooltip:Hide()
-    end)
+    -- the route's steps between the stepper's seat and the time's (Pips)
+    row.pips = CreateFrame("Frame", nil, hold)
+    row.pips:SetPoint("TOPLEFT", stepW + 8, 0)
+    row.pips:SetPoint("BOTTOMLEFT", stepW + 8, 0)
+    row.pips:SetPoint("RIGHT", row.well, "LEFT", -8, 0)
+    row.pip = {}
     -- the face's tiling, for the plate's width
     hold:SetScript("OnSizeChanged", function() RowFace() end)
     row:Hide()
