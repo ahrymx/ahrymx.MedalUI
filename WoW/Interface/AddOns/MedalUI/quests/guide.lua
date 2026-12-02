@@ -251,16 +251,47 @@ local function People(id, key)
 end
 
 -- where a quest's work is done: its creatures, its objects, the creatures
--- and objects that drop its items, its places to reach
+-- and objects that drop its items, its places to reach. (2026-12-02, the
+-- user's: "step 4 was taking me to the wrong place": Shizzle's Flyer's
+-- scales done of one beast, its place still counted) Those of its
+-- objectives done in the log left out: a creature, object or item whose
+-- name is in a done objective's words. q: the log's quest, or nil.
 local workOf = {}
-local function Work(id)
-    if workOf[id] then return workOf[id] end
+local function DoneWords(q)
+    local out, key = {}, {}
+    for i, o in ipairs(q and q.objectives or {}) do
+        if o.done and type(o.text) == "string" and not ns.IsSecret(o.text) then
+            out[#out + 1] = o.text:lower()
+            key[#key + 1] = i
+        end
+    end
+    return out, table.concat(key, ",")
+end
+local function Finished(done, t, id)
+    if #done == 0 then return false end
+    local name = Get(t, id, "name")
+    if type(name) ~= "string" or name == "" then return false end
+    name = name:lower()
+    for _, w in ipairs(done) do
+        if w:find(name, 1, true) then return true end
+    end
+    return false
+end
+local function Work(id, q)
+    local done, sig = DoneWords(q)
+    local cacheKey = id .. ":" .. sig
+    if workOf[cacheKey] then return workOf[cacheKey] end
     local out = {}
     local o = List(Get(db.quests, id, "objectives"))
-    for _, c in ipairs(List(o[1])) do if type(c) == "table" then Add(out, Spots(db.npcs, c[1])) end end
-    for _, c in ipairs(List(o[2])) do if type(c) == "table" then Add(out, Spots(db.objects, c[1])) end end
+    for _, c in ipairs(List(o[1])) do
+        if type(c) == "table" and not Finished(done, db.npcs, c[1]) then Add(out, Spots(db.npcs, c[1])) end
+    end
+    for _, c in ipairs(List(o[2])) do
+        if type(c) == "table" and not Finished(done, db.objects, c[1]) then Add(out, Spots(db.objects, c[1])) end
+    end
     for _, c in ipairs(List(o[3])) do
         local item = type(c) == "table" and c[1]
+        if item and Finished(done, db.items, item) then item = nil end
         if item then
             for _, npc in ipairs(List(Get(db.items, item, "npcDrops"))) do Add(out, Spots(db.npcs, npc)) end
             for _, obj in ipairs(List(Get(db.items, item, "objectDrops"))) do Add(out, Spots(db.objects, obj)) end
@@ -280,7 +311,34 @@ local function Work(id)
             if cont then out[#out + 1] = { map = map, x = p[1], y = p[2], cont = cont, wx = wx, wy = wy } end
         end
     end
-    workOf[id] = out
+    -- every one left out (the names did not tell): all of them, as before
+    if #out == 0 and #done > 0 then
+        workOf[cacheKey] = Work(id)
+        return workOf[cacheKey]
+    end
+    workOf[cacheKey] = out
+    return out
+end
+
+-- (2026-12-02, the user's: "it should try to route to blizzard's before
+-- fallback to questie locations") The game's own marker for each quest on
+-- your zone's map (its objectives' area, as the world map draws it):
+-- quest id -> a place as Spots' are. Asked once a plan.
+local function Marks(here)
+    local out = {}
+    local on = here and C_QuestLog and C_QuestLog.GetQuestsOnMap
+    if not on then return out end
+    for _, e in ipairs(Try(on, here) or {}) do
+        local x, y = type(e) == "table" and e.x, type(e) == "table" and e.y
+        if type(e.questID) == "number" and type(x) == "number" and type(y) == "number"
+            and not ns.IsSecret(x) and not ns.IsSecret(y) and (x > 0 or y > 0) then
+            local map = type(e.mapID) == "number" and e.mapID > 0 and e.mapID or here
+            local cont, wx, wy = World(map, x * 100, y * 100)
+            if cont then
+                out[e.questID] = { map = map, x = x * 100, y = y * 100, cont = cont, wx = wx, wy = wy, game = true }
+            end
+        end
+    end
     return out
 end
 
@@ -541,7 +599,7 @@ local function OneEach(q)
 end
 G.OneEach = OneEach
 
-local function Held(q, cont, wx, wy, here)
+local function Held(q, cont, wx, wy, here, marks)
     local g = { kind = "large" }
     if Handing(q) then
         g.kind = "turnin"
@@ -549,8 +607,15 @@ local function Held(q, cont, wx, wy, here)
         g.where, g.yards, g.away = Aim(points, cont, wx, wy, here)
         g.npc = npc
     else
-        local points = Work(q.id)
-        g.where, g.yards, g.away = Aim(points, cont, wx, wy, here)
+        local points = Work(q.id, q)
+        local mark = marks and marks[q.id]
+        if mark and mark.cont == cont and cont then
+            -- the game's marker first; QuestieDB's places, else
+            local dx, dy = mark.wx - wx, mark.wy - wy
+            g.where, g.yards, g.away = mark, sqrt(dx * dx + dy * dy), false
+        else
+            g.where, g.yards, g.away = Aim(points, cont, wx, wy, here)
+        end
         local spread = Spread(points, cont)
         if OneEach(q) or (spread and spread <= SMALL) then g.kind = "small" end
     end
@@ -692,9 +757,10 @@ function G.Plan(frozen)
     end
     local cont, wx, wy = Me()
     local here = HereZone()
+    local marks = Marks(here)
     local out = {}
     for _, q in ipairs(log) do
-        if q.state ~= -1 and not Left(q.id, q) then out[#out + 1] = Held(q, cont, wx, wy, here) end
+        if q.state ~= -1 and not Left(q.id, q) then out[#out + 1] = Held(q, cont, wx, wy, here, marks) end
     end
     if cont and ns.db.zoneGuidePicks ~= false then
         for _, e in ipairs(Picks(cont, wx, wy, level, held, here)) do out[#out + 1] = e end

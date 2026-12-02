@@ -8969,6 +8969,41 @@ if sidePass then
                 deepest = 0
             end
             plan("first")
+            -- (2026-12-02, the user's: "step 4 was taking me to the wrong
+            -- place") The Night Watch's two beasts: Skeletal Fiends all over,
+            -- Skeletal Horrors in one spot. Its Fiends done, the Horrors'
+            -- place; the game's own marker for it on this map, that first.
+            do
+                local function where(tag)
+                    local list = G.Plan()
+                    for _, q in ipairs(list) do
+                        if q.id == 201 then
+                            local p = q.guide.where
+                            print("zone guide objective place " .. tag, p and string.format("%d %.1f,%.1f%s", p.map,
+                                p.x, p.y, p.game and " (the game's)" or "") or "none",
+                                "kind=" .. q.guide.kind, "yards=" .. tostring(q.guide.yards and math.floor(q.guide.yards)))
+                        end
+                    end
+                end
+                npcs[1007] = npc("Skeletal Horror", { 20, 20 })
+                local was, fiend = quests[201].objectives, byId(201).objectives[1]
+                quests[201].objectives = { { { 1001 }, { 1007 } } }
+                G.Reset()
+                where("both to do")
+                byId(201).objectives[1] = o("Skeletal Fiend slain: 15/15", true)
+                G.Reset()
+                where("the fiends done")
+                local onMap = C_QuestLog.GetQuestsOnMap
+                C_QuestLog.GetQuestsOnMap = function()
+                    return { { questID = 102 }, { questID = 201, mapID = 47, x = 0.22, y = 0.24 } }
+                end
+                G.Reset()
+                where("the game's marker")
+                C_QuestLog.GetQuestsOnMap = onMap
+                byId(201).objectives[1] = fiend
+                quests[201].objectives, npcs[1007] = was, nil
+                G.Reset()
+            end
             -- (2026-11-23, the user's: "short objectives or pickup depending on
             -- which is closest") quick work nearer than a quest to take goes
             -- before it; a quest to take's experience only orders those in one
