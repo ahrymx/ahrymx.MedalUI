@@ -6585,7 +6585,7 @@ if barPass then
                     local hit = spec.kind == "choice" and c.button or c.less or c.box or c
                     out[#out + 1] = tostring(spec.label) .. (spec.key and ("=" .. tostring(ns.db[spec.key])) or "")
                         .. (hit:IsEnabled() and "" or "(grey)")
-                    if spec.kind == "button" then play = c end
+                    if spec.kind == "button" and not play then play = c end     -- (the first: the skill up's)
                 end
             end
             print(tag, table.concat(out, " | "))
@@ -9003,6 +9003,57 @@ if sidePass then
                 byId(201).objectives[1] = fiend
                 quests[201].objectives, npcs[1007] = was, nil
                 G.Reset()
+            end
+            -- (2026-12-02, the user's) a quest's objectives heard: a count up,
+            -- one done with others left, all done; the most any quest went
+            -- sounds once. Learning only just after entering the world; a
+            -- quest new to the log, or a count going down, silent
+            do
+                local heard, real = {}, PlaySoundFile
+                PlaySoundFile = function(path, ch)
+                    heard[#heard + 1] = tostring(path):match("([^\\/]+)%.ogg$") .. ":" .. tostring(ch)
+                end
+                local q = byId(201)
+                local was = { q.objectives[1], q.objectives[2], q.complete }
+                fire("PLAYER_ENTERING_WORLD")
+                local function step(tag, change)
+                    heard = {}
+                    change()
+                    fire("QUEST_LOG_UPDATE")
+                    fire("QUEST_LOG_UPDATE")
+                    settle()
+                    print("quest sound " .. tag, #heard > 0 and table.concat(heard, ",") or "silent")
+                    now = now + 1
+                end
+                step("just in", function() q.objectives[1] = o("Skeletal Fiend slain: 5/15") end)
+                now = now + 5
+                step("counts up", function() q.objectives[1] = o("Skeletal Fiend slain: 6/15") end)
+                ns.db.questSoundProgress = false
+                step("counts up, its note off", function() q.objectives[1] = o("Skeletal Fiend slain: 7/15") end)
+                ns.db.questSoundProgress = true
+                step("counts down", function() q.objectives[1] = o("Skeletal Fiend slain: 6/15") end)
+                step("one done", function() q.objectives[1] = o("Skeletal Fiend slain: 15/15", true) end)
+                step("all done", function()
+                    q.objectives[2] = o("Skeletal Horror slain: 15/15", true)
+                    q.complete = true
+                end)
+                ns.db.questSoundCompleteFile = "quest-complete-chimes"
+                step("all done again, chimes chosen", function()
+                    q.objectives[1], q.objectives[2], q.complete = was[1], was[2], was[3]
+                end)
+                step("done once more", function()
+                    q.objectives[1], q.objectives[2] = o("Skeletal Fiend slain: 15/15", true),
+                        o("Skeletal Horror slain: 15/15", true)
+                    q.complete = true
+                end)
+                ns.db.questSoundCompleteFile = "quest-complete"
+                ns.db.questSound = false
+                step("all off", function() q.objectives[1], q.objectives[2], q.complete = was[1], was[2], was[3] end)
+                ns.db.questSound = true
+                q.objectives[1], q.objectives[2], q.complete = was[1], was[2], was[3]
+                fire("QUEST_LOG_UPDATE")
+                settle()
+                PlaySoundFile = real
             end
             -- (2026-11-23, the user's: "short objectives or pickup depending on
             -- which is closest") quick work nearer than a quest to take goes

@@ -165,6 +165,13 @@ local DEFAULTS = {
     skillUpSoundChannel = "Master", -- and the channel it plays on, as the Roll window's
     -- (2026-11-30, the user's) each sound's file, chosen (sounds.lua)
     skillUpSoundFile = "skill-up", rollsSoundOpenFile = "rolls-drop", rollsSoundLateFile = "rolls-tick",
+    -- (2026-12-02, the user's) a quest's objectives: a sound as one counts
+    -- up, as one is done, as all are (quests/questsounds.lua)
+    questSound = true,      -- as one is done, and as all are
+    questSoundProgress = true,      -- and as one counts up
+    questSoundChannel = "Master",
+    questSoundProgressFile = "quest-progress", questSoundObjectiveFile = "quest-objective",
+    questSoundCompleteFile = "quest-complete",
     character = true,       -- MedalUI's character window instead of Blizzard's
     inspect = true,         -- MedalUI's inspect window instead of Blizzard's
     spellbook = true,       -- MedalUI's spellbook instead of Blizzard's (Forever)

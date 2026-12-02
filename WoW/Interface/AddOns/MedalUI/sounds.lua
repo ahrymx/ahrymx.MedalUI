@@ -23,6 +23,20 @@ local SOUNDS = {
         { "rolls-tick", Tr["Clock"] },
         { "rolls-woodblock", Tr["Wood block"] },
         { "rolls-pulse", Tr["Soft pulse"] } } },
+    -- (2026-12-02, the user's) a quest's objectives: one counts up, one is
+    -- done while others are left, all are done; the harp's first
+    questProgress = { key = "questSoundProgressFile", channel = "questSoundChannel", own = {
+        { "quest-progress", Tr["Harp"] },
+        { "quest-progress-bells", Tr["Bells"] },
+        { "quest-progress-chimes", Tr["Chimes"] } } },
+    questObjective = { key = "questSoundObjectiveFile", channel = "questSoundChannel", own = {
+        { "quest-objective", Tr["Harp"] },
+        { "quest-objective-bells", Tr["Bells"] },
+        { "quest-objective-chimes", Tr["Chimes"] } } },
+    questComplete = { key = "questSoundCompleteFile", channel = "questSoundChannel", own = {
+        { "quest-complete", Tr["Harp"] },
+        { "quest-complete-bells", Tr["Bells"] },
+        { "quest-complete-chimes", Tr["Chimes"] } } },
 }
 ns.SOUNDS = SOUNDS
 

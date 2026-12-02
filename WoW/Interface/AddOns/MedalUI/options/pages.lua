@@ -894,6 +894,27 @@ local function Shared(list)
                                 .. "master volume, however low the others are."])),
                         Button(Tr["Play it"], function() ns.PlaySound("skillUp") end,
                             Tr["Hear the skill up's sound, on its channel."])),
+                    -- (2026-12-02, the user's) a quest's objectives: three
+                    -- sounds, each a step up from the one before
+                    Group(Tr["Quests"],
+                        Check("questSound", Tr["Sound on quest objectives"],
+                            Tr["A sound as one of a quest's objectives is done while others are left, and a fuller "
+                                .. "one as all of them are."]),
+                        Needs("questSound", Check("questSoundProgress", Tr["Also as an objective counts up"],
+                            Tr["A short note each time an objective's count rises: a kill, an item looted."])),
+                        Needs("questSound", SoundChoice("questProgress", Tr["Counts up"], SOUND_TIP)),
+                        Needs("questSound", SoundChoice("questObjective", Tr["One objective done"], SOUND_TIP)),
+                        Needs("questSound", SoundChoice("questComplete", Tr["All objectives done"], SOUND_TIP)),
+                        Needs("questSound", Channel("questSoundChannel",
+                            Tr["Which of the game's volume sliders the quest sounds follow. Master: only the "
+                                .. "master volume, however low the others are."])),
+                        Button(Tr["Play them"], function()
+                            ns.PlaySound("questProgress")
+                            if C_Timer and C_Timer.After then
+                                C_Timer.After(0.8, function() ns.PlaySound("questObjective") end)
+                                C_Timer.After(2.0, function() ns.PlaySound("questComplete") end)
+                            end
+                        end, Tr["Hear the three, the smallest first."])),
                     Mirror(Tr["Roll window"], { "rollsSoundOpen", "rollsSoundOpenFile", "rollsSoundLate",
                         "rollsSoundLateFile", "rollsSoundChannel" },
                         Tr["The Roll window's sounds, the same options as on its own page."]),

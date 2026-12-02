@@ -24,6 +24,16 @@ Sound Effects), each sound's first its default:
   rolls-woodblock   a hollow wood block's knock                (~0.08 s)
   rolls-pulse       a soft low blip                            (~0.08 s)
 
+A quest's objectives (2026-12-02, the user's: "related, and step up in
+tone and length depending on significance"; the harp the user's pick of
+three sets, the bells and chimes the others to choose):
+
+  quest-progress    an objective counts up: one plucked note    (~0.5 s)
+  quest-objective   one done, others left: two notes rising     (~0.85 s)
+  quest-complete    all done: a run up, a chord at the top      (~1.6 s)
+  quest-*-bells     the same three on the skill up's small bell (0.45, 1.1, 2.1 s)
+  quest-*-chimes    and on glass chimes, sparkles at the end    (0.4, 1.05, 2.2 s)
+
 Run: python3 art/sounds/gen_sounds.py   (needs numpy, soundfile, oggenc)
 """
 import os
@@ -199,6 +209,101 @@ def pulse():
     return fade_edges(normalise(buf, -7.0), ms=1)
 
 
+# ------------------------------------------------------------ quest sounds
+C5, E5, G5, A5 = 523.25, 659.25, 783.99, 880.0
+C6, D6, E6, G6, A6 = 1046.5, 1174.66, 1318.5, 1568.0, 1760.0
+C7, E7, G7 = 2093.0, 2637.0, 3136.0
+
+
+def quest_done(x, peak, tail=0.15):
+    # its peak, and a fade over the last `tail` seconds: nothing ends mid-ring
+    x = fade_edges(normalise(x, peak), ms=3)
+    n = int(RATE * tail)
+    x[-n:] *= np.linspace(1, 0, n) ** 2
+    return x
+
+
+def harp_progress():
+    buf = np.zeros(int(RATE * 0.5))
+    place(buf, pluck(G5, 0.48, 0.25), 0.0)
+    return quest_done(lowpass(buf, 6500), -11.0)
+
+
+def harp_objective():
+    buf = np.zeros(int(RATE * 0.85))
+    place(buf, pluck(G5, 0.8, 0.35) * 0.85, 0.0)
+    place(buf, pluck(D6, 0.75, 0.35), 0.09)
+    return quest_done(lowpass(buf, 6500), -5.5)
+
+
+def harp_complete():
+    buf = np.zeros(int(RATE * 1.6))
+    run = (C5, E5, G5, C6, E6)
+    for i, f in enumerate(run):
+        place(buf, pluck(f, 1.4 - i * 0.08, 0.4) * (0.75 + 0.06 * i), i * 0.065)
+    at = len(run) * 0.065 + 0.03            # the chord rung together at the top
+    for f in (C6, E6, G6):
+        place(buf, pluck(f, 1.1, 0.5) * 0.55, at)
+    return quest_done(lowpass(buf, 7000), -4.5)
+
+
+def bells_progress():
+    buf = np.zeros(int(RATE * 0.45))
+    place(buf, bell(E6, 0.42, 1.0), 0.0)
+    return quest_done(buf, -11.0)
+
+
+def bells_objective():
+    buf = np.zeros(int(RATE * 1.1))
+    place(buf, bell(E6, 0.75, 0.8), 0.0)
+    place(buf, bell(A6, 0.75, 1.0), 0.10)
+    return quest_done(buf, -7.0)
+
+
+def bells_complete():
+    buf = np.zeros(int(RATE * 2.1))
+    for i, f in enumerate((C6, E6, G6, C7)):
+        place(buf, bell(f, 1.5 - i * 0.1, 0.7 + 0.1 * i), i * 0.09)
+    x = t(1.1)                              # a soft high shimmer over the last bell
+    shimmer = (np.sin(2 * np.pi * E7 * x) + 0.6 * np.sin(2 * np.pi * G7 * x + 1.3)) \
+        * np.minimum(1, x / 0.15) * np.exp(-x / 0.45) * (0.75 + 0.25 * np.sin(2 * np.pi * 7 * x))
+    place(buf, shimmer * 0.18, 0.30)
+    return quest_done(buf, -4.5, 0.4)
+
+
+def chime(freq, seconds, scale, decay=0.5):
+    # glass: a near-pure tone, a faint detuned twin (a slow beat) and a
+    # quiet bright partial, a soft attack
+    x = t(seconds)
+    s = np.sin(2 * np.pi * freq * x) + 0.35 * np.sin(2 * np.pi * freq * 1.003 * x + 0.7) \
+        + 0.12 * np.sin(2 * np.pi * freq * 2.76 * x) * np.exp(-x / (decay * 0.3))
+    return s * np.minimum(1, x / 0.004) * np.exp(-x / decay) * scale
+
+
+def chimes_progress():
+    buf = np.zeros(int(RATE * 0.4))
+    place(buf, chime(A6, 0.38, 1.0, 0.12), 0.0)
+    return quest_done(buf, -12.0)
+
+
+def chimes_objective():
+    buf = np.zeros(int(RATE * 1.05))
+    place(buf, chime(E6, 0.7, 0.85, 0.22), 0.0)
+    place(buf, chime(A6, 0.7, 1.0, 0.26), 0.11)
+    return quest_done(buf, -8.0)
+
+
+def chimes_complete():
+    buf = np.zeros(int(RATE * 2.2))
+    for i, f in enumerate((A5, C6, E6, A6, C7)):
+        place(buf, chime(f, 1.9, 0.7 + 0.07 * i, 0.38 + 0.04 * i), i * 0.075)
+    sparkle = np.random.default_rng(1202)   # a few faint sparkles after
+    for k in range(6):
+        f = sparkle.choice([E7, G7, 3520.0])
+        place(buf, chime(f, 0.3, 0.12, 0.07), 0.42 + k * 0.08 + sparkle.uniform(0, 0.03))
+    return quest_done(buf, -5.0, 0.4)
+
+
 def write(name, data):
     os.makedirs(OUT, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -219,3 +324,13 @@ if __name__ == "__main__":
     write("rolls-horn", horn())
     write("rolls-woodblock", woodblock())
     write("rolls-pulse", pulse())
+    # (after the others: the shared generator's draws before them unchanged)
+    write("quest-progress", harp_progress())
+    write("quest-objective", harp_objective())
+    write("quest-complete", harp_complete())
+    write("quest-progress-bells", bells_progress())
+    write("quest-objective-bells", bells_objective())
+    write("quest-complete-bells", bells_complete())
+    write("quest-progress-chimes", chimes_progress())
+    write("quest-objective-chimes", chimes_objective())
+    write("quest-complete-chimes", chimes_complete())
