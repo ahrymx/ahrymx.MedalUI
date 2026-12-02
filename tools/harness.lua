@@ -13604,6 +13604,30 @@ if stripsPass then
         end
         names_("on")
         hear("PLAYER_LEVEL_UP", 31)
+        -- (2026-12-02, the user's) the guild's roster naming you at a level
+        -- it last heard: your own line is as you are now
+        do
+            local was = harnessGuild
+            harnessGuild = { { "Ahrymx-MedalUI", 20 } }
+            hear("GUILD_ROSTER_UPDATE")
+            ChatFrame1.said = {}
+            ChatFrame1:AddMessage(names[7], 1, 1, 1)
+            print("chat name yours, the roster behind", tostring(ChatFrame1.said[1].text),
+                "kept=" .. tostring(ns.chatLevels.Ahrymx), "you=" .. tostring(UnitLevel("player")))
+            -- the link's realm spelt otherwise; a name not yours, by GUID
+            local guidWas = UnitGUID
+            UnitGUID = function(u) return u == "player" and "G-Me" or nil end
+            chatSenders[108], guidInfo["G-Me"] = "G-Me", { "SHAMAN", nil }
+            for _, line in ipairs({ "|Hplayer:Ahrymx-Medal UI:106:SAY|h[Ahrymx]|h says: realm spelt apart",
+                "|Hplayer:Ahry Medalluin-MedalUI:108:GUILD|h[Ahry Medalluin]|h: by GUID",
+                "|Hplayer:Ahrymx-ElseWhere:106:SAY|h[Ahrymx]|h says: another realm's" }) do
+                ChatFrame1.said = {}
+                ChatFrame1:AddMessage(line, 1, 1, 1)
+                print("chat name yours, spelt", tostring(ChatFrame1.said[1].text))
+            end
+            UnitGUID, chatSenders[108], guidInfo["G-Me"] = guidWas, nil, nil
+            harnessGuild = was
+        end
         ns.SetOption("chatLevels", false)
         names_("no levels")
         ns.SetOption("chatLevels", true)

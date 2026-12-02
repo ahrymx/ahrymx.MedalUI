@@ -470,6 +470,25 @@ local function SawUnit(unit)
     Saw(Key(UnitFullName(unit)), UnitLevel(unit))
 end
 
+-- whether a line's speaker is you: its sender's GUID, else its name (a
+-- realm after it, if any, as yours: spaces and dashes aside, as the game's
+-- links and its realm names spell it differently)
+local function Plain(v) return v ~= nil and not ns.IsSecret(v) end
+local function Realm(r) return Plain(r) and type(r) == "string" and r:gsub("[%s%-']", ""):lower() or nil end
+local function Mine(full, guid)
+    local me = UnitGUID and UnitGUID("player")
+    if guid and Plain(guid) and Plain(me) and guid == me then return true end
+    if not Plain(full) or type(full) ~= "string" then return false end
+    local name, server = full:match("^([^%-]+)%-(.+)$")
+    name = name or full
+    local myName, myRealm = UnitFullName("player")
+    if not Plain(myName) or name ~= myName then return false end
+    if not server or server == "" then return true end
+    local r = Realm(server)
+    return r == Realm(myRealm) or r == Realm(GetNormalizedRealmName and GetNormalizedRealmName())
+        or r == Realm(GetRealmName and GetRealmName())
+end
+
 local PLAYER = "(|Hplayer:([^|]*)|h)%[(.-)%](|h)"
 local function Speaker(link, data, shown, close)
     local full, line = data:match("^([^:]*):?(%d*)")
@@ -481,6 +500,13 @@ local function Speaker(link, data, shown, close)
         if not ns.IsSecret(l) and l and l > 0 then level = l end
     end
     level = level or levels[KeyOf(full) or ""]
+    -- (2026-12-02, the user's: "the player's own level ... still says 50"
+    -- at 53) yours always as you are now: the guild's roster names you at
+    -- the level it last heard, and its every update wrote that over yours
+    if Mine(full, guid) then
+        local mine = UnitLevel("player")
+        if type(mine) == "number" and not ns.IsSecret(mine) and mine > 0 then level = mine end
+    end
     if ns.db.chatClassColors then
         local color = class and RAID_CLASS_COLORS[class]
         if color then
@@ -1271,7 +1297,8 @@ ns.On("GUILD_ROSTER_UPDATE", function()
     if not GetGuildRosterInfo then return end
     for i = 1, GetNumGuildMembers() do
         local name, _, _, level = GetGuildRosterInfo(i)
-        Saw(KeyOf(name), level)
+        -- (yours: the roster's lags behind; your own lines ask you)
+        if not Mine(name) then Saw(KeyOf(name), level) end
     end
 end)
 ns.On("FRIENDLIST_UPDATE", function()
