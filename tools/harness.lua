@@ -9714,8 +9714,7 @@ if sidePass then
                         .. tostring(R.Arrow().shown and R.Arrow().rotation),
                         "stops=" .. table.concat(o, " "), "badges=" .. table.concat(badges, " "),
                         string.format("well=%.0f list=%s", well.w or 0, tostring(list.shown)),
-                        "strip=" .. tostring(R.strip.shown and R.strip.text.text .. " | "
-                            .. tostring(R.strip.place.text)))
+                        "time=" .. tostring(R.Eta().shown ~= false and R.Eta().text.text))
                 end
                 local function legs(tag)
                     local fw, fh = (well.w or 0) - 2, (well.h or 0) - 2
@@ -9973,11 +9972,12 @@ if sidePass then
                 R.ForgetYards()
                 Minimap:SetZoom(0)
                 while math.abs(tile.w - w0) > 0.5 and tile.w > w0 do R.Zoom(-1) end
-                -- wide, and a step on from the strip
+                -- wide, and a step on (the strip at its foot gone, 2026-12-02:
+                -- the tab's own > steps)
                 R.Widen()
                 settle()
                 route("wide")
-                R.strip.next.scripts.OnClick(R.strip.next)
+                if ns.questGuide.Next(R.HeadEntry()) then z.Refresh() end
                 settle()
                 route("wide, stepped on")
                 -- (2026-12-02, the user's pick A) the line: solid legs over a
@@ -9999,12 +9999,21 @@ if sidePass then
                         string.format("list %.0fx%.0f off the well's %s rows=%d", list.w, list.h,
                             lp and lp[2] or "-", list.shown ~= false and rows or 0))
                 end
+                -- (2026-12-02, the user's) a row of the list under it always:
+                -- the map gives way; the panel no shorter than the tab's least
                 for _, h in ipairs({ bh, bw - 20, bw, bw + 40, bw + 200 }) do
                     body:SetSize(bw, h)
                     z.Resized()
                     z.Refresh()
                     shape(string.format("wide, %d tall", h))
                 end
+                print("zone shape wide, its least", "panel=" .. tostring(z.Least()),
+                    "narrow's=" .. tostring((function()
+                        R.Widen()
+                        local n = z.Least()
+                        R.Widen()
+                        return n
+                    end)()))
                 R.Widen()
                 settle()
                 shape(string.format("narrow, %d tall", bw + 200))

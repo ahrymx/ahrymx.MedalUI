@@ -418,6 +418,13 @@ local function Held()
     return current ~= nil and current.Natural ~= nil and current.Natural() and true or false
 end
 ns.side.Held = Held
+
+-- (2026-12-02, the user's) a tab's own least height (view.Least: the Zone
+-- tab's wide map over one row of its list), else LEAST
+local function Least()
+    local own = current and current.Least and current.Least()
+    return math.max(LEAST, tonumber(own) or 0)
+end
 local fitting
 function ns.side.FitHeight()
     if not (ns.side.Resize and ns.side.Height) then return end
@@ -432,7 +439,7 @@ function ns.side.FitHeight()
         end
         return
     end
-    local t = Held() and Natural() or Tall()
+    local t = Held() and Natural() or math.max(Least(), Tall())
     if t ~= ns.side.Height() then ns.side.Resize(t) end
 end
 
@@ -591,7 +598,7 @@ local function Build()
         drag = { y = CursorY(), from = tall, t = tall, most = Most() }
         grip:SetScript("OnUpdate", function()
             local t = math.floor(drag.from + CursorY() - drag.y + 0.5)
-            t = math.max(LEAST, math.min(drag.most, t))
+            t = math.max(Least(), math.min(drag.most, t))
             local snapped = math.abs(t - Natural()) <= SNAP
             if snapped then t = Natural() end
             Lit(true, snapped)

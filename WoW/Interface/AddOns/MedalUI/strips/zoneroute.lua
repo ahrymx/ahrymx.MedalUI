@@ -7,8 +7,8 @@
 -- (2026-12-01, the user's: "the route mode should be the only mode") The
 -- tab's map is the zone's own, always (the minimap, close in: below); in an
 -- instance the minimap, as before. Its corner button spreads it over the
--- list too (zoneRoute "wide", else "well"), a strip at its foot holding the
--- stop the waypoint is at, with a step back and on. The route button in the
+-- list too (zoneRoute "wide", else "well"); (2026-12-02, the user's) no
+-- strip at its foot: the list under it always shows a row. The route button in the
 -- tab's column (strips/zone.lua) shows or hides the route's marks on the
 -- map, its stops and line (zoneRouteMarks); the list's badges stay. Away
 -- from the map, the minimap goes back to its own place (the console's; not
@@ -68,11 +68,10 @@ end
 local MARGIN = 0.15             -- room round the stops, of the view's size
 local LEAST = 0.33              -- the view at its narrowest, of the zone's width
 local ZOOM_MAX = 4
-local STRIP = 20                -- the wide view's foot
 local TICK = 0.1                -- seconds between looks at where you stand
 
-local hooks                     -- zone.lua's: Guide, Click, Tip, Light, Describe, Refresh, Holds
-local well, list, frame, canvas, pins, back, arrow, widen, strip, eta
+local hooks                     -- zone.lua's: Guide, Click, Tip, Light, Refresh, Holds, Lend
+local well, list, frame, canvas, pins, back, arrow, widen, eta
 local tiles, stops = {}, {}
 local explored = {}             -- the explored areas' textures, over the tiles
 local art                       -- the map's art: { map, w, h, tw, th, textures }
@@ -482,7 +481,7 @@ local function Disc(parent, layer, sub, inset, dx, dy)
     return t
 end
 
--- A badge (a stop's, a row's, the strip's): a disc in a gold ring, a soft
+-- A badge (a stop's, a row's): a disc in a gold ring, a soft
 -- shadow under it; the head's with a pale halo round it; a "+n" at its
 -- foot for stops that share it
 function R.Badge(parent, size)
@@ -732,26 +731,21 @@ local function Clock()
 end
 R.Clock = Clock
 
--- the strip's line: what the head is, then its time, in gold
-local function StripText()
-    if not (strip and strip:IsShown() and strip.desc) then return end
-    local c = Clock()
-    local text = strip.desc .. (c and ("  \194\183  |cfff0cc78" .. c .. "|r") or "")
-    if strip.text:GetText() ~= text then strip.text:SetText(text) end
-end
-
--- the pill over the head's stop: its time (under it, near the frame's top)
+-- the head's time, by its stop: at its right (its left near the frame's
+-- right edge)
 local function Timer(at)
     local c = at and Clock()
     if not c then eta:Hide() return end
     eta.text:SetText(c)
-    eta:SetWidth(math.ceil(eta.text:GetStringWidth() or 20) + 12)
+    local w = math.ceil(eta.text:GetStringWidth() or 20) + 2
+    eta:SetWidth(w)
     eta:ClearAllPoints()
     local h = (at.size or STOP) / 2 + 3
-    if at.y - h - eta:GetHeight() < 2 then
-        eta:SetPoint("TOP", frame, "TOPLEFT", at.x, -(at.y + h))
+    local fw = Size()
+    if at.x + h + w > fw - 2 then
+        eta:SetPoint("RIGHT", frame, "TOPLEFT", at.x - h, -at.y)
     else
-        eta:SetPoint("BOTTOM", frame, "TOPLEFT", at.x, -(at.y - h))
+        eta:SetPoint("LEFT", frame, "TOPLEFT", at.x + h, -at.y)
     end
     eta:Show()
 end
@@ -782,7 +776,7 @@ local function Paint()
     end
     local fw, fh = Size()
     -- the rim stays clear of the wide view's foot
-    local rh = fh - (strip:IsShown() and STRIP or 0)
+    local rh = fh
     local k = IconScale()
     local STOP, PIP, SPREAD = STOP * k, PIP * k, SPREAD * k     -- (this paint's, scaled)
     -- each stop's place; out of this zone or the view, on the rim toward it.
@@ -877,7 +871,7 @@ local function Paint()
     end
     Arrow(v)
     Glow()
-    -- the head's time, over its stop (not on the rim) and in the strip
+    -- the head's time, over its stop (not on the rim)
     local at
     for _, g in ipairs(groups) do
         if not g.rim then
@@ -886,39 +880,6 @@ local function Paint()
     end
     if at then at.size = STOP end
     Timer(at)
-    StripText()
-end
-
--- the foot of the wide view: the head's badge, what it is, its place in the list
-local function Strip()
-    if not strip then return end
-    -- (the Guide's head: with another order, none)
-    local on = R.Wide() and hooks.Guide()
-    strip:SetShown(on)
-    if not on then return end
-    local n, at = 0, nil
-    for i, s in ipairs(route) do
-        n = n + 1
-        if s.entry == head then at = i end
-    end
-    if head and labels[head] then
-        strip.badge:Show()
-        R.Paint(strip.badge, labels[head], false)
-        strip.text:SetPoint("LEFT", strip.badge, "RIGHT", 5, 0)
-    else
-        strip.badge:Hide()
-        strip.text:SetPoint("LEFT", 6, 0)
-    end
-    strip.desc = head and hooks.Describe(head) or Tr["Nothing here at your level."]
-    strip.text:SetText(strip.desc)
-    StripText()
-    strip.place:SetText(at and format(Tr["%d of %d"], at, n) or "")
-    local G = ns.questGuide
-    for _, b in ipairs({ strip.back, strip.next }) do
-        local on = G ~= nil and (b == strip.next and G.CanNext(head) or b ~= strip.next and G.CanBack(head)) or false
-        b:SetEnabled(on)
-        b.label:SetAlpha(on and 1 or 0.35)
-    end
 end
 
 -- The Guide's list drawn: called by zone.lua's Refresh, before its rows
@@ -975,7 +936,6 @@ function R.Draw(plan, top)
         Fit()
     end
     Paint()
-    Strip()
 end
 
 -- where you stand, every TICK: the view follows you
@@ -1096,20 +1056,16 @@ function R.Build(well_, list_, hooks_)
     arrow:SetTexture(ARROW)
     arrow:SetSize(ARROW_SIZE, ARROW_SIZE)
     arrow:Hide()
-    -- the head's time: a small pill over its stop, gold-edged ink
+    -- the head's time: (2026-12-02, the user's: "less obtrusive, more
+    -- minimal") small words by its stop, no box: cream, a dark shadow under
     eta = CreateFrame("Frame", nil, frame)
     eta:SetFrameLevel(pins:GetFrameLevel() + 6)
-    eta:SetHeight(15)
-    eta.edge = eta:CreateTexture(nil, "BACKGROUND")
-    eta.edge:SetAllPoints()
-    eta.edge:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.9)
-    eta.ink = eta:CreateTexture(nil, "BORDER")
-    eta.ink:SetPoint("TOPLEFT", 1, -1)
-    eta.ink:SetPoint("BOTTOMRIGHT", -1, 1)
-    eta.ink:SetColorTexture(INK[1], INK[2], INK[3], 0.92)
-    eta.text = ns.Text(eta, 10)
+    eta:SetHeight(12)
+    eta.text = ns.Text(eta, 9)
     eta.text:SetPoint("CENTER", 0, 0)
-    eta.text:SetTextColor(1, 0.95, 0.8)
+    eta.text:SetTextColor(1, 0.95, 0.8, 0.85)
+    eta.text:SetShadowColor(0, 0, 0, 1)
+    eta.text:SetShadowOffset(1, -1)
     eta:Hide()
     -- the corner's button: wide, or back
     -- (2026-12-01) in the windows' gold edge, the double chevron turned
@@ -1141,63 +1097,6 @@ function R.Build(well_, list_, hooks_)
     -- (2026-12-01, the user's) only while the pointer is over the map: it
     -- fades in, and out after (R.frame's OnUpdate)
     widen:SetAlpha(0)
-    -- the wide view's foot
-    strip = CreateFrame("Button", nil, frame)
-    strip:SetPoint("BOTTOMLEFT")
-    strip:SetPoint("BOTTOMRIGHT")
-    strip:SetHeight(STRIP)
-    strip:SetFrameLevel(pins:GetFrameLevel() + 6)
-    strip.bg = strip:CreateTexture(nil, "BACKGROUND")
-    strip.bg:SetAllPoints()
-    strip.bg:SetColorTexture(INK[1], INK[2], INK[3], 0.94)
-    strip.rule = strip:CreateTexture(nil, "ARTWORK")
-    strip.rule:SetPoint("TOPLEFT")
-    strip.rule:SetPoint("TOPRIGHT")
-    strip.rule:SetHeight(1)
-    strip.rule:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
-    strip.badge = R.Badge(strip, 15)
-    R.Keel(strip.badge)
-    strip.badge:SetPoint("LEFT", 5, 0)
-    local function Step(text, by)
-        local b = CreateFrame("Button", nil, strip)
-        b:SetSize(18, STRIP - 2)
-        b.label = ns.Text(b, 14)
-        b.label:SetPoint("CENTER")
-        b.label:SetText(text)
-        b.label:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-        b:SetScript("OnClick", function()
-            local G = ns.questGuide
-            if G and (by > 0 and G.Next(head) or by < 0 and G.Back(head)) then hooks.Refresh() end
-        end)
-        return b
-    end
-    strip.next = Step(">", 1)
-    strip.next:SetPoint("RIGHT", -3, 0)
-    strip.back = Step("<", -1)
-    strip.back:SetPoint("RIGHT", strip.next, "LEFT", -1, 0)
-    strip.place = ns.Text(strip, 10)
-    strip.place:SetPoint("RIGHT", strip.back, "LEFT", -4, 0)
-    strip.place:SetTextColor(0.70, 0.66, 0.55)
-    strip.text = ns.Text(strip, 11)
-    strip.text:SetPoint("RIGHT", strip.place, "LEFT", -6, 0)
-    strip.text:SetJustifyH("LEFT")
-    strip.text:SetWordWrap(false)
-    strip.text:SetTextColor(1, 0.95, 0.8)
-    strip:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
-    strip:SetScript("OnClick", function(self, mouse)
-        if head then hooks.Click(self, { quest = head }, mouse) end
-    end)
-    strip:SetScript("OnEnter", function(self)
-        if not head then return end
-        self.line = { quest = head }
-        hooks.Light(head.id)
-        hooks.Tip(self)
-    end)
-    strip:SetScript("OnLeave", function()
-        hooks.Light(nil)
-        GameTooltip:Hide()
-    end)
-    strip:Hide()
     frame:Hide()
     local wait = 0
     local WIDEN_FADE = 0.15
@@ -1244,7 +1143,7 @@ function R.Build(well_, list_, hooks_)
             canvas:SetAlpha(1)
         end
     end)
-    R.frame, R.strip, R.widen = frame, strip, widen
+    R.frame, R.widen = frame, widen
 end
 
 -- the corner button's mark: spread or gather
@@ -1252,7 +1151,6 @@ function R.Layout()
     if not frame then return end
     -- (the chevrons point down: a quarter turn to the right, or the left)
     widen.glyph:SetRotation(Mode() == "wide" and -math.pi / 2 or math.pi / 2)
-    Strip()
 end
 
 -- (the harness's look in)

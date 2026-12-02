@@ -978,16 +978,6 @@ function view.Build(f)
         Guide = Guide, Click = ClickLine, Tip = Tip, Light = Light, Refresh = function() Refresh() end,
         Holds = function() return view.Holds() end,
         Lend = function() Lend() end,
-        Describe = function(e)
-            local g, out = e.guide, e.title
-            if not e.pick then
-                local have, need = Progress(e)
-                if e.state == 1 then out = out .. "  \194\183  " .. Tr["Complete."]
-                elseif need > 0 then out = out .. "  \194\183  " .. have .. "/" .. need end
-            end
-            if g and g.yards then out = out .. "  \194\183  " .. format(Tr["%d yd"], math.floor(g.yards)) end
-            return out
-        end,
     })
     local look = 0
     well:SetScript("OnUpdate", function(_, elapsed)
@@ -1118,8 +1108,12 @@ end
 --           rest of the height, once there is room for it
 -- Laid again only when one of those changed: in combat the quest items'
 -- buttons hang off the list's rows.
-local LIST_LEAST = 60           -- the list's least height under the wide map
 local GAP = 8                   -- between the well and the list
+-- (2026-12-02, the user's: "always have at least one entry in the list
+-- below") under the wide map, the list's head line and a row at least: the
+-- map gives way to them, down to MAP_LEAST; the panel no shorter
+local ONE = HEAD + ROW + 2
+local MAP_LEAST = 120
 local shaped
 function Shape()
     local w, h = body:GetWidth(), body:GetHeight()
@@ -1131,18 +1125,13 @@ function Shape()
     well:SetPoint("TOPLEFT")
     list:ClearAllPoints()
     if wide then
-        local side = math.min(h, w)
+        local side = math.max(0, math.min(w, h - GAP - ONE))
         well:SetSize(w, side)
         hold:SetSize(side - 2, side - 2)
-        local under = h - side - GAP
-        if under >= LIST_LEAST then
-            list:SetPoint("TOPLEFT", well, "BOTTOMLEFT", 0, -GAP)
-            list:SetPoint("BOTTOMRIGHT")
-            list:SetSize(w, under)
-            list:Show()
-        else
-            list:Hide()
-        end
+        list:SetPoint("TOPLEFT", well, "BOTTOMLEFT", 0, -GAP)
+        list:SetPoint("BOTTOMRIGHT")
+        list:SetSize(w, h - side - GAP)
+        list:Show()
     else
         local side = math.max(0, math.min(h, math.floor((w - GAP) / 2)))
         wellSide = side
@@ -1158,6 +1147,11 @@ end
 -- (2026-12-01, the user's) the tab but for its wide map holds the panel at
 -- the chat's height (strips/side.lua's FitHeight)
 function view.Natural() return not ns.zoneRoute.Wide() end
+-- the panel's least height with the wide map: a band of map over one row
+function view.Least()
+    if not ns.zoneRoute.Wide() then return nil end
+    return MAP_LEAST + GAP + ONE + 8         -- (the body: the panel's height less 8)
+end
 
 -- (2026-12-01) the panel's height dragged: laid out again, the minimap
 -- fitted to the well again
