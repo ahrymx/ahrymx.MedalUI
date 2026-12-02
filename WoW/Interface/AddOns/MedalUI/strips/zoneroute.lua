@@ -57,16 +57,19 @@ local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local ARROW = "Interface\\Minimap\\MinimapArrow"
 local ROW_HEAD = 22              -- the step row: the list's head line (zone.lua's HEAD)
 -- (2026-12-02, the user's) the row as Unbound bar 1's plate (bars/free.lua's
--- numbers, media/bar's art): its holder HOLD_H tall, HOLD_UP over the
--- list's top, so the plate (PLATE_PAD past it) hangs from the map's foot
+-- numbers, media/bar's art): its holder HOLD_H tall, the plate PLATE_PAD
+-- past it, its top on the map's foot (MAP_GAP over the list's top); its
+-- visible ends (the art's shadow, PLATE_EDGE columns, past them) flush with
+-- the map's sides. (2026-12-02, the user's: "a bit bulky") slimmer than
+-- bar 1's proportions: a thinner pad, so a thinner rim
 local BAR = ns.media .. "bar\\"
-local PLATE_ROWS, PLATE_EDGE, PLATE_PAD = 224, 16, 6
+local PLATE_ROWS, PLATE_EDGE, PLATE_PAD = 224, 16, 4
 local PLATE_JOIN, PLATE_FADE = 48, 8
 local PLATE_BODY = { 246, 250 }
 local UA = 224 / 80             -- bar 1's art rows per game unit (art/bars/gen_plate.py): the face's grain
-local HOLD_H, HOLD_UP = 16, 2
+local HOLD_H, MAP_GAP = 14, 8   -- (MAP_GAP: zone.lua's GAP, the map over the list)
 local SEAT = 1.5                -- a seat round its box
-local KEY, COUNT_W = 15, 26     -- the stepper's keys, and its count between them
+local KEY, COUNT_W = 13, 24     -- the stepper's keys, and its count between them
 local TIME_PAD = 6              -- the time's seat round its words, each side
 local STOP, PIP = 20, 16        -- a stop's ring, and a rim pip's, in pixels (2026-12-01: were 15, 11)
 local SPREAD = 18               -- stops nearer than this are pushed apart
@@ -785,7 +788,7 @@ function RowFace()
     if not row then return end
     -- (the list's width: the holder is its, less the ends)
     local px = (HOLD_H + 2 * PLATE_PAD) / PLATE_ROWS
-    local w = math.max(0, (list:GetWidth() or 0) - 2 * PLATE_JOIN * px)
+    local w = math.max(0, (list:GetWidth() or 0) - 2 * (PLATE_JOIN - PLATE_EDGE) * px)
     local fade = PLATE_FADE * px
     local rows = math.min(256, (HOLD_H + 2 * PLATE_PAD) * UA)
     local top = (256 - rows) / 2
@@ -1151,9 +1154,10 @@ function R.Build(well_, list_, hooks_)
     -- map's foot, the GAP above the list) and below
     local px = (HOLD_H + 2 * PLATE_PAD) / PLATE_ROWS
     local reach, tall = PLATE_JOIN * px, 256 * px
+    local inset = (PLATE_JOIN - PLATE_EDGE) * px        -- the end's visible part
     local hold = CreateFrame("Frame", nil, row)
-    hold:SetPoint("TOPLEFT", reach, HOLD_UP)
-    hold:SetPoint("TOPRIGHT", -reach, HOLD_UP)
+    hold:SetPoint("TOPLEFT", inset, MAP_GAP - PLATE_PAD)
+    hold:SetPoint("TOPRIGHT", -inset, MAP_GAP - PLATE_PAD)
     hold:SetHeight(HOLD_H)
     row.hold = hold
     local function tex(layer, sub, file)
@@ -1208,7 +1212,7 @@ function R.Build(well_, list_, hooks_)
     -- (key-up turned a quarter left points left; key-down, right)
     row.back = Step("key-up", -1, Tr["Back a step"])
     row.back:SetPoint("LEFT", 0.5, 0)
-    row.count = ns.Text(hold, 11)
+    row.count = ns.Text(hold, 10)
     row.count:SetPoint("LEFT", KEY, 0)
     row.count:SetWidth(COUNT_W)
     row.count:SetJustifyH("CENTER")

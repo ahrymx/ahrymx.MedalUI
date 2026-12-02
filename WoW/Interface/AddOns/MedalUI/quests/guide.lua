@@ -432,8 +432,54 @@ local function Done(id)
         or false
 end
 
+-- (2026-12-02, the user's: Encroaching Corruption, Timbermaw
+-- Reinforcements) a quest whose givers will not speak to you yet: it pays
+-- standing with a faction you are below Neutral with, and none of its
+-- givers is friendly to your side (QuestieDB's friendlyToFaction: the
+-- tunnel's Grazle and Nafien "AH", who give Timbermaw's first quests to
+-- the Hostile; Gorn One Eye's, nil). QuestieDB marks no standing on such
+-- quests (requiredMinRep), and its newer givers carry no faction of their
+-- own. An object has no side to be friendly to (the Legashi Cauldron's,
+-- 2026-12-02, the user's: Timbermaw's too); one begun from an item (a
+-- drop: the Deadwood Ritual Totem's, to the Hostile) is left be.
+local NEUTRAL = 4
+local function Reaction(faction)
+    local R = C_Reputation
+    if R and R.GetFactionDataByID then
+        local d = Try(R.GetFactionDataByID, faction)
+        return type(d) == "table" and d.reaction or nil
+    end
+    if GetFactionInfoByID then
+        local ok, _, _, standing = pcall(GetFactionInfoByID, faction)
+        return ok and standing or nil
+    end
+end
+local SIDE = { Alliance = "A", Horde = "H" }
+local function Shunned(id)
+    local below = false
+    for _, r in ipairs(List(Get(db.quests, id, "reputationReward"))) do
+        if type(r) == "table" and Num(r[2]) > 0 then
+            local re = Reaction(r[1])
+            if type(re) == "number" and re >= 1 and re < NEUTRAL then below = true break end
+        end
+    end
+    if not below then return false end
+    local by = List(Get(db.quests, id, "startedBy"))
+    if #List(by[3]) > 0 then return false end
+    local npcs = List(by[1])
+    if #npcs == 0 and #List(by[2]) == 0 then return false end
+    local side = UnitFactionGroup and SIDE[UnitFactionGroup("player") or ""]
+    for _, npc in ipairs(npcs) do
+        local f = Get(db.npcs, npc, "friendlyToFaction")
+        if f == "AH" or (side and f == side) then return false end
+    end
+    return true
+end
+G.Shunned = Shunned
+
 -- whether the player may take it now: not done, not held, its quests
--- before it done, none that shuts it out done or held, race and class
+-- before it done, none that shuts it out done or held, race and class,
+-- its givers willing (Shunned)
 local function Offered(id, held)
     if Done(id) or held[id] then return false end
     local single = List(Get(db.quests, id, "preQuestSingle"))
@@ -448,6 +494,7 @@ local function Offered(id, held)
     for _, q in ipairs(List(Get(db.quests, id, "exclusiveTo"))) do
         if Done(q) or held[q] then return false end
     end
+    if Shunned(id) then return false end
     return ns.questChains.Fits(id)
 end
 G.Offered = Offered

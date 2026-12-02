@@ -9703,6 +9703,40 @@ if sidePass then
                 print("zone guide handed in, flag not yet set", "offered=" .. tostring(before)
                     .. "->" .. tostring(G.Offered(311, {})))
             end
+            -- (2026-12-02, the user's: Encroaching Corruption) a quest paying
+            -- standing with a faction you are below Neutral with, from givers
+            -- friendly to no side, or from an object (the Legashi Cauldron):
+            -- not offered; from Grazle's kind ("AH"), begun from an item,
+            -- paying a faction you stand well with, or only taking standing
+            -- away: offered; and at Neutral, offered
+            do
+                npcs[2007] = { name = "Furze", spawns = { [10] = { { 75, 44.1 } } } }
+                npcs[2008] = { name = "Grazle", friendlyToFaction = "AH", spawns = { [10] = { { 75, 44.1 } } } }
+                quests[320] = { questLevel = 23, startedBy = { { 2007 } }, reputationReward = { { 576, 10 } } }
+                quests[321] = { questLevel = 23, startedBy = { { 2008 } }, reputationReward = { { 576, 10 } } }
+                quests[322] = { questLevel = 23, startedBy = { {}, { 9 } }, reputationReward = { { 576, 10 } } }
+                quests[323] = { questLevel = 23, startedBy = { { 2007 } }, reputationReward = { { 69, 10 } } }
+                quests[324] = { questLevel = 23, startedBy = { { 2007 } }, reputationReward = { { 576, -25 } } }
+                quests[325] = { questLevel = 23, startedBy = { {}, {}, { 5 } }, reputationReward = { { 576, 10 } } }
+                local was = C_Reputation
+                local stand = { [576] = 2, [69] = 6 }
+                C_Reputation = setmetatable({ GetFactionDataByID = function(id)
+                    return stand[id] and { factionID = id, reaction = stand[id] } or nil
+                end }, { __index = was })
+                local function row(tag)
+                    local o = {}
+                    for _, id in ipairs({ 320, 321, 322, 323, 324, 325 }) do
+                        o[#o + 1] = id .. "=" .. tostring(G.Offered(id, {}))
+                    end
+                    print("zone guide unwilling givers, " .. tag, table.concat(o, " "))
+                end
+                row("Timbermaw Hostile")
+                stand[576] = 4
+                row("Timbermaw Neutral")
+                C_Reputation = was
+                for id = 320, 325 do quests[id] = nil end
+                npcs[2007], npcs[2008] = nil, nil
+            end
             -- a failed quest is left out
             local failed = C_QuestLog.IsFailed
             C_QuestLog.IsFailed = function(id) return id == 203 end
@@ -10151,7 +10185,7 @@ if sidePass then
                     local lq, hq = resolve(list), resolve(row.hold)
                     local tc = row.face.coords or {}
                     print("zone step plate", "hold " .. rr(row.hold),
-                        string.format("plate top %.1f over the list's", lq[2] - (hq[2] - 6)),
+                        string.format("plate top %.1f over the list's", lq[2] - (hq[2] - 4)), string.format("visible ends %.1f, %.1f from the list's sides", (hq[1] - (48 - 16) * 22 / 224) - lq[1], lq[3] - (hq[3] + (48 - 16) * 22 / 224)),
                         "endL " .. rr(row.endL), "body " .. rr(row.body), "endR " .. rr(row.endR),
                         "face " .. rr(row.face), string.format("face coords %.3f-%.3f x %.3f-%.3f",
                             tc[1] or -1, tc[2] or -1, tc[3] or -1, tc[4] or -1),

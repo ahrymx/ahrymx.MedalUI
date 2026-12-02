@@ -781,7 +781,8 @@ local function Again()
         if frame:IsShown() then Refresh() end
     end)
 end
-for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "PLAYER_LEVEL_UP", "ZONE_CHANGED_NEW_AREA" }) do
+for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "PLAYER_LEVEL_UP", "ZONE_CHANGED_NEW_AREA",
+    "UPDATE_FACTION" }) do
     ns.On(e, Again)
 end
 for _, k in ipairs({ "mapQuests", "mapQuestsLevels", "mapQuestsHigh", "mapQuestsRepeatable",

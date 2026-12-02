@@ -1082,8 +1082,9 @@ ns.On("PLAYER_LOGIN", function()
     ns.questSource.Listen(view.Soon)
     Away()
 end)
+-- (UPDATE_FACTION: a giver who would not speak to you may now, guide.lua's Shunned)
 for _, e in ipairs({ "QUEST_TURNED_IN", "QUEST_ACCEPTED", "PLAYER_LEVEL_UP", "PLAYER_REGEN_ENABLED",
-    "ZONE_CHANGED", "ZONE_CHANGED_INDOORS" }) do
+    "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "UPDATE_FACTION" }) do
     ns.On(e, view.Soon)
 end
 
