@@ -2270,8 +2270,13 @@ L["Out of combat, the console fades away but for your player and target frames."
     "Вне боя консоль исчезает, кроме рамок игрока и цели."
 L["The Reticule's: choose it on Profiles to use it."] = "Только у «Прицела»: выберите его в профилях."
 L["Chat & side panel"] = "Чат и боковая панель"
-L["The chat bare when idle, its box back on use; the side panel's background faded when idle."] =
-    "Чат без рамки в покое, рамка возвращается при использовании; фон боковой панели в покое бледнеет."
+L["The chat bare when idle, its box back on use."] = "Чат без рамки в покое, рамка возвращается при использовании."
+L["Side panel: background"] = "Боковая панель: фон"
+L["Only the panel's background dims when idle; its text, buttons and tabs stay."] =
+    "В покое тускнеет только фон панели; текст, кнопки и вкладки остаются."
+L["Side panel: global fade"] = "Боковая панель: общее затухание"
+L["All of the panel fades when left alone, but the glyph of the tab it shows."] =
+    "Без дела затухает вся панель, кроме значка открытой вкладки."
 L["Every frame"] = "Все рамки"
 L["Hide each box's tab, the grip that moves it, and the corner minimap's, until the pointer is over it."] =
     "Скрывать вкладку каждого блока (ручку, за которую его двигают) и угловой миникарты, пока на них не наведён "
@@ -2668,21 +2673,26 @@ L["Items below this quality are left out. The diamond button steps through these
 L["Money and currencies"] = "Деньги и валюта"
 L["Your share of looted money on each heading, and the currencies you loot as lines."] =
     "Ваша доля добытых денег в каждом заголовке и добытая валюта строками."
-L["Side panel: Auto hide"] = "Боковая панель: автоскрытие"
-L["Left alone, the whole panel fades away but for the glyph of the tab it shows, lit. The pointer where the panel is brings it back, and so does combat; it never fades in combat, nor while the Zone tab shows the Guide's route. It fades in and out at the speeds set above."] =
-    "Без дела вся панель растворяется, кроме значка открытой вкладки, подсвеченного. Указатель там, где "
-    .. "панель, возвращает её, как и бой; она не растворяется в бою и пока вкладка «Зона» показывает маршрут "
-    .. "Гида. Появляется и растворяется со скоростью, заданной выше."
-L["Auto hide"] = "Автоскрытие"
+L["Left alone, all of the panel fades to its faded opacity but the glyph of the tab it shows, lit. The pointer "
+    .. "where the panel is brings it back, and so does combat; it never fades in combat, nor while the Zone tab "
+    .. "shows the route on its map. It fades in and out at the background's speeds."] =
+    "Без дела вся панель затухает до заданной непрозрачности, кроме значка открытой вкладки, подсвеченного. "
+    .. "Указатель там, где панель, возвращает её, как и бой; она не затухает в бою и пока вкладка «Зона» "
+    .. "показывает маршрут на карте. Появляется и затухает со скоростью фона."
+L["Global fade"] = "Общее затухание"
 L["After inactivity"] = "После бездействия"
-L["How long the pointer is off the panel, out of combat, before it hides."] =
-    "Сколько указатель должен быть вне панели вне боя, прежде чем она скроется."
-L["Faded when idle"] = "Бледнее в покое"
-L["Left alone, the panel's background fades to its faded opacity, whole again on what is ticked here. Its text, "
+L["How long the pointer is off the panel, out of combat, before it fades."] =
+    "Сколько указатель должен быть вне панели вне боя, прежде чем она затухнет."
+L["How much of the panel shows while it is faded: at 0% only the tab's glyph, the minimap hidden."] =
+    "Насколько видна панель, когда затухла: при 0% только значок вкладки, миникарта скрыта."
+L["Dim when idle"] = "Тускнеть в покое"
+L["Left alone, the panel's background dims to its dimmed opacity, whole again on what is ticked here. Its text, "
     .. "buttons and tabs stay as they are."] =
-    "В покое фон панели бледнеет до заданной непрозрачности и возвращается при отмеченном здесь. Текст, кнопки и "
+    "В покое фон панели тускнеет до заданной непрозрачности и возвращается при отмеченном здесь. Текст, кнопки и "
     .. "вкладки остаются как есть."
-L["How much of the panel's background shows while it is faded."] = "Насколько виден фон панели, когда он бледнее."
+L["Background"] = "Фон"
+L["Dimmed opacity"] = "Непрозрачность в покое"
+L["How much of the panel's background shows while it is dimmed."] = "Насколько виден фон панели, когда он тускнеет."
 L["Whole while you are in combat."] = "Целиком, пока вы в бою."
 L["Whole while you have a target."] = "Целиком, пока у вас есть цель."
 L["Whole while your health is below its most."] = "Целиком, пока здоровье не на максимуме."

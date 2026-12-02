@@ -788,6 +788,22 @@ local function Shared(list)
         g.tip = tip
         return g
     end
+    -- (2026-12-02, the user's) one section of subsections: each part's own
+    -- options by key under its heading ({ title, keys, tip })
+    local function Subsections(title, parts)
+        local items = {}
+        for _, part in ipairs(parts) do
+            table.insert(items, { kind = "sub", title = part[1], tip = part[3] })
+            for _, key in ipairs(part[2]) do
+                local e = specs[key]
+                if e then
+                    if e.master and not e.spec.needs and e.spec ~= e.master then e.spec.needs = e.master.key end
+                    table.insert(items, e.spec)
+                end
+            end
+        end
+        return Group(title, unpack(items))
+    end
     local grid = Group(Tr["On the frames"], { kind = "grid", label = Tr["Auras"], cols = AURA_COLS, rows = AURA_ROWS })
     grid.wide = true
     grid.tip = Tr["All sets every frame that has not chosen its own; a gold corner marks one that has."]
@@ -807,11 +823,18 @@ local function Shared(list)
                             Tr["Out of combat, the console fades away but for your player and target frames."])
                         or Tip(Tr["The Reticule's: choose it on Profiles to use it."],
                             Group(Tr["Console: Minimal OoC Mode"]))),
-                    On("immersion", Mirror(Tr["Chat & side panel"], { "chatImmersion", "chatBareCombat",
-                        "sideImmersion", "sideFadedAlpha", "sideShowCombat", "sideShowTarget", "sideShowMouse",
-                        "sideAutoHide", "sideHideAfter" },
-                        Tr["The chat bare when idle, its box back on use; the side panel's background faded when "
-                            .. "idle."])),
+                    -- (2026-12-02, the user's: "over-complicated") the chat, the
+                    -- side panel's background, and all of the side panel: one
+                    -- section, a subsection each
+                    On("immersion", Subsections(Tr["Chat & side panel"], {
+                        { Tr["Chat"], { "chatImmersion", "chatBareCombat" },
+                            Tr["The chat bare when idle, its box back on use."] },
+                        { Tr["Side panel: background"], { "sideImmersion", "sideFadedAlpha", "sideShowCombat",
+                            "sideShowTarget", "sideShowMouse" },
+                            Tr["Only the panel's background dims when idle; its text, buttons and tabs stay."] },
+                        { Tr["Side panel: global fade"], { "sideAutoHide", "sideHideAfter", "sideHideAlpha" },
+                            Tr["All of the panel fades when left alone, but the glyph of the tab it shows."] },
+                    })),
                     On("immersion", GroupMinimal()),
                     On("immersion", CdmMinimal()),
                 }, AllOn("advanced", {
@@ -834,9 +857,10 @@ local function Shared(list)
                     Mirror(Tr["Quest tracker, minimal view"], { "questsMinimalMouseover", "questsMinimalCombat" }),
                     Mirror(Tr["Edge Draw"], { "trayDelay" }),
                     Mirror(Tr["Chat"], { "chatImmersion", "chatBareCombat", "chatBareDelay", "chatBands" }),
-                    Mirror(Tr["Side panel"], { "sideImmersion", "sideFadedAlpha", "sideShowCombat", "sideShowTarget",
-                        "sideShowHurt", "sideShowGroup", "sideShowMouse", "sideFadeIn", "sideFadeOut", "sideAutoHide",
-                        "sideHideAfter" }),
+                    Mirror(Tr["Side panel: background"], { "sideImmersion", "sideFadedAlpha", "sideShowCombat",
+                        "sideShowTarget", "sideShowHurt", "sideShowGroup", "sideShowMouse", "sideFadeIn",
+                        "sideFadeOut" }),
+                    Mirror(Tr["Side panel: global fade"], { "sideAutoHide", "sideHideAfter", "sideHideAlpha" }),
                 })),
             },
             {
@@ -1614,12 +1638,12 @@ function ns.OptionPages()
                                 .. "window pops up as for a real roll, its choices work, and a simulated group rolls "
                                 .. "too. A small panel on the right sets what drops. Nothing is sent to the game."])),
                     }),
-                Switched(Check("sideImmersion", Tr["Faded when idle"],
-                        Tr["Left alone, the panel's background fades to its faded opacity, whole again on what "
+                Switched(Check("sideImmersion", Tr["Dim when idle"],
+                        Tr["Left alone, the panel's background dims to its dimmed opacity, whole again on what "
                             .. "is ticked here. Its text, buttons and tabs stay as they are."]),
-                    Tr["Immersion"],
-                    Opacity("sideFadedAlpha", Tr["Faded opacity"],
-                        Tr["How much of the panel's background shows while it is faded."]),
+                    Tr["Background"],
+                    Opacity("sideFadedAlpha", Tr["Dimmed opacity"],
+                        Tr["How much of the panel's background shows while it is dimmed."]),
                     Check("sideShowCombat", Tr["In combat"], Tr["Whole while you are in combat."]),
                     Check("sideShowTarget", Tr["With a target"], Tr["Whole while you have a target."]),
                     Check("sideShowHurt", Tr["Health not full"], Tr["Whole while your health is below its most."]),
@@ -1628,15 +1652,18 @@ function ns.OptionPages()
                     Seconds("sideFadeIn", Tr["Fade in"], Tr["How long it takes to come back."]),
                     Seconds("sideFadeOut", Tr["Fade out"], Tr["How long it takes to fade."])),
                 -- (2026-12-01, the user's)
-                Switched(Check("sideAutoHide", Tr["Side panel: Auto hide"],
-                        Tr["Left alone, the whole panel fades away but for the glyph of the tab it shows, lit. "
-                            .. "The pointer where the panel is brings it back, and so does combat; it never fades "
-                            .. "in combat, nor while the Zone tab shows the Guide's route. It fades in and out "
-                            .. "at the speeds set above."]),
-                    Tr["Auto hide"],
+                Switched(Check("sideAutoHide", Tr["Fade when idle"],
+                        Tr["Left alone, all of the panel fades to its faded opacity but the glyph of the tab it "
+                            .. "shows, lit. The pointer where the panel is brings it back, and so does combat; it "
+                            .. "never fades in combat, nor while the Zone tab shows the route on its map. It fades "
+                            .. "in and out at the background's speeds."]),
+                    Tr["Global fade"],
                     { kind = "slider", key = "sideHideAfter", label = Tr["After inactivity"], min = 2, max = 120,
-                        step = 1, tip = Tr["How long the pointer is off the panel, out of combat, before it hides."],
-                        text = function(v) return string.format(Tr["%ds"], math.floor(v + 0.5)) end }),
+                        step = 1, tip = Tr["How long the pointer is off the panel, out of combat, before it fades."],
+                        text = function(v) return string.format(Tr["%ds"], math.floor(v + 0.5)) end },
+                    Opacity("sideHideAlpha", Tr["Faded opacity"],
+                        Tr["How much of the panel shows while it is faded: at 0% only the tab's glyph, the "
+                            .. "minimap hidden."])),
             },
         },
         {

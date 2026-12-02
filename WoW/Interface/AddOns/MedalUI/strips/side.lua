@@ -674,14 +674,21 @@ local function Veil(on, now)
         veiler = ns.Fader({ GetAlpha = function() return veil end,
             SetAlpha = function(_, a) veil = a; ApplyVeil() end })
     end
-    -- the minimap: hidden once faded away, back as the fade in starts
-    if not on and ns.VeilMinimap then ns.VeilMinimap(false) end
-    veiler:Go(on and 0 or 1, (not now) and Num(on and "sideFadeOut" or "sideFadeIn", 0, 10) or 0, function()
-        if veiled and ns.VeilMinimap then ns.VeilMinimap(true) end
+    -- (2026-12-02, the user's) to sideHideAlpha: at 0, only the glyph and
+    -- the minimap hidden; above it, all of it at that
+    local least = Num("sideHideAlpha", 0, 1)
+    -- the minimap: hidden once faded away, back as the fade in starts (or
+    -- at once, faded no further than some)
+    if (not on or least >= 0.01) and ns.VeilMinimap then ns.VeilMinimap(false) end
+    veiler:Go(on and least or 1, (not now) and Num(on and "sideFadeOut" or "sideFadeIn", 0, 10) or 0, function()
+        if veiled and least < 0.01 and ns.VeilMinimap then ns.VeilMinimap(true) end
     end)
     ApplyVeil()
 end
 ns.side.Veil = Veil
+ns.OnSetting("sideHideAlpha", function()
+    if veiled then Veil(true, true) end
+end)
 function ns.side.Veiled() return veiled end
 function ns.side.VeilAlpha() return veil end
 
@@ -705,7 +712,7 @@ function ns.side.AutoHide(dt)
     local fighting = UnitAffectingCombat("player") or InCombatLockdown()
     local over = Over()
     local routing = current and current.key == "zone" and not closed
-        and ns.zoneRoute and ns.zoneRoute.Shown()
+        and ns.zoneRoute and ns.zoneRoute.Marks()
     if fighting or over or routing or (ns.side.Dragging and ns.side.Dragging()) then
         idle = 0
         if veiled then Veil(false) end

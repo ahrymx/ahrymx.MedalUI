@@ -7326,6 +7326,29 @@ if barPass then
         ns.OpenOptions("console/bar#nope")
         print("options.sheet open", "#visibility=" .. direct, "overhead=" .. sheet("console/overhead"),
             "back=" .. kept, "#nope=" .. sheet("console/bar"), ns.OptionsShown())
+        -- (2026-12-02, the user's) Immersion Mode's chat & side panel: one
+        -- section, a subsection each
+        ;(function()
+            local path
+            for p in pairs(ns.optionPages) do if p:match("^shared") and p:match("visib") then path = p end end
+            if not path then print("options.subsections", "no page") return end
+            ns.OpenOptions(path)
+            local page = ns.optionPages[path]
+            for _, sec in ipairs(page.sections or {}) do
+                if sec.title and sec.title:GetText() == "Chat & side panel" then
+                    local out = {}
+                    for _, r in ipairs(sec.rows) do
+                        local sp = r.control.spec
+                        out[#out + 1] = sp.kind == "sub" and ("[" .. sp.title .. "]")
+                            or (sp.label or sp.key or "?")
+                    end
+                    sec:Summary()
+                    print("options.subsections " .. path, "variant=" .. tostring(sec.variant),
+                        "rows: " .. table.concat(out, " | "), "count=" .. tostring(sec.sum:GetText()),
+                        "lift on a heading=" .. tostring(sec.rows[1].control.lift ~= nil))
+                end
+            end
+        end)()
         -- a tab clicked: its sheet, its cards shown and the others' hidden
         local bar = ns.optionPages["console/bar"]
         for _, b in ipairs(bar.tabs) do
@@ -11665,17 +11688,25 @@ if sidePass then
         fire("PLAYER_REGEN_ENABLED")
         side.AutoHide(11)
         state("out of combat, 11s alone")
+        -- (2026-12-02, the user's) faded to sideHideAlpha: above 0, all of it
+        -- at that, the minimap kept
+        ns.db.sideHideAlpha = 0.4
+        side.Veil(true, true)
+        state("faded opacity 40%")
+        ns.db.sideHideAlpha = 0
+        side.Veil(true, true)
+        state("faded opacity 0%")
         -- the Zone tab with the Guide's route up: held; another tab, not
         local zone = views.zone
-        local was = ns.zoneRoute.Shown
-        ns.zoneRoute.Shown = function() return true end
+        local was = ns.zoneRoute.Marks
+        ns.zoneRoute.Marks = function() return true end
         if zone then
             local meter
             for _, v in ipairs(side.views) do if v.key == "meter" then meter = v end end
             zone.tab.scripts.OnClick(zone.tab, "LeftButton")
             side.AutoHide(30)
             state("zone, route on, 30s alone")
-            ns.zoneRoute.Shown = function() return false end
+            ns.zoneRoute.Marks = function() return false end
             zone.Refresh()
             side.AutoHide(11)
             state("zone, route off, 11s alone")
@@ -11683,13 +11714,13 @@ if sidePass then
             side.AutoHide(0.1)
             state("zone, the pointer where the panel was")
             side.panel.IsMouseOver = function() return false end
-            ns.zoneRoute.Shown = function() return true end
+            ns.zoneRoute.Marks = function() return true end
             meter.tab.scripts.OnClick(meter.tab, "LeftButton")
             side.AutoHide(11)
             state("meter, route on, 11s alone")
             side.Veil(false)
         end
-        ns.zoneRoute.Shown = was
+        ns.zoneRoute.Marks = was
         ns.db.sideAutoHide = false
         side.AutoHide(0.1)
         state("off again")

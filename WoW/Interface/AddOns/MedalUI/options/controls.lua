@@ -918,6 +918,30 @@ function UI.Note(parent, spec, width)
     return f
 end
 
+-- (2026-12-02, the user's) a subsection's heading inside a section: its
+-- title in the serif, gold, a line of what it is under it ({ kind = "sub",
+-- title, tip })
+function UI.Sub(parent, spec, width)
+    local f = CreateFrame("Frame", nil, parent)
+    f.spec = spec
+    f.title = UI.Serif(f, 12, C.gold)
+    f.title:SetPoint("TOPLEFT", 0, -8)
+    f.title:SetJustifyH("LEFT")
+    f.title:SetText(spec.title)
+    local h = 8 + math.ceil(f.title:GetStringHeight() or 12)
+    if spec.tip then
+        f.tip = UI.Plain(f, 11, C.dim)
+        f.tip:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -3)
+        f.tip:SetWidth(width)
+        f.tip:SetJustifyH("LEFT")
+        f.tip:SetText(spec.tip)
+        h = h + 3 + math.ceil(f.tip:GetStringHeight() or 11)
+    end
+    f:SetSize(width, h + 2)
+    function f:Refresh() end
+    return f
+end
+
 -- ------------------------------------------------------------ colour
 -- A swatch opening the game's colour picker; the option is "ffRRGGBB".
 local function Hex(r, g, b)

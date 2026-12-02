@@ -182,6 +182,8 @@ local function Control(parent, spec, width, row, label)
         c = UI.Key(parent, spec, width)
     elseif spec.kind == "note" then
         c = UI.Note(parent, spec, width)
+    elseif spec.kind == "sub" then
+        c = UI.Sub(parent, spec, width)
     elseif spec.kind == "grid" then
         c = UI.Grid(parent, spec, width)
     else
@@ -742,12 +744,15 @@ local function Section(f, group, width, path, sheet)
             c.own = Own(c, spec)
             table.insert(f.controls, c.own)
         end
-        -- its lift under the pointer, across the card (Hover)
-        c.lift = c:CreateTexture(nil, "BACKGROUND")
-        UI.Paint(c.lift, C.lift)
-        c.lift:SetPoint("TOPLEFT", c, "TOPLEFT", -(inset - 1), ROW_GAP / 2)
-        c.lift:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", inset - 1, -ROW_GAP / 2)
-        c.lift:Hide()
+        -- its lift under the pointer, across the card (Hover; not a
+        -- subsection's heading)
+        if spec.kind ~= "sub" then
+            c.lift = c:CreateTexture(nil, "BACKGROUND")
+            UI.Paint(c.lift, C.lift)
+            c.lift:SetPoint("TOPLEFT", c, "TOPLEFT", -(inset - 1), ROW_GAP / 2)
+            c.lift:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", inset - 1, -ROW_GAP / 2)
+            c.lift:Hide()
+        end
         if i > 1 then
             local hair = c:CreateTexture(nil, "BACKGROUND")
             UI.Paint(hair, C.line)
@@ -760,8 +765,9 @@ local function Section(f, group, width, path, sheet)
         for _, gr in ipairs(spec.kind == "grid" and spec.rows or {}) do
             table.insert(index, { label = gr.label, path = path, section = s, control = c, where = where })
         end
-        if spec.label then
-            table.insert(index, { label = spec.label, path = path, section = s, control = c, where = where })
+        if spec.label or spec.kind == "sub" then
+            table.insert(index, { label = spec.label or spec.title, path = path, section = s, control = c,
+                where = where })
         end
     end
     -- what the heading says at its right: folded, the first choice's answer
@@ -777,7 +783,7 @@ local function Section(f, group, width, path, sheet)
             local n, first = 0, nil
             for _, r in ipairs(self.rows) do
                 local c = r.control
-                if not (c.spec.hide and c.can and not c.can()) then
+                if not (c.spec.hide and c.can and not c.can()) and c.spec.kind ~= "sub" then
                     n = n + 1
                     if not first and c.spec.kind == "choice" then first = c.spec end
                 end
