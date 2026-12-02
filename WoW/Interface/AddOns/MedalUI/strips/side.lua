@@ -386,15 +386,26 @@ end
 
 -- ---------------------------------------------------------------- height
 -- (2026-12-01, the user's) A left drag on the panel's top edge sets its
--- height (sideHeight: the box's, the body's room; 0 the chat's, as built;
--- at first with Alt, then none). Near the chat's it snaps back to it, and
--- letting go there forgets the drag. Not in combat: the Zone tab's quest
--- items are protected buttons that cannot move then.
+-- height (the box's, the body's room; 0 the chat's, as built; at first
+-- with Alt, then none). Near the chat's it snaps back to it, and letting go
+-- there forgets the drag. Not in combat: the Zone tab's quest items are
+-- protected buttons that cannot move then.
+-- (2026-12-02, the user's) each tab its own: sideHeights[key], kept per
+-- character; a tab never dragged has sideHeight, the one height there was
+-- before.
 local SNAP = 12                                 -- within this of the chat's height, it is the chat's
 local LEAST = 100                               -- the box's least height
 local function Natural() return L.chatHeight + TABS - PAD end
-local function Tall()
-    local h = tonumber(ns.db.sideHeight) or 0
+local function Heights()
+    if type(ns.db.sideHeights) ~= "table" then ns.db.sideHeights = {} end
+    return ns.db.sideHeights
+end
+-- the height of the tab key (the current one's when none)
+local function Tall(key)
+    key = key or (current and current.key)
+    local h = key and Heights()[key]
+    if h == nil then h = ns.db.sideHeight end
+    h = tonumber(h) or 0
     if h <= 0 then return Natural() end
     return math.max(LEAST, math.floor(h + 0.5))
 end
@@ -570,7 +581,7 @@ local function Build()
         local t = drag.t
         drag = nil
         grip:SetScript("OnUpdate", nil)
-        ns.db.sideHeight = (t == Natural()) and 0 or t
+        if current then Heights()[current.key] = (t == Natural()) and 0 or t end
         Lit(grip:IsMouseOver() and not closed, false)
     end
     ns.side.StopDrag = Stop

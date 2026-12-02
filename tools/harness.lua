@@ -11552,7 +11552,10 @@ if sidePass then
                 for _, row in ipairs(mb.all_[1].all_) do if row.bar and row.shown then n = n + 1 end end
             end
             print("side height " .. tag, string.format("panel=%.0f body=%.0f", bottom - top, mb and mb.h or 0),
-                "line=" .. tostring(grip.line.shown), "saved=" .. tostring(ns.db.sideHeight), "meter rows=" .. n)
+                "line=" .. tostring(grip.line.shown), "saved=" .. (function()
+                    local t = ns.db.sideHeights or {}
+                    return string.format("meter:%s zone:%s", tostring(t.meter), tostring(t.zone))
+                end)(), "meter rows=" .. n)
         end
         local function drag(tag, by, combat)
             inCombat = combat or false
@@ -11587,7 +11590,14 @@ if sidePass then
             drag("the Zone tab, up 60", 60)
             ns.zoneRoute.Wide = function() return true end
             side.FitHeight()
-            state("the Zone tab, wide")
+            state("the Zone tab, wide (the old height: never dragged)")
+            -- (2026-12-02, the user's) each tab its own height
+            ns.db.sideHeights.meter = 300
+            drag("the Zone tab, wide, up 200", 200)
+            meter.tab.scripts.OnClick(meter.tab, "LeftButton")
+            state("the meter")
+            zone.tab.scripts.OnClick(zone.tab, "LeftButton")
+            state("the Zone tab, wide again")
             ns.zoneRoute.Wide = wide
             side.FitHeight()
             state("the Zone tab, narrow again")
@@ -11598,7 +11608,7 @@ if sidePass then
             fire("PLAYER_REGEN_ENABLED")
             state("the meter, combat over")
         end
-        ns.db.sideHeight = 0
+        ns.db.sideHeight, ns.db.sideHeights = 0, nil
         side.Resize(side.Natural())
         state("back")
         GetCursorPosition = realCursor
