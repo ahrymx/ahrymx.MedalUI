@@ -64,7 +64,7 @@ Runs on **WoW Forever** (`16001`) and **Retail** (`120105`).
 
 - **The route:** the Zone tab's **Route** button draws the Guide's steps on the zone's map, numbered in its order, with a line from you to the next. Each step further on is cooler and fainter.
 - **Zoom in** and the map turns into the minimap at the same scale. Zoom out and the zone's map comes back.
-- **The strip** under the map names the next step, its yards and the time to reach it at your speed, mounted or not. Its arrows step through the route.
+- **The time** to the next step sits beside its stop: the time to reach it at your speed, mounted or not. The Zone tab's arrows step through the route, and the wide map always keeps at least one row of the list under it.
 - Each step goes to the game's own objective marker when the game shows one, and to [QuestieDB](https://www.curseforge.com/wow/addons/questiedb)'s places otherwise.
 
 ## Side panel
