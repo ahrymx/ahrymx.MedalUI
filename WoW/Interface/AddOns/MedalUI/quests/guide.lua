@@ -219,7 +219,9 @@ local function Spots(t, id)
                 local x, y = type(p) == "table" and p[1], type(p) == "table" and p[2]
                 if type(x) == "number" and type(y) == "number" and x >= 0 and y >= 0 then
                     local cont, wx, wy = World(map, x, y)
-                    if cont then out[#out + 1] = { map = map, x = x, y = y, cont = cont, wx = wx, wy = wy } end
+                    if cont then
+                        out[#out + 1] = { map = map, x = x, y = y, cont = cont, wx = wx, wy = wy, area = area }
+                    end
                 end
             end
         end
@@ -233,20 +235,43 @@ local function Add(out, list)
     if list.inside then out.inside = true end
 end
 
+-- (2026-12-02, the user's: the Lunar Festival Harbinger offered in
+-- Orgrimmar to the Alliance) the other side's capitals, by QuestieDB's
+-- area ids: a giver friendly to both sides standing in each (a festival's)
+-- is offered in yours alone
+local CITIES = {
+    Alliance = { [1519] = true, [1537] = true, [1657] = true },    -- Stormwind, Ironforge, Darnassus
+    Horde = { [1637] = true, [1638] = true, [1497] = true },       -- Orgrimmar, Thunder Bluff, Undercity
+}
+local ENEMY = { Alliance = "Horde", Horde = "Alliance" }
+local function EnemyCity(area)
+    local mine = UnitFactionGroup and UnitFactionGroup("player")
+    local theirs = CITIES[ENEMY[mine or ""] or ""]
+    return theirs ~= nil and theirs[area] == true
+end
+G.EnemyCity = EnemyCity
+
 -- where a quest is given ("startedBy") or taken back ("finishedBy"): its
--- creatures' and objects' places; and the first creature's name
+-- creatures' and objects' places, those in the other side's capitals left
+-- out (a hand-in found nowhere else keeps them); and the first creature's
+-- name
 local function People(id, key)
-    local by, out = Get(db.quests, id, key), {}
+    local by, all = Get(db.quests, id, key), {}
     by = List(by)
     local name
     for _, npc in ipairs(List(by[1])) do
-        Add(out, Spots(db.npcs, npc))
+        Add(all, Spots(db.npcs, npc))
         name = name or Get(db.npcs, npc, "name")
     end
     for _, obj in ipairs(List(by[2])) do
-        Add(out, Spots(db.objects, obj))
+        Add(all, Spots(db.objects, obj))
         name = name or Get(db.objects, obj, "name")
     end
+    local out = { inside = all.inside }
+    for _, p in ipairs(all) do
+        if not EnemyCity(p.area) then out[#out + 1] = p end
+    end
+    if #out == 0 and key == "finishedBy" then return all, name end
     return out, name
 end
 

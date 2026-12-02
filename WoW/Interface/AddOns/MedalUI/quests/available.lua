@@ -115,7 +115,8 @@ local function Index()
         Gives(id, t, who)
         local name = Get(t, who, "name")
         for area, list in pairs(List(Get(t, who, "spawns"))) do
-            local map = type(area) == "number" and G.AreaMap(area)
+            -- (2026-12-02, the user's) none in the other side's capitals
+            local map = type(area) == "number" and not G.EnemyCity(area) and G.AreaMap(area)
             if map then
                 local places = byMap[map] or {}
                 byMap[map] = places

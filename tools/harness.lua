@@ -8994,7 +8994,8 @@ if sidePass then
             local function lib()
                 LibQuestieDB = { RequireContract = function(v) return v == 4 end, Support = { Get = function(n)
                     if n == "ZoneDB" then
-                        return { private = { areaIdToUiMapId = "return { [10] = 47, [11] = 48, [12] = 49, [13] = 50 }",
+                        return { private = { areaIdToUiMapId = "return { [10] = 47, [11] = 48, [12] = 49, [13] = 50,"
+                            .. " [1637] = 47 }",
                             areaIdToUiMapIdOverride = "return { [0] = 0 }" } }
                     end
                     if n == "QuestXP" then return { db = xp } end
@@ -9738,6 +9739,30 @@ if sidePass then
                 C_Reputation = was
                 for id = 320, 325 do quests[id] = nil end
                 npcs[2007], npcs[2008] = nil, nil
+            end
+            -- (2026-12-02, the user's: the Lunar Festival Harbinger in
+            -- Orgrimmar, to the Alliance) a giver friendly to both, standing
+            -- in the other side's capital alone: not one to take; the Horde's
+            do
+                npcs[2010] = { name = "Harbinger", friendlyToFaction = "AH", spawns = { [1637] = { { 77, 44.1 } } } }
+                quests[330] = { name = "Lunar Fireworks", questLevel = 23, startedBy = { { 2010 } } }
+                ids[#ids + 1] = 330
+                local was = UnitFactionGroup
+                local function picked(side)
+                    UnitFactionGroup = function() return side end
+                    G.Reset()
+                    lib()
+                    local list = G.Plan(false)
+                    local on = false
+                    for _, q in ipairs(list) do if q.id == 330 then on = true end end
+                    return side .. "=" .. tostring(on)
+                end
+                print("zone guide in the other side's capital", picked("Alliance"), picked("Horde"))
+                UnitFactionGroup = was
+                quests[330], npcs[2010] = nil, nil
+                table.remove(ids)
+                G.Reset()
+                lib()
             end
             -- a failed quest is left out
             local failed = C_QuestLog.IsFailed
@@ -15936,6 +15961,10 @@ function AvailablePass()
         [417] = { name = "For the Horde", questLevel = 30, requiredLevel = 25, startedBy = { { 3016 } } },
         [418] = { name = "For the Alliance", questLevel = 30, requiredLevel = 25, startedBy = { { 3017 } } },
         [419] = { name = "Neutral Ground", questLevel = 30, requiredLevel = 25, startedBy = { { 3018 } } },
+        -- (2026-12-02, the user's) a festival's giver, friendly to both, in
+        -- each side's capital: yours alone shown (Stormwind's 85,95 to the
+        -- Alliance, Orgrimmar's 80,90 to the Horde)
+        [437] = { name = "Lunar Fireworks", questLevel = 30, requiredLevel = 25, startedBy = { { 3019 } } },
         -- (2026-11-29) what a quest is: a dungeon's and an elite one at one
         -- giver (the badge: D); a chain's middle step (421 done, 422 next);
         -- a dungeon's by its zone alone (area 12, map 49, a dungeon); a raid's
@@ -15981,6 +16010,8 @@ function AvailablePass()
         [3016] = { name = "Grunt", friendlyToFaction = "H", spawns = { [10] = { { 58, 28 } } } },
         [3017] = { name = "Guard", friendlyToFaction = "A", spawns = { [10] = { { 62, 22 } } } },
         [3018] = { name = "Goblin", friendlyToFaction = "AH", spawns = { [10] = { { 64, 24 } } } },
+        [3019] = { name = "Harbinger", friendlyToFaction = "AH",
+            spawns = { [1637] = { { 80, 90 } }, [1519] = { { 85, 95 } } } },
         [3006] = { name = "Delver", spawns = { [10] = { { 30, 5 } } } },
         [3007] = { name = "Chainer", spawns = { [10] = { { 34, 6 } } } },
         [3008] = { name = "Gravedigger", spawns = { [10] = { { 38, 7 } } } },
@@ -16047,7 +16078,8 @@ function AvailablePass()
     end
     LibQuestieDB = { RequireContract = function(v) return v == 4 end, Support = { Get = function(n)
         if n == "ZoneDB" then
-            return { private = { areaIdToUiMapId = "return { [10] = 47, [11] = 48, [12] = 49, [13] = 51, [14] = 52 }" } }
+            return { private = { areaIdToUiMapId = "return { [10] = 47, [11] = 48, [12] = 49, [13] = 51, [14] = 52,"
+                .. " [1637] = 47, [1519] = 47 }" } }
         end
         if n == "QuestXP" then return { db = xps } end
     end } }
