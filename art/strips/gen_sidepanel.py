@@ -21,6 +21,7 @@ stands. Two ways out are drawn:
     python3 art/strips/gen_sidepanel.py         -> render/sidepanel.png
     python3 art/strips/gen_sidepanel.py parts   -> assets/strips/side-*.png
     python3 art/strips/gen_sidepanel.py auras   -> render/sidepanel-auras.png (the third tab)
+    python3 art/strips/gen_sidepanel.py pin     -> assets/strips/side-pin.png, media/strips/side-pin.tga
 
 The user chose the mirror, the Meter | Loot tabs (Loot outermost) and the
 column buttons as drawn, and the bag drawer went instead (2026-11-01: the
@@ -251,6 +252,32 @@ def g_controls(cx, cy):       # zone: the tab's controls drawer (2026-11-23, too
                 f'<rect x="{cx + k - 2}" y="{y - 2.6}" width="4" height="5.2" rx="0.8" fill="url(#gold)" '
                 f'stroke="#2a1e08" stroke-width="0.75"/>')
     return out
+
+
+def g_pin(cx, cy):            # a tab kept out of the global fade (2026-12-02): a push-pin, leaning right
+    body = (f'<g transform="rotate(35 {cx} {cy})">'
+            f'<line x1="{cx}" y1="{cy + 3}" x2="{cx}" y2="{cy + 12}" stroke="#2a1e08" stroke-width="2.6" '
+            f'stroke-linecap="round"/>'
+            f'<line x1="{cx}" y1="{cy + 3}" x2="{cx}" y2="{cy + 11.4}" stroke="#d8d0c0" stroke-width="1.1" '
+            f'stroke-linecap="round"/>'
+            f'<path d="M{cx - 6.5},{cy + 3.6} L{cx + 6.5},{cy + 3.6} L{cx + 4.2},{cy + 0.6} L{cx + 3.2},{cy - 6} '
+            f'L{cx + 5},{cy - 8.6} L{cx - 5},{cy - 8.6} L{cx - 3.2},{cy - 6} L{cx - 4.2},{cy + 0.6} Z" '
+            f'fill="url(#gold)" stroke="#2a1e08" stroke-width="0.9" stroke-linejoin="round"/>'
+            f'<line x1="{cx - 2.6}" y1="{cy - 6.4}" x2="{cx - 2.2}" y2="{cy + 1}" stroke="#fff3c8" '
+            f'stroke-opacity="0.55" stroke-width="0.9"/>'
+            f'</g>')
+    return body
+
+
+def pin_part():
+    """assets/strips/side-pin.png and media/strips/side-pin.tga: the pin alone"""
+    out = os.path.join(S.ROOT, "assets", "strips")
+    png = os.path.join(out, "side-pin.png")
+    doc = S.svg(g_pin(16, 16)).replace(f'width="{W}" height="{H}"', 'width="32" height="32"')
+    subprocess.run(["rsvg-convert", "-o", png], input=doc.encode(), check=True)
+    media = os.path.join(S.ROOT, "WoW", "Interface", "AddOns", "MedalUI", "media", "strips", "side-pin.tga")
+    subprocess.run(["magick", png, "-define", "tga:compression=none", media], check=True)
+    print(png, media)
 
 
 def column(side, glyphs):
@@ -624,6 +651,7 @@ def parts():
         "side-trackall": g_trackall(c, c),
         "side-sort": g_sort(c, c),
         "side-route": g_route(c, c),
+        "side-pin": g_pin(c, c),
     }
     for name, inner in pieces.items():
         doc = S.svg(inner).replace(f'width="{W}" height="{H}"', 'width="32" height="32"')
@@ -639,6 +667,8 @@ def parts():
 if __name__ == "__main__":
     if sys.argv[1:] == ["parts"]:
         parts()
+    elif sys.argv[1:] == ["pin"]:
+        pin_part()
     elif sys.argv[1:] == ["auras"]:
         auras_sheet()
     else:

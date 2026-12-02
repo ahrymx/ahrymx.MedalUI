@@ -11955,6 +11955,42 @@ if sidePass then
             state("zone not excluded, 11s alone")
             side.Veil(false)
             ns.db.sideHideExclude = false
+            -- (2026-12-02, the user's) each tab's pin: there while the fade
+            -- is on, lit on a tab kept out of it, faint under the pointer
+            -- on one that is not; a click keeps it out, or lets it fade
+            local function pins(tag)
+                local out = {}
+                for _, v in ipairs(side.views) do
+                    local p = v.tab.pin
+                    if v.tab.shown ~= false then
+                        out[#out + 1] = v.key .. "=" .. (p.shown and string.format("%s@%.2f",
+                            p.glyph.desaturated and "dim" or "gold", p.glyph:GetAlpha()) or "-")
+                    end
+                end
+                local t, kept = ns.db.sideHideExclude, {}
+                for k in pairs(type(t) == "table" and t or {}) do kept[#kept + 1] = k end
+                table.sort(kept)
+                print("side pins " .. tag, table.concat(out, " "), "kept=" .. table.concat(kept, ","))
+            end
+            local tabOver = meter.tab.IsMouseOver
+            ns.SetOption("sideHideExclude", false)
+            pins("none kept")
+            meter.tab.IsMouseOver = function() return true end
+            meter.tab.scripts.OnEnter(meter.tab)
+            pins("pointer on meter")
+            meter.tab.pin.scripts.OnClick(meter.tab.pin)
+            pins("meter's pin clicked")
+            meter.tab.IsMouseOver = tabOver
+            meter.tab.scripts.OnLeave(meter.tab)
+            pins("pointer off")
+            side.AutoHide(30)
+            pins("30s alone, meter not shown")
+            ns.SetOption("sideAutoHide", false)
+            pins("fade off")
+            ns.SetOption("sideAutoHide", true)
+            side.Veil(false, true)
+            meter.tab.pin.scripts.OnClick(meter.tab.pin)
+            pins("meter's pin clicked again")
         end
         ns.zoneRoute.Marks = was
         ns.db.sideAutoHide = false

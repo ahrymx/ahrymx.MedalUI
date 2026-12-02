@@ -44,6 +44,7 @@ local PARTS = ns.media .. "strips\\"
 local BUTTON, GLYPH = 24, 28                    -- a button's height, and its glyph's 32x32 art in it
 local COLUMN = 30                               -- the column's width, and its buttons'
 local PAD, RULE, TABS = 8, 6, 28                -- as the chat box's (chat.lua)
+local PIN = 14                                  -- a tab's pin, kept out of the global fade (its corner)
 -- The column (2026-11-10, was the old panel's 29 and centred buttons):
 -- COLUMN wide, between the divider and the box's outer edge, its buttons
 -- flush in it, top down from the box's top edge, each sharing its edges
@@ -220,6 +221,18 @@ local function Glyph(view)
         if view.tab.lit then view.tab.lit:SetAlpha(0) end
     end
     view.tab.glyph:SetAlpha(a)
+    -- (2026-12-02, the user's) the tab's pin, with the global fade on: lit
+    -- while the tab is kept out of it (sideHideExclude), faint under the
+    -- pointer while it is not, else not there; faded with the panel
+    local pin = view.tab.pin
+    if pin then
+        local kept = type(ns.db.sideHideExclude) == "table" and ns.db.sideHideExclude[view.key]
+        local over = view.tab:IsMouseOver() or pin:IsMouseOver()
+        local on = ns.db.sideAutoHide and (kept or over) and true or false
+        pin:SetShown(on)
+        pin.glyph:SetDesaturated(not kept)
+        pin.glyph:SetAlpha(((kept and 1 or 0.45) + (pin:IsMouseOver() and 0.3 or 0)) * cornerStrength * veil)
+    end
 end
 
 local function Selected(view, on)
@@ -337,9 +350,54 @@ local function Tab(view)
                 or closed and Tr["Click to open the panel."] or current == view and Tr["Click to close the panel."]
                 or Tr["Click to show it."] } })
     end
-    tab:SetScript("OnEnter", tab.OnEnter)
-    tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    tab:SetScript("OnEnter", function(self)
+        self.OnEnter(self)
+        Glyph(view)
+    end)
+    tab:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+        Glyph(view)
+    end)
+    -- (2026-12-02, the user's) a pin in its top right corner, while the
+    -- global fade is on: a click keeps the tab out of the fade, or lets it
+    -- fade again (the Exclude list of the fade's options)
+    local pin = CreateFrame("Button", nil, tab)
+    pin:SetSize(PIN, PIN)
+    pin:SetPoint("TOPRIGHT", -1, -1)
+    pin:SetFrameLevel(tab:GetFrameLevel() + 4)
+    pin.glyph = pin:CreateTexture(nil, "OVERLAY")
+    pin.glyph:SetAllPoints()
+    pin.glyph:SetTexture(PARTS .. "side-pin")
+    pin:Hide()
+    pin:SetScript("OnClick", function(self)
+        local t = {}
+        for k, on in pairs(type(ns.db.sideHideExclude) == "table" and ns.db.sideHideExclude or {}) do
+            if on then t[k] = true end
+        end
+        t[view.key] = not t[view.key] or nil
+        ns.SetOption("sideHideExclude", next(t) and t or false)
+        if self:IsMouseOver() then self:GetScript("OnEnter")(self) end
+    end)
+    pin:SetScript("OnEnter", function(self)
+        local kept = type(ns.db.sideHideExclude) == "table" and ns.db.sideHideExclude[view.key]
+        ns.Tip(self, ns.side.Beside, { title = kept and Tr["Kept from fading"] or Tr["Fades when idle"],
+            { "hint", kept and Tr["Click to let the panel fade on this tab."]
+                or Tr["Click to keep the panel from fading on this tab."] } })
+        Glyph(view)
+    end)
+    pin:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+        Glyph(view)
+    end)
+    tab.pin = pin
     view.tab = tab
+    Glyph(view)
+end
+-- the pins as the fade, or what it leaves out, changes
+for _, key in ipairs({ "sideAutoHide", "sideHideExclude" }) do
+    ns.OnSetting(key, function()
+        for _, v in ipairs(views) do if v.tab then Glyph(v) end end
+    end)
 end
 
 -- ---------------------------------------------------------------- views
