@@ -333,6 +333,7 @@ local function Tab(view)
         g:SetPoint("BOTTOMRIGHT", tab.glyph, "BOTTOMRIGHT", grow, -grow)
     end
     tab:SetScript("OnClick", function(self)
+        if ns.side.Wake then ns.side.Wake() end
         if Holds() then return end      -- (told so by its tooltip)
         if closed then
             current = view
@@ -376,6 +377,7 @@ local function Tab(view)
         end
         t[view.key] = not t[view.key] or nil
         ns.SetOption("sideHideExclude", next(t) and t or false)
+        if ns.side.Wake then ns.side.Wake() end
         if self:IsMouseOver() then self:GetScript("OnEnter")(self) end
     end)
     pin:SetScript("OnEnter", function(self)
@@ -705,10 +707,10 @@ end
 
 -- --------------------------------------------------------------- auto hide
 -- (2026-12-01, the user's) Side panel: Auto hide: left alone sideHideAfter
--- seconds (the pointer off it, out of combat), the panel fades to nothing
--- but the current tab's glyph, lit (sideFadeOut), and the minimap lent to
--- its Zone tab hides; the pointer where the panel is, or combat, brings it
--- back (sideFadeIn). (2026-12-02, the user's) the Zone tab with the
+-- seconds (none of General's conditions so: Held), the panel fades to
+-- nothing but the current tab's glyph, lit (sideFadeOut), and the minimap
+-- lent to its Zone tab hides; one of them so, or a click on a tab, brings
+-- it back (sideFadeIn). (2026-12-02, the user's) the Zone tab with the
 -- Guide's route up fades too, as any tab: Exclude (sideHideExclude) keeps it.
 local idle = 0
 local veiler
@@ -767,6 +769,25 @@ local function Over()
     return false
 end
 
+-- (2026-12-02, the user's) what keeps the panel whole, for the background's
+-- dim and the global fade alike (Side panel > General): combat, a target,
+-- health not full, a group, the pointer where the panel is
+local function Held()
+    local db = ns.db
+    return (db.sideShowCombat and (UnitAffectingCombat("player") or InCombatLockdown()))
+        or (db.sideShowTarget and UnitExists("target"))
+        or (db.sideShowHurt and ns.PlayerHurt and ns.PlayerHurt())
+        or (db.sideShowGroup and IsInGroup())
+        or (db.sideShowMouse and Over())
+        or false
+end
+
+-- a click on a tab or its pin: the panel back, the wait begun again
+function ns.side.Wake()
+    idle = 0
+    if veiled then Veil(false) end
+end
+
 function ns.side.AutoHide(dt)
     if not panel then return end
     if not ns.db.sideAutoHide or not panel:IsShown() then
@@ -774,12 +795,10 @@ function ns.side.AutoHide(dt)
         if veiled then Veil(false, true) end
         return
     end
-    local fighting = UnitAffectingCombat("player") or InCombatLockdown()
-    local over = Over()
     -- (2026-12-02, the user's) a tab left out of the fade (sideHideExclude)
     local kept = ns.db.sideHideExclude
     local excluded = current and not closed and type(kept) == "table" and kept[current.key]
-    if fighting or over or excluded or (ns.side.Dragging and ns.side.Dragging()) then
+    if Held() or excluded or (ns.side.Dragging and ns.side.Dragging()) then
         idle = 0
         if veiled then Veil(false) end
         return

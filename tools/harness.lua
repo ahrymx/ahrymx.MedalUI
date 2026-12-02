@@ -7392,8 +7392,8 @@ if barPass then
         ns.OpenOptions("console/bar#nope")
         print("options.sheet open", "#visibility=" .. direct, "overhead=" .. sheet("console/overhead"),
             "back=" .. kept, "#nope=" .. sheet("console/bar"), ns.OptionsShown())
-        -- (2026-12-02, the user's) Immersion Mode's chat & side panel: one
-        -- section, a subsection each
+        -- (2026-12-02, the user's) Immersion Mode's side panel: one section,
+        -- a subsection each (General, Background, Global fade); the chat its own
         ;(function()
             local path
             for p in pairs(ns.optionPages) do if p:match("^shared") and p:match("visib") then path = p end end
@@ -7401,7 +7401,7 @@ if barPass then
             ns.OpenOptions(path)
             local page = ns.optionPages[path]
             for _, sec in ipairs(page.sections or {}) do
-                if sec.title and sec.title:GetText() == "Chat & side panel" then
+                if sec.title and (sec.title:GetText() == "Side panel" or sec.title:GetText() == "Chat") then
                     local out = {}
                     for _, r in ipairs(sec.rows) do
                         local sp = r.control.spec
@@ -7409,7 +7409,7 @@ if barPass then
                             or (sp.label or sp.key or "?")
                     end
                     sec:Summary()
-                    print("options.subsections " .. path, "variant=" .. tostring(sec.variant),
+                    print("options.subsections " .. path, sec.title:GetText(), "variant=" .. tostring(sec.variant),
                         "rows: " .. table.concat(out, " | "), "count=" .. tostring(sec.sum:GetText()),
                         "lift on a heading=" .. tostring(sec.rows[1].control.lift ~= nil))
                 end
@@ -11888,6 +11888,10 @@ if sidePass then
         local rowOver = side.row.IsMouseOver
         side.panel.IsMouseOver = function() return false end
         side.row.IsMouseOver = function() return false end
+        -- (2026-12-02, the user's) General's conditions hold it as they
+        -- hold the background: no target here, but for the one check
+        local hadTarget = hasTarget
+        hasTarget = false
         ns.db.sideAutoHide = false
         side.AutoHide(30)
         state("off, 30s alone")
@@ -11912,6 +11916,27 @@ if sidePass then
         fire("PLAYER_REGEN_ENABLED")
         side.AutoHide(11)
         state("out of combat, 11s alone")
+        hasTarget = true
+        side.AutoHide(0.1)
+        state("a target, With a target ticked")
+        ns.db.sideShowTarget = false
+        side.AutoHide(11)
+        state("a target, With a target unticked, 11s alone")
+        ns.db.sideShowTarget = true
+        hasTarget = false
+        ns.db.sideShowCombat = false
+        fire("PLAYER_REGEN_DISABLED")
+        inCombat = true
+        side.Veil(false, true)
+        side.AutoHide(11)
+        state("combat, In combat unticked, 11s alone")
+        inCombat = false
+        fire("PLAYER_REGEN_ENABLED")
+        ns.db.sideShowCombat = true
+        -- a click on a tab brings it back
+        side.views[1].tab.scripts.OnClick(side.views[1].tab, "LeftButton")
+        state("a tab clicked")
+        side.AutoHide(11)
         -- (2026-12-02, the user's) faded to sideHideAlpha: above 0, all of it
         -- at that, the minimap kept
         ns.db.sideHideAlpha = 0.4
@@ -11998,6 +12023,7 @@ if sidePass then
         state("off again")
         side.panel.IsMouseOver, side.row.IsMouseOver = over, rowOver
         ns.db.sideFadeIn, ns.db.sideFadeOut = fin, fout
+        hasTarget = hadTarget
     end)()
 
     -- --------------------------------------------------------- auras
