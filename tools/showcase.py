@@ -97,6 +97,13 @@ CARDS = [
                 "A quest's own page spells out its chain, step by step"],
          imgs=[("quest-log.png", None, [(1, -6, 700)]), ("quest-tracker.png", None, [(2, -6, 900)]),
                ("quest-page.png", None, [(3, -6, 300)])], place="fan"),
+    # (2026-12-02, the user's) the Guide's route, after the quests
+    dict(key="guide", label="Guide", title="A route through your zone",
+         items=["The Guide's steps on the zone's map in its order, a line from you to the next, "
+                "cooler and fainter the further on",
+                "Zoom in and the map becomes the minimap; under it, the step, its yards and the time to reach it"],
+         imgs=[("guide-route.png", None, [(1, -6, 330)]), ("guide-minimap.png", None, [(2, -6, 330)])],
+         place="row"),
     dict(key="side-panel", label="Side panel", title="Your zone beside the map",
          items=["Zone: the minimap by the zone's quests, and a Guide to what's next",
                 "Meter: the game's own damage meter, docked",
