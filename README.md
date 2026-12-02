@@ -2,25 +2,15 @@
 
 > **A bespoke, artful HUD, unit frame and console suite for World of Warcraft.**
 
-MedalUI is a modular interface suite in an ink-and-gold style: consoles, unit frames, quests, chat and the game's windows, each of which you can turn off on its own. It wraps Blizzard's secure templates instead of replacing them, so combat security, macros, drag-and-drop and key bindings all work as they do in the default UI.
+MedalUI is a modular interface suite in an ink-and-gold style, built for every playstyle: consoles, unit frames, quests, chat and the game's windows. Turn off any part you'd rather keep from another addon. It wraps Blizzard's secure templates instead of replacing them, so combat security, macros, drag-and-drop and key bindings all work as they do in the default UI.
+
+![MedalUI's summary card: a modular UI suite built for all playstyles, with what it offers listed under Combat, QoL, UI and Misc](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/00-summary.png)
 
 Runs on **WoW Forever** (`16001`) and **Retail** (`120105`).
 
 **Get it:** [CurseForge](https://www.curseforge.com/wow/addons/medalui) · [GitHub](https://github.com/ahrymx/ahrymx.MedalUI)
 
-> [!IMPORTANT]
-> **Formerly Medalluin.** MedalUI is the same addon under a new name. Remove the old `Medalluin` folder from `Interface/AddOns` before installing it. The new name starts with fresh settings. To keep yours, close the game, then in `WTF/Account/<account>/SavedVariables` rename `Medalluin.lua` to `MedalUI.lua` and change `MedalluinDB` to `MedalUIDB` inside it. Do the same in each character's `WTF/Account/<account>/<realm>/<character>/SavedVariables` folder, changing `MedalluinCharDB` to `MedalUICharDB`.
-
-> [!NOTE]
-> **MedalUI is developed with the assistance of AI.** Design, art tooling and code are co-authored with AI under human direction and in-game testing, then linted and harness-tested for taint and combat safety.
-
 ---
-
-## At a glance
-
-![MedalUI's summary card: a modular UI suite built for all playstyles, with what it offers listed under Combat, QoL, UI and Misc](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/00-summary.png)
-
-- One style across the whole interface, built for every playstyle. Turn off any part you'd rather keep from another addon.
 
 ## Consoles
 
@@ -238,6 +228,9 @@ These addons are by other authors and pair well with MedalUI. They are not part 
 - **[PrettyTooltip](https://github.com/FallenShard/PrettyTooltip)** by FallenShard: the base of MedalUI's tooltips (MIT).
 - **[FlareUI](https://github.com/malkkav/FlareUI)** by Malkkav: its radial menu is the base of `mdlui_RadialMenu` (MIT).
 - **Marcellus SC** by Brian J. Bonislawsky (Astigmatic): the interface font (SIL OFL 1.1).
+
+> [!NOTE]
+> **MedalUI is developed with the assistance of AI.** Design, art tooling and code are co-authored with AI under human direction and in-game testing, then linted and harness-tested for taint and combat safety.
 
 ## Work in progress and contributions
 
