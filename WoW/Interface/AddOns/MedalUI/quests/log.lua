@@ -28,7 +28,7 @@
 -- quests/source.lua), its tooltip's key lines saying them: a click opens its
 -- page, Shift links it, Ctrl sets the waypoint to it or clears it
 -- (quests/waypoint.lua: its row washed blue, its distance after its title),
--- Alt focuses it with Questie's arrow, a right click tracks it or stops, a
+-- Alt focuses it with Questie's arrow, a Ctrl+right click tracks it or stops, a
 -- middle click opens the world map at it. The search keeps the quests whose title has
 -- the words, folded zones too. Track all stops at the game's limit.
 -- (2026-11-28, the user's: "Make track/Untrack all one button") One button:

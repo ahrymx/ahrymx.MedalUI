@@ -16,6 +16,7 @@ local COMMANDS = {
     { "/mdlui taint", Tr["Say what blocked a click, if one was blocked."] },
     { "/mui, /medalui", Tr["The same as /mdlui, with the same words after it."] },
 }
+ns.SLASH_COMMANDS = COMMANDS   -- (the Tutorials' Slash commands guide too)
 
 local function Metadata(field)
     local get = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata

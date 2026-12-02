@@ -7522,6 +7522,73 @@ if barPass then
         print("options.sidebar hover", "other: " .. item(items.other), "lit: " .. item(items.lit),
             "heading: " .. head .. " / left text=" .. col(folded.text),
             "colours text=" .. string.format("%.2f", C.text[1]) .. " dim=" .. string.format("%.2f", C.dim[1]))
+        -- (2026-12-02, the user's mockups 1-3) Overview > Tutorials: the
+        -- guides' cards (Tour where it has one); each guide opened (its
+        -- heads, its buttons, Back to the cards); a tour: its steps there or
+        -- passed by, a click on the part going on, combat ending it, the
+        -- window back on the guide
+        ;(function()
+            local T = ns.Tutorials
+            local s = T and T.section
+            local page = ns.optionPages.tutorials
+            if not (s and page) then print("tutorials", "page=" .. tostring(page ~= nil)) return end
+            local cards = {}
+            for _, c in ipairs(s.cards) do
+                local p = c.points and c.points.TOPLEFT
+                table.insert(cards, tostring(c.name:GetText()) .. (c.tag and "[Tour]" or "") .. "@"
+                    .. (p and (tostring(p[3]) .. "," .. tostring(p[4])) or "?") .. " w=" .. tostring(c:GetWidth()))
+            end
+            print("tutorials cards", #s.cards, table.concat(cards, " | "))
+            print("tutorials grid", "tall=" .. tostring(s.tall), "page height=" .. tostring(page.h or page.height))
+            for _, g in ipairs(T.guides) do
+                s.Open(g)
+                local gf = s.view
+                print("tutorials guide " .. g.id, "shown=" .. tostring(gf.shown) .. " grid=" .. tostring(s.grid.shown),
+                    "title=" .. tostring(gf.title:GetText()), "heads=" .. table.concat(gf.heads, "/"),
+                    "show=" .. tostring(gf.show ~= nil) .. " settings=" .. tostring(gf.settings ~= nil),
+                    "tall=" .. tostring(s.tall))
+                gf.back.scripts.OnClick(gf.back)
+            end
+            print("tutorials back", "grid=" .. tostring(s.grid.shown), "open=" .. tostring(s.open))
+            -- a tour, its timers at once
+            local timer = C_Timer
+            C_Timer = { After = function(_, fn) fn() end }
+            local tour = ns.Tour
+            local function name(f) return f and (f.name or f.GetName and f:GetName() or tostring(f)) or "-" end
+            local g = T.Find("side")
+            tour.Start(g)
+            local on, at, target = tour.Going()
+            local shade = _G.MedalUITourShade
+            local card = _G.MedalUITour
+            print("tutorials tour start", "going=" .. tostring(on), "at=" .. tostring(at), "target=" .. name(target),
+                "shade=" .. tostring(shade and shade.shown) .. " strata=" .. tostring(shade and shade.strata),
+                "ignores=" .. tostring(shade and shade.ignoreParentAlpha),
+                "card=" .. tostring(card and card.title:GetText()) .. " " .. tostring(card and card.count:GetText()),
+                "window=" .. tostring(_G.MedalUIOptions and _G.MedalUIOptions.shown))
+            local seen = {}
+            for _ = 1, #g.tour + 1 do
+                on, at, target = tour.Going()
+                if not on then break end
+                table.insert(seen, at .. ":" .. name(target) .. (card.wait.shown and "(click)" or "")
+                    .. (card.note.shown and "(passed)" or ""))
+                if card.wait.shown and target.scripts.OnMouseUp then
+                    target.scripts.OnMouseUp(target, "LeftButton")
+                else
+                    card.next.scripts.OnClick(card.next)
+                end
+            end
+            print("tutorials tour steps", table.concat(seen, " "), "ended=" .. tostring(not tour.Going()),
+                "back on=" .. tostring(s.open and s.open.id),
+                "window=" .. tostring(_G.MedalUIOptions and _G.MedalUIOptions.shown))
+            -- a fight ends one
+            tour.Start(T.Find("console"))
+            local was = tour.Going()
+            for _, f in ipairs(events.PLAYER_REGEN_DISABLED or {}) do f.scripts.OnEvent(f, "PLAYER_REGEN_DISABLED") end
+            if tour.Going() then tour.End() print("tutorials tour combat", "NOT ended") else
+                print("tutorials tour combat", "started=" .. tostring(was), "ended=true") end
+            T.Back()
+            C_Timer = timer
+        end)()
         -- a row lifts under the pointer, and lets go
         local was = mouseOver
         mouseOver = true
@@ -8697,10 +8764,21 @@ if sidePass then
                 orow.scripts.OnClick(orow, "RightButton")
                 modsDown.SHIFT = false
                 print("zone objective shift-click, no box open", "opened=" .. table.concat(opened, ","))
-                -- (the right click above tracked it: Ctrl+right untracks)
+                -- (2026-12-02, the user's) tracking is Ctrl+right-click's
+                -- alone, either way: a right click by itself (or with Shift,
+                -- above) leaves it as it is
+                local oq = orow.line.quest.id
+                local function on() return tostring(ns.questSource.Tracked(oq)) end
+                local was = on()
+                orow.scripts.OnClick(orow, "RightButton")
+                local plain = on()
                 modsDown.CTRL = true
                 orow.scripts.OnClick(orow, "RightButton")
+                local ctrl = on()
+                orow.scripts.OnClick(orow, "RightButton")
                 modsDown.CTRL = nil
+                print("zone objective tracking", "was=" .. was, "right=" .. plain, "ctrl+right=" .. ctrl,
+                    "again=" .. on())
                 orow.scripts.OnClick(orow, "LeftButton")
                 print("zone objective click", "page=" .. tostring(ns.questPage.Current()))
                 orow.scripts.OnClick(orow, "LeftButton")
@@ -21089,16 +21167,34 @@ if savedSimParty then
     tip("overhead.tip.enter", units.pet, "enter")
     local said = MedalUI_TooltipSpec(GameTooltip)
     print("overhead.tip.enter words", tostring(said and said.title), tostring(said and said[1] and said[1][2]))
+    -- (2026-12-02) its key row: Alt + left drag, greyed in combat
+    local drag = said and said[2]
+    print("overhead.tip.enter key", drag and table.concat({ tostring(drag[1]), tostring(drag[2]), tostring(drag[3]),
+        tostring(drag[4]) }, " ") .. " off=" .. tostring(drag.off))
     -- a real unit: the game's UnitFrame_OnEnter (its default anchor, then the unit)
-    local was, stub = UnitFrame_OnEnter, units.focus.stub
-    function UnitFrame_OnEnter(self)
+    -- (2026-12-02) and its redraw, as the game's: SetUnit again, the lines
+    -- added after it gone, UpdateTooltip set back to the game's own
+    local was, wasUp, stub = UnitFrame_OnEnter, UnitFrame_UpdateTooltip, units.focus.stub
+    function UnitFrame_UpdateTooltip(self)
         GameTooltip_SetDefaultAnchor(GameTooltip, self)
         GameTooltip.unit = self.unit
+        self.UpdateTooltip = UnitFrame_UpdateTooltip
     end
+    UnitFrame_OnEnter = UnitFrame_UpdateTooltip
     units.focus.stub, GameTooltip.unit = nil, nil
+    local keyLines, double = {}, GameTooltip.AddDoubleLine
+    GameTooltip.AddDoubleLine = function(self, a, ...)
+        keyLines[#keyLines + 1] = (tostring(a):gsub("|T.-mouse%-(%a+).-|t", "(%1)"))
+        return double(self, a, ...)
+    end
     tip("overhead.tip.unit", units.focus, "enter")
-    print("overhead.tip.unit words", tostring(GameTooltip.unit))
-    UnitFrame_OnEnter, units.focus.stub = was, stub
+    local entered = #keyLines
+    for _ = 1, 3 do if units.focus.UpdateTooltip then units.focus:UpdateTooltip() end end
+    GameTooltip.AddDoubleLine = double
+    print("overhead.tip.unit redrawn", "keys at entry=" .. entered, "after 3 redraws=" .. #keyLines,
+        "still ours=" .. tostring(units.focus.UpdateTooltip ~= UnitFrame_UpdateTooltip))
+    print("overhead.tip.unit words", tostring(GameTooltip.unit), "keys=" .. table.concat(keyLines, " / "))
+    UnitFrame_OnEnter, UnitFrame_UpdateTooltip, units.focus.stub = was, wasUp, stub
     -- someone else's SetPoint while the mouse is on it: back under the overhead
     GameTooltip.points = {}
     mouseOver = units.focus
@@ -30476,14 +30572,16 @@ if questLogPass then (function()
     print("questlog watched", watched())
     print("questlog track button at limit", trackB.label.text)
     W.limit = 25
-    -- 6. a right click tracks; again, nothing (2026-11-29, the user's: never
-    -- a plain right click); Ctrl+right stops tracking
+    -- 6. (2026-12-02, the user's: "never just right click by itself") a
+    -- plain right click does nothing; Ctrl+right tracks; again, stops
     local r = row("Seek Out the Ashtongue")
     r.scripts.OnClick(r, "RightButton")
     calls("questlog right click")
     r = row("Seek Out the Ashtongue")
+    modsDown.CTRL = true
     r.scripts.OnClick(r, "RightButton")
-    calls("questlog right click, plain again")
+    modsDown.CTRL = nil
+    calls("questlog ctrl+right click")
     r = row("Seek Out the Ashtongue")
     modsDown.CTRL = true
     r.scripts.OnClick(r, "RightButton")

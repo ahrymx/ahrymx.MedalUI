@@ -660,9 +660,9 @@ end
 --   Shift-click    a link to it in chat
 --   Ctrl-click     the waypoint to it, or cleared (while there is one to set)
 --   Alt-click      focused, with Questie's arrow (with Questie)
---   right click    tracked (only: 2026-11-29, the user's: "never just
---                  right click" to untrack)
---   Ctrl-right     no longer tracked
+--   Ctrl-right     tracked, or no longer (2026-12-02, the user's: "never
+--                  just right click by itself"); a plain right click does
+--                  nothing
 --   middle click   the world map at it
 -- Q.Keys gives them as the tooltips' key lines (core.lua's "key" part).
 function Q.Page(quest)
@@ -694,13 +694,8 @@ function Q.Click(quest, mouse)
     if mouse == "MiddleButton" then
         Q.ShowOnMap(quest)
     elseif mouse == "RightButton" then
-        if not IsTracked(quest) then
-            Q.Track(quest)
-        elseif IsControlKeyDown() then
-            Q.Untrack(quest)
-        else
-            return
-        end
+        if not IsControlKeyDown() then return end
+        if IsTracked(quest) then Q.Untrack(quest) else Q.Track(quest) end
         return "track"
     elseif Linking() and GetQuestLink then
         Q.LinkInChat(GetQuestLink(quest.id))
@@ -742,7 +737,7 @@ function Q.Keys(quest, objective)
         { "key", "left", "Shift", objective and Tr["Objective"] or Tr["Link"] },
         WP and WP.Has() and { "key", "left", "Ctrl", Tr["Waypoint"] } or none,
         Questie() and { "key", "left", "Alt", Tr["Focus"] } or none,
-        IsTracked(quest) and { "key", "right", "Ctrl", Tr["Untrack"] } or { "key", "right", nil, Tr["Track"] },
+        { "key", "right", "Ctrl", IsTracked(quest) and Tr["Untrack"] or Tr["Track"] },
         Q.CanMap(quest) and { "key", "middle", nil, Tr["Map"] } or none,
     }
 end

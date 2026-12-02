@@ -387,13 +387,31 @@ local function CreateCell(unit, kind, chip)
         end
         UpdateUnitStatus(self)
     end)
-    -- the game's unit tooltip (a simulated one says so); the marks place it
+    -- the game's unit tooltip (a simulated one says so); the marks place it.
+    -- (2026-12-02) its key row: alt+drag moves it off the overhead or back
+    -- (Drag, below), greyed in combat, when a drag is refused
+    -- The game redraws a unit frame's tooltip while the mouse is on it
+    -- (UnitFrame_UpdateTooltip, a new SetUnit each time, its lines gone):
+    -- the row written again after each redraw.
+    local function DragKey() return { "key", "left", "Alt", Tr["Drag"], off = InCombatLockdown() } end
+    local function Keys(self)
+        if GameTooltip:GetOwner() ~= self then return end
+        ns.TipKeys({ DragKey() })
+        GameTooltip:Show()
+    end
+    local function Redraw(self)
+        if UnitFrame_UpdateTooltip then UnitFrame_UpdateTooltip(self) end
+        Keys(self)
+        if self.UpdateTooltip then self.UpdateTooltip = Redraw end
+    end
     b:SetScript("OnEnter", function(self)
         if self.stub and not UnitExists(self.unit) then
             ns.Tip(self, "ANCHOR_RIGHT", { title = self.stub.name or self.unit, color = C.white,
-                { "body", Tr["Simulated"], C.grey } })
+                { "body", Tr["Simulated"], C.grey }, DragKey() })
         elseif UnitFrame_OnEnter then
             UnitFrame_OnEnter(self)
+            Keys(self)
+            if self.UpdateTooltip then self.UpdateTooltip = Redraw end
         end
     end)
     b:SetScript("OnLeave", function(self)

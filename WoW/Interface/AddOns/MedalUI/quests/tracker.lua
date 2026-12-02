@@ -57,7 +57,7 @@
 -- page (quests/page.lua; Blizzard's quest log while MedalUI's is off),
 -- Shift links it, Ctrl sets the waypoint to it or clears it
 -- (quests/waypoint.lua: its rows washed blue, its distance after its
--- title), Alt focuses it with Questie's arrow, a right click stops tracking
+-- title), Alt focuses it with Questie's arrow, a Ctrl+right click stops tracking
 -- it, a middle click opens the world map at it.
 --
 -- A quest's usable item is a secure button in a column on the right, in a

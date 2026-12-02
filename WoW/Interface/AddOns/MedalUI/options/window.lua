@@ -36,7 +36,6 @@ local CARD_H, CARD_GAP = 44, 8
 local X = EDGE + SIDE_W + 18            -- the body's left
 local HEAD_X = EDGE + SIDE_W            -- the header's rails' left, against the sidebar
 local PAD = X - HEAD_X                  -- the rails' words in line with the body
-local ROUND = ns.media .. "strips\\round"
 local GREEN = { 0.42, 0.78, 0.36 }
 local SCALE_MIN, SCALE_MAX = 0.7, 1.6   -- the window's scale, by the grip (and the screen's size)
 local GRIP = 14                         -- the grip in its bottom right corner
@@ -943,21 +942,7 @@ local function Card(parent, content, path, width, names)
     b.bar:SetWidth(2)
     b.bar:SetPoint("TOPLEFT", 1, -1)
     b.bar:SetPoint("BOTTOMLEFT", 1, 1)
-    local ring = b:CreateTexture(nil, "ARTWORK", nil, 1)
-    ring:SetTexture(ROUND)
-    ring:SetSize(32, 32)
-    ring:SetPoint("LEFT", 8, 0)
-    ring:SetVertexColor(C.goldDark[1], C.goldDark[2], C.goldDark[3], 1)
-    b.ring = ring
-    local well = b:CreateTexture(nil, "ARTWORK", nil, 2)
-    well:SetTexture(ROUND)
-    well:SetSize(28, 28)
-    well:SetPoint("CENTER", ring, "CENTER", 0, 0)
-    well:SetVertexColor(C.well[1], C.well[2], C.well[3], 1)
-    b.glyph = b:CreateTexture(nil, "ARTWORK", nil, 3)
-    b.glyph:SetTexture(ns.media .. "strips\\" .. (content.glyph or "help"))
-    b.glyph:SetSize(18, 18)
-    b.glyph:SetPoint("CENTER", ring, "CENTER", 0, 0)
+    b.ring, _, b.glyph = UI.Medallion(b, content.glyph, 24, 0)
     b.name = UI.Serif(b, 13, C.gold)
     b.name:SetPoint("TOPLEFT", 50, -7)
     b.name:SetText(m and CardName(content) or content.name)
@@ -1108,6 +1093,33 @@ local function Modules(content, path, page, width)
             table.insert(f.sections, s)
         end
     end
+    Strip(f)
+    Layout(f)
+    f:Hide()
+    return f
+end
+
+-- (2026-12-02) Overview > Tutorials: its view (options/tutorials.lua) in
+-- one section, laid out again as it goes from the guides' cards to a
+-- guide and back, at its top.
+local function Tutorials(content, path, page, width)
+    local f = CreateFrame("Frame", nil, scroll)
+    f:SetWidth(width)
+    f.path, f.controls, f.sections = path, {}, {}
+    Header(f, content, path, page, nil)
+    f.y0 = -4
+    local s = CreateFrame("Frame", nil, f)
+    s:SetWidth(width)
+    s.home, s.path, s.tall = f, path, 1
+    function s:Rows() self:SetHeight(self.tall) end
+    f.sections[1] = s
+    ns.Tutorials.Build(s, width, function()
+        Layout(f)
+        if current == path then
+            scroll:SetVerticalScroll(0)
+            Thumb()
+        end
+    end)
     Strip(f)
     Layout(f)
     f:Hide()
@@ -2041,7 +2053,9 @@ local function Window()
     finds.head:Hide()
     window.finds = finds
     Each(function(content, path, page, tab)
-        built[path] = content.modules and Modules(content, path, page, width) or Build(content, path, page, tab, width)
+        built[path] = content.modules and Modules(content, path, page, width)
+            or content.tutorials and Tutorials(content, path, page, width)
+            or Build(content, path, page, tab, width)
     end)
     Select(current or "modules")
 end

@@ -563,7 +563,14 @@ local function unitView(panel, model, healthBar)
         sections[#sections + 1] = { separator = { divider = ui.GOLD_RULE },
             kind = "rows", rows = offered, style = styles.unitQuests, gap = 2 }
     end
-    local extras = ui.withID(panel, model.extras, L["NPC ID: %s"], npcID(model.guid))
+    -- (2026-12-02) MedalUI's key rows (its unit frames' alt+drag, a mouse
+    -- glyph a cell) go to the footer band, as the spells' do
+    local plain, keys = {}, {}
+    for _, row in ipairs(model.extras) do
+        if ui.isKeyRow(row) then keys[#keys + 1] = { left = row.left, right = row.right }
+        else plain[#plain + 1] = row end
+    end
+    local extras = ui.withID(panel, plain, L["NPC ID: %s"], npcID(model.guid))
     if #extras > 0 then
         sections[#sections + 1] = { separator = #sections > 0 and { rule = EXTRAS_RULE } or { space = 4 },
             kind = "rows", rows = extras, style = styles.extras, color = ui.EXTRA_COLOR, gap = 2, wrap = true }
@@ -597,6 +604,8 @@ local function unitView(panel, model, healthBar)
         badgeColor = model.level and levelColor(model.level),
         header = header,
         sections = sections,
+        footer = #keys > 0 and { rows = keys, style = ui.styleOf("objectPrices"), color = colors.caption, gap = 3 }
+            or nil,
     }
 end
 

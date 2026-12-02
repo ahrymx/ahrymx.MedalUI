@@ -1089,6 +1089,13 @@ function ns.OptionPages()
             groups = {},
         },
         {
+            -- (2026-12-02) a guide to each part, and its tour (options/tutorials.lua)
+            id = "tutorials", name = Tr["Tutorials"], tutorials = true,
+            intro = Tr["How each part of MedalUI works, a guide each. Show me walks you through it on the "
+                .. "screen itself: it points at each part and waits for your click."],
+            groups = {},
+        },
+        {
             id = "general", name = Tr["General"], intro = Tr["Shared by every profile."],
             groups = {
                 Group(Tr["Preview"],
@@ -2086,7 +2093,7 @@ end
 -- (media/strips) by its heading in the sidebar.
 function ns.OptionCategories()
     return {
-        { name = Tr["Overview"], glyph = "menu", items = { "modules", "general" } },
+        { name = Tr["Overview"], glyph = "menu", items = { "modules", "general", "tutorials" } },
         { name = Tr["Shared"], glyph = "channels", scope = Tr["Every part's, in one place"],
             items = { "shared/visibility", "shared/auras", "shared/minimap", "shared/sounds", "shared/look" } },
         { name = Tr["Console"], glyph = "skills", scope = Tr["Kept per profile"],

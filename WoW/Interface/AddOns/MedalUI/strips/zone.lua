@@ -21,7 +21,7 @@
 -- an initial ("D. Reclaimer"). A quest clicks as in the quest log and the
 -- tracker (Q.Click, quests/source.lua; its tooltip's key lines say how):
 -- its page, Shift a link, Ctrl the waypoint (its lines washed blue, its
--- distance after its title), Alt Questie's focus, right click tracked or
+-- distance after its title), Alt Questie's focus, Ctrl+right click tracked or
 -- not, middle click the map; an objective's row the same, but Shift puts
 -- its line in the chat box. Its + or - on the left, a button of its own,
 -- opens its objectives under it or closes them. The waypoint's quest has
@@ -988,6 +988,7 @@ function view.Build(f)
     list:SetPoint("TOPLEFT", well, "TOPRIGHT", 8, 0)
     list:SetPoint("BOTTOMRIGHT")
     list:SetSize(f:GetWidth() - side - 8, side)
+    view.map, view.list = hold, list    -- (the Tutorials' tour points at them)
     place = ns.Text(list, 10)
     place:SetPoint("TOPRIGHT", -2, -5)
     place:SetJustifyH("RIGHT")

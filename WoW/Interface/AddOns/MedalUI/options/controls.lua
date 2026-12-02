@@ -108,6 +108,30 @@ function UI.Plain(parent, size, color)
     return fs
 end
 
+-- A medallion: a gold ring, its dark well, a glyph (media/strips) in it,
+-- centred on the parent's point (x, y from its LEFT). Modules' cards and
+-- the Tutorials' (options/tutorials.lua). Returns the ring, the well and
+-- the glyph; their colours are the caller's.
+function UI.Medallion(parent, glyph, x, y, size)
+    size = size or 32
+    local round = ns.media .. "strips\\round"
+    local ring = parent:CreateTexture(nil, "ARTWORK", nil, 1)
+    ring:SetTexture(round)
+    ring:SetSize(size, size)
+    ring:SetPoint("CENTER", parent, "LEFT", x, y or 0)
+    ring:SetVertexColor(C.goldDark[1], C.goldDark[2], C.goldDark[3], 1)
+    local well = parent:CreateTexture(nil, "ARTWORK", nil, 2)
+    well:SetTexture(round)
+    well:SetSize(size - 4, size - 4)
+    well:SetPoint("CENTER", ring, "CENTER", 0, 0)
+    well:SetVertexColor(C.well[1], C.well[2], C.well[3], 1)
+    local g = parent:CreateTexture(nil, "ARTWORK", nil, 3)
+    g:SetTexture(ns.media .. "strips\\" .. (glyph or "help"))
+    g:SetSize(math.floor(size * 9 / 16 + 0.5), math.floor(size * 9 / 16 + 0.5))
+    g:SetPoint("CENTER", ring, "CENTER", 0, 0)
+    return ring, well, g
+end
+
 -- The game's tooltip: the title in gold, then the text, wrapped.
 function UI.Tip(owner, title, text)
     if not GameTooltip then return end
