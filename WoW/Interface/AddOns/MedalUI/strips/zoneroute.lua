@@ -951,6 +951,16 @@ function R.Draw(plan, top)
             end
         end
     end
+    -- (2026-12-02, the user's: the line after a turn-in stepped to went on
+    -- to the next turn-in, past the work before it at Fire Plume Ridge) the
+    -- route from you: the head first, then the rest still to do in the
+    -- Guide's order, those before the head among them (their labels kept)
+    for i, s in ipairs(route) do
+        if s.entry == head then
+            if i > 1 then table.insert(route, 1, table.remove(route, i)) end
+            break
+        end
+    end
     you = Me()
     -- fitted again for a new plan's stops (zoomed in, kept till you leave it)
     local key = {}

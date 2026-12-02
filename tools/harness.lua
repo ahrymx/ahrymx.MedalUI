@@ -9813,8 +9813,14 @@ if sidePass then
                 local b
                 for _, p in ipairs(pins) do if p.shown and p.badge.label.text == "!" then b = p break end end
                 if b then
+                    local picked = b.entry
                     b.scripts.OnClick(b, "LeftButton")
                     settle()
+                    -- (2026-12-02) the route led by its head: the pins dealt
+                    -- again in that order, so the pick's own found again
+                    for _, p in ipairs(select(2, R.Stops())) do
+                        if p.shown and p.entry and p.entry.id == picked.id then b = p end
+                    end
                     local m, x, y = ns.waypoint.PointAt()
                     print("zone route pick clicked", b.entry.id,
                         "pin=" .. (m and string.format("%d %.1f,%.1f", m, x, y) or "none"))
