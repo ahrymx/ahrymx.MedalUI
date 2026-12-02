@@ -976,6 +976,13 @@ function view.Build(f)
     -- (2026-12-01) the Guide's route on the zone's map, over the minimap's place
     ns.zoneRoute.Build(well, list, {
         Guide = Guide, Click = ClickLine, Tip = Tip, Light = Light, Refresh = function() Refresh() end,
+        -- (2026-12-02, the user's) the wide map's step row takes the head
+        -- line: the counts and the coordinates away while it shows
+        HeadLine = function(stepping)
+            counts:SetShown(not stepping)
+            counts.hold:SetShown(not stepping)
+            place:SetShown(not stepping)
+        end,
         Holds = function() return view.Holds() end,
         Lend = function() Lend() end,
     })

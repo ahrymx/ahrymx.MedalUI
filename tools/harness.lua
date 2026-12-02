@@ -10124,6 +10124,54 @@ if sidePass then
                     z.Refresh()
                     shape(string.format("wide, %d tall", h))
                 end
+                -- (2026-12-02, the user's pick A) the wide map's step row: < n/m >,
+                -- the head's title cut before the time, the time at the right;
+                -- the counts and coordinates gone while it shows
+                local row = R.row
+                local function stepRow(tag)
+                    local tp = row.title.points or {}
+                    local hp = row.hit.points or {}
+                    print("zone step row " .. tag, "shown=" .. tostring(row.shown ~= false),
+                        "count=" .. tostring(row.count.text), "title=" .. tostring(row.title.text),
+                        "time=" .. tostring(row.time.text),
+                        "back=" .. tostring(row.back:IsEnabled()) .. " next=" .. tostring(row.next:IsEnabled()),
+                        "title to " .. tostring(hp.RIGHT and hp.RIGHT[1] == row.well and "the time's seat" or "?")
+                            .. " nowrap=" .. tostring(row.title.wrap == false),
+                        "counts=" .. tostring(z.counts.shown ~= false) .. " place=" .. tostring(z.place.shown ~= false))
+                end
+                stepRow("wide")
+                -- (2026-12-02, the user's) the row as bar 1's plate: its ends at
+                -- the art's scale either side of the holder, the body across,
+                -- the face at bar 1's grain, bar 1's keys turned, the seats
+                ;(function()
+                    local function rr(t)
+                        local q = resolve(t)
+                        return string.format("%.1f,%.1f %.1fx%.1f", q[1], q[2], q[3] - q[1], q[4] - q[2])
+                    end
+                    local lq, hq = resolve(list), resolve(row.hold)
+                    local tc = row.face.coords or {}
+                    print("zone step plate", "hold " .. rr(row.hold),
+                        string.format("plate top %.1f over the list's", lq[2] - (hq[2] - 6)),
+                        "endL " .. rr(row.endL), "body " .. rr(row.body), "endR " .. rr(row.endR),
+                        "face " .. rr(row.face), string.format("face coords %.3f-%.3f x %.3f-%.3f",
+                            tc[1] or -1, tc[2] or -1, tc[3] or -1, tc[4] or -1),
+                        "seat " .. rr(row.seat), "time's seat " .. rr(row.well),
+                        "keys " .. tostring(row.back:GetNormalTexture() and row.back:GetNormalTexture().texture)
+                            .. "@" .. tostring(row.back:GetNormalTexture() and row.back:GetNormalTexture().rotation)
+                            .. " " .. tostring(row.next:GetNormalTexture() and row.next:GetNormalTexture().texture))
+                end)()
+                row.next.scripts.OnClick(row.next)
+                settle()
+                stepRow("wide, on a step")
+                row.back.scripts.OnClick(row.back)
+                settle()
+                stepRow("wide, back")
+                local sortWas = ns.db.zoneSort
+                ns.SetOption("zoneSort", "log")
+                z.Refresh()
+                stepRow("wide, the log's order")
+                ns.SetOption("zoneSort", sortWas)
+                z.Refresh()
                 print("zone shape wide, its least", "panel=" .. tostring(z.Least()),
                     "narrow's=" .. tostring((function()
                         R.Widen()

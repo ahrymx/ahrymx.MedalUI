@@ -55,6 +55,19 @@ local GOLD, GOLD_D = ns.gold.light, ns.gold.dark
 local INK = { 0.078, 0.063, 0.039 }
 local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local ARROW = "Interface\\Minimap\\MinimapArrow"
+local ROW_HEAD = 22              -- the step row: the list's head line (zone.lua's HEAD)
+-- (2026-12-02, the user's) the row as Unbound bar 1's plate (bars/free.lua's
+-- numbers, media/bar's art): its holder HOLD_H tall, HOLD_UP over the
+-- list's top, so the plate (PLATE_PAD past it) hangs from the map's foot
+local BAR = ns.media .. "bar\\"
+local PLATE_ROWS, PLATE_EDGE, PLATE_PAD = 224, 16, 6
+local PLATE_JOIN, PLATE_FADE = 48, 8
+local PLATE_BODY = { 246, 250 }
+local UA = 224 / 80             -- bar 1's art rows per game unit (art/bars/gen_plate.py): the face's grain
+local HOLD_H, HOLD_UP = 16, 2
+local SEAT = 1.5                -- a seat round its box
+local KEY, COUNT_W = 15, 26     -- the stepper's keys, and its count between them
+local TIME_PAD = 6              -- the time's seat round its words, each side
 local STOP, PIP = 20, 16        -- a stop's ring, and a rim pip's, in pixels (2026-12-01: were 15, 11)
 local SPREAD = 18               -- stops nearer than this are pushed apart
 local ARROW_SIZE = 27.5         -- the player's arrow (2026-12-01: was 22)
@@ -72,6 +85,9 @@ local TICK = 0.1                -- seconds between looks at where you stand
 
 local hooks                     -- zone.lua's: Guide, Click, Tip, Light, Refresh, Holds, Lend
 local well, list, frame, canvas, pins, back, arrow, widen, eta
+local row                       -- the wide map's step row, over the list's head line
+local RowFace                   -- (below)
+local stepAt, stepCount         -- the head's place among the route's stops, in the Guide's order
 local tiles, stops = {}, {}
 local explored = {}             -- the explored areas' textures, over the tiles
 local art                       -- the map's art: { map, w, h, tw, th, textures }
@@ -750,6 +766,54 @@ local function Timer(at)
     eta:Show()
 end
 
+-- (2026-12-02, the user's pick "A, Stepper first") the wide map's row,
+-- in the list's head line (zone.lua hides its counts and coordinates
+-- then): < 3/7 > stepping through the Guide, a rule, the head's quest
+-- title (cut short with "..." before it reaches the time), the time to
+-- reach it at the right. Only with the Guide's order: its steps.
+local function RowTime()
+    if not (row and row:IsShown()) then return end
+    local c = head and Clock() or ""
+    if row.time:GetText() == c then return end
+    row.time:SetText(c)
+    -- the time's seat as wide as its words; none without a time
+    row.well:SetShown(c ~= "")
+    row.well:SetWidth(c ~= "" and math.ceil(row.time:GetStringWidth() or 0) + 2 * TIME_PAD + 2 * SEAT or 0.01)
+end
+-- the face's band of rows and its tiles, for the plate's size
+function RowFace()
+    if not row then return end
+    -- (the list's width: the holder is its, less the ends)
+    local px = (HOLD_H + 2 * PLATE_PAD) / PLATE_ROWS
+    local w = math.max(0, (list:GetWidth() or 0) - 2 * PLATE_JOIN * px)
+    local fade = PLATE_FADE * px
+    local rows = math.min(256, (HOLD_H + 2 * PLATE_PAD) * UA)
+    local top = (256 - rows) / 2
+    row.face:SetTexCoord(0, (w + 2 * fade) / (256 / UA), top / 256, (top + rows) / 256)
+end
+local function StepRow()
+    if not row then return end
+    local on = R.Wide() and hooks.Guide() and true or false
+    local was = row:IsShown()
+    row:SetShown(on)
+    if on ~= was and hooks.HeadLine then hooks.HeadLine(on) end
+    if not on then return end
+    RowFace()
+    row.count:SetText(stepAt and format("%d/%d", stepAt, stepCount) or "-")
+    row.title:SetText(head and head.title or Tr["Nothing here at your level."])
+    row.title:SetTextColor(head and 1 or 0.55, head and 0.95 or 0.52, head and 0.8 or 0.45)
+    local G = ns.questGuide
+    for _, b in ipairs({ row.back, row.next }) do
+        local can = G ~= nil and head ~= nil
+            and (b == row.next and G.CanNext(head) or b == row.back and G.CanBack(head)) or false
+        b:SetEnabled(can)
+        b:GetNormalTexture():SetDesaturated(not can)
+        b:SetAlpha(can and 1 or 0.45)
+    end
+    RowTime()
+end
+function R.StepRow() return row end
+
 -- every stop, leg, tile and the arrow, for the view as it is
 local groups = {}               -- the badges drawn: stops close together share one
 function R.Groups() return groups end
@@ -889,7 +953,8 @@ function R.Draw(plan, top)
     if not frame then return end
     local shown = R.Shown()
     frame:SetShown(shown)
-    if not shown then return end
+    stepAt, stepCount = nil, 0
+    if not shown then StepRow() return end
     local before = zone
     zone = ZoneMap()
     if zone ~= before then fit = nil end
@@ -916,8 +981,10 @@ function R.Draw(plan, top)
     -- to the next turn-in, past the work before it at Fire Plume Ridge) the
     -- route from you: the head first, then the rest still to do in the
     -- Guide's order, those before the head among them (their labels kept)
+    stepCount = #route
     for i, s in ipairs(route) do
         if s.entry == head then
+            stepAt = i
             if i > 1 then table.insert(route, 1, table.remove(route, i)) end
             break
         end
@@ -936,6 +1003,7 @@ function R.Draw(plan, top)
         Fit()
     end
     Paint()
+    StepRow()
 end
 
 -- where you stand, every TICK: the view follows you
@@ -950,6 +1018,7 @@ local function Tick()
         end
     end
     Paint()
+    RowTime()
 end
 
 -- The mouse wheel: in about you, to ZOOM_MAX; out till the whole zone is
@@ -1067,6 +1136,124 @@ function R.Build(well_, list_, hooks_)
     eta.text:SetShadowColor(0, 0, 0, 1)
     eta.text:SetShadowOffset(1, -1)
     eta:Hide()
+    -- the wide map's step row (StepRow), over the list's head line:
+    -- (2026-12-02, the user's) Unbound bar 1's plate, hung from the map's
+    -- foot: its own textures laid as bars/free.lua lays bar 1's (the face
+    -- tiled, the ends at the art's scale, the body column stretched), the
+    -- stepper's keys (bar 1's, turned) in its stepper's seat, the time in
+    -- the drawer's; the title on the face
+    row = CreateFrame("Frame", nil, list)
+    row:SetPoint("TOPLEFT", 0, 0)
+    row:SetPoint("TOPRIGHT", 0, 0)
+    row:SetHeight(ROW_HEAD)
+    row:SetFrameLevel(list:GetFrameLevel() + 20)
+    -- the holder the plate stands round: PLATE_PAD past it above (to the
+    -- map's foot, the GAP above the list) and below
+    local px = (HOLD_H + 2 * PLATE_PAD) / PLATE_ROWS
+    local reach, tall = PLATE_JOIN * px, 256 * px
+    local hold = CreateFrame("Frame", nil, row)
+    hold:SetPoint("TOPLEFT", reach, HOLD_UP)
+    hold:SetPoint("TOPRIGHT", -reach, HOLD_UP)
+    hold:SetHeight(HOLD_H)
+    row.hold = hold
+    local function tex(layer, sub, file)
+        local t = hold:CreateTexture(nil, layer, nil, sub)
+        if file then t:SetTexture(BAR .. file) end
+        return t
+    end
+    local artTop = PLATE_PAD + PLATE_EDGE * px          -- the art's top, over the holder's
+    -- the face at bar 1's own grain (not stretched to this short plate):
+    -- a band of its rows as tall as the plate at bar 1's scale, tiled across
+    -- every 256 / UA (RowFace)
+    row.face = tex("BACKGROUND", -2)
+    row.face:SetTexture(BAR .. "plate-face", "REPEAT", "CLAMP")
+    row.face:SetPoint("TOPLEFT", -PLATE_FADE * px, PLATE_PAD)
+    row.face:SetPoint("BOTTOMRIGHT", PLATE_FADE * px, -PLATE_PAD)
+    row.endL = tex("BACKGROUND", -1, "plate")
+    row.endL:SetTexCoord(0, PLATE_JOIN / 256, 0, 1)
+    row.endL:SetSize(reach, tall)
+    row.endL:SetPoint("TOPRIGHT", hold, "TOPLEFT", 0, artTop)
+    row.endR = tex("BACKGROUND", -1, "plate")
+    row.endR:SetTexCoord(PLATE_JOIN / 256, 0, 0, 1)
+    row.endR:SetSize(reach, tall)
+    row.endR:SetPoint("TOPLEFT", hold, "TOPRIGHT", 0, artTop)
+    row.body = tex("BACKGROUND", -1, "plate")
+    row.body:SetTexCoord(PLATE_BODY[1] / 256, PLATE_BODY[2] / 256, 0, 1)
+    row.body:SetPoint("TOPLEFT", 0, artTop)
+    row.body:SetPoint("TOPRIGHT", 0, artTop)
+    row.body:SetHeight(tall)
+    -- the stepper: its seat, a key at each end, the count between
+    local stepW = 2 * KEY + COUNT_W
+    row.seat = tex("BACKGROUND", 1, "seat-pager")
+    row.seat:SetPoint("TOPLEFT", -SEAT, SEAT)
+    row.seat:SetSize(stepW + 2 * SEAT, HOLD_H + 2 * SEAT)
+    local function Step(file, by, tip)
+        local b = CreateFrame("Button", nil, hold)
+        b:SetSize(KEY, KEY)
+        for _, part in ipairs({ { "SetNormalTexture", "" }, { "SetPushedTexture", "-pushed" } }) do
+            b[part[1]](b, BAR .. file .. part[2])
+        end
+        b:SetHighlightTexture(BAR .. "key-highlight", "ADD")
+        for _, t in ipairs({ b:GetNormalTexture(), b:GetPushedTexture(), b:GetHighlightTexture() }) do
+            t:SetRotation(math.pi / 2)
+        end
+        b:SetScript("OnClick", function()
+            local G = ns.questGuide
+            if G and head and (by > 0 and G.Next(head) or by < 0 and G.Back(head)) then hooks.Refresh() end
+        end)
+        b:SetScript("OnEnter", function(self) ns.Tip(self, ns.side.Beside, { title = tip }) end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        return b
+    end
+    -- (key-up turned a quarter left points left; key-down, right)
+    row.back = Step("key-up", -1, Tr["Back a step"])
+    row.back:SetPoint("LEFT", 0.5, 0)
+    row.count = ns.Text(hold, 11)
+    row.count:SetPoint("LEFT", KEY, 0)
+    row.count:SetWidth(COUNT_W)
+    row.count:SetJustifyH("CENTER")
+    row.count:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+    row.next = Step("key-down", 1, Tr["On a step"])
+    row.next:SetPoint("LEFT", KEY + COUNT_W - 0.5, 0)
+    -- the time, in the drawer's seat at the right (as wide as its words)
+    row.well = tex("BACKGROUND", 1, "seat-drawer")
+    row.well:SetPoint("TOPRIGHT", SEAT, SEAT)
+    row.well:SetHeight(HOLD_H + 2 * SEAT)
+    row.time = ns.Text(hold, 10)
+    row.time:SetPoint("RIGHT", -TIME_PAD, 0)
+    row.time:SetJustifyH("RIGHT")
+    row.time:SetWordWrap(false)
+    row.time:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+    -- the title on the face: from the stepper's seat to the time's, cut
+    -- short ("...") before it; it clicks, tips and lights as the head's row
+    row.hit = CreateFrame("Button", nil, hold)
+    row.hit:SetPoint("LEFT", stepW + 8, 0)
+    row.hit:SetPoint("RIGHT", row.well, "LEFT", -6, 0)
+    row.hit:SetHeight(HOLD_H)
+    row.title = ns.Text(row.hit, 11)
+    row.title:SetPoint("LEFT", 0, 0)
+    row.title:SetPoint("RIGHT", 0, 0)
+    row.title:SetJustifyH("LEFT")
+    row.title:SetWordWrap(false)
+    row.title:SetShadowColor(0, 0, 0, 1)
+    row.title:SetShadowOffset(1, -1)
+    row.hit:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
+    row.hit:SetScript("OnClick", function(self, mouse)
+        if head then hooks.Click(self, { quest = head }, mouse) end
+    end)
+    row.hit:SetScript("OnEnter", function(self)
+        if not head then return end
+        self.line = { quest = head }
+        hooks.Light(head.id)
+        hooks.Tip(self)
+    end)
+    row.hit:SetScript("OnLeave", function()
+        hooks.Light(nil)
+        GameTooltip:Hide()
+    end)
+    -- the face's tiling, for the plate's width
+    hold:SetScript("OnSizeChanged", function() RowFace() end)
+    row:Hide()
     -- the corner's button: wide, or back
     -- (2026-12-01) in the windows' gold edge, the double chevron turned
     -- outward to widen, inward to narrow (R.Layout)
@@ -1091,7 +1278,7 @@ function R.Build(well_, list_, hooks_)
         local wide = Mode() == "wide"
         ns.Tip(self, "ANCHOR_TOP", { title = wide and Tr["Narrow"] or Tr["Widen"], color = GOLD, wrap = true,
             { "body", wide and Tr["The map back in its well, the list beside it."]
-                or Tr["The map over the list too; the waypoint's stop at its foot."] } })
+                or Tr["The map over the list too; the Guide's step in a row under it."] } })
     end)
     widen:SetScript("OnLeave", function() GameTooltip:Hide() end)
     -- (2026-12-01, the user's) only while the pointer is over the map: it
@@ -1143,7 +1330,7 @@ function R.Build(well_, list_, hooks_)
             canvas:SetAlpha(1)
         end
     end)
-    R.frame, R.widen = frame, widen
+    R.frame, R.widen, R.row = frame, widen, row
 end
 
 -- the corner button's mark: spread or gather

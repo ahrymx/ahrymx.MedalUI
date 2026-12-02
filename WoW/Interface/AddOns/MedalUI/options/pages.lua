@@ -1562,8 +1562,8 @@ function ns.OptionPages()
                             -- (2026-12-01, the user's) the Guide's route on the zone's map
                             Choice("zoneRoute", Tr["Map"], {
                                 { "well", Tr["In the well"], Tr["The zone's map, the list beside it."] },
-                                { "wide", Tr["Wide"], Tr["The zone's map over the list too; the waypoint's stop at "
-                                    .. "its foot."] },
+                                { "wide", Tr["Wide"], Tr["The zone's map over the list too; the Guide's step in a row "
+                                    .. "under it."] },
                             }, Tr["Where the zone's map sits; its corner button switches it too."]),
                             Check("zoneRouteMarks", Tr["Route on the map"],
                                 Tr["The Guide's quests on the zone's map, in its order, a line from you through "

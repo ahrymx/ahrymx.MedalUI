@@ -3151,13 +3151,15 @@ L["Widen"] = "Расширить"
 L["Narrow"] = "Сузить"
 L["Here too:"] = "Здесь же:"
 L["The map back in its well, the list beside it."] = "Карта снова в своём окне, список рядом с ней."
-L["The map over the list too; the waypoint's stop at its foot."] =
-    "Карта и поверх списка; остановка путевой точки внизу."
+L["The map over the list too; the Guide's step in a row under it."] =
+    "Карта и поверх списка; шаг гида — строкой под ней."
+L["Back a step"] = "Шаг назад"
+L["On a step"] = "Шаг вперёд"
 L["In the well"] = "В окне карты"
 L["Wide"] = "Широко"
 L["The zone's map, the list beside it."] = "Карта зоны, список рядом."
-L["The zone's map over the list too; the waypoint's stop at its foot."] =
-    "Карта зоны и поверх списка; остановка путевой точки внизу."
+L["The zone's map over the list too; the Guide's step in a row under it."] =
+    "Карта зоны и поверх списка; шаг гида — строкой под ней."
 L["Where the zone's map sits; its corner button switches it too."] =
     "Где стоит карта зоны; переключается и кнопкой в её углу."
 L["Route on the map"] = "Маршрут на карте"
