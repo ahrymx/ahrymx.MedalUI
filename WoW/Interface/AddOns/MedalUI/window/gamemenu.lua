@@ -2687,11 +2687,45 @@ function under.Loose(f)
     return not ns.IsSecret(ignores) and ignores == true
 end
 
+-- (2026-12-02, the user's: the console and the side panel over the menu,
+-- opened in a fight) a protected frame (the strips: the bars' buttons, the
+-- quest items') cannot stop ignoring its parent's alpha in combat: the game
+-- blocks it, and a blocked call raises no error. Its own alpha held at 0
+-- instead (allowed in combat), against its own fades; given back at Restore
+-- as they last asked.
+function under.Locked(f)
+    if not (InCombatLockdown and InCombatLockdown() and f.IsProtected) then return false end
+    local ok, on = pcall(f.IsProtected, f)
+    return ok and not ns.IsSecret(on) and on == true
+end
+under.hooked = setmetatable({}, { __mode = "k" })  -- frames whose SetAlpha is watched
+under.holding = false                              -- our own SetAlpha calls
+function under.Hold(f)
+    if not cleared or cleared.held[f] ~= nil then return end
+    local ok, a = pcall(f.GetAlpha, f)
+    if not ok or ns.IsSecret(a) or type(a) ~= "number" then return end
+    if not under.hooked[f] then
+        under.hooked[f] = true
+        hooksecurefunc(f, "SetAlpha", function(self, want)
+            if under.holding or not (cleared and cleared.held[self] ~= nil) then return end
+            if not ns.IsSecret(want) and type(want) == "number" then cleared.held[self] = want end
+            under.holding = true
+            pcall(self.SetAlpha, self, 0)
+            under.holding = false
+        end)
+    end
+    cleared.held[f] = a
+    under.holding = true
+    pcall(f.SetAlpha, f, 0)
+    under.holding = false
+end
+
 -- under the menu: following UIParent's alpha until Restore. Never one the
 -- menu lent its own alpha (Lend: the window open beside it, what it raises),
 -- nor the menu itself: those stand over the hidden interface on purpose.
 function under.Take(f)
     if not cleared or cleared.loose[f] or f == holder or lent[f] then return end
+    if under.Locked(f) then return under.Hold(f) end
     under.taking = true
     local ok = pcall(f.SetIgnoreParentAlpha, f, false)
     under.taking = false
@@ -2754,7 +2788,7 @@ menu.under = under
 
 local function Clear()
     if cleared then return end
-    cleared = { alpha = UIParent:GetAlpha(), loose = {} }
+    cleared = { alpha = UIParent:GetAlpha(), loose = {}, held = {} }
     for f in pairs(under.known) do
         local ok, loose = pcall(under.Loose, f)
         if ok and loose then under.Take(f) else under.known[f] = nil end
@@ -2777,6 +2811,12 @@ local function Restore()
     under.taking = true
     for f in pairs(cleared.loose) do pcall(f.SetIgnoreParentAlpha, f, true) end
     under.taking = false
+    -- those held in a fight: the alpha their own fades last asked for
+    local held = cleared.held
+    cleared.held = {}
+    under.holding = true
+    for f, a in pairs(held) do pcall(f.SetAlpha, f, a) end
+    under.holding = false
     UIParent:SetAlpha(cleared.alpha or 1)
     if cleared.minimap then cleared.minimap:Show() end
     cleared = nil

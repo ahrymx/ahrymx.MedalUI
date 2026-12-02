@@ -34450,6 +34450,30 @@ if gamemenuPass then (function()
     print("gamemenu clicked", table.concat(W.clicked, ","), "shown=" .. tostring(f.shown) .. "/"
         .. tostring(M.holder.shown))
     ui("gamemenu ui closed")
+    -- (2026-12-02, the user's: the console and side panel over the menu,
+    -- opened in a fight) a protected strip in combat: the game blocks its
+    -- SetIgnoreParentAlpha, so its alpha is held at 0 against its own fades
+    -- (one asking 0.6 meanwhile), and given back as they last asked
+    ;(function()
+        local strip = ns.strips[-1]
+        local was = strip.alpha
+        strip.IsProtected = function() return true end
+        strip.SetIgnoreParentAlpha = function(self, on)
+            if inCombat then return end         -- (blocked: no error, as the game's)
+            Region.SetIgnoreParentAlpha(self, on)
+        end
+        inCombat = true
+        f:Show()
+        local open = string.format("alpha=%s ignores=%s", tostring(strip.alpha), tostring(strip.ignoreParentAlpha))
+        strip:SetAlpha(0.6)
+        local faded = string.format("alpha=%s", tostring(strip.alpha))
+        f:Hide()
+        print("gamemenu in combat, a protected strip", "open " .. open, "its fade asks 0.6: " .. faded,
+            string.format("closed alpha=%s ignores=%s", tostring(strip.alpha), tostring(strip.ignoreParentAlpha)))
+        inCombat = false
+        strip.IsProtected, strip.SetIgnoreParentAlpha = nil, nil
+        strip:SetAlpha(was or 1)
+    end)()
     -- opened again: the pool given out again, taken again
     W.noStore = true
     f:Show()
