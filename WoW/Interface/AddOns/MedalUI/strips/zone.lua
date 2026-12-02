@@ -760,7 +760,18 @@ function Refresh()
     -- (2026-12-01) the route on the zone's map, before the rows (their
     -- badges are its); wide, over the list: no rows drawn
     local R = ns.zoneRoute
-    R.Draw(Guide() and quests or nil, head)
+    -- (2026-12-02, the user's: "it always targets the first entry") the
+    -- route's head is where the waypoint is, when it is on one of the list:
+    -- yours (a stop clicked, a quest focused on the world map: the Guide
+    -- stands aside) as the Guide's; else the Guide's head (and while the
+    -- Guide does not set the waypoint, its own, stepped through)
+    local lead = head
+    if Guide() and ns.db.zoneGuideWaypoint then
+        for _, q in ipairs(quests) do
+            if OnWay(q) then lead = q break end
+        end
+    end
+    R.Draw(Guide() and quests or nil, lead)
     Shape()
     R.Layout()
     Lend()

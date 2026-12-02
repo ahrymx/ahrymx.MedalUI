@@ -9688,6 +9688,33 @@ if sidePass then
                 R.Toggle()
                 settle()
                 route("on")
+                -- (2026-12-02, the user's: "it always targets the first entry")
+                -- the head on the map: the one stepped to, or yours
+                local function headIs(tag)
+                    local h = R.HeadEntry()
+                    print("zone route head " .. tag, "head=" .. tostring(h and h.id),
+                        "waypoint=" .. tostring(C_SuperTrack.GetSuperTrackedQuestID and
+                            C_SuperTrack.GetSuperTrackedQuestID()))
+                end
+                headIs("first look")
+                C_SuperTrack.SetSuperTrackedQuestID(201)
+                settle()
+                z.Refresh()
+                headIs("yours set on 201")
+                -- a step from there: on from yours, then back up past it
+                local order = {}
+                for _, st in ipairs(R.Stops()) do order[#order + 1] = st.entry.id end
+                print("zone route head order", table.concat(order, " "))
+                local G = ns.questGuide
+                for _, step in ipairs({ { "on", 1 }, { "on again", 1 }, { "back", -1 }, { "back again", -1 },
+                    { "back once more", -1 } }) do
+                    if (step[2] > 0 and G.Next(R.HeadEntry()) or step[2] < 0 and G.Back(R.HeadEntry())) then
+                        z.Refresh()
+                    end
+                    settle()
+                    z.Refresh()
+                    headIs("stepped " .. step[1])
+                end
                 -- (2026-12-01, the user's) the map's icons scaled: its stops, the arrow
                 ;(function()
                     local function sizes(tag)
