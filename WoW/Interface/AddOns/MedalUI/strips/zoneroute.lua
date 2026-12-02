@@ -65,8 +65,6 @@ local function IconScale()
     local k = tonumber(ns.db and ns.db.zoneRouteScale) or 1
     return math.max(SCALE_MIN, math.min(SCALE_MAX, k))
 end
-local DASH, GAP = 4, 3          -- the line's dashes, and the gaps between
-local DASHES = 600              -- at most, on the whole route
 local MARGIN = 0.15             -- room round the stops, of the view's size
 local LEAST = 0.33              -- the view at its narrowest, of the zone's width
 local ZOOM_MAX = 4
@@ -74,8 +72,8 @@ local STRIP = 20                -- the wide view's foot
 local TICK = 0.1                -- seconds between looks at where you stand
 
 local hooks                     -- zone.lua's: Guide, Click, Tip, Light, Describe, Refresh, Holds
-local well, list, frame, canvas, pins, back, arrow, widen, strip
-local tiles, legs, stops = {}, {}, {}
+local well, list, frame, canvas, pins, back, arrow, widen, strip, eta
+local tiles, stops = {}, {}
 local explored = {}             -- the explored areas' textures, over the tiles
 local art                       -- the map's art: { map, w, h, tw, th, textures }
 local fit                       -- the view fitted, in the art's pixels: { x, y, w, h }
@@ -85,7 +83,6 @@ local you                       -- where you stand: { x, y } of the map, 0-1
 local head                      -- the Guide's head (the waypoint's)
 local zone                      -- the map drawn
 local lit                       -- the quest id lit (its stop, its rows)
-local used = 0                  -- dashes drawn
 
 -- close in: the minimap under the route
 -- (its width in yards at each zoom: HereBeDragons' table, as minimap.lua's)
@@ -396,48 +393,80 @@ local function Tiles(v)
     for i = #places + 1, #explored do explored[i]:Hide() end
 end
 
--- (2026-12-01, the user's: "improve the look and feel") the line: a soft
--- dark shade under each leg, gold dashes over it, the leg to the head
--- brighter and wider
-local LINE = { 1, 0.86, 0.45 }
-local shades, shaded = {}, 0
-local function Shade(ax, ay, bx, by)
-    shaded = shaded + 1
-    local l = shades[shaded]
+-- (2026-12-02, the user's pick A of the "route lines" mockups: Thread)
+-- the line: each leg one solid line over a soft shadow (two wide faint
+-- lines under it); your leg to the head the brightest and widest; past it,
+-- a step at a time, warm gold cooling to slate and fainter (the legs
+-- before the head, the faintest). Each leg cut to the frame first (the
+-- user's: "they sometimes show as dark straight lines": the dashes there
+-- were ran out on a leg's length off the frame, its shade alone left).
+local WARM, COOL = { 1, 0.84, 0.43 }, { 0.59, 0.69, 0.80 }
+local FAR = 6                   -- steps past the head to the coolest
+local SHADOW = { { 6, 0.10 }, { 3, 0.22 } }   -- the shadow's lines: wider by, alpha
+local lines, drawn = {}, 0
+
+local function Line(sub)
+    drawn = drawn + 1
+    local l = lines[drawn]
     if not l then
-        l = pins:CreateLine(nil, "ARTWORK", nil, 0)
-        l:SetColorTexture(0, 0, 0, 0.4)
-        shades[shaded] = l
+        l = pins:CreateLine(nil, "ARTWORK")
+        lines[drawn] = l
     end
-    l:SetThickness(4.5)
-    l:SetStartPoint("TOPLEFT", frame, ax, -ay)
-    l:SetEndPoint("TOPLEFT", frame, bx, -by)
-    l:Show()
+    l:SetDrawLayer("ARTWORK", sub)
+    return l
 end
 
--- a dashed leg from a to b (frame pixels), its ends cut back
-local function Dash(ax, ay, bx, by, cutA, cutB, bright)
+-- a to b cut to the frame (Liang-Barsky): its ends inside, or nil
+local function Clip(ax, ay, bx, by, fw, fh)
+    local t0, t1 = 0, 1
+    local dx, dy = bx - ax, by - ay
+    for _, e in ipairs({ { -dx, ax }, { dx, fw - ax }, { -dy, ay }, { dy, fh - ay } }) do
+        local p, q = e[1], e[2]
+        if p == 0 then
+            if q < 0 then return end
+        else
+            local u = q / p
+            if p < 0 then
+                if u > t1 then return end
+                if u > t0 then t0 = u end
+            else
+                if u < t0 then return end
+                if u < t1 then t1 = u end
+            end
+        end
+    end
+    return ax + dx * t0, ay + dy * t0, ax + dx * t1, ay + dy * t1
+end
+
+-- a leg from a to b (frame pixels), its ends cut back by cutA and cutB;
+-- step: how many past the head (0 your own leg; nil before the head)
+local function Leg(ax, ay, bx, by, cutA, cutB, step, fw, fh, k)
     local dx, dy = bx - ax, by - ay
     local length = math.sqrt(dx * dx + dy * dy)
     if length <= cutA + cutB + 1 then return end
     local ux, uy = dx / length, dy / length
-    Shade(ax + ux * cutA, ay + uy * cutA, bx - ux * cutB, by - uy * cutB)
-    local t = cutA
-    while t < length - cutB and used < DASHES do
-        local e = math.min(length - cutB, t + DASH)
-        used = used + 1
-        local l = legs[used]
-        if not l then
-            l = pins:CreateLine(nil, "ARTWORK", nil, 1)
-            legs[used] = l
-        end
-        l:SetThickness(bright and 2.5 or 1.8)
-        l:SetColorTexture(LINE[1], LINE[2], LINE[3], bright and 1 or 0.8)
-        l:SetStartPoint("TOPLEFT", frame, ax + ux * t, -(ay + uy * t))
-        l:SetEndPoint("TOPLEFT", frame, ax + ux * e, -(ay + uy * e))
+    local x0, y0, x1, y1 = Clip(ax + ux * cutA, ay + uy * cutA, bx - ux * cutB, by - uy * cutB, fw, fh)
+    if not x0 then return end
+    local t = step == nil and 1 or math.min(1, step / FAR)
+    local mine = step == 0
+    local c = {}
+    for n = 1, 3 do c[n] = WARM[n] + (COOL[n] - WARM[n]) * t end
+    local alpha = 1 - 0.6 * t
+    local width = (mine and 3.4 or 2.4 - 0.8 * t) * k
+    for n, sh in ipairs(SHADOW) do
+        local l = Line(n - 1)
+        l:SetThickness(width + sh[1] * k)
+        l:SetColorTexture(0, 0, 0, sh[2] * (1 - 0.5 * t))
+        l:SetStartPoint("TOPLEFT", frame, x0, -y0)
+        l:SetEndPoint("TOPLEFT", frame, x1, -y1)
         l:Show()
-        t = e + GAP
     end
+    local l = Line(2)
+    l:SetThickness(width)
+    l:SetColorTexture(c[1], c[2], c[3], alpha)
+    l:SetStartPoint("TOPLEFT", frame, x0, -y0)
+    l:SetEndPoint("TOPLEFT", frame, x1, -y1)
+    l:Show()
 end
 
 local function Disc(parent, layer, sub, inset, dx, dy)
@@ -664,6 +693,69 @@ local function Arrow(v)
     arrow:Show()
 end
 
+-- (2026-12-02, the user's) the time to the head: the yards to it, straight
+-- (from the zone's yards where you stand now; else the Guide's, as it
+-- planned), at your speed: running (a mount's bonus in it, mounted),
+-- flying or swimming. "~m:ss", or nil when it cannot be told.
+local RUN = 7                   -- yards a second, on foot, when the game will not say
+local function Speed()
+    if not GetUnitSpeed then return RUN end
+    local _, run, flight, swim = GetUnitSpeed("player")
+    local v = run
+    if IsFlying and IsFlying() then v = flight
+    elseif IsSwimming and IsSwimming() then v = swim end
+    if not (Plain(v) and v > 0) then v = Plain(run) and run > 0 and run or RUN end
+    return v
+end
+local function Yards()
+    if not head then return end
+    local yw, yh
+    if art then yw, yh = WorldSize() end
+    if yw and yh and you then
+        for _, st in ipairs(route) do
+            if st.entry == head and not st.away then
+                local dx, dy = (st.x - you.x) * yw, (st.y - you.y) * yh
+                return math.sqrt(dx * dx + dy * dy)
+            end
+        end
+    end
+    local g = head.guide
+    return g and Plain(g.yards) and g.yards or nil
+end
+local function Clock()
+    local yards = Yards()
+    if not yards then return end
+    local t = math.floor(yards / Speed() + 0.5)
+    local h, m = math.floor(t / 3600), math.floor(t % 3600 / 60)
+    if h > 0 then return format("~%d:%02d:%02d", h, m, t % 60) end
+    return format("~%d:%02d", math.floor(t / 60), t % 60)
+end
+R.Clock = Clock
+
+-- the strip's line: what the head is, then its time, in gold
+local function StripText()
+    if not (strip and strip:IsShown() and strip.desc) then return end
+    local c = Clock()
+    local text = strip.desc .. (c and ("  \194\183  |cfff0cc78" .. c .. "|r") or "")
+    if strip.text:GetText() ~= text then strip.text:SetText(text) end
+end
+
+-- the pill over the head's stop: its time (under it, near the frame's top)
+local function Timer(at)
+    local c = at and Clock()
+    if not c then eta:Hide() return end
+    eta.text:SetText(c)
+    eta:SetWidth(math.ceil(eta.text:GetStringWidth() or 20) + 12)
+    eta:ClearAllPoints()
+    local h = (at.size or STOP) / 2 + 3
+    if at.y - h - eta:GetHeight() < 2 then
+        eta:SetPoint("TOP", frame, "TOPLEFT", at.x, -(at.y + h))
+    else
+        eta:SetPoint("BOTTOM", frame, "TOPLEFT", at.x, -(at.y - h))
+    end
+    eta:Show()
+end
+
 -- every stop, leg, tile and the arrow, for the view as it is
 local groups = {}               -- the badges drawn: stops close together share one
 function R.Groups() return groups end
@@ -673,9 +765,9 @@ local function Paint()
         for _, t in ipairs(tiles) do t:Hide() end
         for _, t in ipairs(explored) do t:Hide() end
         for _, b in ipairs(stops) do b:Hide() end
-        for _, l in ipairs(legs) do l:Hide() end
-        for _, l in ipairs(shades) do l:Hide() end
+        for _, l in ipairs(lines) do l:Hide() end
         arrow:Hide()
+        eta:Hide()
         return
     end
     if blend > 0 or blendGoal > 0 then Tiles(v) end
@@ -683,8 +775,8 @@ local function Paint()
     if not R.Marks() then
         wipe(groups)
         for _, b in ipairs(stops) do b:Hide() end
-        for _, l in ipairs(legs) do l:Hide() end
-        for _, l in ipairs(shades) do l:Hide() end
+        for _, l in ipairs(lines) do l:Hide() end
+        eta:Hide()
         Arrow(v)
         return
     end
@@ -731,24 +823,37 @@ local function Paint()
         end
         g.x, g.y = x, y
     end
-    -- the legs: through the stops in order; from you to the head, bright
-    used, shaded = 0, 0
+    -- the legs: through the stops in order, each by its steps past the
+    -- head; from you to the head, your own
+    drawn = 0
     local cut = STOP / 2 + 1
-    local prev
+    local at                    -- the head's place among the stops in this zone
+    local n = 0
     for _, s in ipairs(route) do
         if not s.away then
-            if prev then Dash(prev.lx, prev.ly, s.lx, s.ly, cut, cut, false) end
+            n = n + 1
+            if s.entry == head then at = n end
+        end
+    end
+    local prev
+    n = 0
+    for _, s in ipairs(route) do
+        if not s.away then
+            n = n + 1
+            if prev then
+                local step = (at == nil and n - 1) or (n > at and n - at) or nil
+                Leg(prev.lx, prev.ly, s.lx, s.ly, cut, cut, step, fw, fh, k)
+            end
             prev = s
         end
     end
     if you then
         local yx, yy = Screen(v, you.x, you.y)
         for _, s in ipairs(route) do
-            if s.entry == head and not s.away then Dash(yx, yy, s.lx, s.ly, 10 * k, cut, true) end
+            if s.entry == head and not s.away then Leg(yx, yy, s.lx, s.ly, 10 * k, cut, 0, fw, fh, k) end
         end
     end
-    for i = used + 1, #legs do legs[i]:Hide() end
-    for i = shaded + 1, #shades do shades[i]:Hide() end
+    for i = drawn + 1, #lines do lines[i]:Hide() end
     for i, g in ipairs(groups) do
         local b = Stop(i)
         local s = g.lead
@@ -772,6 +877,16 @@ local function Paint()
     end
     Arrow(v)
     Glow()
+    -- the head's time, over its stop (not on the rim) and in the strip
+    local at
+    for _, g in ipairs(groups) do
+        if not g.rim then
+            for _, m in ipairs(g.members) do if m.entry == head then at = g end end
+        end
+    end
+    if at then at.size = STOP end
+    Timer(at)
+    StripText()
 end
 
 -- the foot of the wide view: the head's badge, what it is, its place in the list
@@ -794,7 +909,9 @@ local function Strip()
         strip.badge:Hide()
         strip.text:SetPoint("LEFT", 6, 0)
     end
-    strip.text:SetText(head and hooks.Describe(head) or Tr["Nothing here at your level."])
+    strip.desc = head and hooks.Describe(head) or Tr["Nothing here at your level."]
+    strip.text:SetText(strip.desc)
+    StripText()
     strip.place:SetText(at and format(Tr["%d of %d"], at, n) or "")
     local G = ns.questGuide
     for _, b in ipairs({ strip.back, strip.next }) do
@@ -969,6 +1086,21 @@ function R.Build(well_, list_, hooks_)
     arrow:SetTexture(ARROW)
     arrow:SetSize(ARROW_SIZE, ARROW_SIZE)
     arrow:Hide()
+    -- the head's time: a small pill over its stop, gold-edged ink
+    eta = CreateFrame("Frame", nil, frame)
+    eta:SetFrameLevel(pins:GetFrameLevel() + 6)
+    eta:SetHeight(15)
+    eta.edge = eta:CreateTexture(nil, "BACKGROUND")
+    eta.edge:SetAllPoints()
+    eta.edge:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.9)
+    eta.ink = eta:CreateTexture(nil, "BORDER")
+    eta.ink:SetPoint("TOPLEFT", 1, -1)
+    eta.ink:SetPoint("BOTTOMRIGHT", -1, 1)
+    eta.ink:SetColorTexture(INK[1], INK[2], INK[3], 0.92)
+    eta.text = ns.Text(eta, 10)
+    eta.text:SetPoint("CENTER", 0, 0)
+    eta.text:SetTextColor(1, 0.95, 0.8)
+    eta:Hide()
     -- the corner's button: wide, or back
     -- (2026-12-01) in the windows' gold edge, the double chevron turned
     -- outward to widen, inward to narrow (R.Layout)
@@ -1132,4 +1264,5 @@ ns.On("MAP_EXPLORATION_UPDATED", function()
     if frame and frame:IsShown() then Paint() end
 end)
 function R.Arrow() return arrow end
+function R.Eta() return eta end
 function R.HeadEntry() return head end

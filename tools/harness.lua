@@ -9682,6 +9682,31 @@ if sidePass then
                         "strip=" .. tostring(R.strip.shown and R.strip.text.text .. " | "
                             .. tostring(R.strip.place.text)))
                 end
+                local function legs(tag)
+                    local fw, fh = (well.w or 0) - 2, (well.h or 0) - 2
+                    local out, outside = {}, 0
+                    local pinsF
+                    for _, c in ipairs(R.frame.all_) do
+                        if c.kind == "Frame" and c.level == R.frame.level + 12 then pinsF = c end
+                    end
+                    for _, l in ipairs(pinsF and pinsF.all_ or {}) do
+                        if l.kind == "Line" and l.shown ~= false and l.from then
+                            for _, e in ipairs({ l.from, l.to }) do
+                                if e[3] < -0.5 or e[3] > fw + 0.5 or -e[4] < -0.5 or -e[4] > fh + 0.5 then
+                                    outside = outside + 1
+                                end
+                            end
+                            local c = l.color or {}
+                            if (c[1] or 0) > 0 then
+                                out[#out + 1] = string.format("%.2f,%.2f,%.2f@%.2f w%.1f", c[1], c[2], c[3],
+                                    c[4] or 1, l.thickness or 0)
+                            end
+                        end
+                    end
+                    local e = R.Eta()
+                    print("zone route lines " .. tag, #out .. " legs: " .. table.concat(out, " | "),
+                        "ends outside=" .. outside, "time=" .. tostring(e.shown ~= false and e.text.text))
+                end
                 -- not in the Guide: the button turns it on
                 ns.SetOption("zoneSort", "log")
                 print("zone route button tip", R.ButtonTip())
@@ -9840,6 +9865,7 @@ if sidePass then
                 close("0.1s on")
                 R.frame.scripts.OnUpdate(R.frame, 0.2)
                 close("faded")
+                legs("close in, on the minimap")
                 -- (2026-12-01, the user's: "much larger than the zone tab")
                 -- wider than tall, and taller than wide: a band cut to it
                 local fw0, fh0 = R.frame.w, R.frame.h
@@ -9913,6 +9939,10 @@ if sidePass then
                 R.strip.next.scripts.OnClick(R.strip.next)
                 settle()
                 route("wide, stepped on")
+                -- (2026-12-02, the user's pick A) the line: solid legs over a
+                -- shadow, your own the widest, warm to cool and fainter by
+                -- step; each inside the frame; the head's time over its stop
+                legs("wide, stepped on")
                 -- (2026-12-01, the user's) pulled taller: the wide map grows to
                 -- a square and stays; the list under it, the rest of the height
                 local body = z.body
