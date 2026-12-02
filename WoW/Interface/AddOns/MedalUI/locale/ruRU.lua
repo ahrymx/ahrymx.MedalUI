@@ -80,6 +80,9 @@ L["%dm"] = "%dм"
 L["%d ms"] = "%d мс"
 L["Session %s"] = "Сеанс %s"
 L["Fold the menu"] = "Свернуть меню"
+L["Exclude"] = "Исключить"
+L["The tabs it never fades on: while one of these shows, the panel stays."] =
+    "Вкладки, на которых панель не гаснет: пока открыта одна из них, панель остаётся."
 L["The window's size"] = "Размер окна"
 L["Drag: larger or smaller.  Right-click: the usual size."] =
     "Тяните: больше или меньше.  Правый щелчок: обычный размер."
@@ -2677,11 +2680,11 @@ L["Money and currencies"] = "Деньги и валюта"
 L["Your share of looted money on each heading, and the currencies you loot as lines."] =
     "Ваша доля добытых денег в каждом заголовке и добытая валюта строками."
 L["Left alone, all of the panel fades to its faded opacity but the glyph of the tab it shows, lit. The pointer "
-    .. "where the panel is brings it back, and so does combat; it never fades in combat, nor while the Zone tab "
-    .. "shows the route on its map. It fades in and out at the background's speeds."] =
+    .. "where the panel is brings it back, and so does combat; it never fades in combat, nor on a tab left out "
+    .. "under Exclude. It fades in and out at the background's speeds."] =
     "Без дела вся панель затухает до заданной непрозрачности, кроме значка открытой вкладки, подсвеченного. "
-    .. "Указатель там, где панель, возвращает её, как и бой; она не затухает в бою и пока вкладка «Зона» "
-    .. "показывает маршрут на карте. Появляется и затухает со скоростью фона."
+    .. "Указатель там, где панель, возвращает её, как и бой; она не затухает в бою и на вкладках, "
+    .. "отмеченных в «Исключить». Появляется и затухает со скоростью фона."
 L["Global fade"] = "Общее затухание"
 L["After inactivity"] = "После бездействия"
 L["How long the pointer is off the panel, out of combat, before it fades."] =

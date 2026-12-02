@@ -650,8 +650,8 @@ end
 -- seconds (the pointer off it, out of combat), the panel fades to nothing
 -- but the current tab's glyph, lit (sideFadeOut), and the minimap lent to
 -- its Zone tab hides; the pointer where the panel is, or combat, brings it
--- back (sideFadeIn). Not while the Zone tab
--- shows the Guide's route (the user's: it is followed).
+-- back (sideFadeIn). (2026-12-02, the user's) the Zone tab with the
+-- Guide's route up fades too, as any tab: Exclude (sideHideExclude) keeps it.
 local idle = 0
 local veiler
 
@@ -718,9 +718,10 @@ function ns.side.AutoHide(dt)
     end
     local fighting = UnitAffectingCombat("player") or InCombatLockdown()
     local over = Over()
-    local routing = current and current.key == "zone" and not closed
-        and ns.zoneRoute and ns.zoneRoute.Marks()
-    if fighting or over or routing or (ns.side.Dragging and ns.side.Dragging()) then
+    -- (2026-12-02, the user's) a tab left out of the fade (sideHideExclude)
+    local kept = ns.db.sideHideExclude
+    local excluded = current and not closed and type(kept) == "table" and kept[current.key]
+    if fighting or over or excluded or (ns.side.Dragging and ns.side.Dragging()) then
         idle = 0
         if veiled then Veil(false) end
         return

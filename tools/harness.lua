@@ -7081,6 +7081,42 @@ if barPass then
     page.settings.side:Set(false)
     dump("side")
     page.settings.side:Set(true)
+    -- (2026-12-02, the user's) the global fade's Exclude: a list of the
+    -- panel's tabs, several picked, the list open between clicks
+    ;(function()
+        ns.OpenOptions("side")
+        local c = ns.optionControls.sideHideExclude
+        local function list(tag)
+            local out = {}
+            for _, row in ipairs(MedalUIOptionsMenu.rows) do
+                if row.shown then out[#out + 1] = (row.mark.shown and "*" or "") .. row.text.text end
+            end
+            c:Refresh(true)
+            print(tag, table.concat(out, " | "), "open=" .. tostring(MedalUIOptionsMenu.shown),
+                "shows=" .. c.button.value.text, "db=" .. (function()
+                    local t, o = ns.db.sideHideExclude, {}
+                    if type(t) ~= "table" then return tostring(t) end
+                    for k in pairs(t) do o[#o + 1] = k end
+                    table.sort(o)
+                    return table.concat(o, ",")
+                end)())
+        end
+        local function pick(value)
+            for _, row in ipairs(MedalUIOptionsMenu.rows) do
+                if row.shown and row.value == value then row.scripts.OnClick(row) end
+            end
+        end
+        c.button.scripts.OnClick(c.button)
+        list("side exclude list")
+        pick("meter")
+        pick("loot")
+        list("side exclude meter, loot")
+        pick("meter")
+        pick("loot")
+        list("side exclude none again")
+        ns.UICloseMenu = nil
+        ns.OptionsUI.CloseMenu()
+    end)()
     -- (2026-11-23) the Quests page: the game's marker in the world, greyed
     -- with why while the game's reads nil (as Forever's since 21 November)
     page.settings.quests:Set(false)
@@ -11884,7 +11920,8 @@ if sidePass then
         ns.db.sideHideAlpha = 0
         side.Veil(true, true)
         state("faded opacity 0%")
-        -- the Zone tab with the Guide's route up: held; another tab, not
+        -- the Zone tab with the Guide's route up: (2026-12-02, the user's)
+        -- fades as any tab; another tab the same
         local zone = views.zone
         local was = ns.zoneRoute.Marks
         ns.zoneRoute.Marks = function() return true end
@@ -11907,6 +11944,17 @@ if sidePass then
             side.AutoHide(11)
             state("meter, route on, 11s alone")
             side.Veil(false)
+            -- (2026-12-02, the user's) a tab left out of the fade: held on it;
+            -- another tab fades as before
+            ns.zoneRoute.Marks = function() return false end
+            ns.db.sideHideExclude = { meter = true }
+            side.AutoHide(30)
+            state("meter excluded, 30s alone")
+            zone.tab.scripts.OnClick(zone.tab, "LeftButton")
+            side.AutoHide(11)
+            state("zone not excluded, 11s alone")
+            side.Veil(false)
+            ns.db.sideHideExclude = false
         end
         ns.zoneRoute.Marks = was
         ns.db.sideAutoHide = false

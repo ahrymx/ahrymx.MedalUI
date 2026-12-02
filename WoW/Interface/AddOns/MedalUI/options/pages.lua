@@ -46,6 +46,37 @@ local function Choice(key, label, choices, tip, reload)
     return { kind = "choice", key = key, label = label, choices = choices,
         tip = reload and tip .. RELOAD or tip, reload = reload }
 end
+-- (2026-12-02, the user's) the side panel's tabs the global fade leaves
+-- alone: a list of several picks, the panel never fading while one shows
+local function SideExclude()
+    local function Kept() return type(ns.db.sideHideExclude) == "table" and ns.db.sideHideExclude or {} end
+    local function Tabs()
+        -- as the panel shows them, left to right (it lays them out from its right)
+        local out, views = {}, ns.side and ns.side.views or {}
+        for i = #views, 1, -1 do
+            local v = views[i]
+            if v.key and v.label then table.insert(out, { v.key, v.label }) end
+        end
+        return out
+    end
+    return { kind = "choice", key = "sideHideExclude", label = Tr["Exclude"], multi = true,
+        tip = Tr["The tabs it never fades on: while one of these shows, the panel stays."],
+        choices = Tabs(), list = Tabs,
+        on = function(v) return Kept()[v] end,
+        set = function(v)
+            local t = {}
+            for k, on in pairs(Kept()) do if on then t[k] = true end end
+            t[v] = not t[v] or nil
+            ns.SetOption("sideHideExclude", next(t) and t or false)
+        end,
+        get = function()
+            local names = {}
+            for _, c in ipairs(Tabs()) do
+                if Kept()[c[1]] then table.insert(names, c[2]) end
+            end
+            return #names > 0 and table.concat(names, ", ") or Tr["None"]
+        end }
+end
 local function Color(key, label, tip)
     return { kind = "color", key = key, label = label, tip = tip }
 end
@@ -832,7 +863,7 @@ local function Shared(list)
                         { Tr["Side panel: background"], { "sideImmersion", "sideFadedAlpha", "sideShowCombat",
                             "sideShowTarget", "sideShowMouse" },
                             Tr["Only the panel's background dims when idle; its text, buttons and tabs stay."] },
-                        { Tr["Side panel: global fade"], { "sideAutoHide", "sideHideAfter", "sideHideAlpha" },
+                        { Tr["Side panel: global fade"], { "sideAutoHide", "sideHideAfter", "sideHideAlpha", "sideHideExclude" },
                             Tr["All of the panel fades when left alone, but the glyph of the tab it shows."] },
                     })),
                     On("immersion", GroupMinimal()),
@@ -860,7 +891,7 @@ local function Shared(list)
                     Mirror(Tr["Side panel: background"], { "sideImmersion", "sideFadedAlpha", "sideShowCombat",
                         "sideShowTarget", "sideShowHurt", "sideShowGroup", "sideShowMouse", "sideFadeIn",
                         "sideFadeOut" }),
-                    Mirror(Tr["Side panel: global fade"], { "sideAutoHide", "sideHideAfter", "sideHideAlpha" }),
+                    Mirror(Tr["Side panel: global fade"], { "sideAutoHide", "sideHideAfter", "sideHideAlpha", "sideHideExclude" }),
                 })),
             },
             {
@@ -1676,15 +1707,16 @@ function ns.OptionPages()
                 Switched(Check("sideAutoHide", Tr["Fade when idle"],
                         Tr["Left alone, all of the panel fades to its faded opacity but the glyph of the tab it "
                             .. "shows, lit. The pointer where the panel is brings it back, and so does combat; it "
-                            .. "never fades in combat, nor while the Zone tab shows the route on its map. It fades "
-                            .. "in and out at the background's speeds."]),
+                            .. "never fades in combat, nor on a tab left out under Exclude. It fades in and out at "
+                            .. "the background's speeds."]),
                     Tr["Global fade"],
                     { kind = "slider", key = "sideHideAfter", label = Tr["After inactivity"], min = 2, max = 120,
                         step = 1, tip = Tr["How long the pointer is off the panel, out of combat, before it fades."],
                         text = function(v) return string.format(Tr["%ds"], math.floor(v + 0.5)) end },
                     Opacity("sideHideAlpha", Tr["Faded opacity"],
                         Tr["How much of the panel shows while it is faded: at 0% only the tab's glyph, the "
-                            .. "minimap hidden."])),
+                            .. "minimap hidden."]),
+                    SideExclude()),
             },
         },
         {

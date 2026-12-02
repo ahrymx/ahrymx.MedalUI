@@ -117,6 +117,7 @@ local DEFAULTS = {
     -- (2026-12-01) left alone sideHideAfter seconds, the panel gone but the current tab's glyph
     sideAutoHide = true, sideHideAfter = 10,
     sideHideAlpha = 0,      -- (2026-12-02, the user's) how much of it shows, faded: 0 the tab's glyph alone
+    sideHideExclude = false, -- the tabs it never fades on, by key (a table once one is): zone, meter, auras, loot
     -- the corner strips as drawers (strips/drawer.lua): information resting
     -- on the row, the menu keys unrolled over it by the chevron beside the medallion
     stripDrawerLeft = true, stripDrawerRight = true,
