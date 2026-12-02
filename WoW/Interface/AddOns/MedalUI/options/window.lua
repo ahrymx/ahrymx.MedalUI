@@ -8,7 +8,8 @@
 -- across the page; another has its cards in two columns. Modules, the page
 -- it opens on, has a card for each part with a master, a tab for each
 -- category with one. The head across its top, or the window itself, drags
--- it; where it is left is kept. The
+-- it; where it is left is kept. The grip in its bottom right corner
+-- scales it, its top left kept still; that is kept too. The
 -- footer names the profile being edited and, once an option that waits for
 -- one has changed, asks for a reload.
 --
@@ -37,6 +38,8 @@ local HEAD_X = EDGE + SIDE_W            -- the header's rails' left, against the
 local PAD = X - HEAD_X                  -- the rails' words in line with the body
 local ROUND = ns.media .. "strips\\round"
 local GREEN = { 0.42, 0.78, 0.36 }
+local SCALE_MIN, SCALE_MAX = 0.7, 1.6   -- the window's scale, by the grip (and the screen's size)
+local GRIP = 14                         -- the grip in its bottom right corner
 
 local pages        -- pages.lua's, built at login
 local categories
@@ -1670,6 +1673,93 @@ local function Remember()
     ns.db.optionsPoint = { point, relative, math.floor(x + 0.5), math.floor(y + 0.5) }
 end
 
+-- the window's scale as kept: within its bounds, and the screen's
+local function Most()
+    local w, h = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
+    if w <= 0 or h <= 0 then return SCALE_MAX end
+    return math.max(SCALE_MIN, math.min(SCALE_MAX, w / W, h / H))
+end
+local function Scale(v)
+    return math.max(SCALE_MIN, math.min(Most(), tonumber(v) or 1))
+end
+
+-- scaled, its top left where it was on the screen
+local function Rescale(v)
+    local k = window:GetScale() or 1
+    local left, top = window:GetLeft(), window:GetTop()
+    v = math.floor(Scale(v) * 100 + 0.5) / 100
+    if math.abs(v - k) < 0.005 then return end
+    window:SetScale(v)
+    if left and top then
+        window:ClearAllPoints()
+        local pl, pb = UIParent:GetLeft() or 0, UIParent:GetBottom() or 0
+        window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (left * k - pl) / v, (top * k - pb) / v)
+    end
+end
+
+-- the grip in the bottom right corner: three gold strokes across it.
+-- Dragged, the corner follows the pointer (the window's shape kept, its
+-- top left still); a right-click, the usual size
+local function Corner()
+    local g = CreateFrame("Button", nil, window)
+    g:SetSize(GRIP + 4, GRIP + 4)
+    g:SetPoint("BOTTOMRIGHT", -EDGE - 1, EDGE + 1)
+    g:SetFrameLevel(window:GetFrameLevel() + 30)
+    g:RegisterForClicks("RightButtonUp")
+    g.strokes = {}
+    for i, k in ipairs({ 4, 8, 12 }) do
+        local l = g:CreateLine(nil, "OVERLAY")
+        l:SetThickness(1.5)
+        l:SetStartPoint("BOTTOMRIGHT", -k - 2, 2)
+        l:SetEndPoint("BOTTOMRIGHT", -2, k + 2)
+        g.strokes[i] = l
+    end
+    function g.Lit(on)
+        local c = on and C.goldBright or C.gold
+        for _, l in ipairs(g.strokes) do l:SetColorTexture(c[1], c[2], c[3], on and 1 or 0.7) end
+    end
+    g.Lit(false)
+    local function Cursor()
+        local x, y = GetCursorPosition()
+        local e = UIParent:GetEffectiveScale() or 1
+        return x / e, y / e
+    end
+    g:SetScript("OnMouseDown", function(self, button)
+        if button ~= "LeftButton" then return end
+        local k = window:GetScale() or 1
+        local left, top = window:GetLeft(), window:GetTop()
+        if not (left and top) then return end
+        left, top = left * k, top * k
+        self.drag = true
+        self:SetScript("OnUpdate", function()
+            local x, y = Cursor()
+            Rescale(((x - left) / W + (top - y) / H) / 2)
+        end)
+    end)
+    g:SetScript("OnMouseUp", function(self)
+        if not self.drag then return end
+        self.drag = false
+        self:SetScript("OnUpdate", nil)
+        ns.db.optionsScale = window:GetScale() or 1
+        Remember()
+        if not self:IsMouseOver() then self.Lit(false) end
+    end)
+    g:SetScript("OnClick", function()
+        Rescale(1)
+        ns.db.optionsScale = 1
+        Remember()
+    end)
+    g:SetScript("OnEnter", function(self)
+        self.Lit(true)
+        UI.Tip(self, Tr["The window's size"], Tr["Drag: larger or smaller.  Right-click: the usual size."])
+    end)
+    g:SetScript("OnLeave", function(self)
+        if not self.drag then self.Lit(false) end
+        GameTooltip:Hide()
+    end)
+    window.corner = g
+end
+
 local function Grip(frame)
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
@@ -1759,7 +1849,7 @@ local function Footer()
     footProfile = UI.Plain(footChip, 11, C.dim)
     footProfile:SetPoint("LEFT", who, "RIGHT", 6, 0)
     local close = UI.Button(bar, Tr["Close"], 64, 26, function() window:Hide() end, nil, "quiet")
-    close:SetPoint("RIGHT", -8, 0)
+    close:SetPoint("RIGHT", -22, 0)       -- clear of the grip in the corner
     footButton = UI.Button(bar, Tr["Reload UI"], 96, 26, ReloadUI,
         Tr["Reload the interface so a changed option takes effect."])
     footButton:SetPoint("RIGHT", close, "LEFT", -6, 0)
@@ -1869,6 +1959,7 @@ local function Window()
     window:SetClampedToScreen(true)
     window:SetMovable(true)
     Grip(window)
+    window:SetScale(Scale(ns.db.optionsScale))
     local at = ns.db.optionsPoint
     if at then
         window:SetPoint(at[1], UIParent, at[2], at[3], at[4])
@@ -1919,6 +2010,7 @@ local function Window()
         if self.left <= 0 then self:Hide() else self:SetAlpha(self.left / 1.2) end
     end)
     Footer()
+    Corner()
     -- its parts, by name (the harness reads them)
     window.tree, window.scroll, window.thumb = side, scroll, thumb
     window.search, window.nav, window.flash = search, nav, flash

@@ -6426,6 +6426,36 @@ if barPass then
     -- (where each sits on the page, what it shows, whether it can be changed)
     local win = MedalUIOptions
     local shows = optionShown
+    -- the grip in its corner: dragged, the window scaled, its top left
+    -- still; past the screen, held; a right-click, the usual size
+    ;(function()
+        ns.OpenOptions("general")
+        local g = win.corner
+        local function tl()
+            local k = win:GetScale() or 1
+            return string.format("%.0f,%.0f", (win:GetLeft() or 0) * k, (win:GetTop() or 0) * k)
+        end
+        local realCursor = GetCursorPosition
+        local from = tl()
+        local k = win:GetScale()
+        local x0, y0 = win:GetLeft() * k, win:GetTop() * k
+        local cx, cy = x0 + 900 * 1.2, y0 - 600 * 1.2
+        GetCursorPosition = function() return cx * UIParent:GetEffectiveScale(), cy * UIParent:GetEffectiveScale() end
+        g.scripts.OnMouseDown(g, "LeftButton")
+        g.scripts.OnUpdate(g, 0.02)
+        g.scripts.OnMouseUp(g, "LeftButton")
+        local drag, kept, at = win:GetScale(), ns.db.optionsScale, tl()
+        cx, cy = 99999, -99999
+        g.scripts.OnMouseDown(g, "LeftButton")
+        g.scripts.OnUpdate(g, 0.02)
+        g.scripts.OnMouseUp(g, "LeftButton")
+        local most = ns.db.optionsScale
+        g.scripts.OnClick(g, "RightButton")
+        GetCursorPosition = realCursor
+        print("window grip", "from=" .. from, "drag=" .. tostring(drag) .. "@" .. at, "kept=" .. tostring(kept),
+            "most=" .. tostring(most), "reset=" .. tostring(ns.db.optionsScale) .. "@" .. tl(),
+            "point=" .. table.concat(ns.db.optionsPoint or {}, ","))
+    end)()
     local function lit(list, on)
         local o = {}
         for _, x in ipairs(list) do
