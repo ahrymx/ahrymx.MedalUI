@@ -17,7 +17,11 @@
 --
 -- (2026-11-29, the user's) no dungeon's quest (nor a raid's) on the list,
 -- to take or in the log: the game's tag, else QuestieDB's zone a dungeon's
--- map (the map markers' "D", quests/available.lua). Inside an instance
+-- map (the map markers' "D", quests/available.lua). (2026-12-03, the
+-- user's) nor one in the log, tagged or not, with an objective found only
+-- inside an instance; its turn-in comes back once it is done, if out in the
+-- world. Quests to take are shown, a dungeon's too ("pickups are preferred
+-- to be shown on the guide", while zoneGuidePicks is on). Inside an instance
 -- the tab is the log's (strips/zone.lua), its quests all there.
 --
 -- (2026-11-29, the user's) no PvP quest either, to take or in the log: the
@@ -307,35 +311,56 @@ local function Work(id, q)
     local cacheKey = id .. ":" .. sig
     if workOf[cacheKey] then return workOf[cacheKey] end
     local out = {}
+    -- (2026-12-03, the user's: "remove quests that are done in dungeons/
+    -- instances from the guide, except for their turn-ins") each objective
+    -- gathered on its own: one found only inside an instance (some place
+    -- there, and every place it has on an instance's map: an instance has
+    -- a continent of its own) marks the quest's work .dungeon
+    local function Objective(one)
+        if one.inside then
+            local only = true
+            for _, p in ipairs(one) do
+                if not DungeonMap(p.map) then only = false break end
+            end
+            if only then out.dungeon = true end
+        end
+        Add(out, one)
+    end
     local o = List(Get(db.quests, id, "objectives"))
     for _, c in ipairs(List(o[1])) do
-        if type(c) == "table" and not Finished(done, db.npcs, c[1]) then Add(out, Spots(db.npcs, c[1])) end
+        if type(c) == "table" and not Finished(done, db.npcs, c[1]) then Objective(Spots(db.npcs, c[1])) end
     end
     for _, c in ipairs(List(o[2])) do
-        if type(c) == "table" and not Finished(done, db.objects, c[1]) then Add(out, Spots(db.objects, c[1])) end
+        if type(c) == "table" and not Finished(done, db.objects, c[1]) then Objective(Spots(db.objects, c[1])) end
     end
     for _, c in ipairs(List(o[3])) do
         local item = type(c) == "table" and c[1]
         if item and Finished(done, db.items, item) then item = nil end
         if item then
-            for _, npc in ipairs(List(Get(db.items, item, "npcDrops"))) do Add(out, Spots(db.npcs, npc)) end
-            for _, obj in ipairs(List(Get(db.items, item, "objectDrops"))) do Add(out, Spots(db.objects, obj)) end
+            local one = {}
+            for _, npc in ipairs(List(Get(db.items, item, "npcDrops"))) do Add(one, Spots(db.npcs, npc)) end
+            for _, obj in ipairs(List(Get(db.items, item, "objectDrops"))) do Add(one, Spots(db.objects, obj)) end
+            Objective(one)
         end
     end
     for _, c in ipairs(List(o[5])) do
         if type(c) == "table" then
-            for _, npc in ipairs(List(c[1])) do Add(out, Spots(db.npcs, npc)) end
+            local one = {}
+            for _, npc in ipairs(List(c[1])) do Add(one, Spots(db.npcs, npc)) end
+            Objective(one)
         end
     end
     local trigger = List(Get(db.quests, id, "triggerEnd"))
+    local reach = {}
     for area, list in pairs(List(trigger[2])) do
         local map = type(area) == "number" and AreaMap(area)
-        if map and DungeonMap(map) then out.inside = true end
+        if map and DungeonMap(map) then reach.inside = true end
         for _, p in ipairs(map and List(list) or {}) do
             local cont, wx, wy = World(map, p[1], p[2])
-            if cont then out[#out + 1] = { map = map, x = p[1], y = p[2], cont = cont, wx = wx, wy = wy } end
+            if cont then reach[#reach + 1] = { map = map, x = p[1], y = p[2], cont = cont, wx = wx, wy = wy } end
         end
     end
+    Objective(reach)
     -- every one left out (the names did not tell): all of them, as before
     if #out == 0 and #done > 0 then
         workOf[cacheKey] = Work(id)
@@ -553,7 +578,16 @@ local function Indoors(q)
     local points = Handing(q) and People(q.id, "finishedBy") or Work(q.id)
     return points.inside == true or #points == 0
 end
+-- (2026-12-03, the user's: "remove quests that are done in dungeons/
+-- instances from the guide, except for their turn-ins") and any quest, the
+-- game's tag or not, with work left that is found only inside an instance;
+-- done, it comes back as a hand-in where that is out in the world
 local function Instanced(id, q)
+    if q and Handing(q) and q.kind ~= "dungeon" then
+        local points = People(q.id, "finishedBy")
+        return points.inside == true and #points == 0
+    end
+    if q and not Handing(q) and Work(q.id, q).dungeon then return true end
     if q and q.kind == "dungeon" then return Indoors(q) end
     local A = ns.mapQuests
     local f = A and A.Facts and A.Facts(id)
@@ -640,7 +674,10 @@ local function Picks(cont, wx, wy, level, held, here)
         if e.need <= level and e.level <= level + ABOVE
             and (not middle or (middle >= level - ZONE_BELOW and middle <= level + ZONE_ABOVE)) then
             local at, yards, away = Aim(e.points, cont, wx, wy, here)
-            if yards and yards <= REACH and Offered(e.id, held) and not Left(e.id) then
+            -- (2026-12-03, the user's: "pickups are preferred to be shown on
+            -- the guide") a dungeon's quest to take stays; only its work
+            -- inside is left off once taken. A PvP one does not.
+            if yards and yards <= REACH and Offered(e.id, held) and not PvP(e.id) then
                 local steps, chainXP, top = Ahead(e.id)
                 -- below the window: only when its chain comes back to your level
                 if e.level >= level - BELOW or (top and top >= level - BELOW) then

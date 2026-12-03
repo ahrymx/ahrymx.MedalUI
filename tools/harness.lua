@@ -9332,6 +9332,28 @@ if sidePass then
                 quests[203].finishedBy = nil
                 ns.questSource.Log = log
                 A.Facts = facts
+                -- (2026-12-03, the user's) a quest with no dungeon's tag whose
+                -- work is found only inside one: off while it is to do (201,
+                -- its creature Deep Down's); done, its hand-in in the world, on
+                -- as a turn-in; one objective inside and one out: off too
+                local was201 = quests[201].objectives
+                quests[201].objectives = { { { 2006 } } }
+                G.Reset()
+                plan("work only in a dungeon")
+                quests[201].objectives = { { { 2006 }, { 1001 } } }
+                G.Reset()
+                plan("one objective in a dungeon, one out (off: it cannot be finished outside)")
+                quests[201].objectives = { { { 2006 } } }
+                quests[201].finishedBy = { { 1003 } }
+                ns.questSource.Log = function(...)
+                    local list = log(...)
+                    for _, q in ipairs(list) do if q.id == 201 then q.state = 1 end end
+                    return list
+                end
+                G.Reset()
+                plan("work only in a dungeon, done")
+                ns.questSource.Log = log
+                quests[201].objectives, quests[201].finishedBy = was201, nil
                 G.Reset()
                 plan("dungeon quests back")
             end)()
