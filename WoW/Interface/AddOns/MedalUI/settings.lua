@@ -132,6 +132,7 @@ local DEFAULTS = {
     meterRowMax = 28,       -- a row's most height, fitted
     meterAutoReset = false, -- the meter emptied on entering an instance (and logging in inside one)
     meterStyle = "gilded",  -- the rows' look: "gilded" (full shaded bars) or "steps" (two lines, a thin bar)
+    meterWindowPlace = false, -- the meter's detail window's place and size (strips/meterwindow.lua)
     lootWho = 1,            -- see LOOT_WHO
     lootQuality = 2,        -- the least item quality shown (2 = uncommon)
     lootMoney = true,       -- money and currencies in the loot log

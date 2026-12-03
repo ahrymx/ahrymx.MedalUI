@@ -2439,9 +2439,49 @@ if modern then
                 top = math.max(top, amount)
                 table.insert(out, { name = inCombat and secret() or src[1], classFilename = src[2],
                     specIconID = v(src[4]), totalAmount = v(amount), amountPerSecond = v(amount / 100),
-                    isLocalPlayer = src[1] == "Ahrymx" })
+                    isLocalPlayer = src[1] == "Ahrymx", sourceGUID = v("Player-1-" .. src[1]) })
             end
             return { combatSources = out, maxAmount = v(top), totalAmount = v(0), durationSeconds = v(102) }
+        end,
+        -- (2026-12-03, as the user's client answered: Forever 1.60) the fights
+        -- it keeps, the oldest first here (the window sorts them); one by its
+        -- ID (a third of the current fight's amounts per step back); a
+        -- source's spells, a totem's among them
+        GetAvailableCombatSessions = function()
+            local function v(x) if inCombat then return secret() end return x end
+            if meter.sessions then return meter.sessions end
+            return { { sessionID = 240, name = v("Felpaw Ravager"), durationSeconds = v(24) },
+                { sessionID = 241, name = v("Jadefire Felsworn"), durationSeconds = v(31) },
+                { sessionID = 242, name = v("Legashi Hellcaller"), durationSeconds = v(18) } }
+        end,
+        GetCombatSessionFromID = function(id, kind)
+            table.insert(meter.asked, "id" .. id .. "/" .. kind)
+            local s = C_DamageMeter.GetCombatSessionFromType(1, kind)
+            if inCombat or id == 242 then return s end
+            local k = (243 - id) * 3
+            for _, src in ipairs(s.combatSources) do
+                src.totalAmount, src.amountPerSecond = src.totalAmount / k, src.amountPerSecond / k
+            end
+            s.maxAmount = s.maxAmount / k
+            return s
+        end,
+        GetCombatSessionSourceFromID = function(id, kind, guid)
+            table.insert(meter.asked, "src" .. id .. "/" .. kind .. "/" .. tostring(isSecret(guid) and "secret" or guid))
+            local function v(x) if inCombat then return secret() end return x end
+            if isSecret(guid) or not tostring(guid):find("Ahrymx") then
+                return { combatSpells = { { spellID = v(133), totalAmount = v(900), amountPerSecond = v(9),
+                    creatureName = v("") } }, maxAmount = v(900), totalAmount = v(900) }
+            end
+            return { combatSpells = {
+                { spellID = v(403), totalAmount = v(1409), amountPerSecond = v(83), creatureName = v(""), overkillAmount = 0 },
+                { spellID = v(17364), totalAmount = v(1102), amountPerSecond = v(65), creatureName = v("") },
+                { spellID = v(6603), totalAmount = v(873), amountPerSecond = v(51), creatureName = v("") },
+                { spellID = v(3606), totalAmount = v(126), amountPerSecond = v(7), creatureName = v("Searing Totem") },
+            }, maxAmount = v(1409), totalAmount = v(3510) }
+        end,
+        GetCombatSessionSourceFromType = function(sessionType, kind, guid)
+            table.insert(meter.asked, "srctype" .. sessionType .. "/" .. kind)
+            return C_DamageMeter.GetCombatSessionSourceFromID(242, kind, guid)
         end,
         GetSessionDurationSeconds = function(sessionType) return sessionType == 0 and 750 or 102 end,
         ResetAllCombatSessions = function() meter.resets = meter.resets + 1; meter.data = {} end,
@@ -10824,7 +10864,7 @@ if sidePass then
                 table.insert(list, string.format("step%d%s(%.2f,%.2f,%.2f/%.2f)@%.0f,%.0f", b.step,
                     b.mark.shown and "+" or "", c[1], c[2], c[3], c[4] or 1, (l + r) / 2, (t + bt) / 2))
             else
-            table.insert(list, string.format("%s%s%s@%.0f,%.0f", b.glyph.texture:match("side%-(.*)$"),
+            table.insert(list, string.format("%s%s%s@%.0f,%.0f", (b.glyph.texture:match("side%-(.*)$") or b.glyph.texture:match("([^\\]+)$")),
                 b.mark.shown and "+" or "", b.glyph.vertex and string.format("(%.2f,%.2f,%.2f)",
                 b.glyph.vertex[1], b.glyph.vertex[2], b.glyph.vertex[3]) or "", (l + r) / 2, (t + bt) / 2))
             end
@@ -12028,6 +12068,93 @@ if sidePass then
         harnessInstance = wasInstance
         ns.db.meterAutoReset = false
         meterData()
+        -- (2026-12-03, the user's pick B) the detail window: its button, a
+        -- member's row opening it on them; the fights (Overall, Current, the
+        -- client's, newest first), one chosen; the members, the chosen one
+        -- lit; their spells (a totem's with its name), their bars and shares;
+        -- the heading stepped; in combat, nothing read that is secret
+        ;(function()
+            local MW = ns.meterWindow
+            if not MW then print("meter window none") return end
+            local spellName, spellTex = C_Spell.GetSpellName, C_Spell.GetSpellTexture
+            local NAMES = { [403] = "Lightning Bolt", [17364] = "Stormstrike", [6603] = "Auto Attack",
+                [3606] = "Attack", [133] = "Fireball" }
+            C_Spell.GetSpellName = function(id) return NAMES[id] end
+            C_Spell.GetSpellTexture = function(id) return 5000 + id end
+            local function words(r)
+                return tostring(r.label.text) .. " " .. tostring(r.amount.text) .. " " .. tostring(r.share.text)
+                    .. " " .. tostring(r.bar.value) .. "/" .. tostring(r.bar.max)
+            end
+            local function state(tag)
+                MW.Refresh()
+                local F, Mb, Sp = MW.Lists()
+                local f = {}
+                for _, b in ipairs(F.rows) do
+                    if b.shown then
+                        table.insert(f, (b.lit.shown and "*" or "") .. tostring(b.name.text) .. " " .. tostring(b.time.text))
+                    end
+                end
+                local m = {}
+                for _, r in ipairs(Mb.rows) do
+                    if r.shown then table.insert(m, (r.chosen.shown and "*" or "") .. words(r)) end
+                end
+                local sp = {}
+                for _, r in ipairs(Sp.rows) do
+                    if r.shown then table.insert(sp, words(r) .. " icon=" .. tostring(r.icon.texture)) end
+                end
+                print("meter window " .. tag, "shown=" .. tostring(MW.Shown()),
+                    "fights[" .. table.concat(f, " | ") .. "]" .. " (" .. tostring(F.head.note.text) .. ")")
+                print("", tostring(Mb.head.title.text) .. " / " .. tostring(Mb.head.note.text), table.concat(m, " | "))
+                print("", tostring(Sp.head.title.text) .. " / " .. tostring(Sp.head.note.text), table.concat(sp, " | "),
+                    Sp.empty.shown and ("empty: " .. tostring(Sp.empty.text)) or "")
+            end
+            -- the tab's Details button: first in its column
+            local first = M.buttons[#M.buttons]
+            print("meter details button", first.glyph(), "lit=" .. tostring(first.lit()), (first.tip()))
+            -- a member's row in the tab: the window on them
+            meterState("meter before the window")
+            local list = M.body.all_[1]
+            local thalen
+            for _, row in ipairs(list.all_) do
+                if row.bar and row.shown and row.label.text == "Thalen" then thalen = row end
+            end
+            print("meter row clickable", tostring(thalen and thalen.mouse), tostring(thalen and thalen.scripts.OnMouseUp ~= nil))
+            if thalen then thalen.scripts.OnMouseUp(thalen, "LeftButton") end
+            state("from Thalen's row")
+            do
+                local F, Mb, Sp = MW.Lists()
+                print("meter window sizes", "fights=" .. tostring(F.height), "members=" .. tostring(Mb.height),
+                    "spells=" .. tostring(Sp.height), "body=" .. tostring(F.frame.parent.parent.w) .. "x"
+                    .. tostring(F.frame.parent.parent.h))
+            end
+            print("meter details button open", "lit=" .. tostring(first.lit()))
+            -- a fight chosen, then you
+            local F, Mb = MW.Lists()
+            for _, b in ipairs(F.rows) do
+                if b.shown and b.name.text == "Jadefire Felsworn" then b.scripts.OnClick(b) end
+            end
+            for _, r in ipairs(Mb.rows) do
+                if r.shown and r.label.text == "Ahrymx" then r.scripts.OnMouseUp(r, "LeftButton") end
+            end
+            state("Jadefire Felsworn, you")
+            -- the heading stepped: healing
+            Mb.head.scripts.OnClick(Mb.head, "LeftButton")
+            state("stepped")
+            Mb.head.scripts.OnClick(Mb.head, "RightButton")
+            -- in combat: the secrets as they come, no shares, no clocks
+            meter.asked = {}
+            inCombat = true
+            state("in combat")
+            inCombat = false
+            print("meter window asked in combat", table.concat(meter.asked, " "))
+            -- a reset: back to the current fight
+            fire("DAMAGE_METER_RESET")
+            state("after a reset")
+            meterData()
+            first.click()
+            print("meter details button closes", "shown=" .. tostring(MW.Shown()))
+            C_Spell.GetSpellName, C_Spell.GetSpellTexture = spellName, spellTex
+        end)()
     end
 
     -- --------------------------------------------------------- height

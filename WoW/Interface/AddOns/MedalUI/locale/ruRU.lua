@@ -3697,3 +3697,21 @@ L["Your main cooldowns."] = "Ваши главные способности."
 L["Your quests' stops, and you."] = "Остановки ваших заданий и вы."
 L["Your target's"] = "Рамка цели"
 L["Zone tab & the guide"] = "Вкладка «Зона» и гид"
+
+-- ------------------------------------------------------------ the meter's detail window
+L["%s per second"] = "%s в секунду"
+L["Click a member for their spells."] = "Щёлкните участника, чтобы увидеть его заклинания."
+L["Details"] = "Подробности"
+L["Every fight one by one, and each member's spells, in a window of its own. Clicking a member opens it on them too."] =
+    "Каждый бой по отдельности и заклинания каждого участника в отдельном окне. "
+    .. "Щелчок по участнику тоже открывает его."
+L["Fights"] = "Бои"
+L["No one in this fight."] = "В этом бою никого нет."
+L["Nothing for them in this fight."] = "В этом бою у него ничего нет."
+L["Their spells"] = "Его заклинания"
+L["Every fight, and each member's spells. Click a fight, then a member."] =
+    "Каждый бой и заклинания каждого участника. Щёлкните бой, затем участника."
+L["The book button, or a click on a member, opens the meter's window: every fight the game keeps on the left, the fight's members under them, and on the right the chosen member's spells. Click a fight or a member to choose them. In combat the game hides the spells' names, so only their icons show until it ends."] =
+    "Кнопка с книгой или щелчок по участнику открывает окно счётчика: слева все бои, которые хранит игра, "
+    .. "под ними участники боя, справа заклинания выбранного участника. Щёлкните бой или участника, чтобы "
+    .. "выбрать их. В бою игра скрывает названия заклинаний, поэтому до его конца видны только значки."

@@ -384,11 +384,30 @@ local function Pilled(list)
 end
 
 -- rows enough for the body at the smallest look's height
+-- (2026-12-03) a row's click: the detail window on that member, this
+-- fight and what the list shows (strips/meterwindow.lua)
+local function Clickable(r)
+    r:EnableMouse(true)
+    r:SetScript("OnMouseUp", function(self, mouse)
+        if mouse ~= "LeftButton" or not self.src or not ns.meterWindow then return end
+        ns.meterWindow.Open({ session = Session(), metric = ns.db[self.list.option], source = self.src })
+    end)
+    r:SetScript("OnEnter", function(self)
+        if not self.src then return end
+        ns.Tip(self, ns.side.Beside, { title = Metric(self.list).name,
+            { "key", "left", nil, Tr["Their spells"] } })
+    end)
+    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
 local function Pool(list)
     local L = LOOKS[Look()]
     local least = Heights(L) + L.gap
     local need = math.max(1, math.floor((body:GetHeight() - HEAD - 1 + 2) / least))
-    for i = #list.rows + 1, need do list.rows[i] = Row(list.frame) end
+    for i = #list.rows + 1, need do
+        list.rows[i] = Row(list.frame)
+        Clickable(list.rows[i])
+    end
 end
 
 -- the rows' height for n sources (as tall as the space allows, min to max),
@@ -488,6 +507,7 @@ local function Draw(list, session, why, rate)
     local whole = Whole(sources)
     for i, r in ipairs(list.rows) do
         local src = i <= rows and sources[first + i]
+        r.src, r.list = src or nil, list
         if src then
             r.bar:SetMinMaxValues(0, session.maxAmount)
             Fill(r, src, rate, whole and src.totalAmount / whole or nil)
@@ -613,6 +633,16 @@ view.buttons = {
                 ns.db.meterColumns == 2 and Tr["Click for one list."] or Tr["Click for two lists side by side."]
         end,
     },
+    -- (2026-12-03) the detail window: last, so the others keep their places
+    {
+        glyph = function() return "journal" end,
+        lit = function() return ns.meterWindow and ns.meterWindow.Shown() or false end,
+        click = function() if ns.meterWindow then ns.meterWindow.Toggle() end end,
+        tip = function()
+            return Tr["Details"], Tr["Every fight one by one, and each member's spells, in a window of its own. "
+                .. "Clicking a member opens it on them too."]
+        end,
+    },
 }
 view.foot = {
     glyph = function() return "side-reset" end,
@@ -624,3 +654,12 @@ view.foot = {
 }
 
 ns.SideView(view)
+
+-- (2026-12-03) for the detail window (strips/meterwindow.lua): the rows
+-- drawn one way, the tab's and the window's
+ns.meter = {
+    METRIC = METRIC, LOOKS = LOOKS, ORDER = ORDER,
+    Row = Row, Shape = Shape, Fill = Fill, Short = Short, Clock = Clock, Whole = Whole,
+    Look = Look, Session = Session,
+    Asked = function(m) return Asked(m) end,
+}

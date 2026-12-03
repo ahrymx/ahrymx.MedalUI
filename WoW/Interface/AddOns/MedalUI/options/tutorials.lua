@@ -154,12 +154,19 @@ local GUIDES = {
             { Tr["What it shows"], Tr["Click a list's heading to step through what it shows (damage, healing, "
                 .. "and the rest); right-click steps back. The clock button switches the fight you are in "
                 .. "with every fight since the meter was reset."] },
+            { Tr["Details"], Tr["The book button, or a click on a member, opens the meter's window: every fight "
+                .. "the game keeps on the left, the fight's members under them, and on the right the chosen "
+                .. "member's spells. Click a fight or a member to choose them. In combat the game hides the "
+                .. "spells' names, so only their icons show until it ends."] },
         },
         tour = {
             { title = Tr["The Meter tab"], text = Tr["Click it to show the meter."], target = SideView("meter"),
                 wait = "click" },
             { title = Tr["The lists"], text = Tr["Click a list's heading to change what it shows."],
                 target = SideView("meter", "body") },
+            { title = Tr["Details"], text = Tr["Every fight, and each member's spells. Click a fight, then a member."],
+                open = function() if ns.meterWindow then ns.meterWindow.Open() end end,
+                target = Named("MedalUIMeterDetail") },
         },
     },
     {
