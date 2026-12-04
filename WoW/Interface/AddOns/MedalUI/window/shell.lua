@@ -39,6 +39,10 @@
 --                        place (a setting: the window detaches, below),
 --                        detachedOnly (with a place: never docked, no view glyph),
 --                        opaque (its ink solid, not the windows' 94%),
+--                        iron (floating, the bags' iron: inventory/iron.lua's
+--                        plate round it, its band and step for the head, keys
+--                        for the chevron and the cross, a foot plate under
+--                        the margin; its pages on ink sunk in the plate),
 --                        exclusive (docked, it closes the other docked
 --                        windows on its strip as it opens, and they close
 --                        it as they open: Close() each) }
@@ -69,7 +73,8 @@
 -- Floating (detached), a window wears a lighter chrome: one soft gold line
 -- round it (no shadow, 2026-11-25), its head's medallion in its curved top
 -- corner, its head a quiet band with no box round the tabs
--- or the cross, the page's tab underlined, its margin's rule edge to edge.
+-- or the cross, the page's tab underlined (not the dropdown's title,
+-- 2026-12-04), its margin's rule edge to edge.
 -- Docked, the look above. ns.window.Strip(parent, height) is a row edge to
 -- edge across a page's body (a floating page's toolbar: its search, its
 -- sorts; the quest's facts), a well between two gold lines.
@@ -126,6 +131,11 @@ local GRIP = 14
 local BESIDE = 4                                -- a tooltip outside the window: its gap
 local GAME_ICON = 0.08                          -- the game's icons' border, trimmed
 local UNDER = 44                                -- a floating window's tab's underline
+-- an iron window's (spec.iron): its keys (the bags'), their inset from the
+-- right and the gap between them; its foot plate, in from the sides and up
+-- from the foot, its height, the band lifted onto it; the grip on its end
+local IRON_KEY = { w = 26, h = 22, right = 8, apart = 6 }
+local IRON_FOOT = { side = 9, up = 8, h = 22, lift = 5, grip = { -17, 12 } }
 local FLOAT = { edge = 0.7, rule = 0.55, close = 0.8, dim = 0.5, head = { 0.118, 0.102, 0.071, 0.8 } }
 -- (2026-11-26, the user's pick 4b of /workspace/window-head-metal-sheet.png)
 -- docked, the head and its controls are antique bronze (Metal): the metal
@@ -274,15 +284,31 @@ ns.window.Hair = Hair
 -- toolbar). Anchor its top (y down from the body's); it is as wide as the
 -- window, less its border; f.At(y) moves it.
 local STRIP_IN = 1
+local ironing               -- (ns.Window's Make) a spec.iron window's page being built
+local IRON_IN = 10          -- an iron window's page: its ink in from the window's sides
+ns.window.ironIn = IRON_IN
+local IRON_TOP = 4          -- its pages down from the ink's top
+local IRON_INK = 0.62       -- the ink over the iron there: a wash, the grain through it
+local IRON_BAR = { x = 0.5, w = 5 }     -- its scroll bars: the channel's and the pill's place and width in the bar
 function ns.window.Strip(parent, height, y)
     local f = CreateFrame("Frame", nil, parent)
     f:SetHeight(height)
+    -- (2026-12-04, the user's pick B of /workspace/alts-iron-sheet.png) in
+    -- iron: across the page's ink sunk in the plate, in from the window's
+    -- sides as it is; a darker band, no gold lines
+    local x = ironing and PAD - IRON_IN or PAD - STRIP_IN
     function f.At(to)
         f:ClearAllPoints()
-        f:SetPoint("TOPLEFT", parent, "TOPLEFT", -(PAD - STRIP_IN), -(to or 0))
-        f:SetPoint("TOPRIGHT", parent, "TOPRIGHT", PAD - STRIP_IN, -(to or 0))
+        f:SetPoint("TOPLEFT", parent, "TOPLEFT", -x, -(to or 0))
+        f:SetPoint("TOPRIGHT", parent, "TOPRIGHT", x, -(to or 0))
     end
     f.At(y)
+    if ironing then
+        f.band = f:CreateTexture(nil, "BACKGROUND")
+        f.band:SetAllPoints()
+        f.band:SetColorTexture(0.031, 0.027, 0.027, 0.5)
+        return f
+    end
     local well = f:CreateTexture(nil, "BACKGROUND")
     well:SetAllPoints()
     well:SetColorTexture(0.04, 0.035, 0.024, 0.8)
@@ -405,7 +431,8 @@ ns.window.Button = Button
 -- they come to (anchor it by the end it grows from).
 --
 --   local row = ns.window.Segments(parent, { height, fit, size (the
---               words', 12), iconSize (24), tipAt, items, soft (true:
+--               words', 12), room (fit: past a word, SEG_PAD),
+--               iconSize (24), tipAt, items, soft (true:
 --               Face's soft look; "open": tabs with no box, Bare's),
 --               tabs (2026-11-19, /workspace/sleek-character.png: Bare's,
 --               the held one's underline as wide as its word over a gold
@@ -504,7 +531,7 @@ local function Segments(parent, spec)
         end
         local share, k = total - icons, 0
         for i, b in ipairs(shown) do
-            local inner = b.data.icon and (spec.iconSize or 24) + ICON_PAD or math.ceil(b.label:GetStringWidth()) + SEG_PAD
+            local inner = b.data.icon and (spec.iconSize or 24) + ICON_PAD or math.ceil(b.label:GetStringWidth()) + (spec.room or SEG_PAD)
             if fit or b.data.icon then
                 widths[i] = fit and math.max(SEG_MIN, inner) or inner
             else
@@ -670,14 +697,58 @@ local function Scroller(body, gutter, outside)
         bar:SetPoint("TOPLEFT", body, "TOP" .. at, x, 0)
         bar:SetPoint("BOTTOMLEFT", body, "BOTTOM" .. at, x, 0)
     end
-    local track = bar:CreateTexture(nil, "BACKGROUND")
-    track:SetPoint("TOP")
-    track:SetPoint("BOTTOM")
-    track:SetWidth(1)
-    track:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.6)
-    bar.thumb = bar:CreateTexture(nil, "ARTWORK")
-    bar.thumb:SetWidth(3)
-    bar.thumb:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+    if ironing then
+        -- (2026-12-04, the user's pick B of /workspace/scroll-sheet.png) in
+        -- iron: a slim dark channel, a dark line down its near side and a
+        -- faint lit one down its far side; the thumb a brushed-steel pill
+        -- (art/window/gen_scroll.py: its ends round, its middle stretched),
+        -- brighter under the pointer
+        local function Line(x, w, c)
+            local t = bar:CreateTexture(nil, "BACKGROUND", nil, c[5] or 0)
+            t:SetPoint("TOPLEFT", x, 0)
+            t:SetPoint("BOTTOMLEFT", x, 0)
+            t:SetWidth(w)
+            t:SetColorTexture(c[1], c[2], c[3], c[4])
+            return t
+        end
+        bar.channel = Line(IRON_BAR.x, IRON_BAR.w, { 0.035, 0.035, 0.035, 0.85 })
+        bar.channelDark = Line(IRON_BAR.x, 1, { 0, 0, 0, 0.9, 1 })
+        bar.channelLit = Line(IRON_BAR.x + IRON_BAR.w - 1, 1, { 1, 0.95, 0.85, 0.08, 1 })
+        bar.thumb = CreateFrame("Frame", nil, bar)
+        bar.thumb:SetWidth(IRON_BAR.w)
+        local cap = IRON_BAR.w                  -- the art's 16 end rows for its 16 columns
+        local parts = {}
+        for i, part in ipairs({ { 0, 0.25 }, { 0.25, 0.75 }, { 0.75, 1 } }) do
+            local t = bar.thumb:CreateTexture(nil, "ARTWORK")
+            t:SetTexture(ns.media .. "window\\scroll-pill")
+            t:SetTexCoord(0, 1, part[1], part[2])
+            t:SetPoint("LEFT")
+            t:SetPoint("RIGHT")
+            parts[i] = t
+        end
+        parts[1]:SetPoint("TOP")
+        parts[1]:SetHeight(cap)
+        parts[3]:SetPoint("BOTTOM")
+        parts[3]:SetHeight(cap)
+        parts[2]:SetPoint("TOP", parts[1], "BOTTOM")
+        parts[2]:SetPoint("BOTTOM", parts[3], "TOP")
+        bar.pill = parts
+        local function Lit(on)
+            local k = on and 1.25 or 1
+            for _, t in ipairs(parts) do t:SetVertexColor(k, k, k, 1) end
+        end
+        bar:SetScript("OnEnter", function() Lit(true) end)
+        bar:SetScript("OnLeave", function() Lit(false) end)
+    else
+        local track = bar:CreateTexture(nil, "BACKGROUND")
+        track:SetPoint("TOP")
+        track:SetPoint("BOTTOM")
+        track:SetWidth(1)
+        track:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.6)
+        bar.thumb = bar:CreateTexture(nil, "ARTWORK")
+        bar.thumb:SetWidth(3)
+        bar.thumb:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+    end
     s.scroll, s.child, s.bar = scroll, child, bar
 
     -- the bar: shown while there is more than fits, its thumb as long as
@@ -1281,8 +1352,10 @@ function ns.Window(spec)
             p.band:SetPoint("BOTTOMRIGHT", -(side < 0 and 0 or medal), 0)
             p.band:SetHeight(BAND + 1)
         else
-            p.band:SetPoint("BOTTOMLEFT", off and PAD or w.band.left, 0)
-            p.band:SetPoint("BOTTOMRIGHT", -(off and PAD or w.band.right), 0)
+            -- iron: lifted onto the foot plate (its middle the plate's)
+            local lift = spec.iron and IRON_FOOT.lift or 0
+            p.band:SetPoint("BOTTOMLEFT", off and PAD or w.band.left, lift)
+            p.band:SetPoint("BOTTOMRIGHT", -(off and PAD or w.band.right), lift)
             p.band:SetHeight(BAND)
         end
     end
@@ -1842,7 +1915,9 @@ function ns.Window(spec)
         p.body:Hide()
         p.foot:Hide()
         p.band:Hide()
+        ironing = spec.iron and true or nil
         p.Build(p.body, p.foot, p.band)
+        ironing = nil
         Bars()
         if not p.bandUsed then
             local o = Ornament(p.band)
@@ -1860,6 +1935,10 @@ function ns.Window(spec)
         pageTop = TOP + (rows - 1) * (TAB - 1) + top
         -- under the dropdown's medallion: below the step's foot, a rule's gap
         if medallion then pageTop = math.max(pageTop, top + medallion + RULE) end
+        if chrome.iron then
+            pageTop = pageTop + IRON_TOP
+            chrome.iron.Page(pageTop - IRON_TOP)
+        end
         rule:ClearAllPoints()
         rule:SetPoint("TOPLEFT", el, -(rows * (TAB - 1) + top))
         rule:SetPoint("TOPRIGHT", -er, -(rows * (TAB - 1) + top))
@@ -1993,7 +2072,9 @@ function ns.Window(spec)
         h.chevron:SetVertexColor(glyph[1], glyph[2], glyph[3])
         local split = floating and GOLD_D or BRONZE.cut
         h.split:SetColorTexture(split[1], split[2], split[3], floating and 0.8 or 1)
-        if h.under then h.under:SetShown(floating) end
+        -- (2026-12-04, the user's: "remove the underline from window titles")
+        if h.under then h.under:Hide() end
+        if chrome.iron then chrome.iron.Paint(h, many) end
     end
     -- its list: on a catcher over the screen (a click on it shuts it)
     local function List()
@@ -2229,6 +2310,7 @@ function ns.Window(spec)
     Corner = function(left)
         local top = Inset()
         local el, er = Edges()
+        if chrome.iron then return chrome.iron.Corner() end
         close:ClearAllPoints()
         if left then close:SetPoint("TOPLEFT", el, -top) else close:SetPoint("TOPRIGHT", -er, -top) end
         if view then
@@ -2237,6 +2319,135 @@ function ns.Window(spec)
                 view:SetPoint("LEFT", close, "RIGHT", -1, 0)
             else
                 view:SetPoint("RIGHT", close, "LEFT", 1, 0)
+            end
+        end
+    end
+
+    -- (2026-12-04, the user's pick B of /workspace/alts-iron-sheet.png: the
+    -- characters' window "in the new metallic style") a spec.iron window,
+    -- floating, in the bags' iron (inventory/iron.lua): the plate round it,
+    -- its band and step for the head (the medallion the shell's: the same
+    -- Glint bezel), keys for the chevron and the cross, the pages on ink
+    -- sunk in the plate (a well, the socket's art, round it), a foot plate
+    -- under the pages' margins, the grip on its end. The ink chrome parked,
+    -- out of sight (Chrome and Cut still lay it out).
+    local IRON_DIM = { 0.8, 0.77, 0.67 }       -- a key's glyph: cut into it (the bags' engraved words)
+    local function Iron()
+        local I = ns.iron
+        local iron = {}
+        chrome.iron = iron
+        iron.box = I.Box(window)
+        iron.band = I.Head(window)
+        local park = CreateFrame("Frame", nil, window)
+        park:Hide()
+        iron.park = park
+        local function Park(t) if t then t:SetParent(park) end end
+        for _, t in ipairs({ chrome.edge, chrome.bg, chrome.head, chrome.lit, chrome.recess, chrome.linen,
+            chrome.leather, chrome.vignette, rule, footRule, window.bandRule, close.glow }) do Park(t) end
+        for _, t in pairs(chrome.cut) do Park(t) end
+        -- the page's ink, from under the head's step to over the foot plate
+        iron.page = CreateFrame("Frame", nil, window)
+        iron.well = I.Well(window, iron.page, "BACKGROUND", -5)
+        iron.well[5]:Hide()                     -- its floor: the iron itself, under the ink's wash
+        iron.ink = window:CreateTexture(nil, "BACKGROUND", nil, -4)
+        iron.ink:SetPoint("TOPLEFT", iron.page, "TOPLEFT", 3, -3)
+        iron.ink:SetPoint("BOTTOMRIGHT", iron.page, "BOTTOMRIGHT", -3, 3)
+        local ink = ns.colors.ink
+        -- (2026-12-04, the user's: "a bit too dark... too much seated into
+        -- the frame") a wash: the iron's grain through it, the edge shallow
+        iron.ink:SetColorTexture(ink[1], ink[2], ink[3], IRON_INK)
+        -- cut into the iron: a dark line and a shade falling from its top
+        -- and near side, a faint lit lip along its foot and far side
+        local function Line(layer, sub, a, b, w, h, c)
+            local t = window:CreateTexture(nil, layer, nil, sub)
+            t:SetPoint(a, iron.ink, a)
+            t:SetPoint(b, iron.ink, b)
+            if w then t:SetWidth(w) else t:SetHeight(h) end
+            t:SetColorTexture(c[1], c[2], c[3], c[4])
+            return t
+        end
+        local function Shade(a, b, w, h, dir, back)
+            local t = Line("BACKGROUND", -3, a, b, w, h, { 0, 0, 0, 0.3 })
+            if t.SetGradient and CreateColor then
+                t:SetColorTexture(1, 1, 1, 1)
+                local dark, clear = CreateColor(0, 0, 0, 0.3), CreateColor(0, 0, 0, 0)
+                if back then t:SetGradient(dir, dark, clear) else t:SetGradient(dir, clear, dark) end
+            end
+            return t
+        end
+        local DARK, LIT = { 0, 0, 0, 0.6 }, { 1, 0.95, 0.85, 0.08 }
+        iron.cut = {
+            top = Line("BACKGROUND", -2, "TOPLEFT", "TOPRIGHT", nil, 1, DARK),
+            left = Line("BACKGROUND", -2, "TOPLEFT", "BOTTOMLEFT", 1, nil, DARK),
+            foot = Line("BACKGROUND", -2, "BOTTOMLEFT", "BOTTOMRIGHT", nil, 1, LIT),
+            right = Line("BACKGROUND", -2, "TOPRIGHT", "BOTTOMRIGHT", 1, nil, LIT),
+            shadeTop = Shade("TOPLEFT", "TOPRIGHT", nil, 6, "VERTICAL"),
+            shadeLeft = Shade("TOPLEFT", "BOTTOMLEFT", 4, nil, "HORIZONTAL", true),
+        }
+        function iron.Page(top)
+            iron.page:ClearAllPoints()
+            iron.page:SetPoint("TOPLEFT", IRON_IN - 3, -(top - 3))
+            iron.page:SetPoint("BOTTOMRIGHT", -(IRON_IN - 3), IRON_FOOT.up + IRON_FOOT.h + 3)
+        end
+        iron.Page(pageTop)
+        iron.foot = I.Plate(window)
+        iron.foot:SetHeight(IRON_FOOT.h)
+        iron.foot:SetPoint("BOTTOMLEFT", IRON_FOOT.side, IRON_FOOT.up)
+        iron.foot:SetPoint("BOTTOMRIGHT", -IRON_FOOT.side, IRON_FOOT.up)
+        if grip then
+            grip:ClearAllPoints()
+            grip:SetPoint("BOTTOMRIGHT", IRON_FOOT.grip[1], IRON_FOOT.grip[2])
+        end
+        -- a key, lit under the pointer (the bags' Sort and cross)
+        local function Keyed(b)
+            b.ironKey = I.Key(b, b, "BACKGROUND")
+            local hl = I.Key(b, b, "HIGHLIGHT")
+            hl.SetBlendMode("ADD")
+            hl.SetAlpha(0.22)
+            b.ironLit = hl
+        end
+        -- the cross on the band, in from the rim
+        function iron.Corner()
+            close:ClearAllPoints()
+            close:SetSize(IRON_KEY.w, IRON_KEY.h)
+            close:SetPoint("TOPRIGHT", -IRON_KEY.right, -(I.HEAD_MID - IRON_KEY.h / 2))
+        end
+        iron.Corner()
+        Keyed(close)
+        -- the head: its middle the band's, short of the cross by a gap; its
+        -- step the band's (the shell's parked), the chevron on a key
+        function iron.Head(h)
+            local dy = I.HEAD_MID - TAB / 2
+            h:ClearAllPoints()
+            h:SetPoint("TOPLEFT", 0, -dy)
+            h:SetPoint("TOPRIGHT", -(IRON_KEY.right + IRON_KEY.w + IRON_KEY.apart), -dy)
+            Park(h.step)
+            Park(h.split)
+            if not h.chevronKey then
+                -- (its art on the head itself, under the chevron: a frame
+                -- of its own drew over it)
+                local k = CreateFrame("Frame", nil, h)
+                k:SetSize(IRON_KEY.w, IRON_KEY.h)
+                k:SetPoint("RIGHT")
+                k.key = I.Key(h, k, "BACKGROUND", 3)
+                function k.SetLit(on) for _, t in ipairs(k.key) do t:SetShown(on) end end
+                h.chevronKey = k
+                I.Engrave(h.label)
+                I.Engrave(h.count)
+            end
+            h.chevron:ClearAllPoints()
+            h.chevron:SetPoint("CENTER", h.chevronKey)
+        end
+        function iron.Paint(h, many)
+            if h.chevronKey then
+                h.chevronKey:SetShown(many)
+                h.chevronKey.SetLit(many)
+            end
+            h.chevron:SetVertexColor(IRON_DIM[1], IRON_DIM[2], IRON_DIM[3])
+            if close.icon then
+                close.icon:SetSize(15, 15)          -- (the bags' cross)
+                close.icon:SetVertexColor(IRON_DIM[1], IRON_DIM[2], IRON_DIM[3])
+                close.icon:SetAlpha(1)
             end
         end
     end
@@ -2452,6 +2663,7 @@ function ns.Window(spec)
         close:SetHeight(TAB)
         if view then view:SetHeight(TAB) end
         Corner(mirror)
+        if chrome.iron then chrome.iron.Head(h) end
         -- the rows: the first row's pages, a rule, the second's
         local f = List()
         local n, y, widest = 0, DROP_HEAD, 0
@@ -2848,6 +3060,7 @@ function ns.Window(spec)
             window.grip = grip
             ns.OnSetting(spec.place, Place)
         end
+        if spec.iron then Iron() end
 
         table.sort(pages, function(a, b) return a.order < b.order end)
         for _, p in ipairs(pages) do

@@ -36,6 +36,7 @@ local GOLD = ns.gold.light
 local GOLD_D = ns.gold.dark
 local FILL = ns.Themed({ 0.61, 0.48, 0.20 })   -- a skill's bar
 local CIRCLES = ns.CLASS_CIRCLES
+local I = ns.iron           -- (2026-12-04, the user's pick B of /workspace/alts-iron-sheet.png) the window's iron
 
 local function Realm() return GetRealmName and GetRealmName() or "?" end
 
@@ -139,15 +140,22 @@ local function Item(id)
 end
 
 -- A page's band: the character on the left, the page's line on the right.
+-- On the foot plate: the words cut into it, the page's line in a recess.
+local NOTE_RIGHT = 42                           -- its recess clear of the size grip on the plate's end
 local function Band(page, band)
-    page.who = ns.Text(band, 13)
-    page.who:SetPoint("LEFT", 4, 0)
-    page.what = ns.Text(band, 11)
-    page.what:SetPoint("LEFT", page.who, "RIGHT", 10, 0)
+    page.who = I.Engrave(ns.Text(band, 13))
+    page.who:SetPoint("LEFT", 14, 0)            -- in from the plate's end, as the note is from its other
+    page.what = I.Engrave(ns.Text(band, 11))
     page.what:SetTextColor(unpack(ns.colors.dim))
     page.note = ns.Text(band, 11)
-    page.note:SetPoint("RIGHT", -18, 0)          -- clear of the size grip
-    page.note:SetTextColor(unpack(ns.colors.dim))
+    page.note:SetPoint("RIGHT", -NOTE_RIGHT, 0)
+    -- the line cut short (with an ellipsis) before the note's recess, not under it
+    page.what:SetPoint("LEFT", page.who, "RIGHT", 10, 0)
+    page.what:SetPoint("RIGHT", page.note, "LEFT", -18, 0)
+    page.what:SetJustifyH("LEFT")
+    page.what:SetWordWrap(false)
+    page.note:SetTextColor(unpack(ns.colors.text))
+    page.noteRecess = I.Recess(band, page.note, 16, "BACKGROUND", 1, 10, 3)
 end
 
 local function Who(page)
@@ -468,9 +476,8 @@ function prof.Draw()
     end
     Spare(page)
     Fit(page, y + 4)
-    local last
-    for _, t in pairs(type(d.recipesSeen) == "table" and d.recipesSeen or {}) do last = math.max(last or 0, t) end
-    page.note:SetText(last and format(Tr["Recipes recorded %s"], Ago(last)) or "")
+    -- (2026-12-04, the user's: when its recipes were recorded, removed)
+    page.note:SetText("")
 end
 
 -- ----------------------------------------------------------- items page
@@ -642,11 +649,9 @@ function items.Draw()
     end
     Spare(page)
     Fit(page, y + 4)
-    local bank = Ago(d.bankSeen)
+    -- its money (2026-12-04, the user's: when its bank was seen, removed)
     local money = d.money and GetCoinTextureString and GetCoinTextureString(d.money) or nil
-    page.note:SetText((bank and format(Tr["Bank seen %s"], bank) or format(Tr["Visit the bank on %s to record it"],
-        shown.name))
-        .. (money and ("   " .. money) or ""))
+    page.note:SetText(money or "")
     page.filters:Fill(page.FilterItems())
     page.view:Set("list", { selected = not grid })
     page.view:Set("grid", { selected = grid })
@@ -776,9 +781,10 @@ local function Build(page)
             -- the filters across the first strip; the search and the view
             -- in the second
             local first = ns.window.Strip(body, TOOLBAR, 0)
+            -- (each word's room tighter: the seven across the ink, narrower than the window)
             page.filters = ns.window.Segments(first, { height = TOOLBAR - 2, fit = true, size = 11, soft = "open",
-                items = page.FilterItems() })
-            page.filters:SetPoint("LEFT", 4, 0)
+                room = 12, items = page.FilterItems() })
+            page.filters:SetPoint("LEFT", 0, 0)
             strip = ns.window.Strip(body, TOOLBAR, TOOLBAR - 1)
             page.view = ns.window.Segments(strip, { height = TOOLBAR - 2, fit = true, soft = "open", items = {
                 { key = "list", label = Tr["List"], icon = "view-groups", group = "v",
@@ -832,7 +838,8 @@ local function Build(page)
         -- the list under the strip, edge to edge as it is
         local holder = CreateFrame("Frame", nil, body)
         holder:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 0, 0)
-        holder:SetPoint("BOTTOMRIGHT", ns.window.pad - 1, 0)
+        -- (to the ink's edge: the window is iron, its page in from its sides)
+        holder:SetPoint("BOTTOMRIGHT", ns.window.pad - ns.window.ironIn, 0)
         page.scroller = ns.window.Scroller(holder, 10)
         page.child = page.scroller.child
         holder:EnableMouseWheel(true)
@@ -957,6 +964,7 @@ for _, page in ipairs({ roster, prof, items, notes }) do
         if not (shown and page.who and AW and AW.window:IsShown()) then return end
         Who(page)
         page.Draw()
+        page.noteRecess.SetShown((page.note:GetText() or "") ~= "")
     end
     table.insert(pages, page)
 end
@@ -964,7 +972,7 @@ end
 local function Window()
     if AW then return AW end
     AW = ns.Window{
-        name = "MedalUIAlt", named = Tr["Alt"], side = 1, place = "altPlace", detachedOnly = true,
+        name = "MedalUIAlt", named = Tr["Alt"], side = 1, place = "altPlace", detachedOnly = true, iron = true,
         closeTip = Tr["Close."],
         Close = function() AW.SetShown(false) end,
         Lifted = function() return {} end,

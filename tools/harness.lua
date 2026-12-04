@@ -29107,6 +29107,32 @@ if profPass then
                 "head=" .. tostring(ch.head.shown), "lit=" .. tostring(ch.lit.shown), "edge=" .. ch.edge.alpha,
                 "close box=" .. tostring(AW.window.close.edge.shown), "close metal=" .. harnessMetal(AW.window.close),
                 "band@" .. bx)
+            -- (2026-12-04, the user's pick B of /workspace/alts-iron-sheet.png)
+            -- in iron: the plate, its band, the ink chrome parked; the cross
+            -- and the chevron on keys on the band; the pages on ink sunk in
+            -- the plate, from the page's top; a foot plate, the grip on its
+            -- end; the strips dark bands on the ink; the rows as they were
+            local iron = ch.iron
+            local function parked(t) return tostring(t:GetParent() == iron.park) end
+            local cw, chh = AW.window.close:GetWidth(), AW.window.close:GetHeight()
+            local _, _, _, cx, cy = AW.window.close:GetPoint(1)
+            local _, _, _, gx, gy = AW.window.grip:GetPoint(1)
+            local _, _, _, fx, fy = iron.foot:GetPoint(1)
+            local _, _, _, px, py = iron.page:GetPoint(1)
+            local _, _, _, qx, qy = iron.page:GetPoint(2)
+            local h = AW.dropdown.head
+            local wells = {}
+            for _, r in ipairs(page("roster").parts.char or {}) do
+                if r.shown then table.insert(wells, (r.alt and r.alt.name or "?") .. "=" .. tostring(r.mark.shown)
+                    .. "/" .. tostring(r.line.shown)) end
+            end
+            print("prof.alt iron", "box=" .. tostring(iron.box ~= nil), "band=" .. tostring(iron.band ~= nil),
+                "parked ink=" .. parked(ch.bg) .. " edge=" .. parked(ch.edge) .. " step=" .. parked(h.step),
+                "close=" .. cw .. "x" .. chh .. "@" .. tostring(cx) .. "," .. tostring(cy), "chevron key=" .. tostring(h.chevronKey.shown),
+                "page@" .. px .. "," .. py .. ".." .. qx .. "," .. qy, "foot@" .. fx .. "," .. fy,
+                "grip@" .. gx .. "," .. gy, "strip band=" .. tostring(P.strip.band ~= nil), "bar pill=" .. tostring(P.scroller.bar.pill ~= nil and #P.scroller.bar.pill)
+                    .. " thumb w=" .. tostring(P.scroller.bar.thumb:GetWidth()),
+                "roster marked/ruled=" .. table.concat(wells, " "))
             AW.Select(page("items"))
             print("prof.alt chrome items", tabs())
             AW.Select(P)
