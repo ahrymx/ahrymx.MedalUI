@@ -104,6 +104,7 @@ end
 -- recorded of itself (professions/altdata.lua, ns.alts); the playing
 -- character's is read fresh as it opens.
 local AW, shown, dirty
+local roster                -- (below: the Characters page)
 local pages = {}
 local SEARCH, SLOT, FOLD = 20, 37, 24
 local TOOLBAR, SKILLS_TOP, COLUMN_GAP = 28, 8, 18 -- a page's strip; over the skills; between their columns
@@ -160,6 +161,18 @@ end
 
 local function Who(page)
     local e = shown and shown.e or {}
+    -- (2026-12-04, the user's) the head says whose page it is, but on
+    -- the Characters page (everyone's): "Professions · Ahry"
+    -- (every such page's at once: the head right as soon as one is picked)
+    local name = shown and shown.name and shown.name:gsub("%-.*$", "")
+    local changed
+    for _, p in ipairs(pages) do
+        if p ~= roster then
+            local heading = name and (p.label .. "  \194\183  " .. name) or nil
+            if p.heading ~= heading then p.heading, changed = heading, true end
+        end
+    end
+    if changed then AW.Head() end
     page.who:SetText(shown and shown.name or "")
     page.who:SetTextColor(unpack(Color(e.class)))
     local when = shown and shown.me and Tr["playing now"] or Ago(e.seen)
@@ -357,6 +370,35 @@ local SORTS = {
     { key = "newest", label = Tr["Newest"], tip = Tr["The latest the game added, first."] },
 }
 
+-- (2026-12-04, the user's) what its Hide menu can hide: a recipe grey when
+-- its professions were last read (no skill-up), and one whose item needs a
+-- higher level than the character has (the item's level, once loaded)
+local TRIVIAL = 3                       -- Enum.TradeskillRelativeDifficulty.Trivial
+local HIDES = {
+    { key = "grey", label = Tr["Grey recipes"],
+        tip = Tr["Recipes that no longer give a skill-up, as when its professions were last opened."] },
+    { key = "level", label = Tr["Above its level"],
+        tip = Tr["Recipes whose item needs a higher level than it has."] },
+}
+local function Hidden()
+    local h = type(ns.db.altRecipesHide) == "table" and ns.db.altRecipesHide or {}
+    ns.db.altRecipesHide = h
+    return h
+end
+local function ItemLevel(id)
+    local get = C_Item and C_Item.GetItemInfo or GetItemInfo
+    local level = get and select(5, get(id))
+    return type(level) == "number" and not ns.IsSecret(level) and level or nil
+end
+local function Hides(rec, hide, level)
+    if hide.grey and rec.difficulty == TRIVIAL then return true end
+    if hide.level and rec.item and level then
+        local need = ItemLevel(rec.item)
+        if need and need > level then return true end
+    end
+    return false
+end
+
 local function Sorted(list, how)
     local out = {}
     for i, rec in ipairs(list) do out[i] = rec end
@@ -421,13 +463,17 @@ function prof.Draw()
     -- their names: a search opens every heading it finds recipes under
     local words, any, names = Words(page), false, {}
     local folded, how = Folded(), ns.db.altRecipesSort or "name"
-    for _, o in ipairs(SORTS) do page.sort:Set(o.key, { selected = how == o.key }) end
+    local hide, level = Hidden(), shown and shown.e and shown.e.level
+    page.sort.Draw()
+    page.hide.Draw()
     for name in pairs(recipes) do table.insert(names, name) end
     table.sort(names)
     for _, name in ipairs(names) do
         local found = {}
         for _, rec in ipairs(recipes[name]) do
-            if words == "" or rec.name:lower():find(words, 1, true) then table.insert(found, rec) end
+            if (words == "" or rec.name:lower():find(words, 1, true)) and not Hides(rec, hide, level) then
+                table.insert(found, rec)
+            end
         end
         if #found > 0 then
             local shut = folded[name] and words == ""
@@ -438,7 +484,7 @@ function prof.Draw()
             h:SetWidth(width)
             h.sign:SetText(shut and "+" or "-")
             h.name:SetText(name)
-            h.count:SetText(words == "" and format("(%d)", #found)
+            h.count:SetText(#found == #recipes[name] and format("(%d)", #found)
                 or format(Tr["(%d of %d)"], #found, #recipes[name]))
             y = y + FOLD + 2
             if not shut then
@@ -685,23 +731,210 @@ local function NotesFit()
     s.To(s.target, true)
 end
 
-function notes.Draw()
+-- (2026-12-04, the user's pick A of /workspace/notes-tabs-sheet.png: "its
+-- own tabs, similar to Windows' notepad") its notes, a tab each over the
+-- pad: the open one a lighter panel joined to the pad under it, a line in
+-- the theme's colour along its top, the others' words dim with a hairline
+-- between them; each tab's words its note's first line (NOTE_TITLE
+-- characters, then an ellipsis), a cross that deletes it (asked first: the
+-- last one deleted leaves an empty one), and + for a new note. Too many for
+-- the row, they share it. Saved as d.notes = { text, ... } (a character's
+-- one note of before kept as its first) and d.notesAt, the open one.
+local NOTE_TAB, NOTE_TAB_W, NOTE_TAB_LEAST, NOTE_TITLE, NOTE_PLUS = 26, 150, 64, 20, 26
+local PAD_INK = { 0.173, 0.157, 0.149, 0.92 }
+local HAIR_NOTE = { 0.31, 0.29, 0.27, 1 }
+local function Clip(text, n)
+    local out, count = {}, 0
+    for ch in text:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+        count = count + 1
+        if count > n then return table.concat(out) .. "\226\128\166" end
+        out[count] = ch
+    end
+    return table.concat(out)
+end
+local function Notes(d)
+    if type(d.notes) ~= "table" then d.notes = { type(d.notes) == "string" and d.notes or "" } end
+    if #d.notes == 0 then d.notes[1] = "" end
+    d.notesAt = math.max(1, math.min(#d.notes, tonumber(d.notesAt) or 1))
+    return d.notes, d.notesAt
+end
+local function NoteTitle(text)
+    local first = ((text or ""):match("^%s*([^\n]*)") or ""):gsub("%s+$", "")
+    return first ~= "" and Clip(first, NOTE_TITLE) or Tr["New note"]
+end
+
+local NoteTabs, OpenNote
+local function NoteTab(i)
+    local page = notes
+    local t = page.noteTabs[i]
+    if t then return t end
+    t = CreateFrame("Button", nil, page.tabRow)
+    t:SetHeight(NOTE_TAB)
+    t.panel = t:CreateTexture(nil, "BACKGROUND")
+    t.panel:SetAllPoints()
+    t.panel:SetColorTexture(unpack(PAD_INK))
+    t.line = t:CreateTexture(nil, "BORDER")
+    t.line:SetPoint("TOPLEFT", 4, 0)
+    t.line:SetPoint("TOPRIGHT", -4, 0)
+    t.line:SetHeight(2)
+    t.line:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+    t.sep = t:CreateTexture(nil, "BORDER")
+    t.sep:SetSize(1, 14)
+    t.sep:SetPoint("RIGHT", 0, 0)
+    t.sep:SetColorTexture(unpack(HAIR_NOTE))
+    local glow = t:CreateTexture(nil, "HIGHLIGHT")
+    glow:SetAllPoints()
+    glow:SetColorTexture(1, 1, 1, 0.05)
+    t.word = ns.Text(t, 12)
+    t.word:SetPoint("LEFT", 10, 0)
+    t.word:SetPoint("RIGHT", -24, 0)
+    t.word:SetJustifyH("LEFT")
+    t.word:SetWordWrap(false)
+    t.close = CreateFrame("Button", nil, t)
+    t.close:SetSize(16, 16)
+    t.close:SetPoint("RIGHT", -5, 0)
+    t.close.icon = t.close:CreateTexture(nil, "ARTWORK")
+    t.close.icon:SetSize(9, 9)
+    t.close.icon:SetPoint("CENTER")
+    t.close.icon:SetTexture(ns.media .. "strips\\close")
+    t.close:SetScript("OnEnter", function(self)
+        self.icon:SetVertexColor(1, 1, 1, 1)
+        ns.Tip(self, ns.window.OutsideTop, { title = Tr["Delete this note."] })
+    end)
+    t.close:SetScript("OnLeave", function(self)
+        local c = self:GetParent().on and ns.colors.text or ns.colors.dim
+        self.icon:SetVertexColor(c[1], c[2], c[3], 1)
+        GameTooltip:Hide()
+    end)
+    t.close:SetScript("OnClick", function(self)
+        local tab, d = self:GetParent(), Data()
+        local list = Notes(d)
+        local i = tab.index
+        page.confirm.Open(tab, format(Tr["Delete \226\128\156%s\226\128\157?"], NoteTitle(list[i])),
+            Tr["Its text goes with it."], function()
+                local at = d.notesAt
+                table.remove(list, i)
+                if #list == 0 then list[1] = "" end
+                if i < at then at = at - 1 end
+                d.notesAt = math.max(1, math.min(#list, at))
+                page.box:ClearFocus()
+                page.box:SetText(list[d.notesAt])
+                NotesFit()
+                NoteTabs()
+            end)
+    end)
+    t:SetScript("OnClick", function(self) OpenNote(self.index) end)
+    page.noteTabs[i] = t
+    return t
+end
+
+function NoteTabs()
+    local page = notes
+    local list, at = Notes(Data())
+    local width = page.tabRow:GetWidth() or 0
+    local each, total = {}, 0
+    for i, text in ipairs(list) do
+        local t = NoteTab(i)
+        t.index = i
+        t.word:SetText(NoteTitle(text))
+        each[i] = math.min(NOTE_TAB_W, math.ceil(t.word:GetStringWidth() or 0) + 40)
+        total = total + each[i]
+    end
+    local room = width - NOTE_PLUS - 6
+    if total > room and room > 0 then
+        local share = math.max(NOTE_TAB_LEAST, math.floor(room / #list))
+        for i in ipairs(each) do each[i] = math.min(each[i], share) end
+    end
+    local x = 0
+    for i = 1, #list do
+        local t, on = page.noteTabs[i], i == at
+        t.on = on
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", x, 0)
+        t:SetWidth(each[i])
+        t.panel:SetShown(on)
+        t.line:SetShown(on)
+        t.sep:SetShown(not on and i + 1 ~= at and i < #list)
+        local c = on and ns.colors.text or ns.colors.dim
+        t.word:SetTextColor(c[1], c[2], c[3])
+        t.close.icon:SetVertexColor(c[1], c[2], c[3], 1)
+        t:Show()
+        x = x + each[i]
+    end
+    for i = #list + 1, #page.noteTabs do page.noteTabs[i]:Hide() end
+    page.plus:ClearAllPoints()
+    page.plus:SetPoint("LEFT", page.tabRow, "LEFT", x + 4, 0)
+end
+
+-- a note's tab: its text in the pad, the pad at its top
+function OpenNote(i)
     local d = Data()
-    -- (while it is being typed in, what is shown is what is saved)
-    if not notes.box:HasFocus() then notes.box:SetText(d.notes or "") end
+    local list = Notes(d)
+    d.notesAt = math.max(1, math.min(#list, i))
+    notes.box:ClearFocus()
+    notes.box:SetText(list[d.notesAt])
+    notes.scroller.To(0, true)
     NotesFit()
+    NoteTabs()
+end
+
+function notes.Draw()
+    local list, at = Notes(Data())
+    -- (while it is being typed in, what is shown is what is saved)
+    if not notes.box:HasFocus() then notes.box:SetText(list[at]) end
+    NotesFit()
+    NoteTabs()
     notes.note:SetText(Tr["Saved as you type"])
 end
 
 -- the Characters page (drawn below)
-local roster = { key = "roster", label = Tr["Characters"], glyph = "social", order = 0, flex = true,
+roster = { key = "roster", label = Tr["Characters"], glyph = "social", order = 0, flex = true,
     bandUsed = true, height = 120, used = {}, parts = {} }
 
 local function Build(page)
     return function(body, _, band)
         Band(page, band)
         if page == notes then
-            page.scroller = ns.window.Scroller(body, 10)
+            -- its tabs over the pad (NoteTabs), in from the ink's edge as the strips are
+            local inn = ns.window.ironIn - ns.window.pad
+            page.noteTabs = {}
+            page.tabRow = CreateFrame("Frame", nil, body)
+            page.tabRow:SetPoint("TOPLEFT", inn, 0)
+            page.tabRow:SetPoint("TOPRIGHT", -inn, 0)
+            page.tabRow:SetHeight(NOTE_TAB)
+            page.tabRow:SetScript("OnSizeChanged", function() if shown then NoteTabs() end end)
+            page.plus = CreateFrame("Button", nil, page.tabRow)
+            page.plus:SetSize(NOTE_PLUS, NOTE_TAB)
+            page.plus.word = ns.Text(page.plus, 17)
+            page.plus.word:SetPoint("CENTER", 0, 1)
+            page.plus.word:SetText("+")
+            page.plus.word:SetTextColor(unpack(ns.colors.dim))
+            local lit = page.plus:CreateTexture(nil, "HIGHLIGHT")
+            lit:SetAllPoints()
+            lit:SetColorTexture(1, 1, 1, 0.05)
+            page.plus:SetScript("OnClick", function()
+                local d = Data()
+                local list = Notes(d)
+                table.insert(list, "")
+                OpenNote(#list)
+                page.box:SetFocus()
+            end)
+            page.plus:SetScript("OnEnter", function(self)
+                ns.Tip(self, ns.window.OutsideTop, { title = Tr["A new note."] })
+            end)
+            page.plus:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            page.confirm = I.Confirm{ name = "MedalUIAltNoteDelete", yes = DELETE or Tr["Delete"],
+                no = CANCEL or Tr["Cancel"] }
+            -- the pad: the open tab's panel going on under it
+            local pad = CreateFrame("Frame", nil, body)
+            pad:SetPoint("TOPLEFT", page.tabRow, "BOTTOMLEFT")
+            pad:SetPoint("BOTTOMRIGHT", -inn, 0)
+            pad.ink = pad:CreateTexture(nil, "BACKGROUND")
+            pad.ink:SetAllPoints()
+            pad.ink:SetColorTexture(unpack(PAD_INK))
+            page.pad = pad
+            body = pad
+            page.scroller = ns.window.Scroller(pad, 10)
             local box = CreateFrame("EditBox", nil, page.scroller.child)
             box:SetMultiLine(true)
             box:SetAutoFocus(false)
@@ -714,7 +947,12 @@ local function Build(page)
             box:SetScript("OnTextChanged", function(self, user)
                 if user and shown then
                     local d = shown.me and ns.alts.Me() or ns.alts.Data(shown.name)
-                    if d then d.notes = self:GetText() end
+                    if d then
+                        local list, at = Notes(d)
+                        local was = NoteTitle(list[at])
+                        list[at] = self:GetText()
+                        if NoteTitle(list[at]) ~= was then NoteTabs() end
+                    end
                 end
                 NotesFit()
             end)
@@ -819,18 +1057,44 @@ local function Build(page)
             bar:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.6)
             bar:SetSize(1, TOOLBAR - 12)
             bar:SetPoint("LEFT", title, "RIGHT", 10, 0)
-            local sorts = {}
-            for _, o in ipairs(SORTS) do
-                table.insert(sorts, { key = o.key, label = o.label, group = "s",
-                    selected = (ns.db.altRecipesSort or "name") == o.key,
-                    tip = function() return o.tip end, click = function()
-                        ns.db.altRecipesSort = o.key
-                        page.Refresh()
-                    end })
-            end
-            page.sort = ns.window.Segments(strip, { height = TOOLBAR - 2, fit = true, size = 11, soft = "open",
-                items = sorts })
-            page.sort:SetPoint("RIGHT", 0, 0)
+            -- (2026-12-04, the user's pick B of /workspace/recipe-drops-sheet.png)
+            -- its sorts in one dropdown, and what it hides in another beside it
+            page.hide = I.Drop(strip, { width = 92, title = Tr["Hide recipes"], name = "MedalUIAltRecipesHide",
+                Text = function()
+                    local n = 0
+                    for _, o in ipairs(HIDES) do if Hidden()[o.key] then n = n + 1 end end
+                    return n > 0 and format("%s  (%d)", Tr["Hide"], n) or Tr["Hide"]
+                end,
+                Items = function()
+                    local out = {}
+                    for _, o in ipairs(HIDES) do
+                        table.insert(out, { label = o.label, tip = o.tip, on = Hidden()[o.key], Click = function()
+                            Hidden()[o.key] = not Hidden()[o.key] or nil
+                            page.Refresh()
+                        end })
+                    end
+                    return out
+                end })
+            page.hide:SetPoint("RIGHT", -3, 0)
+            page.sort = I.Drop(strip, { width = 124, lead = Tr["Sort:"], title = Tr["Sort recipes"],
+                name = "MedalUIAltRecipesSort",
+                Text = function()
+                    local how = ns.db.altRecipesSort or "name"
+                    for _, o in ipairs(SORTS) do if o.key == how then return o.label end end
+                    return SORTS[1].label
+                end,
+                Items = function()
+                    local out, how = {}, ns.db.altRecipesSort or "name"
+                    for _, o in ipairs(SORTS) do
+                        table.insert(out, { label = o.label, tip = o.tip, on = how == o.key, shut = true,
+                            Click = function()
+                                ns.db.altRecipesSort = o.key
+                                page.Refresh()
+                            end })
+                    end
+                    return out
+                end })
+            page.sort:SetPoint("RIGHT", page.hide, "LEFT", -6, 0)
             local s = Search(page, strip, "MedalUIAltRecipesSearch", Tr["Search its recipes"])
             s:SetPoint("LEFT", bar, "RIGHT", 10, 0)
             s:SetPoint("RIGHT", page.sort, "LEFT", -10, 0)

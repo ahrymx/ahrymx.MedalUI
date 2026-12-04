@@ -52,7 +52,8 @@
 --           tabless (no tab: the page's own controls Select it),
 --           heading, headGlyph (the head's words and glyph while the page
 --           is open, in place of its label and icon: pages that are one
---           window's views, as the talents' trees, say the window's name),
+--           window's views, as the talents' trees, say the window's name;
+--           set anew, w.Head() writes it),
 --           Available() (or Blizzard's frame exists), height, footHeight,
 --           flex, bandUsed, bandFlush, events = { ... }, Build(body, foot, band),
 --           Fit(height), Refresh(), OnEvent(event, ...), Shown(),
@@ -2830,6 +2831,7 @@ function ns.Window(spec)
         for _, b in ipairs(tabs) do
             if b:IsShown() and b.page then Head(b) end
         end
+        if drop.Paint then drop.Paint() end         -- (the dropdown's head: a page's heading changed)
     end
 
     function w.Retab()

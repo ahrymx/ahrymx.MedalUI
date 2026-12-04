@@ -25,6 +25,10 @@
 --   I.Medallion(parent, size, glyph)  an ink face, the glyph, the Glint bezel
 --   I.Rule(owner)                bar 1's engraved rule, to place
 --   I.Engrave(fs)                words cut into the iron: a dark line over them
+--   I.Drop(parent, spec)         a dropdown: an iron key, its menu on a plate
+--                                (below)
+--   I.Confirm(spec)              a question on a small iron plate, Yes and No
+--                                keys (below)
 --   I.Head(frame, right)         the head: a band HEAD_H tall across the top,
 --                                the step under it at the left (by the
 --                                medallion), a gold line along the band's foot;
@@ -380,4 +384,223 @@ function I.Head(frame, right)
     frame:HookScript("OnSizeChanged", Fit)
     Fit()
     return h
+end
+
+-- ------------------------------------------------------------- a drop
+-- (2026-12-04, the user's pick B of /workspace/recipe-drops-sheet.png) a
+-- dropdown: an iron key with its words (a dim lead, then what it is set to)
+-- and a chevron; a click opens its menu under it, on a small iron plate: a
+-- heading over a rule, then a row a choice, its box ticked while it is on.
+-- A choice with shut picks and shuts the menu (one of several); the rest
+-- turn on and off with it open. A click elsewhere, the key again, Escape
+-- (name, a global) or the key hiding shuts it.
+--
+--   local d = I.Drop(parent, { width, height (22), lead, Text() -> words,
+--                  title, name, menuWidth (210), tip,
+--                  Items() -> { { label, tip, on, shut, Click() } ... } })
+--   d.Draw() (its words again), d.Open(), d.Close(), d.IsOpen(), d.menu
+--   (its rows: d.menu.rows, each .item, .check, .word)
+local DROP_DIM, DROP_CUT = { 0.67, 0.65, 0.59 }, { 0.8, 0.77, 0.67 }
+local MENU_ROW, MENU_HEAD, MENU_FOOT, BOX = 22, 32, 12, 12
+function I.Drop(parent, spec)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(spec.width, spec.height or 22)
+    b.key = I.Key(b, b, "BACKGROUND")
+    local hl = I.Key(b, b, "HIGHLIGHT")
+    hl.SetBlendMode("ADD")
+    hl.SetAlpha(0.22)
+    if spec.lead then
+        b.lead = I.Engrave(ns.Text(b, 11))
+        b.lead:SetPoint("LEFT", 9, 0)
+        b.lead:SetText(spec.lead)
+        b.lead:SetTextColor(DROP_DIM[1], DROP_DIM[2], DROP_DIM[3])
+    end
+    b.word = I.Engrave(ns.Text(b, 12))
+    if b.lead then b.word:SetPoint("LEFT", b.lead, "RIGHT", 5, 0) else b.word:SetPoint("LEFT", 9, 0) end
+    b.word:SetTextColor(unpack(ns.colors.text))
+    b.chevron = Tex(b, "ARTWORK", 1, ns.media .. "strips\\chevron-down")
+    b.chevron:SetSize(11, 11)
+    b.chevron:SetPoint("RIGHT", -7, 0)
+    b.chevron:SetVertexColor(DROP_CUT[1], DROP_CUT[2], DROP_CUT[3])
+    function b.Draw() b.word:SetText(spec.Text() or "") end
+
+    local menu
+    local function Build()
+        if menu then return menu end
+        local catcher = CreateFrame("Button", nil, UIParent)
+        catcher:SetAllPoints(UIParent)
+        catcher:SetFrameStrata("FULLSCREEN_DIALOG")
+        catcher:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        catcher:SetScript("OnClick", function() b.Close() end)
+        catcher:Hide()
+        menu = CreateFrame("Frame", spec.name, catcher)
+        menu:SetFrameLevel(catcher:GetFrameLevel() + 5)
+        menu:SetWidth(spec.menuWidth or 210)
+        menu:SetHeight(MENU_HEAD + MENU_FOOT)
+        menu:EnableMouse(true)
+        menu:SetClampedToScreen(true)
+        menu.catcher = catcher
+        menu.plate = I.Box(menu)
+        menu.title = I.Engrave(ns.Text(menu, 10))
+        menu.title:SetPoint("TOPLEFT", 14, -12)
+        menu.title:SetTextColor(DROP_DIM[1], DROP_DIM[2], DROP_DIM[3])
+        menu.rule = I.Rule(menu)
+        menu.rule:SetPoint("TOPLEFT", 12, -(MENU_HEAD - 6))
+        menu.rule:SetPoint("TOPRIGHT", -12, -(MENU_HEAD - 6))
+        menu.rows = {}
+        menu:SetScript("OnHide", function() b.Close() end)
+        if spec.name and UISpecialFrames then table.insert(UISpecialFrames, spec.name) end
+        b.menu = menu
+        return menu
+    end
+    local function Row(i)
+        local r = menu.rows[i]
+        if r then return r end
+        r = CreateFrame("Button", nil, menu)
+        r:SetHeight(MENU_ROW)
+        local y = -(MENU_HEAD + (i - 1) * MENU_ROW)
+        r:SetPoint("TOPLEFT", 10, y)
+        r:SetPoint("TOPRIGHT", -10, y)
+        local glow = r:CreateTexture(nil, "HIGHLIGHT")
+        glow:SetAllPoints()
+        glow:SetColorTexture(1, 1, 1, 0.06)
+        r.box = CreateFrame("Frame", nil, r)
+        r.box:SetSize(BOX, BOX)
+        r.box:SetPoint("LEFT", 5, 0)
+        r.socket = I.Socket(r, r.box, "BORDER", 0)
+        r.check = Tex(r, "ARTWORK", 1, ns.media .. "strips\\check")
+        r.check:SetSize(BOX, BOX)
+        r.check:SetPoint("CENTER", r.box)
+        local g = ns.gold.light
+        r.check:SetVertexColor(g[1], g[2], g[3], 1)
+        r.word = I.Engrave(ns.Text(r, 12))
+        r.word:SetPoint("LEFT", r.box, "RIGHT", 9, 0)
+        r:SetScript("OnClick", function(self)
+            local it = self.item
+            if not it then return end
+            it.Click()
+            b.Draw()
+            if it.shut then b.Close() else b.Fill() end
+        end)
+        r:SetScript("OnEnter", function(self)
+            local it = self.item
+            if it and it.tip then ns.Tip(self, ns.window.Outside, { title = it.label, { "hint", it.tip } }) end
+        end)
+        r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        menu.rows[i] = r
+        return r
+    end
+    function b.Fill()
+        if not menu then return end
+        local items = spec.Items()
+        for i, it in ipairs(items) do
+            local r = Row(i)
+            r.item = it
+            r.word:SetText(it.label)
+            r.check:SetShown(it.on and true or false)
+            r.word:SetTextColor(unpack(it.on and ns.colors.text or DROP_DIM))
+            r:Show()
+        end
+        for i = #items + 1, #menu.rows do menu.rows[i]:Hide() end
+        menu:SetHeight(MENU_HEAD + #items * MENU_ROW + MENU_FOOT)
+    end
+    function b.IsOpen() return menu ~= nil and menu.catcher:IsShown() end
+    function b.Open()
+        Build()
+        menu.title:SetText(ns.Upper(spec.title or ""))
+        b.Fill()
+        menu:ClearAllPoints()
+        menu:SetPoint("TOPRIGHT", b, "BOTTOMRIGHT", 0, -4)
+        menu.catcher:Show()
+        menu:Show()
+    end
+    function b.Close()
+        if b.IsOpen() then menu.catcher:Hide() end
+    end
+    b:SetScript("OnClick", function() if b.IsOpen() then b.Close() else b.Open() end end)
+    b:SetScript("OnEnter", function(self)
+        if spec.tip then ns.Tip(self, ns.window.OutsideTop, { title = spec.title, { "hint", spec.tip } }) end
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b:HookScript("OnHide", function() b.Close() end)
+    b.Draw()
+    return b
+end
+
+-- ----------------------------------------------------------- a confirm
+-- (2026-12-04, the user's: deleting a note's tab asks first; /workspace/notes-tabs-sheet.png)
+-- a question on a small iron plate over what it is about: its words, a dim
+-- line under them, and two keys, Yes (its word warm) and No. Yes does it and
+-- shuts; No, a click elsewhere or Escape (name, a global) only shuts.
+--
+--   local c = I.Confirm{ name, yes, no, width (240) }
+--   c.Open(anchor, title, text, Yes)     (its top left under anchor's)
+--   c.Close(), c.IsOpen(); c.frame, c.title, c.text, c.yes, c.no
+local CONFIRM_KEY, CONFIRM_WARM = { 80, 22 }, { 0.9, 0.55, 0.47 }
+function I.Confirm(spec)
+    local c = {}
+    local catcher = CreateFrame("Button", nil, UIParent)
+    catcher:SetAllPoints(UIParent)
+    catcher:SetFrameStrata("FULLSCREEN_DIALOG")
+    catcher:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    catcher:SetScript("OnClick", function() c.Close() end)
+    catcher:Hide()
+    local f = CreateFrame("Frame", spec.name, catcher)
+    f:SetFrameLevel(catcher:GetFrameLevel() + 5)
+    f:SetSize(spec.width or 240, 92)
+    f:EnableMouse(true)
+    f:SetClampedToScreen(true)
+    f.plate = I.Box(f)
+    c.title = I.Engrave(ns.Text(f, 13))
+    c.title:SetPoint("TOPLEFT", 16, -15)
+    c.title:SetPoint("RIGHT", -16, 0)
+    c.title:SetJustifyH("LEFT")
+    c.title:SetWordWrap(false)
+    c.title:SetTextColor(unpack(ns.colors.text))
+    c.text = I.Engrave(ns.Text(f, 11))
+    c.text:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -6)
+    c.text:SetTextColor(DROP_DIM[1], DROP_DIM[2], DROP_DIM[3])
+    local function Key(word, warm)
+        local k = CreateFrame("Button", nil, f)
+        k:SetSize(CONFIRM_KEY[1], CONFIRM_KEY[2])
+        k.key = I.Key(k, k, "BACKGROUND")
+        local hl = I.Key(k, k, "HIGHLIGHT")
+        hl.SetBlendMode("ADD")
+        hl.SetAlpha(0.22)
+        k.word = I.Engrave(ns.Text(k, 12))
+        k.word:SetPoint("CENTER")
+        k.word:SetText(word)
+        local col = warm and CONFIRM_WARM or DROP_CUT
+        k.word:SetTextColor(col[1], col[2], col[3])
+        return k
+    end
+    c.no = Key(spec.no or CANCEL or "Cancel")
+    c.no:SetPoint("BOTTOMRIGHT", -14, 12)
+    c.yes = Key(spec.yes or OKAY or "Okay", true)
+    c.yes:SetPoint("RIGHT", c.no, "LEFT", -6, 0)
+    c.no:SetScript("OnClick", function() c.Close() end)
+    c.yes:SetScript("OnClick", function()
+        local yes = c.Yes
+        c.Close()
+        if yes then yes() end
+    end)
+    f:SetScript("OnHide", function() c.Close() end)
+    if spec.name and UISpecialFrames then table.insert(UISpecialFrames, spec.name) end
+    c.frame, c.catcher = f, catcher
+    function c.IsOpen() return catcher:IsShown() end
+    function c.Open(anchor, title, text, Yes)
+        c.title:SetText(title or "")
+        c.text:SetText(text or "")
+        c.Yes = Yes
+        f:ClearAllPoints()
+        if anchor then f:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4) else f:SetPoint("CENTER") end
+        catcher:Show()
+        f:Show()
+    end
+    function c.Close()
+        if not catcher:IsShown() then return end
+        c.Yes = nil
+        catcher:Hide()
+    end
+    return c
 end

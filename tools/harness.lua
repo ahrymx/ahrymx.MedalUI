@@ -29030,7 +29030,7 @@ if profPass then
             d.skills = { { name = "Tailoring", icon = 3, rank = 287, max = 300, primary = true },
                 { name = "Cooking", icon = 4, rank = 150, max = 300 } }
             d.recipes = { Tailoring = { { id = 1, name = "Mooncloth Robe", icon = 11, item = 9001 },
-                { id = 3, name = "Runecloth Bag", icon = 12, item = 9002 } },
+                { id = 3, name = "Runecloth Bag", icon = 12, item = 9002, difficulty = 3 } },
                 Cooking = { { id = 2, name = "Spiced Bread", icon = 13 } } }
             d.recipesSeen = { Tailoring = time() - 3 * 86400 }
             d.bags, d.bank = { [9101] = 4, [9102] = 1 }, { [9101] = 8, [9103] = 2 }
@@ -29163,13 +29163,44 @@ if profPass then
                 if h.shown and h.prof == "Tailoring" then tail = h end
             end
             tail.scripts.OnClick(tail, "LeftButton")
-            -- the sorts: the best made first, the newest first, and back
-            P.sort.byKey.quality.scripts.OnClick(P.sort.byKey.quality, "LeftButton")
+            -- the sorts (2026-12-04, the user's pick B of /workspace/recipe-drops-sheet.png:
+            -- one dropdown, a pick shuts it): the best made first, the newest first, and back
+            local function pick(drop, n)
+                drop.scripts.OnClick(drop, "LeftButton")
+                local r = drop.menu.rows[n]
+                r.scripts.OnClick(r, "LeftButton")
+            end
+            local function menu(drop)
+                local out = {}
+                for _, r in ipairs(drop.menu.rows) do
+                    if r.shown then table.insert(out, (r.check.shown and "x " or "- ") .. r.word.text) end
+                end
+                return drop.menu.title.text .. ": " .. table.concat(out, ", ")
+            end
+            pick(P.sort, 2)
             dump("prof.alt professions quality", P)
-            print("prof.alt sort saved", ns.db.altRecipesSort, "lit=" .. tostring(P.sort.byKey.quality.selected))
-            P.sort.byKey.newest.scripts.OnClick(P.sort.byKey.newest, "LeftButton")
+            print("prof.alt sort saved", ns.db.altRecipesSort, "word=" .. P.sort.word.text,
+                "open=" .. tostring(P.sort.IsOpen()))
+            pick(P.sort, 3)
             dump("prof.alt professions newest", P)
-            P.sort.byKey.name.scripts.OnClick(P.sort.byKey.name, "LeftButton")
+            P.sort.scripts.OnClick(P.sort, "LeftButton")
+            print("prof.alt sort menu", menu(P.sort))
+            P.sort.menu.rows[1].scripts.OnClick(P.sort.menu.rows[1], "LeftButton")
+            -- the Hide menu: grey recipes (as recorded), then those above its level (60;
+            -- the Robe needs 61); it stays open, its word counts them; both off again
+            local itemInfo = C_Item.GetItemInfo
+            C_Item.GetItemInfo = function(id) if id == 9001 then return "Mooncloth Robe", nil, 4, 61, 61 end end
+            pick(P.hide, 1)
+            dump("prof.alt professions hide grey", P)
+            P.hide.menu.rows[2].scripts.OnClick(P.hide.menu.rows[2], "LeftButton")
+            dump("prof.alt professions hide level", P)
+            print("prof.alt hide", menu(P.hide), "word=" .. P.hide.word.text, "open=" .. tostring(P.hide.IsOpen()),
+                "saved=" .. tostring(ns.db.altRecipesHide.grey) .. "," .. tostring(ns.db.altRecipesHide.level))
+            P.hide.menu.rows[1].scripts.OnClick(P.hide.menu.rows[1], "LeftButton")
+            P.hide.menu.rows[2].scripts.OnClick(P.hide.menu.rows[2], "LeftButton")
+            P.hide.Close()
+            print("prof.alt hide off", "word=" .. P.hide.word.text, "open=" .. tostring(P.hide.IsOpen()))
+            C_Item.GetItemInfo = itemInfo
             AW.Select(I)
             ns.db.altItemsFilter, ns.db.altItemsView = "all", "list"
             I.Refresh()
@@ -29206,7 +29237,42 @@ if profPass then
             N.Refresh()
             N.box:SetText("Dire Maul on Thursday")
             N.box.scripts.OnTextChanged(N.box, true)
-            print("prof.alt notes saved", tostring(ns.alts.Data("MedalUI").notes), "note=" .. N.note.text)
+            print("prof.alt notes saved", tostring(ns.alts.Data("MedalUI").notes[1]), "note=" .. N.note.text)
+            -- (2026-12-04, the user's pick A of /workspace/notes-tabs-sheet.png) its
+            -- notes a tab each: a note of before kept as the first; + a new one, its
+            -- first line its tab's words (20 characters, then an ellipsis); a tab's
+            -- cross asks first, No keeps it, Yes deletes it
+            local function tabs()
+                local out = {}
+                for _, t in ipairs(N.noteTabs) do
+                    if t.shown then table.insert(out, (t.on and "*" or "") .. t.word.text) end
+                end
+                return table.concat(out, " | ")
+            end
+            local nd = ns.alts.Data("MedalUI")
+            print("prof.alt notes tabs", tabs(), "at=" .. tostring(nd.notesAt))
+            N.plus.scripts.OnClick(N.plus, "LeftButton")
+            N.box:SetText("A very long first line for this note\nand more")
+            N.box.scripts.OnTextChanged(N.box, true)
+            print("prof.alt notes new", tabs(), "at=" .. tostring(nd.notesAt), "n=" .. #nd.notes,
+                "focus=" .. tostring(N.box:HasFocus()))
+            N.noteTabs[1].scripts.OnClick(N.noteTabs[1], "LeftButton")
+            print("prof.alt notes back", tabs(), "box=" .. N.box:GetText())
+            local cross = N.noteTabs[2].close
+            cross.scripts.OnClick(cross, "LeftButton")
+            print("prof.alt notes ask", "open=" .. tostring(N.confirm.IsOpen()), N.confirm.title.text,
+                N.confirm.text.text, N.confirm.yes.word.text .. "/" .. N.confirm.no.word.text)
+            N.confirm.no.scripts.OnClick(N.confirm.no, "LeftButton")
+            print("prof.alt notes kept", tabs(), "open=" .. tostring(N.confirm.IsOpen()))
+            cross.scripts.OnClick(cross, "LeftButton")
+            N.confirm.yes.scripts.OnClick(N.confirm.yes, "LeftButton")
+            print("prof.alt notes deleted", tabs(), "n=" .. #nd.notes, "box=" .. N.box:GetText())
+            N.noteTabs[1].close.scripts.OnClick(N.noteTabs[1].close, "LeftButton")
+            N.confirm.yes.scripts.OnClick(N.confirm.yes, "LeftButton")
+            print("prof.alt notes last deleted", tabs(), "n=" .. #nd.notes)
+            nd.notes, nd.notesAt = "Dire Maul on Thursday", nil       -- (a note of before, again)
+            N.Refresh()
+            print("prof.alt notes kept from before", tabs(), "box=" .. N.box:GetText())
             -- the pad's caret: shown with the focus, where the cursor is, blinking
             local function caret(tag)
                 local _, _, _, x, y = N.caret:GetPoint(1)

@@ -6,8 +6,12 @@
 --   { money, bags = { [itemID] = n }, bagsSeen, bank = { [itemID] = n }, bankSeen,
 --     mail = { [itemID] = n }, mailSeen,
 --     skills = { { name, icon, rank, max, primary } ... },
---     recipes = { [profession] = { { id, name, icon, item } ... } },
---     recipesSeen = { [profession] = time }, notes,
+--     recipes = { [profession] = { { id, name, icon, item, difficulty } ... } },
+--       (difficulty: the game's relativeDifficulty as it was read, 3 trivial:
+--       grey, no skill-up)
+--     recipesSeen = { [profession] = time },
+--     notes = { text, ... }, notesAt (its notes, a tab each on its Notes
+--       page, and the open one: professions/alts.lua; once one text),
 --     cooldowns = { [recipeID] = { name, icon, ready } } }
 --
 -- The bags are read at logout and when this character's own window opens
@@ -158,8 +162,10 @@ local function ReadRecipes()
         local info = T.GetRecipeInfo(id)
         if info and info.learned and info.name and not ns.IsSecret(info.name) then
             local schematic = T.GetRecipeSchematic and T.GetRecipeSchematic(id, false)
+            local difficulty = info.relativeDifficulty
+            if ns.IsSecret(difficulty) or type(difficulty) ~= "number" then difficulty = nil end
             table.insert(out, { id = id, name = info.name, icon = info.icon,
-                item = schematic and schematic.outputItemID or nil })
+                item = schematic and schematic.outputItemID or nil, difficulty = difficulty })
             local cd = T.GetRecipeCooldown and T.GetRecipeCooldown(id)
             if type(cd) == "number" and not ns.IsSecret(cd) and cd > 0 then
                 d.cooldowns[id] = { name = info.name, icon = info.icon, ready = Now() + cd }
