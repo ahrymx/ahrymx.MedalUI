@@ -22451,8 +22451,22 @@ if bagsPass then
 
     -- 16. the drawer: Bags opens it above the window, growing to the right
     local title = w.title
+    local glowRest = title.glow:GetAlpha()
     title.scripts.OnEnter(title)
     print("bags.title tip", tostring(GameTooltip.text))
+    -- (2026-12-04, the user's) a soft glow behind the glyph on mouseover,
+    -- inside the ring: fading in, then out
+    do
+        local g = title.glow
+        title.glowFader.driver.scripts.OnUpdate(title.glowFader.driver, 1)
+        local lit = g:GetAlpha()
+        title.scripts.OnLeave(title)
+        title.glowFader.driver.scripts.OnUpdate(title.glowFader.driver, 1)
+        print("bags.medal glow", string.format("rest=%.2f hover=%.2f left=%.2f", glowRest, lit, g:GetAlpha()),
+            g.w .. "x" .. g.h, "blend=" .. tostring(g:GetBlendMode()), "layer=" .. tostring(g.layer) .. "/" .. tostring(g.sub),
+            "glyph=" .. tostring(title.medal.glyph.layer) .. "/" .. tostring(title.medal.glyph.sub))
+        title.scripts.OnEnter(title)
+    end
     title.scripts.OnClick(title)
     local d = _G.MedalUIBagsDrawer
     local function drawerState(tag)

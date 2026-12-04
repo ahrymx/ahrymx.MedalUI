@@ -466,6 +466,10 @@ end
 -- The title: the bags' medallion (2026-12-04, the user's: "the bags text in
 -- the upper-left should be replaced with a medallion"), which opens and
 -- closes the drawer.
+-- the medallion's glow behind its glyph: inside the face (MEDAL - 4), its
+-- light at the middle, fading out before the ring
+local GLOW_SIZE, GLOW_ALPHA = MEDAL - 8, 0.45
+
 local function Title()
     local b = CreateFrame("Button", nil, window)
     b:SetPoint("CENTER", window, "TOPLEFT", MEDAL / 2 - NUDGE, -(MEDAL / 2 - NUDGE))
@@ -473,18 +477,32 @@ local function Title()
     b:SetFrameLevel(window:GetFrameLevel() + 10)
     b.medal = I.Medallion(b, MEDAL, "view-bags")
     b.medal.Place("CENTER", b, "CENTER")
+    -- (2026-12-04, the user's: "a soft glow on mouseover", for the glyph
+    -- inside, not the ring) a soft gold light behind the glyph, on the
+    -- face, fading to nothing inside the ring: in as the pointer comes, out
+    -- as it goes
+    local glow = b:CreateTexture(nil, "ARTWORK", nil, 0)        -- under the glyph (ARTWORK 1)
+    glow:SetTexture(ns.media .. "character\\glow")
+    glow:SetBlendMode("ADD")
+    glow:SetSize(GLOW_SIZE, GLOW_SIZE)
+    glow:SetPoint("CENTER", b.medal.glyph)
+    glow:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 1)
+    glow:SetAlpha(0)
+    b.glow, b.glowFader = glow, ns.Fader(glow)
     b:SetScript("OnClick", function()
         if not drawer then Drawer() end
         drawer:SetShown(not drawer:IsShown())
     end)
     b:SetScript("OnEnter", function(self)
         self.medal.glyph:SetVertexColor(1, 1, 1, 1)
+        self.glowFader:Go(GLOW_ALPHA, 0.15)
         ns.Tip(self, ns.window.OutsideTop, { title = drawer and drawer:IsShown() and Tr["Hide your bags' slots."]
             or Tr["Show your bags' slots: put a bag in, swap one or take one out."], color = ns.colors.white,
                 wrap = true })
     end)
     b:SetScript("OnLeave", function(self)
         self.medal.glyph:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 1)
+        self.glowFader:Go(0, 0.25)
         GameTooltip:Hide()
     end)
     window.title = b
