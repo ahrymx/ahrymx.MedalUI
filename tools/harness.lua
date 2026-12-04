@@ -11642,6 +11642,30 @@ if sidePass then
         rolls("rolls popped in combat: the owed signet logged, not the bar")
         inCombat = false
         harnessDropAt = { "TOPLEFT", "TOPLEFT", 300, -200 }
+        -- (2026-12-04, the user's: a drag "will jump the window to the
+        -- opposite side") where it was let go, it stays: its edges as
+        -- dropped, and after the place is kept and laid again
+        do
+            local screenWas = UIParent.fixed
+            UIParent.fixed = { 0, 0, 1920, 1080 }       -- (a screen of the game's: the edges meant)
+            local function edges() return string.format("%.1f,%.1f", win:GetLeft() or -1, win:GetTop() or -1) end
+            R.top.scripts.OnDragStart(R.top)
+            local stop = win.StopMovingOrSizing
+            local dropped
+            win.StopMovingOrSizing = function(self) stop(self); dropped = edges() end
+            R.top.scripts.OnDragStop(R.top)
+            win.StopMovingOrSizing = stop
+            print("rolls dropped, stays", "let go at " .. tostring(dropped), "kept at " .. edges())
+            -- a stop with no drag (another region's), and a drag whose stop
+            -- never came: the button up ends it where it is
+            R.top.scripts.OnDragStop(R.top)
+            print("rolls a stray stop", "at " .. edges())
+            R.top.scripts.OnDragStart(R.top)
+            harnessButtonsDown.LeftButton = nil
+            win.scripts.OnUpdate(win, 0.01)
+            print("rolls a stop lost, the button up", "moving=" .. tostring(win.isMoving == true), "at " .. edges())
+            UIParent.fixed = screenWas
+        end
         R.top.scripts.OnDragStart(R.top)
         R.top.scripts.OnDragStop(R.top)
         local at = ns.db.rollsPlace

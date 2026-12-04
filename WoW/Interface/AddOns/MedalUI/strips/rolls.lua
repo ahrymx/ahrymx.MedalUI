@@ -974,7 +974,7 @@ local function MakeTop()
     Paint(t.title, GOLD)
     t:EnableMouse(true)
     t:RegisterForDrag("LeftButton")
-    t:SetScript("OnDragStart", function() frame:StartMoving() end)
+    t:SetScript("OnDragStart", function() ns.rolls.Drag() end)
     t:SetScript("OnDragStop", function() ns.rolls.Dropped() end)
     return t
 end
@@ -1126,7 +1126,7 @@ function H.Cat(i)
     b:SetScript("OnEnter", function(self) self.hot = true; ns.rolls.Redraw() end)
     b:SetScript("OnLeave", function(self) self.hot = nil; ns.rolls.Redraw() end)
     b:RegisterForDrag("LeftButton")
-    b:SetScript("OnDragStart", function() frame:StartMoving() end)
+    b:SetScript("OnDragStart", function() ns.rolls.Drag() end)
     b:SetScript("OnDragStop", function() ns.rolls.Dropped() end)
     cats[i] = b
     return b
@@ -1466,7 +1466,7 @@ local function MakeHead()
         ns.ItemClick(link)
     end)
     h:RegisterForDrag("LeftButton")
-    h:SetScript("OnDragStart", function() frame:StartMoving() end)
+    h:SetScript("OnDragStart", function() ns.rolls.Drag() end)
     h:SetScript("OnDragStop", function() ns.rolls.Dropped() end)
     return h
 end
@@ -1795,11 +1795,29 @@ local function Place()
     end
 end
 
+-- (2026-12-04, the user's: "sometimes glitches out until reload. dragging
+-- it will jump the window to the opposite side of the screen") a drag kept
+-- by where the window stands, its middle, not by the anchor the game hands
+-- back (in some other frame's terms or corner, now and then); and a drag
+-- whose stop never came (the card dragged by redrawn under the pointer, the
+-- window hidden mid-drag) ended when the button is up, else the window
+-- stayed "moving" and the next drop read that
+local dragging = false
+local function Drag()
+    dragging = true
+    frame:StartMoving()
+end
 local function Dropped()
+    if not dragging then return end
+    dragging = false
     frame:StopMovingOrSizing()
-    local point, _, relative, x, y = frame:GetPoint()
+    if frame.SetUserPlaced then frame:SetUserPlaced(false) end      -- ours to keep, not the layout cache's
+    local l, r, t, b = frame:GetLeft(), frame:GetRight(), frame:GetTop(), frame:GetBottom()
     local k = WindowScale()
-    ns.SetOption("rollsPlace", { point = point, relative = relative, x = x * k, y = y * k })
+    if l and r and t and b then
+        local cx, cy = (l + r) / 2, (t + b) / 2
+        ns.SetOption("rollsPlace", { point = "CENTER", relative = "BOTTOMLEFT", x = cx * k, y = cy * k })
+    end
     Place()
 end
 
@@ -1920,7 +1938,7 @@ local function Start()
     frame:SetMovable(true)
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", frame.StartMoving)
+    frame:SetScript("OnDragStart", Drag)
     frame:SetScript("OnDragStop", Dropped)
     -- the ground: a dark brown falling darker; a bronze edge
     local ink = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
@@ -1996,11 +2014,13 @@ local function Start()
     Place()
     frame:SetScript("OnShow", Lit)
     frame:SetScript("OnHide", function()
+        Dropped()
         byHand, decidedAt = false, nil
         Lit()
     end)
     local acc = 0
     frame:SetScript("OnUpdate", function(_, elapsed)
+        if dragging and IsMouseButtonDown and not IsMouseButtonDown("LeftButton") then Dropped() end
         acc = acc + elapsed
         if acc < 0.1 then return end
         acc = 0
@@ -2109,7 +2129,7 @@ end
 
 
 ns.rolls = { tabs = tabs, stamps = stamps, rows = rows, owed = function() return owed end,
-    chosen = function() return chosen end, Draw = Draw, Close = Close, Choose = Choose, Dropped = Dropped,
+    chosen = function() return chosen end, Draw = Draw, Close = Close, Choose = Choose, Dropped = Dropped, Drag = Drag,
     GAME = GAME, Use = Use, Start = SimStart, Cancel = SimCancel, Redraw = Redraw,
     Menu = Menu, cats = cats, menu = function() return menu end, Kind = function(info) return H.Kind(info) end }
 ns.On("PLAYER_LOGIN", function()
