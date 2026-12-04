@@ -462,8 +462,12 @@ local function KeyOf(full)
     local name, server = full:match("^([^%-]+)%-(.+)$")
     return Key(name or full, server)
 end
+-- (2026-12-04, the user's: a party leader of 58 named 55 in chat) a level
+-- only rises: the guild's roster, the friends' and /who name one at the level
+-- they last heard, and every update of theirs wrote that over a fresher one
 local function Saw(key, level)
-    if key and level and not ns.IsSecret(level) and level > 0 then levels[key] = level end
+    if not key or not level or ns.IsSecret(level) or level <= 0 then return end
+    if not levels[key] or level > levels[key] then levels[key] = level end
 end
 local function SawUnit(unit)
     if not UnitExists(unit) or not UnitIsPlayer(unit) then return end
@@ -498,6 +502,17 @@ local function Speaker(link, data, shown, close)
         local _, c, _, _, _, _, _, l = GetPlayerInfoByGUID(guid)
         if not ns.IsSecret(c) then class = c end
         if not ns.IsSecret(l) and l and l > 0 then level = l end
+    end
+    -- a speaker the game can see (the party, the target, the mouseover...)
+    -- at their level now, then the highest seen
+    if not level and guid and UnitTokenFromGUID then
+        local unit = UnitTokenFromGUID(guid)
+        local l = unit and not ns.IsSecret(unit) and UnitLevel(unit)
+        if l and not ns.IsSecret(l) and l > 0 then level = l; Saw(KeyOf(full), l) end
+    end
+    if not level and Plain(full) and UnitExists(full) and UnitIsPlayer(full) then
+        local l = UnitLevel(full)
+        if l and not ns.IsSecret(l) and l > 0 then level = l; Saw(KeyOf(full), l) end
     end
     level = level or levels[KeyOf(full) or ""]
     -- (2026-12-02, the user's: "the player's own level ... still says 50"

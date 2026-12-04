@@ -169,6 +169,30 @@ local function Shown(q)
     return not q.pick and shut ~= q.id and OnWay(q)
 end
 
+-- (2026-12-04, the user's: "the quests should sort by easy, wide,
+-- completed") the Guide's order in an instance, standing aside: the quick
+-- ones first (one of each left: a boss, an item), then wide work (counts
+-- left), then those done; in the log's order within each
+local function Easy(q)
+    for _, o in ipairs(q.objectives or {}) do
+        local have, need = ns.questSource.Count(o)
+        if need - math.min(have, need) > 1 then return false end
+    end
+    return true
+end
+local function Dungeon(list)
+    local tiers = { {}, {}, {} }
+    for _, q in ipairs(list) do
+        local t = q.state == 1 and 3 or Easy(q) and 1 or 2
+        table.insert(tiers[t], q)
+    end
+    local out = {}
+    for _, t in ipairs(tiers) do
+        for _, q in ipairs(t) do out[#out + 1] = q end
+    end
+    return out
+end
+
 local function Here()
     if not (C_QuestLog and C_QuestLog.GetNumQuestLogEntries) then return {} end
     if Guide() then return Guided() end
@@ -198,7 +222,8 @@ local function Here()
             table.insert(out, q)
         end
     end
-    if Distance() then out, rank = ns.questSource.ByDistance(out, rank, InCombatLockdown()) end
+    if Distance() then out, rank = ns.questSource.ByDistance(out, rank, InCombatLockdown())
+    elseif inside and ns.db.zoneSort == "guide" then out = Dungeon(out) end
     if lead then table.insert(out, 1, lead) end
     return out
 end
@@ -914,7 +939,8 @@ function Lend()
         end
         return
     end
-    ns.LendMinimap(body:IsVisible() and hold or nil)
+    -- (2026-12-04) in an instance, widened: the minimap over all the well
+    ns.LendMinimap(body:IsVisible() and hold or nil, ns.zoneRoute.Wide() and { cover = true } or nil)
 end
 
 -- The game's tracking types, as a menu of ticks just outside the panel,
@@ -1204,7 +1230,7 @@ function Shape()
     if wide then
         local side = math.max(0, math.min(w, h - GAP - ONE))
         well:SetSize(w, side)
-        hold:SetSize(side - 2, side - 2)
+        hold:SetSize(w - 2, side - 2)        -- (all of it: the minimap over it, in an instance)
         list:SetPoint("TOPLEFT", well, "BOTTOMLEFT", 0, -GAP)
         list:SetPoint("BOTTOMRIGHT")
         list:SetSize(w, h - side - GAP)

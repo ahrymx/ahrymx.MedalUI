@@ -9858,6 +9858,30 @@ if sidePass then
                     function GetRealZoneText() return "Elwynn Forest" end
                     fire("ZONE_CHANGED_NEW_AREA")
                     rows("guide in a dungeon")
+                    -- (2026-12-04, the user's: "sort by easy, wide, completed")
+                    do
+                        local Q = ns.questSource
+                        local log = Q.Log
+                        local function q(id, title, state, ...)
+                            local o = {}
+                            for _, t in ipairs({ ... }) do o[#o + 1] = { text = t, done = false } end
+                            return { id = id, index = id, title = title, level = 30, zone = "Elwynn Forest",
+                                state = state, objectives = o }
+                        end
+                        Q.Log = function()
+                            return { q(901, "Done First", 1, "Boss slain: 1/1"), q(902, "Wide Work", 0, "Ooze: 3/20"),
+                                q(903, "Easy Boss", 0, "Pyron slain: 0/1"), q(904, "Done Wide", 1, "Ooze: 20/20"),
+                                q(905, "Two Items", 0, "Ring: 0/1", "Key: 0/1"), q(906, "Nearly Wide", 0, "Wolf: 7/8") }
+                        end
+                        z.Refresh()
+                        rows("guide in a dungeon, easy, wide, done")
+                        ns.SetOption("zoneSort", "log")
+                        z.Refresh()
+                        rows("log order in a dungeon")
+                        ns.SetOption("zoneSort", "guide")
+                        Q.Log = log
+                        z.Refresh()
+                    end
                     z.body:Hide()
                     zoneDist[101], zoneDist[203] = 900, 40
                     tick(2.1)
@@ -10281,14 +10305,15 @@ if sidePass then
                 R.frame.scripts.OnUpdate(R.frame, 0.3)
                 close("faded back")
                 -- (2026-12-01, the user's) the wide button only under the pointer
-                local overMap = R.frame.IsMouseOver
+                local wellOf = R.widen:GetParent()
+                local overMap = wellOf.IsMouseOver
                 for _, step in ipairs({ { false, 0.5, "pointer away" }, { true, 0.05, "pointer on, 0.05s" },
                     { true, 0.2, "pointer on" }, { false, 0.5, "pointer off" } }) do
-                    R.frame.IsMouseOver = function() return step[1] end
-                    R.frame.scripts.OnUpdate(R.frame, step[2])
+                    wellOf.IsMouseOver = function() return step[1] end
+                    R.widen.scripts.OnUpdate(R.widen, step[2])
                     print("zone route widen " .. step[3], string.format("alpha=%.2f", R.widen:GetAlpha()))
                 end
-                R.frame.IsMouseOver = overMap
+                wellOf.IsMouseOver = overMap
                 -- (2026-12-01, the user's) the map's home the corner: never
                 -- shown there while the Zone tab is open (kept, hidden)
                 local inCorner = ns.MinimapInCorner
@@ -10489,6 +10514,19 @@ if sidePass then
                 fire("ZONE_CHANGED_NEW_AREA")
                 route("in a dungeon")
                 where("route in a dungeon")
+                -- (2026-12-04, the user's) widened and back in a dungeon: the
+                -- minimap over the list, then beside it again
+                R.Widen()
+                settle()
+                z.Resized()
+                shape("wide, in a dungeon")
+                where("route wide in a dungeon")
+                print("zone route widen in a dungeon", "button parent=" .. tostring(R.widen:GetParent() == R.frame:GetParent()),
+                    "route shown=" .. tostring(R.frame.shown ~= false))
+                R.Widen()
+                settle()
+                z.Resized()
+                shape("narrow, in a dungeon")
                 harnessInstance = "none"
                 fire("ZONE_CHANGED_NEW_AREA")
                 route("out again")
@@ -14264,6 +14302,24 @@ if stripsPass then
                 print("chat name yours, spelt", tostring(ChatFrame1.said[1].text))
             end
             UnitGUID, chatSenders[108], guidInfo["G-Me"] = guidWas, nil, nil
+            harnessGuild = was
+        end
+        -- (2026-12-04, the user's: a party leader of 58 named 55) the roster
+        -- behind a level seen: it stays; a speaker the game sees, as now
+        do
+            local was, exists, lvl, token = harnessGuild, UnitExists, UnitLevel, UnitTokenFromGUID
+            ns.chatLevels.Aowyn = 58
+            harnessGuild = { { "Aowyn-MedalUI", 55 } }
+            hear("GUILD_ROSTER_UPDATE")
+            print("chat level kept over the roster's", tostring(ns.chatLevels.Aowyn))
+            chatSenders[109], guidInfo["G-Aow"] = "G-Aow", { "DRUID", nil }
+            UnitTokenFromGUID = function(g) return g == "G-Aow" and "party1" or nil end
+            UnitLevel = function(u) if u == "party1" then return 59 end return lvl(u) end
+            ChatFrame1.said = {}
+            ChatFrame1:AddMessage("|Hplayer:Aowyn-MedalUI:109:PARTY|h[Aowyn]|h: Heyo", 1, 1, 1)
+            print("chat name in the party, as now", tostring(ChatFrame1.said[1].text), "kept=" .. tostring(ns.chatLevels.Aowyn))
+            UnitTokenFromGUID, UnitLevel, UnitExists = token, lvl, exists
+            chatSenders[109], guidInfo["G-Aow"], ns.chatLevels.Aowyn = nil, nil, nil
             harnessGuild = was
         end
         ns.SetOption("chatLevels", false)

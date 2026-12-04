@@ -7,7 +7,8 @@
 -- (2026-12-01, the user's: "the route mode should be the only mode") The
 -- tab's map is the zone's own, always (the minimap, close in: below); in an
 -- instance the minimap, as before. Its corner button spreads it over the
--- list too (zoneRoute "wide", else "well"); (2026-12-02, the user's) no
+-- list too (zoneRoute "wide", else "well"; the minimap too, in an instance,
+-- 2026-12-04); (2026-12-02, the user's) no
 -- strip at its foot: the list under it always shows a row. The route button in the
 -- tab's column (strips/zone.lua) shows or hides the route's marks on the
 -- map, its stops and line (zoneRouteMarks); the list's badges stay. Away
@@ -130,7 +131,9 @@ function R.Shown()
     if hooks == nil then return false end
     return not (IsInInstance and IsInInstance())
 end
-function R.Wide() return R.Shown() and Mode() == "wide" end
+-- (2026-12-04, the user's: in a dungeon "no easy way to change it back")
+-- wide or not in an instance too: the minimap spread over the list then
+function R.Wide() return hooks ~= nil and Mode() == "wide" end
 -- the route's marks on the map: chosen, and the Guide the tab's order
 function R.Marks()
     return R.Shown() and ns.db.zoneRouteMarks ~= false and hooks.Guide() and true or false
@@ -1332,9 +1335,10 @@ function R.Build(well_, list_, hooks_)
     -- the corner's button: wide, or back
     -- (2026-12-01) in the windows' gold edge, the double chevron turned
     -- outward to widen, inward to narrow (R.Layout)
-    widen = CreateFrame("Button", nil, frame)
+    -- (on the well, not the route: its corner in an instance too, over the minimap)
+    widen = CreateFrame("Button", nil, well)
     widen:SetSize(20, 20)
-    widen:SetPoint("TOPRIGHT", -4, -4)
+    widen:SetPoint("TOPRIGHT", -5, -5)
     -- (over the zone's name, the band zone.lua shows under the pointer)
     widen:SetFrameLevel(well:GetFrameLevel() + 24)
     ns.window.Face(widen)
@@ -1359,17 +1363,19 @@ function R.Build(well_, list_, hooks_)
     -- (2026-12-01, the user's) only while the pointer is over the map: it
     -- fades in, and out after (R.frame's OnUpdate)
     widen:SetAlpha(0)
-    frame:Hide()
-    local wait = 0
     local WIDEN_FADE = 0.15
-    frame:SetScript("OnUpdate", function(_, elapsed)
-        -- the corner's button, under the pointer only (over the minimap
-        -- too, close in: the frame's rect, whatever is on it)
-        local a, want = widen:GetAlpha(), frame:IsMouseOver() and 1 or 0
+    widen:SetScript("OnUpdate", function(_, elapsed)
+        -- under the pointer only (over the minimap too, close in or in an
+        -- instance: the well's rect, whatever is on it)
+        local a, want = widen:GetAlpha(), well:IsMouseOver() and 1 or 0
         if a ~= want then
             local step = elapsed / WIDEN_FADE
             widen:SetAlpha(want > a and math.min(want, a + step) or math.max(want, a - step))
         end
+    end)
+    frame:Hide()
+    local wait = 0
+    frame:SetScript("OnUpdate", function(_, elapsed)
         -- the zone's map fading over the minimap, or back
         if blend ~= blendGoal then
             local step = elapsed / FADE
@@ -1410,7 +1416,7 @@ end
 
 -- the corner button's mark: spread or gather
 function R.Layout()
-    if not frame then return end
+    if not widen then return end
     -- (the chevrons point down: a quarter turn to the right, or the left)
     widen.glyph:SetRotation(Mode() == "wide" and -math.pi / 2 or math.pi / 2)
 end
