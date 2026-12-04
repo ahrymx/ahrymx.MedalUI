@@ -55,8 +55,13 @@ local Container = C_Container
 -- (Polished, 2026-12-04) each mark's socket in line with the slots' at the
 -- top and the body's edge, as the last slot's is at the other edge; its
 -- colour's line GAP short of the slots.
-local SLOT, GAP, AXIS, SEP = 37, 5, 36, 6
-local WELL = 22                                 -- a mark's socket
+-- (2026-12-04, the user's pick "C, improved. Larger glyphs" of
+-- /workspace/bags-marks-sheet.png: "numbers should be under the glyphs and
+-- seated in the same slot") a mark is one cutout a row tall, WELL wide,
+-- split by a groove FLOOR down: the glyph above on a floor washed in the
+-- group's colour, the count below on the dark; the colour's line beside it.
+local SLOT, GAP, AXIS, SEP = 37, 5, 38, 6
+local WELL, FLOOR, MARK = 28, 21, 19            -- the cutout's width, the groove's depth, the glyph
 local GOLD = ns.gold.light
 local I = ns.iron
 -- each group's colour, on its plate's stripe and in its name
@@ -340,17 +345,29 @@ function ns.Slots(spec)
             h = CreateFrame("Frame", nil, body)
             h:SetWidth(AXIS - GAP)
             h.well = CreateFrame("Frame", nil, h)
-            h.well:SetSize(WELL, WELL)
+            h.well:SetSize(WELL, SLOT)
             h.well:SetPoint("TOPLEFT", 0, 0)
-            h.socket = I.Socket(h.well, h.well)
+            h.socket = I.Well(h.well, h.well)
+            -- the upper floor washed in the colour, strongest at its top
+            h.wash = h.well:CreateTexture(nil, "BACKGROUND", nil, 2)
+            h.wash:SetPoint("TOPLEFT", 1, -1)
+            h.wash:SetPoint("BOTTOMRIGHT", h.well, "TOPRIGHT", -1, -FLOOR)
+            -- the groove: a dark line, a faint lit one under it
+            for j, c in ipairs({ { 0.02, 0.02, 0.02, 0.9 }, { 0.9, 0.86, 0.78, 0.14 } }) do
+                local t = h.well:CreateTexture(nil, "BORDER")
+                t:SetHeight(1)
+                t:SetPoint("TOPLEFT", 2, -(FLOOR + j - 1))
+                t:SetPoint("TOPRIGHT", -2, -(FLOOR + j - 1))
+                t:SetColorTexture(c[1], c[2], c[3], c[4])
+            end
             h.glyph = h.well:CreateTexture(nil, "ARTWORK")
-            h.glyph:SetPoint("CENTER")
-            h.box = CreateFrame("Frame", nil, h)
-            h.box:SetSize(WELL + 6, 11)
-            h.box:SetPoint("TOP", h.well, "BOTTOM", 0, -1)
-            h.count = ns.PlainText(h.box, 10)
-            h.count:SetPoint("CENTER", 0, 0)
-            h.count:SetTextColor(unpack(ns.colors.dim))
+            h.glyph:SetPoint("CENTER", h.well, "TOP", 0, -(FLOOR + 1) / 2)
+            h.box = CreateFrame("Frame", nil, h.well)
+            h.box:SetPoint("TOPLEFT", 0, -(FLOOR + 1))
+            h.box:SetPoint("BOTTOMRIGHT")
+            h.count = I.Engrave(ns.PlainText(h.box, 11))
+            h.count:SetPoint("CENTER", 0, 0.5)
+            h.count:SetTextColor(0.8, 0.77, 0.67)
             h.stripe = h:CreateTexture(nil, "ARTWORK")
             h.stripe:SetWidth(2)
             h.stripe:SetPoint("TOPRIGHT", 0, -1)
@@ -370,18 +387,24 @@ function ns.Slots(spec)
         h:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -top)
         h:SetHeight(rows * (SLOT + GAP) - GAP)
         h.stripe:SetColorTexture(hue[1], hue[2], hue[3], 0.8)
+        if h.wash.SetGradient and CreateColor then
+            h.wash:SetColorTexture(1, 1, 1, 1)
+            h.wash:SetGradient("VERTICAL", CreateColor(hue[1], hue[2], hue[3], 0.12),
+                CreateColor(hue[1], hue[2], hue[3], 0.32))
+        else
+            h.wash:SetColorTexture(hue[1], hue[2], hue[3], 0.2)
+        end
         if icon then
             h.glyph:SetTexture(icon)
             h.glyph:SetTexCoord(0.08, 0.92, 0.08, 0.92)
             h.glyph:SetVertexColor(1, 1, 1, 1)
-            h.glyph:SetSize(20, 20)
+            h.glyph:SetSize(FLOOR - 4, FLOOR - 4)
         else
             h.glyph:SetTexture(ns.media .. "strips\\" .. (glyph or "view-bags"))
             h.glyph:SetTexCoord(0, 1, 0, 1)
-            -- (polished) larger, the hue lifted toward cream: at 14 in full
-            -- hue it read as a speck in its socket
-            h.glyph:SetVertexColor(hue[1] * 0.75 + 0.25, hue[2] * 0.75 + 0.24, hue[3] * 0.75 + 0.21, 1)
-            h.glyph:SetSize(16, 16)
+            -- the hue lifted toward cream, to stand off its wash
+            h.glyph:SetVertexColor(hue[1] * 0.65 + 0.35, hue[2] * 0.65 + 0.33, hue[3] * 0.65 + 0.3, 1)
+            h.glyph:SetSize(MARK, MARK)
         end
         h.label:SetText(text)
         h.count:SetText(count and tostring(count) or "")

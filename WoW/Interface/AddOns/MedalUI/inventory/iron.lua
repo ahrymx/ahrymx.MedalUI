@@ -17,6 +17,8 @@
 --                                or 12): its ends at the art's scale, its
 --                                middle stretched; .Show / .Hide / .SetShown
 --   I.Socket(owner, region)      a button's recess round a slot (bar 1's)
+--   I.Well(owner, region)        the same recess round a box of any shape: its
+--                                corners at the art's scale, its sides stretched
 --   I.Key(owner, region, layer, sub)  a raised iron key over region (its art
 --                                media/bags/key: ends a quarter of it, the
 --                                middle stretched); .SetAlpha, .SetBlendMode
@@ -226,6 +228,39 @@ function I.Key(owner, region, layer, sub)
     function k.SetAlpha(a) for _, t in ipairs(k) do t:SetAlpha(a) end end
     function k.SetBlendMode(m) for _, t in ipairs(k) do t:SetBlendMode(m) end end
     return k
+end
+
+-- bar 1's socket in nine: 128 art pixels for 36 + 2 PAD units, its corners
+-- WELL_CUT pixels square
+local WELL_CUT, WELL_UNITS = 18, 36 + 2 * PAD
+function I.Well(owner, region, layer, sub)
+    local c, u = WELL_CUT / 128, WELL_CUT / 128 * WELL_UNITS
+    local w = {}
+    local cols = { { 0, c }, { c, 1 - c }, { 1 - c, 1 } }
+    for row = 1, 3 do
+        for col = 1, 3 do
+            local t = Tex(owner, layer or "BACKGROUND", sub or -8, BAR .. "socket")
+            t:SetTexCoord(cols[col][1], cols[col][2], cols[row][1], cols[row][2])
+            w[(row - 1) * 3 + col] = t
+        end
+    end
+    local tl, tr, bl, br = w[1], w[3], w[7], w[9]
+    tl:SetPoint("TOPLEFT", region, "TOPLEFT", -PAD, PAD)
+    tr:SetPoint("TOPRIGHT", region, "TOPRIGHT", PAD, PAD)
+    bl:SetPoint("BOTTOMLEFT", region, "BOTTOMLEFT", -PAD, -PAD)
+    br:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", PAD, -PAD)
+    for _, t in ipairs({ tl, tr, bl, br }) do t:SetSize(u, u) end
+    w[2]:SetPoint("TOPLEFT", tl, "TOPRIGHT")
+    w[2]:SetPoint("BOTTOMRIGHT", tr, "BOTTOMLEFT")
+    w[8]:SetPoint("TOPLEFT", bl, "TOPRIGHT")
+    w[8]:SetPoint("BOTTOMRIGHT", br, "BOTTOMLEFT")
+    w[4]:SetPoint("TOPLEFT", tl, "BOTTOMLEFT")
+    w[4]:SetPoint("BOTTOMRIGHT", bl, "TOPRIGHT")
+    w[6]:SetPoint("TOPLEFT", tr, "BOTTOMLEFT")
+    w[6]:SetPoint("BOTTOMRIGHT", br, "TOPRIGHT")
+    w[5]:SetPoint("TOPLEFT", tl, "BOTTOMRIGHT")
+    w[5]:SetPoint("BOTTOMRIGHT", br, "TOPLEFT")
+    return w
 end
 
 function I.Socket(owner, region, layer, sub)
