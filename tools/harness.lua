@@ -22965,6 +22965,18 @@ if bankPass then
                     or "?")) .. ":" .. tostring(a2) .. " " .. tostring(x) .. "," .. tostring(y)
             end
             print("bank.float head", "medal=" .. pt(h.medal), "count=" .. pt(h.count))
+            -- (2026-12-04, the user's: floating, the step looked unrefined)
+            -- its far end drawn (art/window/gen_step.py), past it by a
+            -- point; the columns and the turned line away
+            do
+                local st = h.step
+                local cols = 0
+                for _, c in ipairs(st.wedge) do if c.shown then cols = cols + 1 end end
+                local a = st.art.line
+                print("bank.float step", st.w .. "x" .. st.h, "art=" .. tostring(a.shown) .. "," .. tostring(st.art.fill.shown)
+                    .. " " .. pt(a) .. " " .. a.w .. "x" .. a.h .. " coords=" .. table.concat(a.coords or {}, ","),
+                    "columns shown=" .. cols, "slant shown=" .. tostring(st.slant.shown), "foot=" .. pt(st.foot))
+            end
             -- (2026-11-25, corner-C) the corner cut round the medallion:
             -- the frame's edge and ink from its middle, the glints shown
             local c = w.chrome
@@ -25933,7 +25945,9 @@ if spellPass then
     print("book.joined", at(book.panel, "TOPLEFT"), at(book.panel, "TOPRIGHT"), "h=" .. tostring(book.panel.h),
         "edges=" .. table.concat(edges, ","), "body=" .. at(book.body, "TOPLEFT"),
         "step=" .. tostring(w.dropdown and w.dropdown.head.step.shown)
-        .. " fill=" .. tostring(w.dropdown and w.dropdown.head.step.fill.w) .. "+" .. tostring(w.dropdown and #w.dropdown.head.step.wedge))
+        .. " fill=" .. tostring(w.dropdown and w.dropdown.head.step.fill.w) .. "+" .. tostring(w.dropdown and #w.dropdown.head.step.wedge)
+        .. " art=" .. tostring(w.dropdown and w.dropdown.head.step.art.line.shown)
+        .. " slant=" .. tostring(w.dropdown and w.dropdown.head.step.slant.shown))
     print("book.panel", "at=" .. tostring(book.specs == book.panel) .. " h="
         .. tostring(book.specs.h), "list=" .. tostring(book.wins[1].frame.points.TOPLEFT
             and book.wins[1].frame.points.TOPLEFT[4]),

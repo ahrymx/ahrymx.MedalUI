@@ -123,20 +123,26 @@ def face():
     return rgba(iron(v, cloud))
 
 
-def shaded(h, w, ux, uy, seed):
-    """the band's metal: brushed, darker at its top and foot, lit across its middle"""
+def shaded(h, w, ux, uy, seed, held=False):
+    """the band's metal: brushed, darker at its top and foot, lit across its
+    middle; held, lit from its middle down (the band: 2026-12-04, the user's
+    "make it seamless": its foot as bright as the step's top, which goes on
+    from it, darkening to its own foot)"""
     v, cloud = brushed(h, w, ux, uy, seed)
     rgb = iron(v, cloud)
     ys = np.linspace(0, 1, h)[:, None, None]
+    if held:
+        ys = np.minimum(ys, 0.5)
     return rgb * (0.9 + 0.95 * np.sin(np.pi * np.clip(ys * 1.05, 0, 1)) ** 0.8)
 
 
 def head():
-    rgb = shaded(128, 512, HEAD_UA, HEAD_UA, seed=11)
+    rgb = shaded(128, 512, HEAD_UA, HEAD_UA, seed=11, held=True)
     px = HEAD_UA
     rgb[:int(px)] = (10, 10, 10)                        # the dark line along the top
     rgb[int(px):int(px * 1.6)] = rgb[int(px):int(px * 1.6)] * 0.4 + np.array([205, 200, 190]) * 0.35
-    rgb[-int(px):] = (8, 8, 8)                          # and along the foot
+    # (2026-12-04) no dark line along the foot: over the step it was the
+    # seam between them; past the step the gold hairline is the band's foot
     return rgba(rgb)
 
 
@@ -150,20 +156,31 @@ def head_end(band):
     return Image.fromarray(a, "RGBA")
 
 
+SS = 4                                  # oversampling, for the step's edges
+
+
 def step():
     """the step: the band's metal (its lower half) in STEP's shape, a dark
-    line along its foot and up its slant"""
+    line along its foot and up its slant. (2026-12-04, the user's: the step
+    looked unrefined) its shape and line drawn SS times over and scaled
+    down, smooth, as the shell's (art/window/gen_step.py); one line, its
+    joint round"""
     w, h = 256, 64
     ux, uy = w / STEP_W, h / STEP_H
     rgb = shaded(h * 2, w, ux, uy, seed=12)[h:]         # the lower half's shading
-    mask = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(mask).polygon([(x * ux, y * uy) for x, y in STEP], fill=255)
-    img = rgba(rgb, np.asarray(mask))
-    d = ImageDraw.Draw(img)
+    big = (w * SS, h * SS)
+    mask, line = Image.new("L", big, 0), Image.new("L", big, 0)
+    ImageDraw.Draw(mask).polygon([(x * ux * SS, y * uy * SS) for x, y in STEP], fill=255)
     (x0, _), (x1, _), (x2, y2), _ = STEP
-    d.line([(0, y2 * uy - 1), (x2 * ux, y2 * uy - 1)], fill=(8, 8, 8, 255), width=int(uy))
-    d.line([(x2 * ux, y2 * uy - 1), (x1 * ux, 0)], fill=(8, 8, 8, 255), width=int(ux))
-    return img
+    lw = uy * SS                                        # a unit wide
+    foot = y2 - 0.5                                     # its middle, half a unit up from the foot
+    ImageDraw.Draw(line).line([(-lw, foot * uy * SS), (x2 * ux * SS, foot * uy * SS), (x1 * ux * SS, -lw)],
+                              fill=255, width=int(round(lw)), joint="curve")
+    mask = np.asarray(mask.resize((w, h), Image.LANCZOS), np.float32) / 255
+    line = np.asarray(line.resize((w, h), Image.LANCZOS), np.float32)[..., None] / 255 * mask[..., None]
+    dark = np.array([8, 8, 8], np.float32)
+    rgb = rgb * (1 - line) + dark * line
+    return rgba(rgb, mask * 255)
 
 
 def key():

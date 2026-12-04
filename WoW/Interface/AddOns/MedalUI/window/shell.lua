@@ -2314,13 +2314,40 @@ function ns.Window(spec)
             -- the step, which covers the head's foot as far as its top
             local slant = st:CreateTexture(nil, "ARTWORK")
             slant:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
+            -- (2026-12-04, the user's: floating, the step looked unrefined)
+            -- floating, its far end drawn (art/window/gen_step.py: the wedge
+            -- and the line from the foot up the slant into the rule, smooth),
+            -- not a column a point wide each and a line turned, which
+            -- stair-stepped and jagged where a point is not a pixel. Its box
+            -- SLANT + 2 across (a point before the slant's foot, a point past
+            -- the step's end), drawn for the left strip's: mirrored for the right's
+            local ART_K, ART_W, ART_H = 8, 64, 256        -- the art's texels a point; its texture
+            st.art = {
+                fill = st:CreateTexture(nil, "BACKGROUND"),
+                line = st:CreateTexture(nil, "ARTWORK"),
+            }
+            st.art.fill:SetTexture(ns.media .. "window\\step-fill")
+            st.art.fill:SetVertexColor(ink[1], ink[2], ink[3], 1)
+            st.art.line:SetTexture(ns.media .. "window\\step-line")
+            st.art.line:SetVertexColor(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
             -- its length (STEP, longer by the medallion's shift), its depth
             -- (down to the medallion's base floating, the swell's docked),
             -- and where its foot starts (docked, at the medallion's middle:
             -- the swell's line goes on from there)
-            function st.Fit(len, height, from)
+            function st.Fit(len, height, from, drawn)
                 local rise = height - 2
                 st:SetSize(len, height)
+                for _, col in ipairs(st.wedge) do col:SetShown(not drawn) end
+                slant:SetShown(not drawn)
+                for _, t in pairs(st.art) do
+                    t:SetShown(drawn and true or false)
+                    t:ClearAllPoints()
+                    t:SetPoint("TOP" .. far, out, 0)
+                    t:SetSize(run + 2, height)
+                    local l, r = 0, (run + 2) * ART_K / ART_W
+                    if mirror then l, r = r, l end
+                    t:SetTexCoord(l, r, 0, height * ART_K / ART_H)
+                end
                 fill:SetWidth(len - run)
                 for i, col in ipairs(st.wedge) do
                     col:SetHeight(math.max(1, height - rise * (i - 0.5) / run))
@@ -2336,7 +2363,7 @@ function ns.Window(spec)
                 if slant.SetRotation then slant:SetRotation(out * math.atan2(rise, run)) end
             end
             st.Fit(STEP, MEDAL - TAB + 2, 0)
-            st.fill, st.foot = fill, foot
+            st.fill, st.foot, st.slant = fill, foot, slant
             h.step = st
             -- the swell (docked): over the step (its foot runs on round the
             -- swell's), under the medallion; the art the left strip's (its
@@ -2410,7 +2437,7 @@ function ns.Window(spec)
         h.count:ClearAllPoints()
         h.count:SetPoint(near, (MEDAL / 2 + 12 + shift) * out, 0)
         local base = floating and MEDAL - NUDGE + CLEAR or MEDAL / 2 + SWELL
-        h.step.Fit(STEP + shift, base - (top + TAB - 2), floating and 0 or shift - 1)
+        h.step.Fit(STEP + shift, base - (top + TAB - 2), floating and 0 or shift - 1, floating)
         w.step = STEP + shift
         h.step:ClearAllPoints()
         h.step:SetPoint("TOP" .. near, window, "TOP" .. near, mirror and -1 or 1, -(top + TAB - 2))
