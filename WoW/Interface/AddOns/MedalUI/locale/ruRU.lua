@@ -1481,6 +1481,8 @@ L["Open a profession with a cooldown (Transmute, Mooncloth...) to track it here.
 L["Your characters' cooldown crafts on this realm, as each last saw them."] =
     "Ремесленные восстановления ваших персонажей на этом сервере, как каждый видел их в последний раз."
 L["Overview"] = "Обзор"
+L["Click to open its tab."] = "Щёлкните, чтобы открыть её вкладку."
+L["Back to the professions' overview."] = "Назад к обзору профессий."
 L["Overview art"] = "Картины обзора"
 L["Engraved"] = "Гравюра"
 L["Gold etching on dark: calm behind the words."] = "Золотая гравюра на тёмном: спокойный фон за словами."

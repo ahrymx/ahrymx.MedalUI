@@ -641,6 +641,24 @@ local function Band(p, foot, band)
             p.Refresh()
         end })
     p.unknown:SetPoint("LEFT", p.have, "RIGHT", 12, 0)
+    -- (2026-12-04, the user's: "a Return to Overview shortcut at the foot of
+    -- every tab that isn't the overview") at the band's far end; the
+    -- Overview turns our page alone
+    p.back = ns.window.Button(band, 96, function() if W.overview then W.Select(W.overview) end end,
+        function() return Tr["Back to the professions' overview."] end, nil, "engraved")
+    -- (2026-12-04, the user's) the footer's engraved look, as the talents'
+    -- Secondary and Plans: the band's height, 3 in as their slots stand
+    p.back:SetHeight(math.max(18, (band:GetHeight() > 0 and band:GetHeight() or 28) - 6))
+    p.back.tipAt = W.Beside
+    p.back.label:SetText(Tr["Overview"])
+    p.back.label:ClearAllPoints()
+    p.back.label:SetPoint("CENTER", 7, 0)
+    p.back.glyph = p.back:CreateTexture(nil, "ARTWORK")
+    p.back.glyph:SetSize(12, 12)
+    p.back.glyph:SetPoint("RIGHT", p.back.label, "LEFT", -5, 0)
+    p.back.glyph:SetTexture(ns.media .. "strips\\undo")
+    p.back.glyph:SetVertexColor(GOLD[1], GOLD[2], GOLD[3])
+    p.back:SetPoint("RIGHT", -3, 0)
     p.stepper = Stepper(p, foot)
     p.stepper:SetPoint("BOTTOMLEFT", 4, 2)
     p.create = ns.window.Button(foot, 72, function() Craft(p, false) end,

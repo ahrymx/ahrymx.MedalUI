@@ -28281,6 +28281,42 @@ if profPass then
     print("prof.unlearn combat", table.concat(P.calls, ","))
     inCombat = false
     P.calls = {}
+    -- (2026-12-04, the user's) a medallion opens its tab: out of combat a
+    -- secure button over it casts the profession, then turns the page; in
+    -- combat it turns the page alone. Each profession tab has an Overview
+    -- button at its band's end, back to the Overview.
+    do
+        local ov = pageOf("overview")
+        local goes = {}
+        for _, c in ipairs(ov.cards) do
+            if c.shown ~= false and c.prof and c.prof.name then
+                table.insert(goes, c.prof.name .. "=" .. (c.go.shown and c.page and c.page.label or "-"))
+            end
+        end
+        local armed
+        for _, b in ipairs(W.layer.buttons) do
+            if b.shown and b.page then armed = b break end
+        end
+        local cast = armed and armed:GetAttribute("spell")
+        if armed then armed.scripts.PostClick(armed, "LeftButton") frame() end
+        local after = W.Current().label
+        local back = W.Current().back
+        local backAt = back and select(3, back:GetPoint(1)) or "-"
+        if back then click(back) end
+        local home = W.Current() == ov
+        inCombat = true
+        local c1 = ov.cards[1]
+        if c1.page then click(c1.go) end
+        local combat = W.Current().label
+        inCombat = false
+        W.Select(ov)
+        frame()
+        now = now + 5                   -- past the tab's wait for the profession asked
+        print("prof.medallions", table.concat(goes, ", "), "cast=" .. tostring(cast), "then=" .. tostring(after),
+            "back=" .. tostring(back and back.label.text) .. "@" .. tostring(backAt), "home=" .. tostring(home),
+            "combat=" .. tostring(combat))
+        P.calls = {}
+    end
     -- (2026-12-01, the user's: ADDON_ACTION_BLOCKED ProfessionsFrame:SetParent)
     -- a protected frame parked in combat: not moved then, see-through till
     -- combat ends, parked after it, its alpha back

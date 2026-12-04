@@ -285,6 +285,37 @@ local function Card(body, pillar)
     c.rank = ns.Text(c, 12)
     c.unlearn = Cross(c)
     c.spells = {}
+    -- (2026-12-04, the user's: "make the profession medallions clickable,
+    -- which take you to their tab") a button over the medallion, for a
+    -- profession with a tab: out of combat a secure one on the layer over
+    -- it casts the profession (Follow), which only a secure click opens; in
+    -- combat, or with it open already, this one turns to its tab alone
+    c.go = CreateFrame("Button", nil, c)
+    c.go:SetPoint("CENTER", c.icon)
+    c.go:SetSize((pillar and ICON or MEDAL) + 4, (pillar and ICON or MEDAL) + 4)
+    c.go:SetFrameLevel(c:GetFrameLevel() + 5)
+    c.go.lit = c.go:CreateTexture(nil, "HIGHLIGHT")
+    c.go.lit:SetTexture(ns.media .. "strips\\round")
+    c.go.lit:SetBlendMode("ADD")
+    c.go.lit:SetAllPoints()
+    c.go.lit:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 0.18)
+    c.go:SetScript("OnClick", function() if c.page then W.Select(c.page) end end)
+    c.go:SetScript("OnEnter", function(self)
+        local prof = c.prof
+        if not (prof and prof.name) then return end
+        W.Beside(self)
+        GameTooltip:SetText(prof.name, GOLD[1], GOLD[2], GOLD[3])
+        if not c.pillar then
+            GameTooltip:AddLine(c.value:GetText() or "", 1, 1, 1)
+            if c.rank:GetText() and c.rank:GetText() ~= "" then
+                GameTooltip:AddLine(c.rank:GetText(), unpack(c.rankColor or ns.colors.dim))
+            end
+        end
+        GameTooltip:AddLine(Tr["Click to open its tab."], unpack(ns.colors.dim))
+        GameTooltip:Show()
+    end)
+    c.go:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    c.go:Hide()
     if pillar then
         -- its craft's scene behind (professions\<skill line>), standing on
         -- its foot, as much of it as the pillar is tall (Lay); none unlearned
@@ -328,9 +359,19 @@ local function Card(body, pillar)
     return c
 end
 
+-- the tab of a profession (its skill line), when it has one
+local function PageOf(skill)
+    if not skill then return end
+    for _, p in ipairs(W.pages) do
+        if p ~= overview and p.available and p.skillLine == skill then return p end
+    end
+end
+
 local function Fill(c, prof)
     c.prof = prof
     local learned = prof.name ~= nil
+    c.page = learned and PageOf(prof.skillLine) or nil
+    c.go:SetShown(c.page ~= nil)
     if c.art then
         c.art:SetShown(learned and prof.skillLine ~= nil)
         if learned and prof.skillLine then c.art:SetTexture((Art(prof.skillLine))) end
@@ -398,6 +439,9 @@ local function Secure(i)
     local glow = b:CreateTexture(nil, "HIGHLIGHT")
     glow:SetAllPoints()
     glow:SetColorTexture(1, 1, 1, 0.12)
+    b.glow = glow
+    -- over a medallion: its tab turned to as the profession comes
+    b:SetScript("PostClick", function(self) if self.page then W.Select(self.page) end end)
     layer.buttons[i] = b
     return b
 end
@@ -413,16 +457,28 @@ local function Follow()
                 if c:IsShown() and s:IsShown() and s.item then
                     n = n + 1
                     local b = Secure(n)
-                    b.slot, b.cell = s.slot, s
+                    b.slot, b.cell, b.page = s.slot, s, nil
+                    b.glow:Show()
                     b:SetAttribute("spell", s.item.spellID or s.item.actionID)
                     b:SetShown(W.Over(b, s))
                 end
+            end
+            -- its medallion: the profession cast, then its tab (not when it
+            -- is open already: the cast would close it; c.go turns the page)
+            local p = c:IsShown() and c.page
+            if p and p.cast and W.Skill() ~= p.skillLine then
+                n = n + 1
+                local b = Secure(n)
+                b.slot, b.cell, b.page = nil, c.go, p
+                b.glow:Hide()
+                b:SetAttribute("spell", p.cast)
+                b:SetShown(W.Over(b, c.go))
             end
         end
     end
     for i = n + 1, #layer.buttons do
         local b = layer.buttons[i]
-        b.slot, b.cell = nil, nil
+        b.slot, b.cell, b.page = nil, nil, nil
         b:SetAttribute("spell", nil)
         b:Hide()
     end
@@ -747,6 +803,7 @@ function overview.Showing(on)
     Follow()
 end
 W.Page(overview)
+W.overview = overview
 
 -- ----------------------------------------------------- Blizzard's frame
 -- The page Blizzard's frame is on: its book, or the open profession.
