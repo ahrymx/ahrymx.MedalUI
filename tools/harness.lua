@@ -29161,6 +29161,18 @@ if profPass then
                 "grip@" .. gx .. "," .. gy, "strip band=" .. tostring(P.strip.band ~= nil), "bar pill=" .. tostring(P.scroller.bar.pill ~= nil and #P.scroller.bar.pill)
                     .. " thumb w=" .. tostring(P.scroller.bar.thumb:GetWidth()),
                 "roster marked/ruled=" .. table.concat(wells, " "))
+            -- (2026-12-04, the user's: "two chevrons to cycle through
+            -- horizontally") < and >: the page before and after, round
+            do
+                local k, seen = h.chevronKey, {}
+                local function at() return AW.Current() and AW.Current().key or "?" end
+                table.insert(seen, at())
+                for _ = 1, 4 do k.next.scripts.OnClick(k.next, "LeftButton"); table.insert(seen, at()) end
+                local back = {}
+                for _ = 1, 2 do k.prev.scripts.OnClick(k.prev, "LeftButton"); table.insert(back, at()) end
+                print("prof.alt turn", "next=" .. table.concat(seen, ">"), "prev=" .. table.concat(back, "<"),
+                    "chevron=" .. tostring(h.chevron.shown), "glyphs=" .. tostring(k.prev.glyph.texture):match("[^\\]+$"))
+            end
             AW.Select(page("items"))
             print("prof.alt chrome items", tabs())
             AW.Select(P)

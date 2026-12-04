@@ -2418,8 +2418,54 @@ function ns.Window(spec)
         end
         iron.Corner()
         Keyed(close)
+        -- (2026-12-04, the user's: "replace this chevron with two chevrons to
+        -- cycle through horizontally, < and >") the pages before and after
+        -- this one, round from the last to the first; one bar across both,
+        -- seated, a groove between (the bags' views'); the title's click
+        -- still opens the list
+        local STEP_W = 22
+        local function Turn(by)
+            local order = drop.order or {}
+            if #order < 2 then return end
+            local at = 1
+            for i, q in ipairs(order) do if q == current then at = i end end
+            w.Select(order[(at - 1 + by) % #order + 1])
+        end
+        -- a chevron turned on its side: < (by -1) or > (by 1), from chevron-down
+        local LEFT_ = { 0, 1, 1, 1, 0, 0, 1, 0 }
+        local RIGHT_ = { 1, 0, 0, 0, 1, 1, 0, 1 }
+        local function Arrow(bar, by)
+            local b = CreateFrame("Button", nil, bar)
+            b:SetSize(STEP_W, IRON_KEY.h)
+            b:SetPoint(by < 0 and "LEFT" or "RIGHT")
+            b.glyph = b:CreateTexture(nil, "ARTWORK", nil, 1)
+            b.glyph:SetTexture(ns.media .. "strips\\chevron-down")
+            b.glyph:SetSize(12, 12)
+            b.glyph:SetPoint("CENTER", by < 0 and -0.5 or 0.5, 0)
+            b.glyph:SetTexCoord(unpack(by < 0 and LEFT_ or RIGHT_))
+            b.glyph:SetVertexColor(IRON_DIM[1], IRON_DIM[2], IRON_DIM[3])
+            local hl = b:CreateTexture(nil, "HIGHLIGHT")
+            hl:SetPoint("TOPLEFT", 1, -1)
+            hl:SetPoint("BOTTOMRIGHT", -1, 1)
+            hl:SetColorTexture(1, 0.94, 0.82, 0.07)
+            b.by = by
+            b:SetScript("OnClick", function() Turn(by) end)
+            b:SetScript("OnEnter", function(self)
+                self.glyph:SetVertexColor(GOLD[1], GOLD[2], GOLD[3])
+                local order, at = drop.order or {}, 1
+                for i, q in ipairs(order) do if q == current then at = i end end
+                local q = order[(at - 1 + by) % math.max(1, #order) + 1]
+                ns.Tip(self, ns.window.OutsideTop, { title = by < 0 and Tr["Previous page"] or Tr["Next page"],
+                    q and { "body", q.heading or q.label or "" } or nil })
+            end)
+            b:SetScript("OnLeave", function(self)
+                self.glyph:SetVertexColor(IRON_DIM[1], IRON_DIM[2], IRON_DIM[3])
+                GameTooltip:Hide()
+            end)
+            return b
+        end
         -- the head: its middle the band's, short of the cross by a gap; its
-        -- step the band's (the shell's parked), the chevron on a key
+        -- step the band's (the shell's parked), the turning keys at its end
         function iron.Head(h)
             local dy = I.HEAD_MID - TAB / 2
             h:ClearAllPoints()
@@ -2428,11 +2474,21 @@ function ns.Window(spec)
             Park(h.step)
             Park(h.split)
             if not h.chevronKey then
-                -- (its art on the head itself, under the chevron: a frame
+                -- (its art on the head itself, under the keys: a frame
                 -- of its own drew over it)
                 local k = CreateFrame("Frame", nil, h)
-                k:SetSize(IRON_KEY.w, IRON_KEY.h)
+                k:SetSize(2 * STEP_W, IRON_KEY.h)
                 k:SetPoint("RIGHT")
+                k:SetFrameLevel(h:GetFrameLevel() + 2)
+                k.prev, k.next = Arrow(k, -1), Arrow(k, 1)
+                k.groove = {}
+                for j, c in ipairs({ { 0.03, 0.03, 0.03, 0.9 }, { 1, 0.95, 0.85, 0.12 } }) do
+                    local t = k:CreateTexture(nil, "ARTWORK")
+                    t:SetSize(1, IRON_KEY.h - 6)
+                    t:SetPoint("LEFT", STEP_W - 1 + j, 0)
+                    t:SetColorTexture(c[1], c[2], c[3], c[4])
+                    k.groove[j] = t
+                end
                 k.seat = I.Seat(h, k, "BACKGROUND", 2)
                 k.key = I.Key(h, k, "BACKGROUND", 3)
                 function k.SetLit(on)
@@ -2445,13 +2501,14 @@ function ns.Window(spec)
             end
             h.chevron:ClearAllPoints()
             h.chevron:SetPoint("CENTER", h.chevronKey)
+            h.chevron:SetAlpha(0)
         end
         function iron.Paint(h, many)
             if h.chevronKey then
                 h.chevronKey:SetShown(many)
                 h.chevronKey.SetLit(many)
             end
-            h.chevron:SetVertexColor(IRON_DIM[1], IRON_DIM[2], IRON_DIM[3])
+            h.chevron:Hide()
             if close.icon then
                 close.icon:SetSize(13, 13)          -- (the bags' cross)
                 close.icon:SetVertexColor(IRON_DIM[1], IRON_DIM[2], IRON_DIM[3])

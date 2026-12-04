@@ -3130,6 +3130,8 @@ L["Leave everything as it is. /mdlui setup brings this back."] =
     "Оставить всё как есть. /mdlui setup откроет это снова."
 L["Back"] = "Назад"
 L["Next"] = "Далее"
+L["Previous page"] = "Предыдущая страница"
+L["Next page"] = "Следующая страница"
 L["Finish"] = "Готово"
 L["Run setup again"] = "Пройти настройку заново"
 L["Closes this window and opens the setup a new character starts with: the console, Immersion Mode and where "
