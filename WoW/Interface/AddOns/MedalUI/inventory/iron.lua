@@ -25,9 +25,12 @@
 --   I.Medallion(parent, size, glyph)  an ink face, the glyph, the Glint bezel
 --   I.Rule(owner)                bar 1's engraved rule, to place
 --   I.Engrave(fs)                words cut into the iron: a dark line over them
---   I.Head(frame)                the head: a band HEAD_H tall across the top,
+--   I.Head(frame, right)         the head: a band HEAD_H tall across the top,
 --                                the step under it at the left (by the
---                                medallion), a gold line along the band's foot
+--                                medallion), a gold line along the band's foot;
+--                                right: a second step under it at the right,
+--                                that wide (the step's art mirrored, its run
+--                                stretched), the gold line between the two
 local _, ns = ...
 
 local I = {}
@@ -314,7 +317,10 @@ function I.Engrave(fs)
 end
 
 -- ---------------------------------------------------------------- the head
-function I.Head(frame)
+-- the step's art: its run (stretched for a wider step) and its slant's end,
+-- kept at its own width; the slant's top STEP_W - STEP_X from the box's end
+local STEP_RUN = 40
+function I.Head(frame, right)
     -- (2026-12-04, the user's: "polish up the visual misalignments") the band
     -- and the step under the rim, which runs round them as round the rest:
     -- the band's square ends were over the rim's corners
@@ -347,6 +353,25 @@ function I.Head(frame)
     h.hair:SetHeight(1)
     h.hair:SetPoint("TOPLEFT", STEP_X, -(HEAD_H - 1))
     h.hair:SetPoint("TOPRIGHT", -rim, -(HEAD_H - 1))       -- to the rim's inner edge
+    -- (2026-12-04, the user's: "another step on the opposite side of the
+    -- medallion, under the buttons") the step mirrored at the right, its
+    -- run stretched to right's width, its slant's end as drawn; the gold
+    -- line from the one slant to the other
+    if right then
+        local run, tail = STEP_RUN / STEP_W, (STEP_W - STEP_RUN)
+        h.stepR = {
+            run = Tex(frame, "BACKGROUND", -7, BAGS .. "step"),
+            tail = Tex(frame, "BACKGROUND", -7, BAGS .. "step"),
+        }
+        h.stepR.run:SetTexCoord(run, 0, 0, 1)
+        h.stepR.run:SetPoint("TOPRIGHT", 0, -(HEAD_H - 1))
+        h.stepR.run:SetSize(right - tail, STEP_H)
+        h.stepR.tail:SetTexCoord(1, run, 0, 1)
+        h.stepR.tail:SetPoint("TOPRIGHT", h.stepR.run, "TOPLEFT", 0, 0)
+        h.stepR.tail:SetSize(tail, STEP_H)
+        h.hair:SetPoint("TOPRIGHT", -(right - (STEP_W - STEP_X)), -(HEAD_H - 1))
+        h.right = right
+    end
     local function Fit()
         local w = frame:GetWidth()
         -- going on from the left end's columns

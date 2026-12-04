@@ -50,6 +50,7 @@ local HEAD, FOOT = 52, 44               -- (the step's foot at 45: the medallion
 -- separated"): KEY tall, the views CELL wide each on one iron bar, Sort and
 -- the cross keys of their own, APART between
 local MEDAL, KEY, CELL, APART = 46, 22, 26, 6
+local STEP_R = 166                      -- the right step, under the head's keys (8 in, 142 wide): past them, its slant
 local GLYPH, CROSS = 19, 15             -- the buttons' glyphs (the cross's heavier art smaller)
 local NUDGE = 3                         -- the medallion up and out over the corner (the shell's)
 local I = ns.iron
@@ -509,6 +510,53 @@ local function Title()
     return b
 end
 
+-- The right step's ledge, under the head's keys: the Characters shortcut,
+-- its word cut into it, bold, lit as the pointer comes; a click opens the
+-- alts window on its Characters tab, the playing character shown.
+-- (2026-12-04, the user's: no glyph, the word larger and bold) the house's
+-- faces have no bold: the word twice, the second a unit along and with no
+-- shadow, its strokes thickened
+local CHARS_SIZE = 13
+local function Characters(open)
+    local rim = 13 / I.UA                       -- the rim's inner edge (iron.lua's RIM)
+    local b = CreateFrame("Button", nil, window)
+    b:SetPoint("TOPRIGHT", -rim, -(I.HEAD_H - 1))
+    b:SetSize(STEP_R - rim - 14, I.STEP)        -- the ledge's flat run, short of its slant
+    b.label = I.Engrave(ns.Text(b, CHARS_SIZE))
+    b.label:SetText(Tr["Characters"])
+    b.label:SetPoint("CENTER", -0.5, 0)
+    b.bold = ns.Text(b, CHARS_SIZE)
+    b.bold:SetText(Tr["Characters"])
+    b.bold:SetShadowOffset(0, 0)
+    b.bold:SetShadowColor(0, 0, 0, 0)
+    b.bold:SetPoint("CENTER", 0.5, 0)
+    -- the pointer over it: a faint light on the ledge
+    b.lit = b:CreateTexture(nil, "HIGHLIGHT")
+    b.lit:SetPoint("TOPLEFT", 0, -1)
+    b.lit:SetPoint("BOTTOMRIGHT", 0, 2)
+    b.lit:SetColorTexture(1, 1, 1, 0.05)
+    b.lit:SetBlendMode("ADD")
+    local CUT = { 0.8, 0.77, 0.67 }             -- engraved, as the groups' counts
+    local function Tint(on)
+        local c = on and GOLD or CUT
+        b.label:SetTextColor(c[1], c[2], c[3])
+        b.bold:SetTextColor(c[1], c[2], c[3])
+    end
+    Tint(false)
+    b:SetScript("OnClick", function() open() end)
+    b:SetScript("OnEnter", function(self)
+        Tint(true)
+        ns.Tip(self, ns.window.OutsideTop, { title = Tr["Characters"], color = GOLD,
+            { "body", Tr["Every character: its professions, items and notes."] } })
+    end)
+    b:SetScript("OnLeave", function()
+        Tint(false)
+        GameTooltip:Hide()
+    end)
+    window.characters = b
+    return b
+end
+
 -- ---------------------------------------------------------- the corner
 -- Six dots in a stair, the corner's mark: dragging them sets the columns.
 local function Columns(width)
@@ -574,7 +622,12 @@ local function Build()
     end)
     window:Hide()
     window.plate = I.Box(window)
-    window.band = I.Head(window)
+    -- (2026-12-04, the user's) a step at the right too, under the head's
+    -- keys, its ledge the Characters shortcut (the alts window's roster:
+    -- professions/alts.lua), where there is one
+    local roster = ns.professions and ns.professions.OpenRoster
+    window.band = I.Head(window, roster and STEP_R)
+    if roster then Characters(roster) end
 
     local title = Title()
     window.rule = window.band.hair

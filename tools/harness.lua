@@ -22449,6 +22449,34 @@ if bagsPass then
             "search right=" .. tostring(_G.MedalUIBagsSearch.points.RIGHT[1] == h and "head" or "?"))
     end
 
+    -- (2026-12-04, the user's) a step at the right too, under the head's
+    -- keys: the step's art mirrored, its run stretched, its slant's end as
+    -- drawn; the gold line from slant to slant; its ledge the Characters
+    -- shortcut, opening the alts window on its Characters tab
+    do
+        local band, ch = w.band, w.characters
+        local r = band.stepR
+        local function p(t, i)
+            local a1, rel, a2, x, y = t:GetPoint(i or 1)
+            return tostring(a1) .. ">" .. (rel == w and "window" or rel == r.run and "run" or tostring(rel)) .. ":"
+                .. tostring(a2) .. " " .. tostring(x) .. "," .. tostring(y)
+        end
+        print("bags.right step", "width=" .. tostring(band.right), "run=" .. p(r.run) .. " " .. r.run.w .. "x" .. r.run.h
+            .. " coords=" .. table.concat(r.run.coords or {}, ","), "tail=" .. p(r.tail) .. " " .. r.tail.w .. "x" .. r.tail.h
+            .. " coords=" .. table.concat(r.tail.coords or {}, ","),
+            "hair=" .. p(band.hair, 1) .. " / " .. p(band.hair, 2))
+        ch.scripts.OnEnter(ch)
+        local tip = tostring(GameTooltip.text)
+        ch.scripts.OnLeave(ch)
+        ch.scripts.OnClick(ch, "LeftButton")
+        local alt = _G.MedalUIAlt
+        print("bags.characters", "at=" .. p(ch) .. " " .. string.format("%.1fx%d", ch.w, ch.h),
+            "label=" .. tostring(ch.label.text), "tip=" .. tip,
+            "opens=" .. tostring(alt and alt:IsShown()) .. " on " .. tostring(ns.professions.altWindow
+                and ns.professions.altWindow.Current() and ns.professions.altWindow.Current().key))
+        if alt then alt:Hide() end
+    end
+
     -- 16. the drawer: Bags opens it above the window, growing to the right
     local title = w.title
     local glowRest = title.glow:GetAlpha()

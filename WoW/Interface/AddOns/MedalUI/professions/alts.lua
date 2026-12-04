@@ -53,9 +53,11 @@ local function Record()
     if not name or ns.IsSecret(name) then return end
     local className, class = UnitClass("player")
     local primaries = {}
-    local a, b = GetProfessions()
+    -- (its callers' guard, here too: the bags' Characters opens it)
+    local a, b
+    if GetProfessions then a, b = GetProfessions() end
     for _, index in ipairs({ a or false, b or false }) do
-        if index then
+        if index and GetProfessionInfo then
             local pname, icon, rank, max = GetProfessionInfo(index)
             table.insert(primaries, { name = pname, icon = icon, rank = rank, max = max })
         end

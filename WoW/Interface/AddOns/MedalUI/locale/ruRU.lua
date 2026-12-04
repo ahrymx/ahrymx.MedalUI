@@ -1610,6 +1610,7 @@ L["Visit the bank on %s to record it"] = "Зайдите в банк персо�
 L["Notes"] = "Заметки"
 L["Saved as you type"] = "Сохраняется по ходу ввода"
 L["Characters"] = "Персонажи"
+L["Every character: its professions, items and notes."] = "Все персонажи: их профессии, предметы и заметки."
 L["Realm: %s"] = "Сервер: %s"
 L["List"] = "Список"
 L["A line an item."] = "По строке на предмет."
