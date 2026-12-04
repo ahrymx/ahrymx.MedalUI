@@ -29071,14 +29071,42 @@ if profPass then
             frame()
             P.Refresh()
             dump("prof.alt professions", P)
+            -- (2026-12-04, the user's: "make the medallions clickable to
+            -- shortcut to their windows" on the playing character) a secure
+            -- cast over each that crafts; none on another character's
+            do
+                local function casts()
+                    local o = {}
+                    for _, b in ipairs(_G.MedalUIAltCasts and _G.MedalUIAltCasts.buttons or {}) do
+                        if b.shown then table.insert(o, tostring(b.attrs and b.attrs.spell)) end
+                    end
+                    return table.concat(o, ",")
+                end
+                print("prof.alt casts other", "[" .. casts() .. "]")
+                local learned = W.Learned
+                W.Learned = function() return { { name = "Blacksmithing", crafts = true, spell = 2018 },
+                    { name = "Mining", crafts = false, spell = 2575 }, { name = "Cooking", crafts = true, spell = 2550 } } end
+                W.ShowAlt({ name = UnitName("player"), me = true, e = {} }, P)
+                frame()
+                P.Refresh()
+                print("prof.alt casts mine", "[" .. casts() .. "]")
+                W.Learned = learned
+                W.ShowAlt({ name = "MedalUI", e = roster.MedalUI }, P)
+                frame()
+                P.Refresh()
+            end
             -- the skills two a row over the Recipes strip; the strip edge to edge
             ;(function()
             local cells = {}
             for _, r in ipairs(P.parts.skill or {}) do
                 if r.shown then
                     local _, _, _, x, y = r:GetPoint(1)
-                    table.insert(cells, r.name.text .. "@" .. x .. "," .. y .. " " .. r.count.text
-                        .. " " .. r.value.text .. " fill=" .. math.floor(r.fill:GetWidth()))
+                    -- (2026-12-04, the user's pick A of /workspace/alt-medals-sheet.png) a
+                    -- medallion each, across one row: its ticks lit by its skill
+                    local lit = 0
+                    for _, t in ipairs(r.ticks) do if t.color and t.color[1] == ns.gold.light[1] then lit = lit + 1 end end
+                    table.insert(cells, r.name.text .. "@" .. string.format("%.0f", x) .. "," .. y .. " " .. r.count.text
+                        .. " " .. r.value.text .. " ticks=" .. lit .. "/" .. #r.ticks)
                 end
             end
             local _, _, _, sx, sy = P.strip:GetPoint(1)
@@ -29200,6 +29228,15 @@ if profPass then
             P.hide.menu.rows[2].scripts.OnClick(P.hide.menu.rows[2], "LeftButton")
             P.hide.Close()
             print("prof.alt hide off", "word=" .. P.hide.word.text, "open=" .. tostring(P.hide.IsOpen()))
+            -- none recorded grey or not yet (its professions not opened since): the menu says so
+            do
+                local bag = ns.alts.Data("MedalUI").recipes.Tailoring[2]
+                bag.difficulty = nil
+                P.hide.scripts.OnClick(P.hide, "LeftButton")
+                print("prof.alt hide unrecorded", menu(P.hide))
+                P.hide.Close()
+                bag.difficulty = 3
+            end
             C_Item.GetItemInfo = itemInfo
             AW.Select(I)
             ns.db.altItemsFilter, ns.db.altItemsView = "all", "list"
@@ -29301,8 +29338,17 @@ if profPass then
                 C_Spell and C_Spell.GetSpellCooldown, C_Timer and C_Timer.After, GetTime, T.GetRecipeSchematic }
             T.GetRecipeSchematic = function() return nil end
             T.GetAllRecipeIDs = function() return { 501, 502 } end
+            -- (Iron Bar: no skill-up left, though its colour says one: recorded grey)
             T.GetRecipeInfo = function(id)
-                return { learned = true, name = id == 501 and "Transmute: Arcanite" or "Iron Bar", icon = id }
+                return { learned = true, name = id == 501 and "Transmute: Arcanite" or "Iron Bar", icon = id,
+                    relativeDifficulty = id == 501 and 1 or 2, canSkillUp = id == 501 }
+            end
+            T.GetAllRecipeIDs = function() return { 501, 502, 503 } end
+            local info = T.GetRecipeInfo
+            -- (Arcane Dust: an older client's word for it, no number)
+            T.GetRecipeInfo = function(id)
+                if id == 503 then return { learned = true, name = "Arcane Dust", icon = id, difficulty = "trivial" } end
+                return info(id)
             end
             T.GetBaseProfessionInfo = function() return { professionID = 171, professionName = "Alchemy" } end
             T.GetRecipeCooldown = function(id) return id == 501 and 7200 or nil end
@@ -29312,6 +29358,11 @@ if profPass then
             local mine = ns.alts.Data(UnitName("player")).cooldowns
             print("prof.cool recorded", mine[501] and (mine[501].name .. " ready+" .. (mine[501].ready - time())),
                 "iron=" .. tostring(mine[502]))
+            local diff = {}
+            for _, rec in ipairs(ns.alts.Data(UnitName("player")).recipes.Alchemy or {}) do
+                table.insert(diff, rec.name .. "=" .. tostring(rec.difficulty))
+            end
+            print("prof.alt recipes difficulty", table.concat(diff, " "))
             C_Spell = C_Spell or {}
             GetTime = function() return 500 end
             C_Spell.GetSpellCooldown = function(id) return id == 501 and { startTime = 400, duration = 3700 } or nil end

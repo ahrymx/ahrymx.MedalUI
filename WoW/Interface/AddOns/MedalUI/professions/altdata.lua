@@ -8,7 +8,7 @@
 --     skills = { { name, icon, rank, max, primary } ... },
 --     recipes = { [profession] = { { id, name, icon, item, difficulty } ... } },
 --       (difficulty: the game's relativeDifficulty as it was read, 3 trivial:
---       grey, no skill-up)
+--       grey, no skill-up; 3 too when the game says it gives none)
 --     recipesSeen = { [profession] = time },
 --     notes = { text, ... }, notesAt (its notes, a tab each on its Notes
 --       page, and the open one: professions/alts.lua; once one text),
@@ -149,6 +149,9 @@ local function Own()
     return true
 end
 
+-- a recipe's difficulty as words, as Enum.TradeskillRelativeDifficulty
+local WORDS = { optimal = 0, medium = 1, easy = 2, trivial = 3 }
+
 local function ReadRecipes()
     local d = Mine()
     if not d or not Own() then return end
@@ -162,8 +165,16 @@ local function ReadRecipes()
         local info = T.GetRecipeInfo(id)
         if info and info.learned and info.name and not ns.IsSecret(info.name) then
             local schematic = T.GetRecipeSchematic and T.GetRecipeSchematic(id, false)
+            -- (the game's number; or, as older clients give it, its word)
             local difficulty = info.relativeDifficulty
-            if ns.IsSecret(difficulty) or type(difficulty) ~= "number" then difficulty = nil end
+            if ns.IsSecret(difficulty) then difficulty = nil end
+            if type(difficulty) ~= "number" then
+                local word = info.difficulty
+                difficulty = type(word) == "string" and not ns.IsSecret(word) and WORDS[word] or nil
+            end
+            -- (no skill-up left in it, whatever its colour: as grey, as the
+            -- crafting window has it, professions/crafting.lua)
+            if info.canSkillUp == false then difficulty = 3 end
             table.insert(out, { id = id, name = info.name, icon = info.icon,
                 item = schematic and schematic.outputItemID or nil, difficulty = difficulty })
             local cd = T.GetRecipeCooldown and T.GetRecipeCooldown(id)

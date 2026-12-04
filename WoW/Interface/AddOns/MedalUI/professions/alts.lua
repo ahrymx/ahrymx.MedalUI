@@ -34,7 +34,6 @@ local Tr = ns.L
 local W = ns.professions
 local GOLD = ns.gold.light
 local GOLD_D = ns.gold.dark
-local FILL = ns.Themed({ 0.61, 0.48, 0.20 })   -- a skill's bar
 local CIRCLES = ns.CLASS_CIRCLES
 local I = ns.iron           -- (2026-12-04, the user's pick B of /workspace/alts-iron-sheet.png) the window's iron
 
@@ -105,6 +104,7 @@ end
 -- character's is read fresh as it opens.
 local AW, shown, dirty
 local roster                -- (below: the Characters page)
+local Crafts                -- (below: the playing character's crafts)
 local pages = {}
 local SEARCH, SLOT, FOLD = 20, 37, 24
 local TOOLBAR, SKILLS_TOP, COLUMN_GAP = 28, 8, 18 -- a page's strip; over the skills; between their columns
@@ -281,44 +281,71 @@ end
 local prof = { key = "professions", label = Tr["Professions"], glyph = "profession", order = 1, flex = true,
     bandUsed = true, height = 120, used = {}, parts = {} }
 
--- A skill, half the block's width: its icon, its name (gold, a primary)
--- and its recipes' count on a line, its bar under them
-local SKILL_ROW = 40
+local SKILL_ROW = 116          -- a medallion's cell: its dial, name, skill and recipes under it
+-- (2026-12-04, the user's pick A of /workspace/alt-medals-sheet.png: "one
+-- row of medallions with radial level progress, similar to the professions
+-- window") a profession a medallion, shared across the row: its icon in a
+-- ring, its skill in ticks round it lit clockwise from the top (the
+-- professions window's secondaries, professions/window.lua), its name,
+-- skill and recipes under it; its tooltip the same
+local MEDAL_R, DIAL_N, MEDAL_TOP = 44, 60, 8
 local function SkillRow(page)
     return Pool(page, "skill", function()
         local r = CreateFrame("Frame", nil, page.skills)
-        r:SetHeight(SKILL_ROW - 4)
-        r.edge, r.icon = Icon(r, 18)
-        r.edge:SetPoint("TOPLEFT", 0, 0)
-        r.edge:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
-        r.name = ns.Text(r, 12)
-        r.name:SetPoint("LEFT", r.edge, "RIGHT", 8, 0)
-        r.count = ns.Text(r, 9)
-        r.count:SetPoint("RIGHT", r, "TOPRIGHT", -2, -9)
+        r:SetHeight(SKILL_ROW)
+        r.icon = ns.window.Ring(r, MEDAL_R)
+        r.icon:SetPoint("CENTER", r, "TOP", 0, -(MEDAL_TOP + 7 + MEDAL_R / 2))
+        r.ticks = {}
+        local radius = MEDAL_R / 2 + 7
+        for i = 1, DIAL_N do
+            local a = (i - 0.5) / DIAL_N * 2 * math.pi
+            local t = r:CreateTexture(nil, "ARTWORK", nil, 4)
+            t:SetSize(2, 5)
+            t:SetPoint("CENTER", r.icon, "CENTER", radius * math.sin(a), radius * math.cos(a))
+            if t.SetRotation then t:SetRotation(-a) end
+            r.ticks[i] = t
+        end
+        r.name = ns.Text(r, 13)
+        r.name:SetPoint("TOP", r.icon, "BOTTOM", 0, -12)
+        r.value = ns.Text(r, 11)
+        r.value:SetPoint("TOP", r.name, "BOTTOM", 0, -3)
+        r.count = ns.Text(r, 10)
+        r.count:SetPoint("TOP", r.value, "BOTTOM", 0, -2)
         r.count:SetTextColor(unpack(ns.colors.dim))
-        r.track = r:CreateTexture(nil, "BACKGROUND")
-        r.track:SetHeight(14)
-        r.track:SetPoint("TOPLEFT", 26, -21)
-        r.track:SetPoint("TOPRIGHT", -2, -21)
-        r.track:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.3)
-        r.fill = r:CreateTexture(nil, "ARTWORK")
-        r.fill:SetPoint("TOPLEFT", r.track)
-        r.fill:SetPoint("BOTTOMLEFT", r.track)
-        r.fill:SetColorTexture(FILL[1], FILL[2], FILL[3], 1)
-        r.value = ns.Text(r, 9)
-        r.value:SetPoint("CENTER", r.track)
+        r:EnableMouse(true)
+        r:SetScript("OnEnter", function(self)
+            ns.window.Outside(self)
+            GameTooltip:SetText(self.name:GetText() or "", GOLD[1], GOLD[2], GOLD[3])
+            GameTooltip:AddLine(self.value:GetText() or "", 1, 1, 1)
+            GameTooltip:AddLine(self.count:GetText() or "", unpack(ns.colors.dim))
+            if self.cast then
+                GameTooltip:AddLine(InCombatLockdown() and Tr["Not in combat."] or Tr["Click to open it."],
+                    unpack(ns.colors.dim))
+            end
+            GameTooltip:Show()
+        end)
+        r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        function r.Set(frac)
+            local lit = frac > 0 and math.max(1, math.floor(frac * DIAL_N + 0.5)) or 0
+            for i, t in ipairs(r.ticks) do
+                if i <= lit then t:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+                else t:SetColorTexture(0.2, 0.17, 0.11, 1) end
+            end
+        end
         return r
     end)
 end
 
+local RECIPE_ROW = 25
 local function RecipeRow(page)
     return Pool(page, "recipe", function()
+        -- (2026-12-04, the user's: its words larger)
         local r = CreateFrame("Button", nil, page.child)
-        r:SetHeight(20)
-        r.edge, r.icon = Icon(r, 18)
+        r:SetHeight(RECIPE_ROW - 1)
+        r.edge, r.icon = Icon(r, 20)
         r.edge:SetPoint("LEFT", 8, 0)
-        r.name = ns.Text(r, 12)
-        r.name:SetPoint("LEFT", r.edge, "RIGHT", 8, 0)
+        r.name = ns.Text(r, 14)
+        r.name:SetPoint("LEFT", r.edge, "RIGHT", 9, 0)
         r.name:SetPoint("RIGHT", -4, 0)
         r.name:SetJustifyH("LEFT")
         r.name:SetWordWrap(false)
@@ -416,26 +443,89 @@ local function Sorted(list, how)
 end
 
 -- the skills, two a row, primaries first (as recorded); the block's height
+-- (2026-12-04, the user's: "make the medallions clickable to shortcut to
+-- their windows", the playing character's) its professions that craft, by
+-- name: the spell that opens each (professions/window.lua's W.Learned)
+function Crafts()
+    local out = {}
+    if not W.Learned then return out end
+    local ok, learned = pcall(W.Learned)
+    for _, p in ipairs(ok and learned or {}) do
+        if p.name and p.crafts and p.spell then out[p.name] = p end
+    end
+    return out
+end
+
+-- The medallions' casts: a secure button each over the playing character's
+-- that craft, on the window's layer (never anchored to the window: placed
+-- over it by numbers, ns.window.Over), out of combat and while the page
+-- shows; a click casts the profession, which opens it (in the professions
+-- window). Gone while the window is dragged, back where it stops.
+local layer
+local function Casts()
+    if not layer or InCombatLockdown() then return end
+    local n = 0
+    local on = AW and AW.window:IsShown() and AW.Current() == prof and shown and shown.me
+    if on then
+        for _, r in ipairs(prof.parts.skill or {}) do
+            if r:IsShown() and r.cast then
+                n = n + 1
+                local b = layer.buttons[n]
+                if not b then
+                    b = CreateFrame("Button", nil, layer, "SecureActionButtonTemplate")
+                    b:RegisterForClicks("AnyUp", "AnyDown")
+                    b:SetAttribute("type", "spell")
+                    b.lit = b:CreateTexture(nil, "HIGHLIGHT")
+                    b.lit:SetTexture(ns.media .. "strips\\round")
+                    b.lit:SetBlendMode("ADD")
+                    b.lit:SetAllPoints()
+                    b.lit:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 0.18)
+                    b:SetScript("OnEnter", function(self)
+                        if self.cell then self.cell:GetScript("OnEnter")(self.cell) end
+                    end)
+                    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                    layer.buttons[n] = b
+                end
+                b.cell = r
+                b:SetAttribute("spell", r.cast)
+                b:SetShown(AW.Over(b, r.icon))
+            end
+        end
+    end
+    for i = n + 1, #layer.buttons do
+        local b = layer.buttons[i]
+        b.cell = nil
+        b:SetAttribute("spell", nil)
+        b:Hide()
+    end
+    if n > 0 then
+        RegisterStateDriver(layer, "visibility", "[combat] hide; show")
+    else
+        UnregisterStateDriver(layer, "visibility")
+        layer:Hide()
+    end
+end
+function prof.Showing() Casts() end
+
 local function Skills(page, skills, recipes)
     -- (before the block is laid out, the window's width less its insets)
     local across = page.skills:GetWidth() or 0
     if across < 2 then across = (AW.window:GetWidth() or 0) - 2 * ns.window.pad end
-    local half = math.floor((across - COLUMN_GAP) / 2)
+    local cell = across / math.max(1, #skills)
     for i, s in ipairs(skills) do
         local r = SkillRow(page)
-        local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
         r:ClearAllPoints()
-        r:SetPoint("TOPLEFT", col * (half + COLUMN_GAP), -(SKILLS_TOP + row * SKILL_ROW))
-        r:SetWidth(math.max(1, half))
+        r:SetPoint("TOPLEFT", (i - 1) * cell, 0)
+        r:SetWidth(math.max(1, cell))
         r.icon:SetTexture(s.icon)
         r.name:SetText(s.name or "")
-        r.name:SetTextColor(unpack(s.primary and GOLD or ns.colors.text))
-        local max = math.max(1, s.max or 1)
-        -- (the track: the column less the icon's room and the end's)
-        r.fill:SetWidth(math.max(0.01, math.max(1, half - 28) * math.min(1, (s.rank or 0) / max)))
+        r.name:SetTextColor(unpack(GOLD))
+        r.Set(math.min(1, (s.rank or 0) / math.max(1, s.max or 1)))
         r.value:SetText(format("%d / %d", s.rank or 0, s.max or 0))
         local known = recipes[s.name]
-        r.count:SetText(known and ns.Plural(#known, format(Tr["%d |4recipe:recipes;"], #known)) or "")
+        r.count:SetText(known and ns.Plural(#known, format(Tr["%d |4recipe:recipes;"], #known)) or Tr["No recipes"])
+        local mine = shown and shown.me and Crafts()[s.name]
+        r.cast = mine and mine.spell or nil
     end
     local none = Pool(page, "none", function()
         local t = ns.Text(page.skills, 11)
@@ -445,7 +535,7 @@ local function Skills(page, skills, recipes)
         return t
     end)
     none:SetShown(#skills == 0)
-    local tall = SKILLS_TOP + math.max(1, math.ceil(#skills / 2)) * SKILL_ROW
+    local tall = SKILL_ROW
     if #skills == 0 then tall = SKILLS_TOP + 24 end
     page.skills:SetHeight(tall)
     page.strip.At(tall)
@@ -466,6 +556,7 @@ function prof.Draw()
     local hide, level = Hidden(), shown and shown.e and shown.e.level
     page.sort.Draw()
     page.hide.Draw()
+    Casts()
     for name in pairs(recipes) do table.insert(names, name) end
     table.sort(names)
     for _, name in ipairs(names) do
@@ -486,6 +577,15 @@ function prof.Draw()
             h.name:SetText(name)
             h.count:SetText(#found == #recipes[name] and format("(%d)", #found)
                 or format(Tr["(%d of %d)"], #found, #recipes[name]))
+            -- hiding the grey, but none of this one's recorded yet (its window
+            -- not opened since they were): it says so
+            if hide.grey then
+                local known = false
+                for _, rec in ipairs(recipes[name]) do if rec.difficulty then known = true end end
+                if not known then
+                    h.count:SetText(h.count:GetText() .. "  |cff8a8478\194\183  " .. Tr["open it once to hide its grey"] .. "|r")
+                end
+            end
             y = y + FOLD + 2
             if not shut then
                 for _, rec in ipairs(Sorted(found, how)) do
@@ -501,7 +601,7 @@ function prof.Draw()
                     r.edge:SetColorTexture(c[1], c[2], c[3], 1)
                     r.name:SetText(rec.name)
                     r.name:SetTextColor(c[1], c[2], c[3])
-                    y = y + 21
+                    y = y + RECIPE_ROW
                 end
                 y = y + 4
             end
@@ -1066,9 +1166,19 @@ local function Build(page)
                     return n > 0 and format("%s  (%d)", Tr["Hide"], n) or Tr["Hide"]
                 end,
                 Items = function()
+                    -- (grey: nothing recorded of it until its professions are next opened)
+                    local known = false
+                    for _, list in pairs(type(Data().recipes) == "table" and Data().recipes or {}) do
+                        for _, rec in ipairs(list) do if rec.difficulty then known = true end end
+                    end
                     local out = {}
                     for _, o in ipairs(HIDES) do
-                        table.insert(out, { label = o.label, tip = o.tip, on = Hidden()[o.key], Click = function()
+                        local label, tip = o.label, o.tip
+                        if o.key == "grey" and not known then
+                            label = label .. "  |cff8a8478" .. Tr["(not recorded)"] .. "|r"
+                            tip = tip .. " " .. Tr["Open its professions once to record which they are."]
+                        end
+                        table.insert(out, { label = label, tip = tip, on = Hidden()[o.key], Click = function()
                             Hidden()[o.key] = not Hidden()[o.key] or nil
                             page.Refresh()
                         end })
@@ -1255,6 +1365,18 @@ local function Window()
         local p = AW.Current()
         if p and p ~= notes and p.Refresh then p.Refresh() end
     end)
+    -- the medallions' casts (Casts): their layer, gone while the window moves
+    layer = AW.Layer("MedalUIAltCasts")
+    AW.window:HookScript("OnDragStart", function()
+        if not InCombatLockdown() then
+            UnregisterStateDriver(layer, "visibility")
+            layer:Hide()
+        end
+    end)
+    AW.window:HookScript("OnDragStop", Casts)
+    AW.window:HookScript("OnMouseWheel", function() if IsControlKeyDown() then Casts() end end)
+    AW.window:HookScript("OnHide", Casts)
+    ns.On("PLAYER_REGEN_ENABLED", Casts)
     ns.professions.altWindow, ns.professions.altPages = AW, pages     -- (the harness reads them)
     return AW
 end
