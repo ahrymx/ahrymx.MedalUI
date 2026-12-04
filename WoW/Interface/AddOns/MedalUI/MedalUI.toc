@@ -80,6 +80,7 @@ strips\zone.lua
 strips\zonecontrols.lua
 strips\zoneroute.lua
 inventory\locks.lua
+inventory\iron.lua
 inventory\slots.lua
 inventory\bags.lua
 window\shell.lua

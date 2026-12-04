@@ -45,8 +45,30 @@ local _, ns = ...
 local Tr = ns.L
 
 local Container = C_Container
-local SLOT, GAP, TITLE = 37, 4, 16
+-- (2026-12-04, the user's pick "C2b", inventory/iron.lua) each slot in bar
+-- 1's socket, GAP clear between them. (Then their pick "D2" of
+-- /workspace/bags-axis-sheet.png: "more compact... the categories moved onto
+-- the left side like a y-axis label on a graph") no heading rows: each group
+-- (or bag) named down an axis AXIS wide at the left of its rows, its glyph
+-- (a bag's own icon) in a socket, its count under it, its colour's line down
+-- its rows; SEP more between two groups, an engraved rule in it.
+-- (Polished, 2026-12-04) each mark's socket in line with the slots' at the
+-- top and the body's edge, as the last slot's is at the other edge; its
+-- colour's line GAP short of the slots.
+local SLOT, GAP, AXIS, SEP = 37, 5, 36, 6
+local WELL = 22                                 -- a mark's socket
 local GOLD = ns.gold.light
+local I = ns.iron
+-- each group's colour, on its plate's stripe and in its name
+local HUES = {
+    new = { 0.95, 0.85, 0.45 }, equipment = { 0.43, 0.63, 0.86 }, consumable = { 0.84, 0.37, 0.31 },
+    quest = { 0.88, 0.71, 0.31 }, trade = { 0.47, 0.75, 0.43 }, other = { 0.69, 0.57, 0.88 },
+    junk = { 0.59, 0.55, 0.49 }, free = { 0.55, 0.51, 0.45 }, bag = { 0.77, 0.65, 0.34 },
+}
+local GLOW = "Interface\\Buttons\\UI-ActionButton-Border"
+-- each group's glyph (media/strips) on its axis
+local GLYPHS = { new = "plus", equipment = "character", consumable = "misc", quest = "quests",
+    trade = "profession", other = "collections", junk = "store", free = "view-grid" }
 
 -- The groups, in order, and what goes in each (the first that fits).
 local GROUPS = {
@@ -117,8 +139,18 @@ local function Fill(b, bag, slot, info)
     if ClearItemButtonOverlay then ClearItemButtonOverlay(b) end
     if b.SetHasItem then b:SetHasItem(texture) end
     if b.SetItemButtonTexture then b:SetItemButtonTexture(texture) end
+    -- (2026-12-04) empty, the template draws its empty slot's picture into
+    -- the icon (emptyBackgroundAtlas: Classic's winged backpack); the socket
+    -- is the empty slot here, so the icon goes (its keys left alone: a
+    -- template's field written by an addon is tainted)
+    local icon = b.icon or _G[b:GetName() .. "IconTexture"]
+    if icon and not texture then icon:Hide() end
     if SetItemButtonQuality then SetItemButtonQuality(b, info and info.quality, info and info.hyperlink, false,
         info and info.isBound) end
+    -- uncommon and better glow in their quality's colour, under the icon
+    local c = info and (info.quality or 0) >= 2 and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[info.quality]
+    if c then b.glow:SetVertexColor(c.r, c.g, c.b, 0.55) end
+    b.glow:SetShown(c and true or false)
     if SetItemButtonCount then SetItemButtonCount(b, info and info.stackCount) end
     if SetItemButtonDesaturated then SetItemButtonDesaturated(b, info and info.isLocked) end
     local quest = Container.GetContainerItemQuestInfo and Container.GetContainerItemQuestInfo(bag, slot)
@@ -243,9 +275,23 @@ function ns.Slots(spec)
             "ContainerFrameItemButtonTemplate")
         b:SetID(slot)
         b:SetSize(SLOT, SLOT)
-        local well = b:CreateTexture(nil, "BACKGROUND", nil, -7)
-        well:SetAllPoints()
-        well:SetColorTexture(0, 0, 0, 0.45)
+        -- the template's own slot art put away (its border, its empty
+        -- slot's picture): the socket is the slot now
+        local normal = b.GetNormalTexture and b:GetNormalTexture()
+        if normal then normal:SetAlpha(0) end
+        for _, t in ipairs({ b:GetRegions() }) do
+            if t.GetDrawLayer and t:GetObjectType() == "Texture" and t:GetDrawLayer() == "BACKGROUND" then
+                t:SetAlpha(0)
+            end
+        end
+        if b.ItemSlotBackground then b.ItemSlotBackground:SetAlpha(0) end
+        b.socket = I.Socket(b, b)
+        b.glow = b:CreateTexture(nil, "BACKGROUND", nil, -6)
+        b.glow:SetTexture(GLOW)
+        b.glow:SetBlendMode("ADD")
+        b.glow:SetSize(SLOT * 1.75, SLOT * 1.75)
+        b.glow:SetPoint("CENTER")
+        b.glow:Hide()
         b.itemLevel = ns.PlainText(b, 10)
         b.itemLevel:SetPoint("TOPLEFT", 2, -2)
         b.spare = ns.PlainText(b, 12)       -- on the free slot: how many there are
@@ -261,26 +307,85 @@ function ns.Slots(spec)
     end
 
     -- -------------------------------------------------------- the layout
-    local columns
+    local columns, left = nil, 0        -- left: the axis's room, in the views with one
     local function Place(b, i, top)
         local col, row = (i - 1) % columns, math.floor((i - 1) / columns)
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", body, "TOPLEFT", col * (SLOT + GAP), -(top + row * (SLOT + GAP)))
+        b:SetPoint("TOPLEFT", body, "TOPLEFT", left + col * (SLOT + GAP), -(top + row * (SLOT + GAP)))
         b:Show()
     end
 
     local function Rows(n) return math.ceil(n / columns) end
 
-    local function Heading(i, text, top)
+    -- the engraved rules between two groups
+    local rules = {}
+    local function Rule(i, top)
+        local t = rules[i]
+        if not t then
+            t = I.Rule(body)
+            rules[i] = t
+        end
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", body, "TOPLEFT", 4, -(top - (GAP + SEP) / 2 - 1))
+        t:SetPoint("TOPRIGHT", body, "TOPRIGHT", -4, -(top - (GAP + SEP) / 2 - 1))
+        t:Show()
+    end
+
+    -- a group's (or a bag's) mark on the axis, its rows tall: its glyph in a
+    -- socket (a bag's own icon in colour), its count under it, its colour's
+    -- line down its rows; its name in its tooltip (and .label, unshown)
+    local function Heading(i, text, top, rows, hue, count, glyph, icon)
         local h = headings[i]
         if not h then
-            h = ns.Text(body, 11)
-            h:SetTextColor(unpack(GOLD))
+            h = CreateFrame("Frame", nil, body)
+            h:SetWidth(AXIS - GAP)
+            h.well = CreateFrame("Frame", nil, h)
+            h.well:SetSize(WELL, WELL)
+            h.well:SetPoint("TOPLEFT", 0, 0)
+            h.socket = I.Socket(h.well, h.well)
+            h.glyph = h.well:CreateTexture(nil, "ARTWORK")
+            h.glyph:SetPoint("CENTER")
+            h.box = CreateFrame("Frame", nil, h)
+            h.box:SetSize(WELL + 6, 11)
+            h.box:SetPoint("TOP", h.well, "BOTTOM", 0, -1)
+            h.count = ns.PlainText(h.box, 10)
+            h.count:SetPoint("CENTER", 0, 0)
+            h.count:SetTextColor(unpack(ns.colors.dim))
+            h.stripe = h:CreateTexture(nil, "ARTWORK")
+            h.stripe:SetWidth(2)
+            h.stripe:SetPoint("TOPRIGHT", 0, -1)
+            h.stripe:SetPoint("BOTTOMRIGHT", 0, 1)
+            h.label = ns.Text(h, 11)
+            h.label:Hide()
+            h:EnableMouse(true)
+            h:SetScript("OnEnter", function(self)
+                ns.Tip(self, ns.window.OutsideTop, { title = self.label:GetText(),
+                    self.count:GetText() ~= "" and { "body", self.count:GetText() } or nil })
+            end)
+            h:SetScript("OnLeave", function() GameTooltip:Hide() end)
             headings[i] = h
         end
+        hue = hue or HUES.bag
         h:ClearAllPoints()
-        h:SetPoint("TOPLEFT", body, "TOPLEFT", 1, -top)
-        h:SetText(text)
+        h:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -top)
+        h:SetHeight(rows * (SLOT + GAP) - GAP)
+        h.stripe:SetColorTexture(hue[1], hue[2], hue[3], 0.8)
+        if icon then
+            h.glyph:SetTexture(icon)
+            h.glyph:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            h.glyph:SetVertexColor(1, 1, 1, 1)
+            h.glyph:SetSize(20, 20)
+        else
+            h.glyph:SetTexture(ns.media .. "strips\\" .. (glyph or "view-bags"))
+            h.glyph:SetTexCoord(0, 1, 0, 1)
+            -- (polished) larger, the hue lifted toward cream: at 14 in full
+            -- hue it read as a speck in its socket
+            h.glyph:SetVertexColor(hue[1] * 0.75 + 0.25, hue[2] * 0.75 + 0.24, hue[3] * 0.75 + 0.21, 1)
+            h.glyph:SetSize(16, 16)
+        end
+        h.label:SetText(text)
+        h.count:SetText(count and tostring(count) or "")
+        h.box:SetShown(count ~= nil)
         h:Show()
     end
 
@@ -310,13 +415,16 @@ function ns.Slots(spec)
             local items = list[bag]
             if #items > 0 then
                 n = n + 1
-                Heading(n, spec.Name(bag), top)
-                top = top + TITLE
+                if n > 1 then Rule(n - 1, top) end
+                local used = 0
+                for _, s in ipairs(items) do if s.info then used = used + 1 end end
+                Heading(n, spec.Name(bag), top, Rows(#items), HUES.bag, used .. "/" .. #items, nil,
+                    spec.Icon and spec.Icon(bag))
                 for i, s in ipairs(items) do Place(s.button, i, top) end
-                top = top + Rows(#items) * (SLOT + GAP) + GAP
+                top = top + Rows(#items) * (SLOT + GAP) + SEP
             end
         end
-        return top - GAP * 2, n
+        return top - GAP - SEP, n
     end
 
     -- The items in their groups, a heading over each; the free slots as one
@@ -340,19 +448,24 @@ function ns.Slots(spec)
                 end
             end
         end
-        for kind, b in pairs(firstFree) do b.spare:SetText(spare[kind]) end
+        local allFree = 0
+        for kind, b in pairs(firstFree) do
+            b.spare:SetText(spare[kind])
+            allFree = allFree + spare[kind]
+        end
         local top, n = 0, 0
         for _, g in ipairs(GROUPS) do
             local items = into[g.key]
             if #items > 0 then
                 n = n + 1
-                Heading(n, g.name, top)
-                top = top + TITLE
+                if n > 1 then Rule(n - 1, top) end
+                Heading(n, g.name, top, Rows(#items), HUES[g.key], g.key == "free" and allFree or #items,
+                    GLYPHS[g.key])
                 for i, b in ipairs(items) do Place(b, i, top) end
-                top = top + Rows(#items) * (SLOT + GAP) + GAP
+                top = top + Rows(#items) * (SLOT + GAP) + SEP
             end
         end
-        return top - GAP * 2, n
+        return top - GAP - SEP, n
     end
 
     function set.Refresh()
@@ -376,8 +489,10 @@ function ns.Slots(spec)
             end
         end
         for _, h in ipairs(headings) do h:Hide() end
+        for _, t in ipairs(rules) do t:Hide() end
         local height
         local view = spec.View()
+        left = set.Axis()
         if view == "groups" then
             height = Groups(list)
         elseif view == "bags" then
@@ -385,7 +500,7 @@ function ns.Slots(spec)
         else
             height = Grid(list)
         end
-        local width = columns * (SLOT + GAP) - GAP
+        local width = left + columns * (SLOT + GAP) - GAP
         height = math.max(height, SLOT)
         body:SetSize(width, height)
         return width, height
@@ -398,10 +513,13 @@ function ns.Slots(spec)
         end
     end
 
-    -- how many slots go across a width
-    function set.Fit(width) return math.max(1, math.floor((width + GAP) / (SLOT + GAP))) end
+    -- the axis's room at the left, in the views with one
+    function set.Axis() return spec.View() == "grid" and 0 or AXIS end
+
+    -- how many slots go across a width (the axis's room taken out)
+    function set.Fit(width) return math.max(1, math.floor((width - set.Axis() + GAP) / (SLOT + GAP))) end
 
     return set
 end
 
-ns.slotSize = { slot = SLOT, gap = GAP }
+ns.slotSize = { slot = SLOT, gap = GAP, axis = AXIS }

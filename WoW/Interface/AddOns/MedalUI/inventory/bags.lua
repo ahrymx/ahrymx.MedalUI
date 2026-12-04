@@ -35,8 +35,19 @@ local _, ns = ...
 local Tr = ns.L
 
 local Container = C_Container
-local SLOT, GAP, PAD = 37, 4, 8
-local HEAD, RULE, FOOT = 38, 32, 24
+-- (2026-12-04, the user's pick "C2b" of /workspace/bags-C2b-iron-plates.png)
+-- the window is Unbound bar 1's plate (inventory/iron.lua): its rim round
+-- it, its pieces cut into it. (Round 4, their pick "D2" of
+-- /workspace/bags-axis-sheet.png: "windows head turned into medalui's house
+-- style... search bar and sort options replaces title") the head the
+-- floating window's (window/shell.lua): its medallion over the corner, a
+-- band across the top, the step under it; on the band the search and the
+-- buttons. PAD inside the rim; the body HEAD down; the foot plate FOOT tall.
+local SLOT, GAP, PAD = 37, 5, 16
+local HEAD, FOOT = 52, 44               -- (the step's foot at 45: the medallion's base and 2)
+local MEDAL, KEY, PITCH = 46, 24, 26    -- the medallion (the shell's), the head's buttons, their spacing
+local NUDGE = 3                         -- the medallion up and out over the corner (the shell's)
+local I = ns.iron
 local COLUMNS_MIN, COLUMNS_MAX = 8, 24
 local GOLD = ns.gold.light
 local GOLD_D = ns.gold.dark
@@ -98,10 +109,34 @@ local function BagName(bag)
     return format(Tr["Bag %d"], bag)
 end
 
-local function Money()
+-- A bag's icon, for its mark on the axis (inventory/slots.lua): the
+-- backpack's and the key ring's the game's art, the others the bag's own.
+local function BagIcon(bag)
+    if bag == 0 then return "Interface\\Buttons\\Button-Backpack-Up" end
+    if bag == KeyRing() then return "Interface\\ContainerFrame\\KeyRing-Bag-Icon" end
+    local ok, inv = pcall(Container.ContainerIDToInventoryID or function() end, bag)
+    return ok and inv and GetInventoryItemTexture and GetInventoryItemTexture("player", inv) or nil
+end
+
+-- the money as gold, silver and copper (those above the first not left out)
+local function Coins()
     local copper = GetMoney and GetMoney() or 0
-    if GetMoneyString then return GetMoneyString(copper, true) end
-    return string.format(Tr["%dg %ds %dc"], math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
+    return math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+end
+
+-- the free slots by kind: the bags', and the reagent bag's when there is one
+local function Spare()
+    local reagent, ring = ReagentBag(), KeyRing()
+    local spare, total, rSpare, rTotal = 0, 0, 0, 0
+    for _, bag in ipairs(Bags()) do
+        local n, f = Container.GetContainerNumSlots(bag), Container.GetContainerNumFreeSlots(bag)
+        if bag == reagent then
+            rSpare, rTotal = f, n
+        elseif bag ~= ring then
+            spare, total = spare + f, total + n
+        end
+    end
+    return spare, total, rSpare, rTotal
 end
 
 local function Free()
@@ -125,13 +160,110 @@ local function Paint()
     for _, v in ipairs(VIEWS) do head:Set(v.key, { selected = ns.db.bagsView == v.key }) end
 end
 
+-- the foot plate: the coins in their recesses, a channel for each kind of
+-- free slot, filled as far as they are used. (2026-12-04, polished: at 9
+-- columns the copper ran under "Bags") laid to fit the plate: the kinds by
+-- name when there is room (full), by name on a shorter channel (short), by
+-- glyph on it (compact), and the copper left out when even that is too wide.
+local FOOT_IN, FOOT_RIGHT, FOOT_GAP = 12, 26, 10        -- the coins' start, the bars' end (clear of the dots), between
+local BAR_FULL, BAR_COMPACT = 58, 40
+-- the steps, widest first: the bar's width, and the kind by glyph
+local STEPS = { { mode = "full", bar = BAR_FULL }, { mode = "short", bar = BAR_COMPACT },
+    { mode = "compact", bar = BAR_COMPACT, glyph = true } }
+local function Bar(f, k, step)
+    local w, compact = step.bar, step.glyph or false
+    f.label:SetShown(not compact)
+    f.glyph:SetShown(compact)
+    f.label:SetText(k.name)
+    f.glyph:SetTexture(ns.media .. "strips\\" .. k.glyph)
+    f.bar:ClearAllPoints()
+    f.bar:SetPoint("LEFT", compact and f.glyph or f.label, "RIGHT", compact and 4 or 6, 0)
+    f.bar:SetWidth(w)
+    for t, tick in ipairs(f.ticks) do
+        tick:ClearAllPoints()
+        tick:SetPoint("LEFT", f.bar, "LEFT", w * t / 10, 0)
+    end
+    f.recess.Fit()
+    f.count:SetText(tostring(k.spare))
+    f.bar:SetMinMaxValues(0, math.max(1, k.total))
+    f.bar:SetValue(k.total - k.spare)
+    local head = compact and 12 + 4 or f.label:GetStringWidth() + 6
+    f:SetWidth(head + w + 6 + math.max(14, f.count:GetStringWidth()))
+    return f:GetWidth()
+end
+
+local function Foot()
+    local g, s, c = Coins()
+    local amounts = { g, s, c }
+    local widths, shown = {}, {}
+    for i, v in ipairs(amounts) do
+        local coin = money[i]
+        shown[i] = v > 0 or i == 3 or (i == 2 and g > 0)
+        coin.text:SetText(tostring(v))
+        widths[i] = coin.text:GetStringWidth() + 26
+    end
+    local spare, total, rSpare, rTotal = Spare()
+    local kinds = { { name = Tr["Bags"], glyph = "view-bags", spare = spare, total = total } }
+    if rTotal > 0 then
+        table.insert(kinds, { name = Tr["Reagents"], glyph = "profession", spare = rSpare, total = rTotal })
+    end
+    local room = (window:GetWidth() or 0) - 18                  -- the plate: in by 9 at each side
+    local function CoinsWidth()
+        local w = 0
+        for i = 1, 3 do if shown[i] then w = w + widths[i] + 8 end end
+        return w - 8
+    end
+    local function BarsWidth(step)
+        local w = 0
+        for i, k in ipairs(kinds) do w = w + Bar(free[i], k, step) + (i > 1 and 14 or 0) end
+        return w
+    end
+    local function Fits(step) return FOOT_IN + CoinsWidth() + FOOT_GAP + BarsWidth(step) + FOOT_RIGHT <= room end
+    local step, mode = STEPS[#STEPS], nil
+    for _, st in ipairs(STEPS) do
+        if Fits(st) then
+            step, mode = st, st.mode
+            break
+        end
+    end
+    if not mode then
+        mode = "compact"
+        if g > 0 then
+            mode = "no copper"
+            shown[3] = false
+        end
+    end
+    BarsWidth(step)
+    money.mode = mode
+    local x = FOOT_IN
+    for i, coin in ipairs(money) do
+        coin:SetShown(shown[i])
+        if shown[i] then
+            coin:SetWidth(widths[i])
+            coin:ClearAllPoints()
+            coin:SetPoint("LEFT", money.plate, "LEFT", x, 0)
+            x = x + widths[i] + 8
+        end
+    end
+    local right = -FOOT_RIGHT
+    for i = #free, 1, -1 do
+        local f = free[i]
+        f:SetShown(kinds[i] ~= nil)
+        if kinds[i] then
+            f:ClearAllPoints()
+            f:SetPoint("RIGHT", money.plate, "RIGHT", right, 0)
+            right = right - f:GetWidth() - 14
+        end
+    end
+    free.text = Free()
+end
+
 local function Refresh()
     if not window then return end
     dirty = false
     local width, height = set.Refresh()
     window:SetSize(width + PAD * 2, height + HEAD + FOOT + PAD)
-    money:SetText(Money())
-    free:SetText(Free())
+    Foot()
     Paint()
 end
 
@@ -265,10 +397,10 @@ local function PlaceBagSlots()
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", drawer.inner, "TOPLEFT", x, -DRAWER_PAD)
         b:SetSize(w, DRAWER_SLOT)
-        x = x + w + GAP
+        x = x + w + 4                 -- (the drawer's own gap, not the slots')
     end
     placing = false
-    drawer.full = x - GAP + DRAWER_PAD
+    drawer.full = x - 4 + DRAWER_PAD
     drawer.inner:SetSize(drawer.full, DRAWER_SLOT + 2 * DRAWER_PAD)
 end
 
@@ -326,28 +458,28 @@ local function Drawer()
     drawer:Hide()
 end
 
--- The title: Bags, which opens and closes the drawer.
+-- The title: the bags' medallion (2026-12-04, the user's: "the bags text in
+-- the upper-left should be replaced with a medallion"), which opens and
+-- closes the drawer.
 local function Title()
     local b = CreateFrame("Button", nil, window)
-    b:SetPoint("TOPLEFT", PAD - 2, -PAD + 2)
-    b:SetHeight(20)
-    b.label = ns.Text(b, 13)
-    b.label:SetPoint("LEFT", 2, 0)
-    b.label:SetText(Tr["Bags"])
-    b.label:SetTextColor(unpack(GOLD))
-    b:SetWidth(b.label:GetStringWidth() + 4)
+    b:SetPoint("CENTER", window, "TOPLEFT", MEDAL / 2 - NUDGE, -(MEDAL / 2 - NUDGE))
+    b:SetSize(MEDAL, MEDAL)
+    b:SetFrameLevel(window:GetFrameLevel() + 10)
+    b.medal = I.Medallion(b, MEDAL, "view-bags")
+    b.medal.Place("CENTER", b, "CENTER")
     b:SetScript("OnClick", function()
         if not drawer then Drawer() end
         drawer:SetShown(not drawer:IsShown())
     end)
     b:SetScript("OnEnter", function(self)
-        self.label:SetTextColor(1, 1, 1)
+        self.medal.glyph:SetVertexColor(1, 1, 1, 1)
         ns.Tip(self, ns.window.OutsideTop, { title = drawer and drawer:IsShown() and Tr["Hide your bags' slots."]
             or Tr["Show your bags' slots: put a bag in, swap one or take one out."], color = ns.colors.white,
                 wrap = true })
     end)
     b:SetScript("OnLeave", function(self)
-        self.label:SetTextColor(unpack(GOLD))
+        self.medal.glyph:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 1)
         GameTooltip:Hide()
     end)
     window.title = b
@@ -357,14 +489,16 @@ end
 -- ---------------------------------------------------------- the corner
 -- Six dots in a stair, the corner's mark: dragging them sets the columns.
 local function Columns(width)
-    local n = math.floor((width - 2 * PAD + GAP) / (SLOT + GAP) + 0.5)
+    local n = math.floor((width - 2 * PAD - (set and set.Axis() or 0) + GAP) / (SLOT + GAP) + 0.5)
     return math.max(COLUMNS_MIN, math.min(COLUMNS_MAX, n))
 end
 
 local function Grip()
     local g = CreateFrame("Button", "MedalUIBagsGrip", window)
     g:SetSize(12, 12)
-    g:SetPoint("BOTTOMRIGHT", -3, 3)
+    -- (2026-12-04, polished) on the foot plate's end, not over the rim's corner
+    g:SetPoint("BOTTOMRIGHT", window.money.plate, "BOTTOMRIGHT", -8, 7)
+    g:SetFrameLevel(window.money.plate:GetFrameLevel() + 2)
     g.dots = {}
     for row = 0, 2 do
         for col = 0, 2 - row do         -- three dots on the bottom, one at the top
@@ -416,25 +550,15 @@ local function Build()
         Remember()
     end)
     window:Hide()
-    local edge = window:CreateTexture(nil, "BACKGROUND", nil, 1)
-    edge:SetAllPoints()
-    edge:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
-    local bg = window:CreateTexture(nil, "BACKGROUND", nil, 2)
-    bg:SetPoint("TOPLEFT", 1, -1)
-    bg:SetPoint("BOTTOMRIGHT", -1, 1)
-    bg:SetColorTexture(ns.colors.ink[1], ns.colors.ink[2], ns.colors.ink[3], 0.94)
+    window.plate = I.Box(window)
+    window.band = I.Head(window)
 
     local title = Title()
-    local rule = window:CreateTexture(nil, "ARTWORK")
-    rule:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
-    rule:SetPoint("TOPLEFT", PAD, -RULE)
-    rule:SetPoint("TOPRIGHT", -PAD, -RULE)
-    rule:SetHeight(1)
-    window.rule = rule
+    window.rule = window.band.hair
 
-    -- the head's buttons, one joined row in the corner (ns.window.Segments),
-    -- from the top border down to the rule: the views, Sort, and the cross,
-    -- each a glyph (art/strips), its name and what it does in its tooltip
+    -- the head's buttons on the band: the views, Sort, and (apart) the
+    -- cross, each a glyph (art/strips), its name and what it does in its
+    -- tooltip; the view in use gold, a gold line under it
     local items = {}
     for _, v in ipairs(VIEWS) do
         table.insert(items, { key = v.key, label = v.name, icon = v.icon, group = "views",
@@ -445,22 +569,116 @@ local function Build()
         tip = function() return Tr["Sort the bags, as the game sorts them."] end })
     table.insert(items, { key = "close", label = Tr["Close"], icon = "close", group = "close",
         click = function() CloseAllBags() end })
-    head = ns.window.Segments(window, { height = RULE + 1, fit = true, items = items })
-    head:SetPoint("TOPRIGHT")
+    local APART = 6                     -- the cross set apart, a line between
+    head = CreateFrame("Frame", nil, window)
+    head:SetSize((#items - 1) * PITCH + APART + KEY, KEY)
+    head:SetPoint("TOPRIGHT", -8, -(I.HEAD_MID - KEY / 2))
+    head.byKey, head.buttons = {}, {}
+    local DIM = { 0.67, 0.65, 0.59 }
+    for i, it in ipairs(items) do
+        local b = CreateFrame("Button", nil, head)
+        b:SetSize(KEY, KEY)
+        b:SetPoint("LEFT", (i - 1) * PITCH + (it.key == "close" and APART or 0), 0)
+        b.data = it
+        b.glyph = b:CreateTexture(nil, "ARTWORK")
+        b.glyph:SetSize(14, 14)
+        b.glyph:SetPoint("CENTER")
+        b.glyph:SetTexture(ns.media .. "strips\\" .. it.icon)
+        b.lit = b:CreateTexture(nil, "OVERLAY")
+        -- (polished) as wide as the glyph, clear of the band's gold line
+        b.lit:SetSize(14, 1)
+        b.lit:SetPoint("BOTTOM", 0, 3)
+        b.lit:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+        b.lit:Hide()
+        b.mark, b.icon = b.lit, b.glyph          -- (as the joined rows name them)
+        local hl = b:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints()
+        hl:SetColorTexture(1, 0.92, 0.75, 0.08)
+        -- its word, for its tooltip (and the harness)
+        b.label = b:CreateFontString(nil, "OVERLAY")
+        b.label:SetFontObject(GameFontNormalSmall)
+        b.label:SetText(it.label)
+        b.label:Hide()
+        local function Tint(self)
+            local c = (self.selected or self:IsMouseOver()) and GOLD or DIM
+            self.glyph:SetVertexColor(c[1], c[2], c[3], 1)
+            self.label:SetTextColor(c[1], c[2], c[3])
+        end
+        b.Tint = Tint
+        b:SetScript("OnClick", function() it.click() end)
+        b:SetScript("OnEnter", function(self)
+            Tint(self)
+            ns.Tip(self, ns.window.OutsideTop, { title = it.label, it.tip and { "body", it.tip() } or nil })
+        end)
+        b:SetScript("OnLeave", function(self)
+            Tint(self)
+            GameTooltip:Hide()
+        end)
+        Tint(b)
+        head.byKey[it.key] = b
+        head.buttons[i] = b
+        if it.key == "close" then
+            local line = head:CreateTexture(nil, "ARTWORK")
+            line:SetSize(1, 16)
+            line:SetPoint("CENTER", b, "LEFT", -(PITCH - KEY + APART) / 2, 0)
+            line:SetColorTexture(0.05, 0.05, 0.05, 0.8)
+        end
+    end
+    function head:Set(key, state)
+        local b = self.byKey[key]
+        if not b then return end
+        b.selected = state.selected and true or false
+        b.lit:SetShown(b.selected)
+        b.Tint(b)
+    end
     window.head = head
 
+    -- the search in a recess of its own; the template's frame put away.
+    -- (2026-12-04, the user's: "search bar could be improved") centred on
+    -- the band as it shows (the rim over its top), its recess let the iron
+    -- through a little, the glass a dim gold; held, the glass gold and a
+    -- gold line along the recess's floor
+    local SEARCH_H = 18
     search = CreateFrame("EditBox", "MedalUIBagsSearch", window, "SearchBoxTemplate")
-    search:SetHeight(20)
-    search:SetPoint("LEFT", title, "RIGHT", 12, 0)
-    search:SetPoint("RIGHT", head, "LEFT", -8, 0)
+    search:SetHeight(SEARCH_H)
+    search:SetPoint("TOPLEFT", window, "TOPLEFT", MEDAL - NUDGE + 13, -(I.HEAD_MID - SEARCH_H / 2))
+    search:SetPoint("RIGHT", head, "LEFT", -10, 0)
     search:SetAutoFocus(false)
+    for _, key in ipairs({ "Left", "Middle", "Right" }) do
+        if search[key] then search[key]:SetAlpha(0) end
+    end
+    search.recess = I.Recess(search, search, 22, nil, nil, { 6, 3 }, 2)
+    search.recess.SetAlpha(0.85)
+    search.focus = search:CreateTexture(nil, "ARTWORK")
+    search.focus:SetHeight(1)
+    search.focus:SetPoint("BOTTOMLEFT", search.recess.left, "BOTTOMLEFT", 4, 3)
+    search.focus:SetPoint("BOTTOMRIGHT", search.recess.right, "BOTTOMRIGHT", -4, 3)
+    search.focus:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.7)
+    search.focus:Hide()
+    local GLASS = { 0.72, 0.62, 0.42 }
+    local function Glass(c)
+        if search.searchIcon then search.searchIcon:SetVertexColor(c[1], c[2], c[3]) end
+    end
+    Glass(GLASS)
+    if search.Instructions then search.Instructions:SetTextColor(unpack(ns.colors.dim)) end
+    if search.clearButton and search.clearButton.texture then
+        search.clearButton.texture:SetVertexColor(GLASS[1], GLASS[2], GLASS[3])
+    end
+    search:HookScript("OnEditFocusGained", function()
+        search.focus:Show()
+        Glass(GOLD)
+    end)
+    search:HookScript("OnEditFocusLost", function()
+        search.focus:Hide()
+        Glass(GLASS)
+    end)
     search:HookScript("OnTextChanged", function(self)
         if Container.SetItemSearch then Container.SetItemSearch(self:GetText()) end
     end)
 
     body = CreateFrame("Frame", nil, window)
     body:SetPoint("TOPLEFT", PAD, -HEAD)
-    set = ns.Slots{ prefix = "MedalUIBags", body = body, Bags = Bags, Name = BagName, Size = Size,
+    set = ns.Slots{ prefix = "MedalUIBags", body = body, Bags = Bags, Name = BagName, Size = Size, Icon = BagIcon,
         All = function() return Bags(true) end,
         Columns = function() return ns.db.bagsColumns end, View = function() return ns.db.bagsView end,
         Apart = function(bag)
@@ -468,12 +686,65 @@ local function Build()
             return bag == ReagentBag()
         end }
 
-    money = ns.PlainText(window, 11)
-    money:SetPoint("BOTTOMLEFT", PAD, PAD - 2)
-    free = ns.PlainText(window, 11)
-    free:SetPoint("BOTTOMRIGHT", -PAD - 8, PAD - 2)     -- clear of the corner's dots
+    -- the foot plate (the Zone tab's): the coins, each in its recess; the
+    -- free slots of each kind, a channel filled as far as they are used,
+    -- notched every tenth
+    local plate = I.Plate(window)
+    plate:SetHeight(26)
+    plate:SetPoint("BOTTOMLEFT", 9, 9)
+    plate:SetPoint("BOTTOMRIGHT", -9, 9)
+    money = { plate = plate }
+    local COINS = { "Interface\\MoneyFrame\\UI-GoldIcon", "Interface\\MoneyFrame\\UI-SilverIcon",
+        "Interface\\MoneyFrame\\UI-CopperIcon" }
+    for i, file in ipairs(COINS) do
+        local coin = CreateFrame("Frame", nil, plate)
+        coin:SetHeight(16)
+        coin.recess = I.Recess(coin, coin, 16)
+        coin.icon = coin:CreateTexture(nil, "ARTWORK")
+        coin.icon:SetSize(12, 12)
+        coin.icon:SetPoint("LEFT", 4, 0)
+        coin.icon:SetTexture(file)
+        coin.text = ns.PlainText(coin, 11)
+        coin.text:SetPoint("LEFT", coin.icon, "RIGHT", 4, 0)
+        money[i] = coin
+    end
+    free = {}
+    for i = 1, 2 do
+        local f = CreateFrame("Frame", nil, plate)
+        f:SetHeight(16)
+        f.label = I.Engrave(ns.PlainText(f, 11))
+        f.label:SetPoint("LEFT")
+        f.label:SetTextColor(unpack(ns.colors.dim))
+        f.glyph = f:CreateTexture(nil, "ARTWORK")
+        f.glyph:SetSize(12, 12)
+        f.glyph:SetPoint("LEFT")
+        f.glyph:SetVertexColor(unpack(ns.colors.dim))
+        f.glyph:Hide()
+        f.bar = CreateFrame("StatusBar", nil, f)
+        f.bar:SetSize(58, 8)
+        f.bar:SetPoint("LEFT", f.label, "RIGHT", 6, 0)
+        f.bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+        f.bar:SetStatusBarColor(GOLD[1] * 0.95, GOLD[2] * 0.85, GOLD[3] * 0.7)
+        f.recess = I.Recess(f.bar, f.bar, 12, "BACKGROUND", -1, 3.5, 3.5)
+        f.ticks = {}
+        for t = 1, 9 do
+            local tick = f.bar:CreateTexture(nil, "OVERLAY")
+            tick:SetSize(1, 8)
+            tick:SetPoint("LEFT", f.bar, "LEFT", 58 * t / 10, 0)
+            tick:SetColorTexture(0, 0, 0, 0.5)
+            f.ticks[t] = tick
+        end
+        f.count = ns.PlainText(f, 11)
+        f.count:SetPoint("LEFT", f.bar, "RIGHT", 6, 0)
+        f:EnableMouse(true)
+        f:SetScript("OnEnter", function(self)
+            ns.Tip(self, ns.window.OutsideTop, { title = free.text })
+        end)
+        f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        free[i] = f
+    end
+    window.money, window.free = money, free
     Grip()
-    free:SetTextColor(unpack(ns.colors.dim))
 
     window:SetScript("OnShow", function()
         Anchor()

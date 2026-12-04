@@ -21794,7 +21794,10 @@ if bagsPass then
     -- a slot's place in the body: column, and its top in pixels
     local function at(b)
         local p = b.points.TOPLEFT
-        return string.format("%d,%d", p[3] / 41, -p[4])
+        -- (2026-12-04) a slot and its gap, past the axis in the views with one
+        local size = ns.slotSize
+        local left = ns.db.bagsView == "grid" and 0 or size.axis
+        return string.format("%d,%d", (p[3] - left) / (size.slot + size.gap), -p[4])
     end
     local function slot(bag, i) return _G["MedalUIBagsItem" .. bag .. "_" .. i] end
     local function grid(tag)
@@ -21826,10 +21829,14 @@ if bagsPass then
                 "id=" .. tostring(_G["MedalUIBagsBag" .. bag] and _G["MedalUIBagsBag" .. bag]:GetID()),
                 table.concat(items, "; "))
         end
+        -- (2026-12-04) each heading a plate: its name, where, its count
         local heads = {}
         for _, r in ipairs(_G.MedalUIBagsBag0.parent.all_) do
-            if r.kind == "FontString" and r.shown and r.text then
-                table.insert(heads, r.text .. "@" .. -r.points.TOPLEFT[4])
+            if r.stripe and r.shown then
+                -- (2026-12-04, round 4) its mark on the axis: its glyph (a bag's icon), its rows' height
+                table.insert(heads, r.label.text .. "@" .. -r.points.TOPLEFT[4]
+                    .. (r.box.shown and "(" .. tostring(r.count.text) .. ")" or "")
+                    .. "[" .. tostring(r.glyph.texture):match("[^\\]+$") .. " h=" .. tostring(r.h) .. "]")
             end
         end
         if #heads > 0 then print("  headings", table.concat(heads, ", ")) end
@@ -21839,11 +21846,36 @@ if bagsPass then
         for _, r in ipairs(parts()) do
             if r.kind == "Button" and r.label then table.insert(labels, name(r) .. (r.data and r.data.icon and "(" .. r.data.icon .. ")" or "")) end
         end
+        -- (2026-12-04) the foot plate's: the coins shown, each kind's free slots
         local texts = {}
-        for _, r in ipairs(w.all_) do
-            if r.kind == "FontString" and r.text then table.insert(texts, r.text) end
+        for _, c in ipairs(w.money) do if c.shown then table.insert(texts, c.text.text) end end
+        for _, f in ipairs(w.free) do
+            if f.shown then
+                table.insert(texts, f.label.text .. " " .. f.count.text .. " bar=" .. tostring(f.bar.value) .. "/" .. tostring(f.bar.max))
+            end
         end
         print(tag, "buttons=" .. table.concat(labels, "|"), "texts=" .. table.concat(texts, "|"))
+    end
+    -- (2026-12-04, polished) the foot plate laid to fit: its mode, where the
+    -- coins end and the bars start along the plate, and that they stay apart
+    local function foot(tag)
+        local plate = w.w - 18
+        local coins, bars = 0, plate
+        for _, c in ipairs(w.money) do
+            if c.shown then coins = math.max(coins, c.points.LEFT[3] + c.w) end
+        end
+        for _, f in ipairs(w.free) do
+            if f.shown then bars = math.min(bars, plate + f.points.RIGHT[3] - f.w) end
+        end
+        local kinds = {}
+        for _, f in ipairs(w.free) do
+            if f.shown then
+                table.insert(kinds, (f.glyph.shown and "glyph:" .. tostring(f.glyph.texture):match("[^\\]+$") or f.label.text)
+                    .. " bar=" .. f.bar.w)
+            end
+        end
+        print(tag, "mode=" .. tostring(w.money.mode), string.format("plate=%d coins end=%d bars start=%d", plate, coins, bars),
+            "apart=" .. tostring(bars - coins >= 10), table.concat(kinds, " "))
     end
     local function blizz(tag)
         local parents, open = {}, {}
@@ -22208,9 +22240,19 @@ if bagsPass then
     print("bags.sort", W.sorted)
 
     -- 8. options: eight across, no item levels
+    foot("bags.foot ten across")
     ns.SetOption("bagsColumns", 8)
     page.settings.bagsItemLevel:Set(false)
     grid("bags.eight across")
+    foot("bags.foot eight across")
+    do  -- a fortune: six figures of gold at eight across
+        local get = GetMoney
+        GetMoney = function() return 123456 * 10000 + 45 * 100 + 67 end
+        w.scripts.OnShow(w)
+        foot("bags.foot eight across, rich")
+        GetMoney = get
+        w.scripts.OnShow(w)
+    end
     ns.SetOption("bagsColumns", 10)
     page.settings.bagsItemLevel:Set(true)
 
@@ -22311,10 +22353,10 @@ if bagsPass then
     -- buttons joined (left+width), dividers between the groups
     do
         local h, t = w.head, {}
+        -- (2026-12-04) each in its socket, KEY + 7 apart
         for _, b in ipairs(h.buttons) do
-            if b.shown then table.insert(t, b.data.label .. "@" .. b.points.TOPLEFT[3] .. "+" .. b.w) end
+            if b.shown then table.insert(t, b.data.label .. "@" .. b.points.LEFT[3] .. "+" .. b.w) end
         end
-        for _, g in ipairs(h.gaps) do table.insert(t, "gap@" .. g) end
         print("bags.head", "at=" .. tostring(h.points.TOPRIGHT and h.points.TOPRIGHT[3] .. "," .. h.points.TOPRIGHT[4]),
             "size=" .. h.w .. "x" .. h.h, table.concat(t, " "),
             "search right=" .. tostring(_G.MedalUIBagsSearch.points.RIGHT[1] == h and "head" or "?"))
@@ -22390,12 +22432,7 @@ if bagsPass then
         PutKeyInKeyRing = function() put = put + 1 end
         fire("BAG_UPDATE_DELAYED")
         local ring = KeyRingButton
-        local function freeText()
-            for _, r in ipairs(w.all_) do
-                if r.kind == "FontString" and r.text and r.text:find("^Free") then return r.text end
-            end
-            return "?"
-        end
+        local function freeText() return tostring(w.free.text) end
         -- Blizzard's own tooltip (KeyRingMixin:BagSlotOnEnter), with ours hooked after it
         local lines = {}
         local addLine, show = GameTooltip.AddLine, GameTooltip.Show
@@ -22437,7 +22474,7 @@ if bagsPass then
         w.scripts.OnUpdate(w, 0.02)
         local heads = {}
         for _, r in ipairs(_G.MedalUIBagsBag0.parent.all_) do
-            if r.kind == "FontString" and r.shown and r.text then table.insert(heads, r.text) end
+            if r.stripe and r.shown then table.insert(heads, r.label.text) end
         end
         print("bags.keys by bag", table.concat(heads, ", "))
         ns.SetOption("bagsView", "groups")
@@ -22476,10 +22513,11 @@ if bagsPass then
     local g = _G.MedalUIBagsGrip
     local dots = {}
     for _, t in ipairs(g.dots) do table.insert(dots, t.points.BOTTOMRIGHT[3] .. "," .. t.points.BOTTOMRIGHT[4]) end
-    for _, r in ipairs(w.all_) do
-        if r.kind == "FontString" and r.points.BOTTOMRIGHT then
-            print("bags.free text", "right=" .. r.points.BOTTOMRIGHT[3], "clear of the dots=" .. tostring(-r.points.BOTTOMRIGHT[3] > 3 + 12))
-        end
+    -- (2026-12-04) the foot plate across the foot, inside the rim
+    do
+        local pl = w.money.plate
+        print("bags.foot plate", "h=" .. tostring(pl.h), "left=" .. pl.points.BOTTOMLEFT[3] .. "," .. pl.points.BOTTOMLEFT[4],
+            "right=" .. pl.points.BOTTOMRIGHT[3] .. "," .. pl.points.BOTTOMRIGHT[4])
     end
     print("bags.grip", "at=" .. g.points.BOTTOMRIGHT[3] .. "," .. g.points.BOTTOMRIGHT[4], "dots=" .. table.concat(dots, " "),
         "colour=" .. string.format("%.2f", g.dots[1].color[1]))
