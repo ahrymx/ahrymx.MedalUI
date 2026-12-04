@@ -3706,6 +3706,10 @@ L["Every fight one by one, and each member's spells, in a window of its own. Cli
     "Каждый бой по отдельности и заклинания каждого участника в отдельном окне. "
     .. "Щелчок по участнику тоже открывает его."
 L["Fights"] = "Бои"
+L["Wide work first up to"] = "Сначала широкие задачи до"
+L["Among the Guide's wide work (kills or loot over a wide area), quests with no more than this many left to do, over all their objectives, go before those with more. 0: by distance only."] =
+    "Среди широких задач гида (убийства или добыча на большой территории) задания, у которых осталось "
+    .. "сделать не больше этого числа по всем целям, идут раньше тех, у которых больше. 0: только по расстоянию."
 L["No one in this fight."] = "В этом бою никого нет."
 L["Nothing for them in this fight."] = "В этом бою у него ничего нет."
 L["Their spells"] = "Его заклинания"

@@ -40,7 +40,9 @@
 --             depending on which is closest"; picks first had a tier of
 --             their own, ahead, and that was too keen on them)
 --   2 turnin  quests done, to hand in
---   3 large   the rest: counts of kills or loot over a wide area
+--   3 large   the rest: counts of kills or loot over a wide area; those with
+--             no more than zoneWidePriority counts left first (the user's,
+--             2026-12-04), then those with more
 -- Within a tier the nearest first, in steps of STEP yards; in one step,
 -- quests to take by experience for the trip ((xp + half the chain's xp to
 -- come) / (seconds + 30)), then the order they had. The one at the head
@@ -91,8 +93,15 @@ local MOST = 60                         -- places kept of each creature or objec
 local NEAR, NEAR_CHAIN = 300, 700      -- yards to a hand-in that goes first; its chain going on
 local TIER = { pick = 1, small = 1, turnin = 2, large = 3 }
 G.TIER = TIER
--- a hand-in near enough goes ahead of every tier
-local function Tier(g) return g.near and 0 or TIER[g.kind] end
+-- a hand-in near enough goes ahead of every tier. (2026-12-04, the user's:
+-- "a slider option for wide work priority") wide work with more counts
+-- left than zoneWidePriority (0: off) goes after the rest of its tier
+local function Tier(g)
+    if g.near then return 0 end
+    local most = ns.db.zoneWidePriority or 0
+    if g.kind == "large" and most > 0 and g.left and g.left > most then return TIER.large + 0.5 end
+    return TIER[g.kind]
+end
 local floor, sqrt, huge = math.floor, math.sqrt, math.huge
 
 local function Try(fn, ...)
@@ -696,6 +705,20 @@ local function Picks(cont, wx, wy, level, held, here)
 end
 
 -- ------------------------------------------------------- the log's quests
+-- (2026-12-04) the counts left to do over its objectives not done: "3/10"
+-- leaves 7; one with no count, 1
+local function CountsLeft(q)
+    local sum = 0
+    for _, o in ipairs(q.objectives or {}) do
+        if not o.done and type(o.text) == "string" and not ns.IsSecret(o.text) then
+            local have, need = ns.questSource.Count(o)
+            sum = sum + math.max(0, need - have)
+        end
+    end
+    return sum
+end
+G.WorkLeft = CountsLeft
+
 -- Whether every objective left needs one more: "x/1", or no count at all.
 local function OneEach(q)
     for _, o in ipairs(q.objectives or {}) do
@@ -727,6 +750,7 @@ local function Held(q, cont, wx, wy, here, marks)
         end
         local spread = Spread(points, cont)
         if OneEach(q) or (spread and spread <= SMALL) then g.kind = "small" end
+        g.left = CountsLeft(q)
     end
     if not g.where and here then
         -- no place known: the quest's own map (the game's, or its zone's in the log)

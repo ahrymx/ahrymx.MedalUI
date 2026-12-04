@@ -9356,6 +9356,40 @@ if sidePass then
                 quests[201].objectives, quests[201].finishedBy = was201, nil
                 G.Reset()
                 plan("dungeon quests back")
+                -- (2026-12-04, the user's) wide work first up to a count left:
+                -- 102 and 201 both wide work at one distance, 102 with 18 left
+                -- (2/20), 201 with 2 (18/20 and one done); off, by id; at 10,
+                -- 201 first; at 1, neither is within it: by id again
+                local was102 = quests[102].objectives
+                quests[102].objectives = { { { 1001 } } }
+                ns.questSource.Log = function(...)
+                    local list = log(...)
+                    for _, q in ipairs(list) do
+                        if q.id == 102 then q.state, q.objectives = 0, { { text = "Defias slain: 2/20", done = false } } end
+                        if q.id == 201 then
+                            q.state, q.objectives = 0, { { text = "Defias slain: 18/20", done = false },
+                                { text = "Gath'Ilzogg slain: 1/1", done = true } }
+                        end
+                    end
+                    return list
+                end
+                local function wide(tag, v)
+                    ns.db.zoneWidePriority = v
+                    G.Reset()
+                    local list = G.Plan()
+                    local o = {}
+                    for _, q in ipairs(list) do
+                        if q.guide.kind == "large" then o[#o + 1] = q.id .. "(" .. tostring(q.guide.left) .. " left)" end
+                    end
+                    print("zone guide wide work first " .. tag, table.concat(o, " "))
+                end
+                wide("off", 0)
+                wide("up to 10", 10)
+                wide("up to 1", 1)
+                ns.questSource.Log = log
+                quests[102].objectives = was102
+                ns.db.zoneWidePriority = 10
+                G.Reset()
             end)()
             -- (2026-11-29, the user's) nor a PvP quest: Far Filler (to take)
             -- of QuestieDB's Battlegrounds sort, the Kobold quest (in the log)

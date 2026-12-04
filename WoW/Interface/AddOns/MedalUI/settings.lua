@@ -88,6 +88,7 @@ local DEFAULTS = {
     zoneSort = "log",       -- the Zone tab's quests: "log" (the quest log's order), "distance" or "guide"
                             -- (its button too)
     zoneGuideWaypoint = true, -- the Guide's waypoint follows the head of its list (quests/guide.lua)
+    zoneWidePriority = 10,  -- the Guide's wide work: quests with at most this many counts left go first (0: off)
     zoneGuidePicks = true,  -- the Guide lists quests to take near you, not only the log's (its control too)
     zoneRouteScale = 1,     -- the route map's icons (its stops, your arrow), 0.6 to 1.8 of their size
     zoneRoute = "well",     -- the zone's map: in the tab's well, or "wide" over the list ("off" was the minimap)

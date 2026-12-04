@@ -1088,7 +1088,7 @@ function view.Build(f)
         if ns.side.IsCurrent(view) then Refresh() end
     end
     ns.questSource.Listen(Update)
-    for _, key in ipairs({ "zoneSort", "zoneGuidePicks", "zoneFontSize" }) do ns.OnSetting(key, Update) end
+    for _, key in ipairs({ "zoneSort", "zoneGuidePicks", "zoneFontSize", "zoneWidePriority" }) do ns.OnSetting(key, Update) end
     -- the route up or away, wide or not: the minimap lent or given back too
     for _, key in ipairs({ "zoneRoute", "zoneSort", "zoneRouteMarks" }) do
         ns.OnSetting(key, function()

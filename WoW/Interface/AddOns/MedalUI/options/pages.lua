@@ -1588,6 +1588,12 @@ function ns.OptionPages()
                             Check("zoneGuidePicks", Tr["Guide lists quests to take"],
                                 Tr["The Guide lists quests to take near you, not only your log's. The tab's "
                                 .. "controls switch it too."]),
+                            -- (2026-12-04, the user's)
+                            Slider("zoneWidePriority", Tr["Wide work first up to"], 0, 30, 1,
+                                Tr["Among the Guide's wide work (kills or loot over a wide area), quests with no "
+                                .. "more than this many left to do, over all their objectives, go before those "
+                                .. "with more. 0: by distance only."],
+                                function(v) return v == 0 and Tr["Off"] or tostring(v) end),
                             Check("zoneCoords", Tr["Coordinates"],
                                 Tr["Where you stand, after the subzone over the list. The tab's controls switch "
                                 .. "it too."]),
