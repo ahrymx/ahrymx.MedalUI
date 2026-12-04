@@ -151,6 +151,26 @@ local function Set(spec, value)
 end
 UI.Get, UI.Set = Get, Set
 
+-- A slider's drag, on or off. (2026-12-04, the user's: the bags' opacity
+-- slider stuck to the pointer till the window closed) a release the track
+-- never hears ends it too: the game's GLOBAL_MOUSE_UP, wherever the button
+-- comes up, listened for only while dragging. (Not IsMouseButtonDown: it
+-- read the held button as up, and no drag went past its first frame.)
+function UI.Drag(track, on)
+    track.dragging = on or nil
+    if not track.dragHooked then
+        track.dragHooked = true
+        track:HookScript("OnEvent", function(self, event)
+            if event == "GLOBAL_MOUSE_UP" then UI.Drag(self, false) end
+        end)
+    end
+    if on then
+        pcall(track.RegisterEvent, track, "GLOBAL_MOUSE_UP")
+    else
+        pcall(track.UnregisterEvent, track, "GLOBAL_MOUSE_UP")
+    end
+end
+
 local function Tipped(frame, title, text)
     frame:SetScript("OnEnter", function(self) UI.Tip(self, title, text) end)
     frame:SetScript("OnLeave", Untip)
@@ -1142,10 +1162,11 @@ function UI.Slider(parent, spec, width, row)
         return Clamp(spec.min + (x - left) / w * (spec.max - spec.min))
     end
     track:SetScript("OnMouseDown", function(self)
-        self.dragging = true
+        UI.Drag(self, true)
         Set(spec, AtCursor())
     end)
-    track:SetScript("OnMouseUp", function(self) self.dragging = nil end)
+    track:SetScript("OnMouseUp", function(self) UI.Drag(self, false) end)
+    track:HookScript("OnHide", function(self) UI.Drag(self, false) end)
     track:SetScript("OnUpdate", function(self)
         if not self.dragging then return end
         local v = AtCursor()
@@ -1158,7 +1179,11 @@ function UI.Slider(parent, spec, width, row)
         local at = (v - spec.min) / (spec.max - spec.min)
         self.thumb:ClearAllPoints()
         self.thumb:SetPoint("CENTER", track, "LEFT", math.max(0, math.min(1, at)) * track:GetWidth(), 0)
-        track:EnableMouse(enabled)
+        -- (2026-12-04) only when it changes: every value set while dragging
+        -- comes here, and the game drops the press of a frame whose mouse is
+        -- enabled again under the held button (the slider stuck, its release
+        -- unheard)
+        if track:IsMouseEnabled() ~= (enabled and true or false) then track:EnableMouse(enabled) end
         self.less:Refresh(enabled)
         self.more:Refresh(enabled)
         local c = enabled and C.text or C.dim

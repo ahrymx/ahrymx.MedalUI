@@ -22374,6 +22374,62 @@ if bagsPass then
     end
     SlashCmdList.MDLUI("bags")
     print("/mdlui bags opens", tostring(page.opened))
+    -- (2026-12-04, the user's: the opacity slider stuck to the pointer) a
+    -- press and release on its track, with the bags open: not dragging after
+    do
+        local slider
+        for _, c in ipairs(ns.optionPages.windows.controls) do
+            if c.spec and c.spec.key == "bagsFadedAlpha" then slider = c end
+        end
+        OpenAllBags()
+        local t = slider.track
+        local enabledBefore = t.mouse
+        t.scripts.OnMouseDown(t, "LeftButton")
+        local mid = { dragging = t.dragging, shown = t:IsVisible(), mouse = t.mouse, alpha = slider:GetAlpha() }
+        t.scripts.OnUpdate(t, 0.02)
+        t.scripts.OnMouseUp(t, "LeftButton")
+        local released = t.dragging
+        -- held, it drags frame after frame (2026-12-04: a check of the
+        -- button ended it at once); a release the track never hears, the
+        -- game's GLOBAL_MOUSE_UP, ends it
+        t.scripts.OnMouseDown(t, "LeftButton")
+        for _ = 1, 5 do t.scripts.OnUpdate(t, 0.02) end
+        local held = t.dragging
+        t.scripts.OnEvent(t, "GLOBAL_MOUSE_UP")
+        local up = t.dragging
+        t.scripts.OnMouseDown(t, "LeftButton")
+        t:Hide()
+        local hidden = t.dragging
+        t:Show()
+        -- (2026-12-04, the user's: dragged among a search's finds, it would
+        -- not move) a value set there lays the finds again, the sections
+        -- left lent: the section held is never sent home and lent again
+        -- (hidden and shown: the game dropped the press)
+        do
+            ns.SearchOptions("Faded opacity")
+            local sec = slider:GetParent()
+            local lentTo, moves = sec:GetParent(), 0
+            local real = sec.SetParent
+            sec.SetParent = function(...) moves = moves + 1 return real(...) end
+            ns.SetOption("bagsFadedAlpha", 1)
+            t.scripts.OnMouseDown(t, "LeftButton")
+            ns.SetOption("bagsFadedAlpha", 0.5)
+            t.scripts.OnUpdate(t, 0.02)
+            local dragging = t.dragging
+            t.scripts.OnMouseUp(t, "LeftButton")
+            sec.SetParent = real
+            print("bags.slider in a search", "moved home and back=" .. moves, "still lent=" .. tostring(sec:GetParent() == lentTo),
+                "dragging=" .. tostring(dragging), "shown=" .. tostring(t:IsVisible()))
+            ns.SearchOptions("")
+            ns.SetOption("bagsFadedAlpha", 1)
+        end
+        print("bags.slider press", "before mouse=" .. tostring(enabledBefore), "mid dragging=" .. tostring(mid.dragging)
+            .. " visible=" .. tostring(mid.shown) .. " mouse=" .. tostring(mid.mouse),
+            "after release=" .. tostring(released), "held 5 frames=" .. tostring(held),
+            "unheard release=" .. tostring(up), "hidden=" .. tostring(hidden))
+        ns.SetOption("bagsFadedAlpha", 1)
+        CloseAllBags()
+    end
 
     -- 15. the head's rule: under the buttons, over the slots
     OpenAllBags()

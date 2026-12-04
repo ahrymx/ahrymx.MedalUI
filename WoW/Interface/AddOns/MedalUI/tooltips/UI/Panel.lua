@@ -433,11 +433,23 @@ function Panel.Slider(parent, values, text, get, set)
         local x = GetCursorPosition() / track:GetEffectiveScale() - left
         return math.floor(x / RAIL_W * (#values - 1) + 0.5) + 1
     end
+    -- a release it never hears ends the drag too: the game's
+    -- GLOBAL_MOUSE_UP while dragging (as options/controls.lua's UI.Drag)
+    local function Drag(self, on)
+        self.dragging = on or nil
+        if on then
+            pcall(self.RegisterEvent, self, "GLOBAL_MOUSE_UP")
+        else
+            pcall(self.UnregisterEvent, self, "GLOBAL_MOUSE_UP")
+        end
+    end
+    track:SetScript("OnEvent", function(self, event) if event == "GLOBAL_MOUSE_UP" then Drag(self, false) end end)
     track:SetScript("OnMouseDown", function(self)
-        self.dragging = true
+        Drag(self, true)
         To(UnderCursor())
     end)
-    track:SetScript("OnMouseUp", function(self) self.dragging = nil end)
+    track:SetScript("OnMouseUp", function(self) Drag(self, false) end)
+    track:HookScript("OnHide", function(self) Drag(self, false) end)
     track:SetScript("OnUpdate", function(self) if self.dragging then To(UnderCursor()) end end)
     track:EnableMouseWheel(true)
     track:SetScript("OnMouseWheel", function(_, delta) To(At() + delta) end)

@@ -548,7 +548,7 @@ local function Shut(s) return s.folded and not s.peek end
 local function Refold(s)
     local f = s:GetParent()
     if f == finds then
-        Found()
+        Found(true)
     else
         Layout(s.home or f)
     end
@@ -1450,9 +1450,17 @@ end
 
 -- What a search found, on the right: the pages whose names match, then each
 -- section with a match (its own, lent: its options work there) under a
--- line saying where it is, in two columns.
-function Found()
-    Home()
+-- line saying where it is, in two columns. keep: the same finds laid again
+-- (an option changed, a section folded), the lent sections left lent.
+-- (2026-12-04, the user's: a slider dragged among the finds stuck, then
+-- would not move) sent home and lent again, each was hidden and shown,
+-- and the game dropped the press of the slider held.
+function Found(keep)
+    if keep then
+        finds.lent = {}
+    else
+        Home()
+    end
     local seen, sections, named = {}, {}, {}
     for _, e in ipairs(results) do
         if not e.section then
@@ -1489,7 +1497,7 @@ function Found()
         s.peek = true
         s:Show()
         s:Rows()
-        s:SetParent(finds)
+        if s:GetParent() ~= finds then s:SetParent(finds) end
         s:ClearAllPoints()
         s:SetPoint("TOPLEFT", finds, "TOPLEFT", 0, y - LINK_H - 2)
         table.insert(finds.lent, s)
@@ -1637,7 +1645,7 @@ local function Refresh()
     footButton:SetStyle(reload and "primary" or "secondary")
     -- a row its layout no longer uses goes, one it does comes back
     if finds and finds.on then
-        Found()
+        Found(true)
     elseif current and built[current] then
         Layout(built[current])
         Thumb()
