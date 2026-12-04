@@ -49,9 +49,11 @@ local HEAD, FOOT = 52, 44               -- (the step's foot at 45: the medallion
 -- /workspace/bags-buttons-sheet.png: "first three grouped, sort and close
 -- separated"): KEY tall, the views CELL wide each on one iron bar, Sort and
 -- the cross keys of their own, APART between
-local MEDAL, KEY, CELL, APART = 46, 22, 26, 6
+-- (2026-12-04, the user's pick A of /workspace/title-keys-sheet.png) seated:
+-- smaller, each key in a recess cut in the band (I.Seat), RIGHT in from the rim
+local MEDAL, KEY, CELL, APART, RIGHT = 46, 18, 24, 8, 11
 local STEP_R = 166                      -- the right step, under the head's keys (8 in, 142 wide): past them, its slant
-local GLYPH, CROSS = 19, 15             -- the buttons' glyphs (the cross's heavier art smaller)
+local GLYPH, CROSS = 16, 13             -- the buttons' glyphs (the cross's heavier art smaller)
 local NUDGE = 3                         -- the medallion up and out over the corner (the shell's)
 local I = ns.iron
 local COLUMNS_MIN, COLUMNS_MAX = 8, 24
@@ -648,12 +650,13 @@ local function Build()
     local views = #VIEWS
     head = CreateFrame("Frame", nil, window)
     head:SetSize(views * CELL + 2 * (APART + CELL), KEY)
-    head:SetPoint("TOPRIGHT", -8, -(I.HEAD_MID - KEY / 2))
+    head:SetPoint("TOPRIGHT", -RIGHT, -(I.HEAD_MID - KEY / 2))
     head.byKey, head.buttons = {}, {}
     -- the views' bar: one iron key across them, an engraved groove between two
     head.bar = CreateFrame("Frame", nil, head)
     head.bar:SetSize(views * CELL, KEY)
     head.bar:SetPoint("LEFT")
+    head.bar.seat = I.Seat(head.bar, head.bar)
     head.bar.key = I.Key(head.bar, head.bar)
     for i = 1, views - 1 do
         for j, c in ipairs({ { 0.03, 0.03, 0.03, 0.9 }, { 1, 0.95, 0.85, 0.12 } }) do
@@ -693,6 +696,7 @@ local function Build()
             hl:SetColorTexture(1, 0.94, 0.82, 0.07)
         else
             -- Sort and the cross: keys of their own, lit under the pointer
+            b.seat = I.Seat(b, b)
             b.key = I.Key(b, b, "BACKGROUND")
             local hl = I.Key(b, b, "HIGHLIGHT")
             hl.SetBlendMode("ADD")

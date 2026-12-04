@@ -22,6 +22,7 @@
 --   I.Key(owner, region, layer, sub)  a raised iron key over region (its art
 --                                media/bags/key: ends a quarter of it, the
 --                                middle stretched); .SetAlpha, .SetBlendMode
+--   I.Seat(owner, region)        a head's key's recess, round it (SEAT out)
 --   I.Medallion(parent, size, glyph)  an ink face, the glyph, the Glint bezel
 --   I.Rule(owner)                bar 1's engraved rule, to place
 --   I.Engrave(fs)                words cut into the iron: a dark line over them
@@ -212,6 +213,14 @@ function I.Recess(owner, region, h, layer, sub, dx, dy)
     function r.Hide() r.SetShown(false) end
     function r.SetAlpha(a) for _, t in ipairs(r) do t:SetAlpha(a) end end
     return r
+end
+
+-- (2026-12-04, the user's pick A of /workspace/title-keys-sheet.png:
+-- "improve the way the buttons sit onto the title bars") a head's key
+-- seated: a recess cut round it, SEAT out on each side
+I.SEAT = 2
+function I.Seat(owner, region, layer, sub)
+    return I.Recess(owner, region, 22, layer or "BACKGROUND", sub or -6, I.SEAT, I.SEAT)
 end
 
 function I.Key(owner, region, layer, sub)

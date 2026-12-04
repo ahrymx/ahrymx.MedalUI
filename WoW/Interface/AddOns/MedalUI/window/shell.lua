@@ -135,7 +135,9 @@ local UNDER = 44                                -- a floating window's tab's und
 -- an iron window's (spec.iron): its keys (the bags'), their inset from the
 -- right and the gap between them; its foot plate, in from the sides and up
 -- from the foot, its height, the band lifted onto it; the grip on its end
-local IRON_KEY = { w = 26, h = 22, right = 8, apart = 6 }
+-- (2026-12-04, the user's pick A of /workspace/title-keys-sheet.png) seated:
+-- smaller, each in a recess, room round it to the band's edges and the rim
+local IRON_KEY = { w = 24, h = 18, right = 11, apart = 8 }
 local IRON_FOOT = { side = 9, up = 8, h = 22, lift = 5, grip = { -17, 12 } }
 local FLOAT = { edge = 0.7, rule = 0.55, close = 0.8, dim = 0.5, head = { 0.118, 0.102, 0.071, 0.8 } }
 -- (2026-11-26, the user's pick 4b of /workspace/window-head-metal-sheet.png)
@@ -2401,6 +2403,7 @@ function ns.Window(spec)
         end
         -- a key, lit under the pointer (the bags' Sort and cross)
         local function Keyed(b)
+            b.ironSeat = I.Seat(b, b)
             b.ironKey = I.Key(b, b, "BACKGROUND")
             local hl = I.Key(b, b, "HIGHLIGHT")
             hl.SetBlendMode("ADD")
@@ -2430,8 +2433,12 @@ function ns.Window(spec)
                 local k = CreateFrame("Frame", nil, h)
                 k:SetSize(IRON_KEY.w, IRON_KEY.h)
                 k:SetPoint("RIGHT")
+                k.seat = I.Seat(h, k, "BACKGROUND", 2)
                 k.key = I.Key(h, k, "BACKGROUND", 3)
-                function k.SetLit(on) for _, t in ipairs(k.key) do t:SetShown(on) end end
+                function k.SetLit(on)
+                    for _, t in ipairs(k.key) do t:SetShown(on) end
+                    k.seat.SetShown(on)
+                end
                 h.chevronKey = k
                 I.Engrave(h.label)
                 I.Engrave(h.count)
@@ -2446,7 +2453,7 @@ function ns.Window(spec)
             end
             h.chevron:SetVertexColor(IRON_DIM[1], IRON_DIM[2], IRON_DIM[3])
             if close.icon then
-                close.icon:SetSize(15, 15)          -- (the bags' cross)
+                close.icon:SetSize(13, 13)          -- (the bags' cross)
                 close.icon:SetVertexColor(IRON_DIM[1], IRON_DIM[2], IRON_DIM[3])
                 close.icon:SetAlpha(1)
             end
