@@ -55,7 +55,7 @@ local function questKey(_, data)
     return readable(data.id)
 end
 
-local fromQuestie, questieWords, partyOf
+local fromQuestie, questieWords, partyOf, withProgress
 local function completeModel(model, questID, game)
     -- The quest log's tooltip names no level.
     if questID and not model.level then model.level = game.questLevel(questID) end
@@ -65,8 +65,14 @@ local function completeModel(model, questID, game)
         if completed ~= nil then
             model.completed = model.completed or completed
             model.active = model.active or game.onQuest(questID)
+            -- (2026-12-04, the user's: "am I on it, have I completed it?")
+            model.untaken = not model.completed and not model.active
         end
     end
+    -- (2026-12-04, the user's: "objective fractions") a quest in the log:
+    -- its objectives' counts from the log, whatever the tooltip said (a
+    -- link's "15 x Black Broodling" names only how many it asks)
+    if questID and not model.completed then withProgress(model, questID, game) end
     -- A quest turned in has done all it asked, whatever its lines count.
     if model.completed then
         for _, objective in ipairs(model.objectives) do objective.completed = true end
@@ -484,6 +490,29 @@ local function fromLog(model, questID, game)
     end
 end
 
+-- The log's progress over a tooltip's objectives: one for one (as many,
+-- in the log's order), the tooltip's names kept and the log's counts and
+-- ticks taken; else the log's lines in their place.
+function withProgress(model, questID, game)
+    local progress = game.questProgress(questID)
+    if not progress then return end
+    model.active, model.ready = true, model.ready or progress.ready
+    if #progress.objectives == 0 then return end
+    local log = {}
+    for _, objective in ipairs(progress.objectives) do
+        log[#log + 1] = objectiveOf(trim(util.uncolored(objective.text)), "", objective.finished)
+    end
+    if #log ~= #model.objectives then
+        model.objectives = log
+        return
+    end
+    for index, objective in ipairs(model.objectives) do
+        local from = log[index]
+        if from.right ~= "" then objective.right = from.right end
+        objective.completed = from.completed
+    end
+end
+
 local function readQuest(tooltip, data, game)
     if isSecret(data) or not data or isSecret(data.lines) or not data.lines then return end
     local model = { description = {}, objectives = {}, tags = {}, extras = {} }
@@ -536,18 +565,23 @@ local function badges(model)
     -- the reward's experience, after its level: "ExP 2.4k"
     if model.xp then list[#list + 1] = { "ExP " .. xpText(model.xp), PARCHMENT, keepCase = true } end
     for _, tag in ipairs(model.tags) do list[#list + 1] = { tag, PARCHMENT } end
+    -- (2026-12-04, the user's: "am I on it, have I completed it?") where it
+    -- stands in words beside its glyph
     if model.completed then
-        list[#list + 1] = { "", DONE_COLOR, "completed" }
+        list[#list + 1] = { L["Done"], DONE_COLOR, "completed" }
     elseif model.failed then
-        list[#list + 1] = { "", FAILED_COLOR, "failed" }
+        list[#list + 1] = { L["Failed"], FAILED_COLOR, "failed" }
     elseif model.ready then
-        list[#list + 1] = { "", DONE_COLOR, "ready" }
+        list[#list + 1] = { L["Ready"], DONE_COLOR, "ready" }
     elseif model.active then
         local done, total = 0, #model.objectives
         for _, objective in ipairs(model.objectives) do
             if objective.completed then done = done + 1 end
         end
-        list[#list + 1] = { total > 0 and (done .. "/" .. total) or "", QUEST_GOLD, "progress" }
+        list[#list + 1] = { L["On it"] .. (total > 0 and (" " .. done .. "/" .. total) or ""), QUEST_GOLD,
+            "progress" }
+    elseif model.untaken then
+        list[#list + 1] = { L["Not taken"], CHAIN_COLOR }
     end
     local chain = model.chain
     if chain then

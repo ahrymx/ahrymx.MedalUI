@@ -1018,6 +1018,18 @@ do
         local other = { GetQuestID = pin.GetQuestID, GetMap = function() return nil end,
             IsForbidden = pin.IsForbidden, GetWidth = pin.GetWidth }
         pinCard("not a map pin", other, { "[30+] Bride of the Embalmer" })
+        -- (2026-12-04, the user's: "objective fractions, am I on it?") a
+        -- quest link names only how many each asks ("15 x ..."); on the
+        -- quest, the log's counts and ticks go on its names
+        do
+            local was = { log.on, log.ready, log.objectives }
+            log.on, log.ready = true, false
+            log.objectives = { { text = "6/15 Beast Entrails", finished = false },
+                { text = "8/8 Rotflesh Mushroom", finished = true } }
+            pinCard("link in progress", other, { "[30+] Bride of the Embalmer", "- 15 x Beast Entrails",
+                "- 8 x Rotflesh Mushroom" })
+            log.on, log.ready, log.objectives = unpack(was)
+        end
         print("tooltips questie pin owner", "pin=" .. tostring((QP.quest(pin))), "other=" .. tostring((QP.quest(other))),
             "no id=" .. tostring((QP.quest({ GetQuestID = function() return 0 end, GetMap = pin.GetMap,
                 IsForbidden = pin.IsForbidden, GetWidth = pin.GetWidth }))))
