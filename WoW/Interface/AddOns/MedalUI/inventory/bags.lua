@@ -803,6 +803,13 @@ local function Build()
     window:SetScript("OnHide", function()
         Seen()
         if drawer then drawer:Hide() end
+        -- (2026-12-04, the user's) the search cleared as the bags close, so
+        -- they open unfiltered: the box, and the client's search with it
+        search:ClearFocus()
+        if search:GetText() ~= "" then
+            search:SetText("")
+            if Container.SetItemSearch then Container.SetItemSearch("") end
+        end
     end)
     -- a change is drawn once, at the next frame, and only while the bags are open
     window:SetScript("OnUpdate", function(self)

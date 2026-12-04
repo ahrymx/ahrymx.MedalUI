@@ -22232,6 +22232,15 @@ if bagsPass then
     box.scripts.OnTextChanged(box)
     fire("INVENTORY_SEARCH_UPDATE")
     w.scripts.OnUpdate(w, 0.02)
+    -- (2026-12-04) the bags closed with a search in the box: it is cleared
+    -- with the client's, so they open unfiltered
+    box.text = "potion"
+    box.scripts.OnTextChanged(box)
+    CloseAllBags()
+    print("bags.search cleared on close", "box=" .. string.format("%q", tostring(box:GetText())),
+        "client=" .. string.format("%q", tostring(W.search)))
+    OpenAllBags()
+    w.scripts.OnUpdate(w, 0.02)
 
     -- 7. sort
     for _, r in ipairs(parts()) do
