@@ -45,7 +45,12 @@ local Container = C_Container
 -- buttons. PAD inside the rim; the body HEAD down; the foot plate FOOT tall.
 local SLOT, GAP, PAD = 37, 5, 16
 local HEAD, FOOT = 52, 44               -- (the step's foot at 45: the medallion's base and 2)
-local MEDAL, KEY, PITCH = 46, 24, 26    -- the medallion (the shell's), the head's buttons, their spacing
+-- the head's buttons (2026-12-04, the user's pick "B/D" of
+-- /workspace/bags-buttons-sheet.png: "first three grouped, sort and close
+-- separated"): KEY tall, the views CELL wide each on one iron bar, Sort and
+-- the cross keys of their own, APART between
+local MEDAL, KEY, CELL, APART = 46, 22, 26, 6
+local GLYPH, CROSS = 19, 15             -- the buttons' glyphs (the cross's heavier art smaller)
 local NUDGE = 3                         -- the medallion up and out over the corner (the shell's)
 local I = ns.iron
 local COLUMNS_MIN, COLUMNS_MAX = 8, 24
@@ -569,31 +574,72 @@ local function Build()
         tip = function() return Tr["Sort the bags, as the game sorts them."] end })
     table.insert(items, { key = "close", label = Tr["Close"], icon = "close", group = "close",
         click = function() CloseAllBags() end })
-    local APART = 6                     -- the cross set apart, a line between
+    local views = #VIEWS
     head = CreateFrame("Frame", nil, window)
-    head:SetSize((#items - 1) * PITCH + APART + KEY, KEY)
+    head:SetSize(views * CELL + 2 * (APART + CELL), KEY)
     head:SetPoint("TOPRIGHT", -8, -(I.HEAD_MID - KEY / 2))
     head.byKey, head.buttons = {}, {}
+    -- the views' bar: one iron key across them, an engraved groove between two
+    head.bar = CreateFrame("Frame", nil, head)
+    head.bar:SetSize(views * CELL, KEY)
+    head.bar:SetPoint("LEFT")
+    head.bar.key = I.Key(head.bar, head.bar)
+    for i = 1, views - 1 do
+        for j, c in ipairs({ { 0.03, 0.03, 0.03, 0.9 }, { 1, 0.95, 0.85, 0.12 } }) do
+            local t = head.bar:CreateTexture(nil, "ARTWORK")
+            t:SetSize(1, KEY - 6)
+            t:SetPoint("LEFT", i * CELL - 1 + j, 0)
+            t:SetColorTexture(c[1], c[2], c[3], c[4])
+        end
+    end
     local DIM = { 0.67, 0.65, 0.59 }
     for i, it in ipairs(items) do
+        local inBar = i <= views
         local b = CreateFrame("Button", nil, head)
-        b:SetSize(KEY, KEY)
-        b:SetPoint("LEFT", (i - 1) * PITCH + (it.key == "close" and APART or 0), 0)
+        b:SetSize(CELL, KEY)
+        b:SetPoint("LEFT", inBar and (i - 1) * CELL or views * CELL + (i - views) * APART + (i - views - 1) * CELL, 0)
         b.data = it
-        b.glyph = b:CreateTexture(nil, "ARTWORK")
-        b.glyph:SetSize(14, 14)
-        b.glyph:SetPoint("CENTER")
-        b.glyph:SetTexture(ns.media .. "strips\\" .. it.icon)
+        local size = it.key == "close" and CROSS or GLYPH
+        local file = ns.media .. "strips\\" .. it.icon
+        if inBar then
+            -- a view: pressed into the bar while in use (dark, shaded at
+            -- its top, a gold line along its floor); faintly lit under the pointer
+            local l, rr = i == 1 and 1.5 or 0.5, i == views and 1.5 or 0.5
+            b.pressed = b:CreateTexture(nil, "BACKGROUND")
+            b.pressed:SetPoint("TOPLEFT", l, -1)
+            b.pressed:SetPoint("BOTTOMRIGHT", -rr, 1)
+            b.pressed:SetColorTexture(0.063, 0.059, 0.051, 1)
+            b.pressed:Hide()
+            b.pressedTop = b:CreateTexture(nil, "BACKGROUND", nil, 1)
+            b.pressedTop:SetPoint("TOPLEFT", b.pressed)
+            b.pressedTop:SetPoint("TOPRIGHT", b.pressed)
+            b.pressedTop:SetHeight(1)
+            b.pressedTop:SetColorTexture(0, 0, 0, 0.7)
+            b.pressedTop:Hide()
+            local hl = b:CreateTexture(nil, "HIGHLIGHT")
+            hl:SetPoint("TOPLEFT", l, -1)
+            hl:SetPoint("BOTTOMRIGHT", -rr, 1)
+            hl:SetColorTexture(1, 0.94, 0.82, 0.07)
+        else
+            -- Sort and the cross: keys of their own, lit under the pointer
+            b.key = I.Key(b, b, "BACKGROUND")
+            local hl = I.Key(b, b, "HIGHLIGHT")
+            hl.SetBlendMode("ADD")
+            hl.SetAlpha(0.22)
+        end
+        b.shade = b:CreateTexture(nil, "ARTWORK", nil, 0)
+        b.shade:SetTexture(file)
+        b.shade:SetSize(size, size)
+        b.shade:SetVertexColor(0, 0, 0, 0.75)
+        b.glyph = b:CreateTexture(nil, "ARTWORK", nil, 1)
+        b.glyph:SetSize(size, size)
+        b.glyph:SetTexture(file)
         b.lit = b:CreateTexture(nil, "OVERLAY")
-        -- (polished) as wide as the glyph, clear of the band's gold line
         b.lit:SetSize(14, 1)
-        b.lit:SetPoint("BOTTOM", 0, 3)
+        b.lit:SetPoint("BOTTOM", 0, 2)
         b.lit:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
         b.lit:Hide()
         b.mark, b.icon = b.lit, b.glyph          -- (as the joined rows name them)
-        local hl = b:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints()
-        hl:SetColorTexture(1, 0.92, 0.75, 0.08)
         -- its word, for its tooltip (and the harness)
         b.label = b:CreateFontString(nil, "OVERLAY")
         b.label:SetFontObject(GameFontNormalSmall)
@@ -603,6 +649,12 @@ local function Build()
             local c = (self.selected or self:IsMouseOver()) and GOLD or DIM
             self.glyph:SetVertexColor(c[1], c[2], c[3], 1)
             self.label:SetTextColor(c[1], c[2], c[3])
+            -- pressed in, the glyph sits a little lower
+            local y = self.selected and 0 or 0.5
+            self.glyph:ClearAllPoints()
+            self.glyph:SetPoint("CENTER", 0, y)
+            self.shade:ClearAllPoints()
+            self.shade:SetPoint("CENTER", 0, y - 1)
         end
         b.Tint = Tint
         b:SetScript("OnClick", function() it.click() end)
@@ -617,18 +669,16 @@ local function Build()
         Tint(b)
         head.byKey[it.key] = b
         head.buttons[i] = b
-        if it.key == "close" then
-            local line = head:CreateTexture(nil, "ARTWORK")
-            line:SetSize(1, 16)
-            line:SetPoint("CENTER", b, "LEFT", -(PITCH - KEY + APART) / 2, 0)
-            line:SetColorTexture(0.05, 0.05, 0.05, 0.8)
-        end
     end
     function head:Set(key, state)
         local b = self.byKey[key]
         if not b then return end
         b.selected = state.selected and true or false
         b.lit:SetShown(b.selected)
+        if b.pressed then
+            b.pressed:SetShown(b.selected)
+            b.pressedTop:SetShown(b.selected)
+        end
         b.Tint(b)
     end
     window.head = head

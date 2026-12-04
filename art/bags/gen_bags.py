@@ -23,6 +23,12 @@ Writes under media/bags/ (inventory/iron.lua lays them out):
   rim's corner is cut through, so a square end showed through it. It is
   head.tga's first columns: the band goes on from it.
 
+  key.tga, 128x64 for a key KEY_W x KEY_H units (2026-12-04, the user's pick
+  "B/D" of /workspace/bags-buttons-sheet.png): a raised iron key, its
+  corners cut KEY_CUT, lit at its top and dark at its foot, a dark keyline
+  round it and a light line under its top; laid in three (its ends a
+  quarter of its columns each, its middle stretched) by inventory/iron.lua.
+
   step.tga, 256x64 for STEP_W x STEP_H units: the step under the band by the
   medallion, its foot slanting back up to the band; clear past its edge.
 
@@ -56,6 +62,7 @@ STEP_W, STEP_H = 72, 18                 # the step's box (its shape inside it: S
 STEP = [(0, 0), (66, 0), (60, 16), (0, 16)]
 END_W, CUT = 15, 24 * 80 / 224          # the band's ends; the rim's corner cut (bar 1's 24 art columns)
 IRON_KEEP = 0.3
+KEY_W, KEY_H, KEY_CUT = 44, 22, 2.5
 BAR = os.path.join(HERE, "..", "..", "WoW", "Interface", "AddOns", "MedalUI", "media", "bar")
 
 
@@ -159,6 +166,26 @@ def step():
     return img
 
 
+def key():
+    w, h = 128, 64
+    ux, uy = w / KEY_W, h / KEY_H
+    v, cloud = brushed(h, w, ux, uy, seed=21)
+    ys = np.linspace(0, 1, h)[:, None, None]
+    top, bot = np.array([92, 90, 86], np.float32), np.array([44, 43, 41], np.float32)
+    rgb = (top * (1 - ys) + bot * ys) * (0.6 + v[..., None] * 0.8)
+    c = KEY_CUT
+    shape = [(c, 0), (KEY_W - c, 0), (KEY_W, c), (KEY_W, KEY_H - c), (KEY_W - c, KEY_H), (c, KEY_H),
+             (0, KEY_H - c), (0, c)]
+    pts = [(x * ux - (0.5 if x else 0), y * uy - (0.5 if y else 0)) for x, y in shape]
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).polygon(pts, fill=255)
+    img = rgba(rgb, np.asarray(mask))
+    d = ImageDraw.Draw(img)
+    d.polygon(pts, outline=(8, 8, 8, 255), width=2)
+    d.line([(c * ux, uy * 1.1), ((KEY_W - c) * ux, uy * 1.1)], fill=(220, 214, 200, 110), width=2)
+    return img
+
+
 def greyed(name, keep=IRON_KEEP):
     im = Image.open(os.path.join(BAR, name + ".tga")).convert("RGBA")
     g = im.convert("LA").convert("RGBA")
@@ -182,6 +209,7 @@ if __name__ == "__main__":
     to_tga(band, "head")
     to_tga(head_end(band), "head-end")
     to_tga(step(), "step")
+    to_tga(key(), "key")
     for name in ("plate", "plate-foot", "socket", "rule"):
         to_tga(greyed(name), name)
     for h in HEIGHTS:

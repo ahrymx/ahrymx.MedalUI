@@ -17,6 +17,9 @@
 --                                or 12): its ends at the art's scale, its
 --                                middle stretched; .Show / .Hide / .SetShown
 --   I.Socket(owner, region)      a button's recess round a slot (bar 1's)
+--   I.Key(owner, region, layer, sub)  a raised iron key over region (its art
+--                                media/bags/key: ends a quarter of it, the
+--                                middle stretched); .SetAlpha, .SetBlendMode
 --   I.Medallion(parent, size, glyph)  an ink face, the glyph, the Glint bezel
 --   I.Rule(owner)                bar 1's engraved rule, to place
 --   I.Engrave(fs)                words cut into the iron: a dark line over them
@@ -40,6 +43,7 @@ local PAD = 1.5                         -- a recess round its box (gen_plate.py'
 local HEIGHTS = { 12, 16, 22 }          -- the recesses made (gen_bags.py)
 local HEAD_H, HEAD_UNITS = 30, 120      -- the head's band: its height, its tile across (gen_bags.py)
 local STEP_W, STEP_H, STEP_TOP = 72, 18, 16     -- the step's box; its foot under the band's
+local STEP_X = 66               -- where the step's slant meets the band (gen_bags.py's STEP): the gold line's start
 local END_W = 15                                -- the band's ends, their corners cut (head-end)
 -- the band as it shows, the rim over its top: its middle, down from the top
 I.UA, I.HEAD_H, I.STEP = UA, HEAD_H, STEP_TOP
@@ -201,6 +205,29 @@ function I.Recess(owner, region, h, layer, sub, dx, dy)
     return r
 end
 
+function I.Key(owner, region, layer, sub)
+    local k = {}
+    for i, part in ipairs({ { 0, 0.25 }, { 0.495, 0.505 }, { 0.75, 1 } }) do
+        local t = Tex(owner, layer or "BORDER", sub or 0, BAGS .. "key")
+        t:SetTexCoord(part[1], part[2], 0, 1)
+        k[i] = t
+    end
+    local left, mid, right = k[1], k[2], k[3]
+    -- the art's end: 32 of its 64 rows' width, so half the height drawn
+    local cap = (region:GetHeight() or 22) / 2
+    left:SetPoint("TOPLEFT", region)
+    left:SetPoint("BOTTOMLEFT", region)
+    left:SetWidth(cap)
+    right:SetPoint("TOPRIGHT", region)
+    right:SetPoint("BOTTOMRIGHT", region)
+    right:SetWidth(cap)
+    mid:SetPoint("TOPLEFT", left, "TOPRIGHT")
+    mid:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT")
+    function k.SetAlpha(a) for _, t in ipairs(k) do t:SetAlpha(a) end end
+    function k.SetBlendMode(m) for _, t in ipairs(k) do t:SetBlendMode(m) end end
+    return k
+end
+
 function I.Socket(owner, region, layer, sub)
     local t = Tex(owner, layer or "BACKGROUND", sub or -8, BAR .. "socket")
     t:SetPoint("TOPLEFT", region, "TOPLEFT", -PAD, PAD)
@@ -283,7 +310,7 @@ function I.Head(frame)
     h.hair = Tex(frame, "BORDER", 2)
     h.hair:SetColorTexture(ns.gold.dark[1], ns.gold.dark[2], ns.gold.dark[3], 0.65)
     h.hair:SetHeight(1)
-    h.hair:SetPoint("TOPLEFT", 70, -(HEAD_H - 1))
+    h.hair:SetPoint("TOPLEFT", STEP_X, -(HEAD_H - 1))
     h.hair:SetPoint("TOPRIGHT", -rim, -(HEAD_H - 1))       -- to the rim's inner edge
     local function Fit()
         local w = frame:GetWidth()
