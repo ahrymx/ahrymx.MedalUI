@@ -28300,7 +28300,7 @@ if profPass then
                     .. (c.pillar and ("w" .. c.w) or "") .. (c.hair and c.hair.shown and "~" or ""),
                     c.name.text, c.icon.desaturated and "dim" or "lit",
                     c.bar and (c.bar.shown and c.bar.text.text or ("none: " .. c.none.text))
-                        or (c.value.text .. " dial=" .. c.dial.lit .. "/" .. #c.dial.ticks),
+                        or (c.value.text .. " dial=" .. (c.dial.arc.shown and c.dial.lit or 0) .. "/32"),
                     rank, "spells=" .. table.concat(spells, ","), "unlearn=" .. tostring(c.unlearn.shown))
             end
         end

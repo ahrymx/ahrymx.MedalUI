@@ -64,6 +64,7 @@ local _, ns = ...
 local Tr = ns.L
 
 local GOLD = ns.gold.light
+local GOLD_D = ns.gold.dark
 local RED = { 1, 0.3, 0.25 }
 local GAP, ICON, SPELL, SMALL = 6, 40, 30, 24   -- a pillar's icon and spells; a line's both
 local PILLAR = 190                      -- a primary's pillar, at the least
@@ -91,7 +92,7 @@ local CROSS, FAINT = 16, 0.45           -- Unlearn's cross, and its alpha at res
 local CARDS = 5                         -- two primaries and three secondaries
 local BAR_TALL = 18                     -- a pillar's bar
 local MEDAL, SEC_H, SEC_SPELL_Y = 44, 126, 100  -- a secondary's ring, its height, its spells' top
-local DIAL = 60                         -- the ticks round a secondary's ring, its skill
+local DIAL, DIAL_BOX = 32, 64           -- a secondary's ring's art: its frames; its box (art/window/gen_dial.py)
 local THIRD = math.floor(ns.window.width / 3)   -- a secondary's width
 local GLASS_ROOM = 60                   -- the empty cooldowns' room to stand the hourglass over its line
 local SPARE_GAP, GROW = 16, 120         -- what Fit adds at most to each heading's gap, to the pillars
@@ -195,7 +196,7 @@ end
 -- ----------------------------------------------------------------- cards
 -- A primary stands as a pillar, half the width, centred top to bottom, its
 -- ring glowing; a secondary as a medallion, a third of it, its skill in
--- ticks round its ring and its next rank in its tooltip:
+-- in a notched ring round it and its next rank in its tooltip:
 --
 --              (icon)                    .(icon).
 --            Herbalism                   Fishing
@@ -250,23 +251,29 @@ local function Cross(card)
     return x
 end
 
--- A secondary's skill: ticks round its ring, lit clockwise from the top.
-local function Dial(c, ring, radius)
-    local d = { ticks = {} }
-    for i = 1, DIAL do
-        local a = (i - 0.5) / DIAL * 2 * math.pi
-        local t = c:CreateTexture(nil, "ARTWORK", nil, 4)
-        t:SetSize(2, 5)
-        t:SetPoint("CENTER", ring, "CENTER", radius * math.sin(a), radius * math.cos(a))
-        t:SetRotation(-a)
-        d.ticks[i] = t
-    end
+-- A secondary's skill round its ring (2026-12-04, the user's: "add the new
+-- progress rings", as the characters' window's medallions, pick B of
+-- /workspace/alt-rings-sheet.png): a dark channel notched each tenth, a lit
+-- bar in it clockwise from the top, a frame of the atlas (art/window/gen_dial.py)
+local function Dial(c, ring)
+    local d = {}
+    d.track = c:CreateTexture(nil, "ARTWORK", nil, 5)
+    d.track:SetTexture(ns.media .. "window\\dial-track")
+    d.track:SetSize(DIAL_BOX, DIAL_BOX)
+    d.track:SetPoint("CENTER", ring)
+    d.track:SetVertexColor(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
+    d.arc = c:CreateTexture(nil, "ARTWORK", nil, 6)
+    d.arc:SetTexture(ns.media .. "window\\dial-arc")
+    d.arc:SetSize(DIAL_BOX, DIAL_BOX)
+    d.arc:SetPoint("CENTER", ring)
+    d.arc:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 1)
     function d.Set(frac)
-        local lit = frac > 0 and math.max(1, math.floor(frac * DIAL + 0.5)) or 0
-        d.lit = lit
-        for i, t in ipairs(d.ticks) do
-            if i <= lit then t:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
-            else t:SetColorTexture(0.2, 0.17, 0.11, 1) end
+        local k = frac > 0 and math.max(1, math.floor(frac * DIAL + 0.5)) or 0
+        d.lit = k
+        d.arc:SetShown(k > 0)
+        if k > 0 then
+            local l, t = ((k - 1) % 8) / 8, math.floor((k - 1) / 8) / (DIAL / 8)
+            d.arc:SetTexCoord(l, l + 1 / 8, t, t + 8 / DIAL)
         end
     end
     return d
@@ -335,7 +342,7 @@ local function Card(body, pillar)
         -- then its spells
         c:SetWidth(THIRD)
         c.icon:SetPoint("CENTER", c, "TOP", 0, -(7 + MEDAL / 2))
-        c.dial = Dial(c, c.icon, MEDAL / 2 + 7)
+        c.dial = Dial(c, c.icon)
         c.name:SetPoint("TOP", c.icon, "BOTTOM", 0, -14)
         c.value = ns.Text(c, 12)
         c.value:SetPoint("TOP", c.name, "BOTTOM", 0, -3)
