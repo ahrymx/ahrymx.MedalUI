@@ -811,9 +811,38 @@ local function Build()
             if Container.SetItemSearch then Container.SetItemSearch("") end
         end
     end)
+    -- (2026-12-04, the user's) faded to bagsFadedAlpha while the pointer is
+    -- off it (or its drawer), whole while it is over it, an item is held or
+    -- the search is typed in; it opens whole. The pointer has no event: it
+    -- looks ten times a second while open.
+    local fader = ns.Fader(window)
+    local FADE_IN, FADE_OUT = 0.15, 0.5
+    local function Wanted()
+        return window:IsMouseOver() or (drawer and drawer:IsShown() and drawer:IsMouseOver())
+            or search:HasFocus() or (CursorHasItem and CursorHasItem()) or (window.grip and window.grip.held)
+            or false
+    end
+    local function Fade(now)
+        local want = Wanted()
+        local goal = want and 1 or math.max(0, math.min(1, tonumber(ns.db.bagsFadedAlpha) or 1))
+        if not now and goal == fader.goal then return end
+        fader:Go(goal, (not now) and (want and FADE_IN or FADE_OUT) or 0)
+    end
+    window.Fade, window.fader = Fade, fader
+    window:HookScript("OnShow", function()
+        fader:Go(1, 0)
+        fader.goal = 1
+    end)
+    ns.OnSetting("bagsFadedAlpha", function() if window:IsShown() then Fade(true) end end)
     -- a change is drawn once, at the next frame, and only while the bags are open
-    window:SetScript("OnUpdate", function(self)
+    local since = 0
+    window:SetScript("OnUpdate", function(self, dt)
         if dirty and self:IsShown() then Refresh() end
+        since = since + (dt or 0)
+        if since >= 0.1 then
+            since = 0
+            Fade()
+        end
     end)
     Anchor()
 end

@@ -143,6 +143,7 @@ local DEFAULTS = {
     bagsView = "grid",      -- "bags": each bag under its name; "grid": every slot, bag by bag; "groups": fixed groups
     bagsColumns = 10,       -- slots across the window (not on the page: the window's corner sets it, 8 to 24)
     bagsItemLevel = true,   -- item levels on weapons and armour
+    bagsFadedAlpha = 1,     -- (2026-12-04, the user's) the window's opacity while the pointer is off it: 1 never fades
     bagsPoint = false,      -- where the window was dragged to: { point, relativePoint, x, y } (not on the page)
     bank = true,            -- MedalUI's bank window instead of Blizzard's (Forever)
     bankView = "grid",      -- as bagsView, for the bank

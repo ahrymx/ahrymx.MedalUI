@@ -1758,7 +1758,11 @@ function ns.OptionPages()
                             }, Tr["The window's Bags, Grid and Groups buttons switch this too. Kept across reloads."]),
                             Check("bagsItemLevel", Tr["Item levels"],
                                 Tr["The item level in the corner of each weapon and piece of armour, in its quality's "
-                                .. "colour."])),
+                                .. "colour."]),
+                            -- (2026-12-04, the user's: "give bags fading slider in the options")
+                            Opacity("bagsFadedAlpha", Tr["Faded opacity"],
+                                Tr["While the pointer is off the open bags, the window fades to this. Pointing at it, "
+                                .. "holding an item or typing in its search brings it back. 100% never fades."])),
                     }),
                 Part("bank", Tr["Bank"], true,
                     Check("bank", Tr["Bank window"],

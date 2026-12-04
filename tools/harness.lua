@@ -22248,6 +22248,28 @@ if bagsPass then
     end
     print("bags.sort", W.sorted)
 
+    -- (2026-12-04, the user's) fading: off the window, it fades to its
+    -- faded opacity; over it, whole; 100% never fades; it opens whole
+    do
+        local was = mouseOver
+        mouseOver = false
+        ns.SetOption("bagsFadedAlpha", 0.4)
+        local off = w:GetAlpha()
+        mouseOver = w
+        w.Fade(true)
+        local over = w:GetAlpha()
+        mouseOver = false
+        w.scripts.OnUpdate(w, 0.15)
+        local goal = w.fader.goal
+        CloseAllBags()
+        OpenAllBags()
+        local opened = w:GetAlpha()
+        ns.SetOption("bagsFadedAlpha", 1)
+        print("bags.fade", string.format("off=%.2f over=%.2f leaving goal=%.2f opened=%.2f at 100%%=%.2f", off, over,
+            goal, opened, w:GetAlpha()))
+        mouseOver = was
+    end
+
     -- 8. options: eight across, no item levels
     foot("bags.foot ten across")
     ns.SetOption("bagsColumns", 8)

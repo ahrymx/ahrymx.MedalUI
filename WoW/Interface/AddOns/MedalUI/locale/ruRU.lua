@@ -1993,6 +1993,7 @@ L["Faded, it is only see-through: it still tracks everything (on In combat at 0%
     .. "восстановлений) по-прежнему скрывает её полностью. «Минимум вне боя» в «Общее > Режим погружения», пока "
     .. "включён, заменяет этот выбор."
 L["Faded opacity"] = "Непрозрачность скрытой"
+L["While the pointer is off the open bags, the window fades to this. Pointing at it, holding an item or typing in its search brings it back. 100% never fades."] = "Пока указатель не над открытыми сумками, окно бледнеет до этого значения. Наведите на него указатель, возьмите предмет или начните поиск — и оно вернётся. При 100% не бледнеет."
 L["How see-through it is when faded: 0% is gone."] = "Насколько она прозрачна, когда скрыта: 0% — не видна."
 L["Fade time"] = "Время исчезания"
 L["How long a fade in or out takes."] = "Сколько длится появление или исчезание."
