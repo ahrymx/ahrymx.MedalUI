@@ -288,23 +288,27 @@ local SKILL_ROW = 116          -- a medallion's cell: its dial, name, skill and 
 -- ring, its skill in ticks round it lit clockwise from the top (the
 -- professions window's secondaries, professions/window.lua), its name,
 -- skill and recipes under it; its tooltip the same
-local MEDAL_R, DIAL_N, MEDAL_TOP = 44, 60, 8
+local MEDAL_R, MEDAL_TOP = 44, 8
+local DIAL_BOX, DIAL_STEPS = 64, 32     -- the ring's art: its box; the atlas's frames
 local function SkillRow(page)
     return Pool(page, "skill", function()
         local r = CreateFrame("Frame", nil, page.skills)
         r:SetHeight(SKILL_ROW)
         r.icon = ns.window.Ring(r, MEDAL_R)
         r.icon:SetPoint("CENTER", r, "TOP", 0, -(MEDAL_TOP + 7 + MEDAL_R / 2))
-        r.ticks = {}
-        local radius = MEDAL_R / 2 + 7
-        for i = 1, DIAL_N do
-            local a = (i - 0.5) / DIAL_N * 2 * math.pi
-            local t = r:CreateTexture(nil, "ARTWORK", nil, 4)
-            t:SetSize(2, 5)
-            t:SetPoint("CENTER", r.icon, "CENTER", radius * math.sin(a), radius * math.cos(a))
-            if t.SetRotation then t:SetRotation(-a) end
-            r.ticks[i] = t
-        end
+        -- (2026-12-04, the user's pick B of /workspace/alt-rings-sheet.png: "a
+        -- more modern/clean look") a dark channel round it, notched each
+        -- tenth, a lit bar in it: art/window/gen_dial.py
+        r.track = r:CreateTexture(nil, "ARTWORK", nil, 5)
+        r.track:SetTexture(ns.media .. "window\\dial-track")
+        r.track:SetSize(DIAL_BOX, DIAL_BOX)
+        r.track:SetPoint("CENTER", r.icon)
+        r.track:SetVertexColor(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
+        r.arc = r:CreateTexture(nil, "ARTWORK", nil, 6)
+        r.arc:SetTexture(ns.media .. "window\\dial-arc")
+        r.arc:SetSize(DIAL_BOX, DIAL_BOX)
+        r.arc:SetPoint("CENTER", r.icon)
+        r.arc:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 1)
         r.name = ns.Text(r, 13)
         r.name:SetPoint("TOP", r.icon, "BOTTOM", 0, -12)
         r.value = ns.Text(r, 11)
@@ -325,11 +329,14 @@ local function SkillRow(page)
             GameTooltip:Show()
         end)
         r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        -- its frame of the atlas: k of DIAL_STEPS, 8 a row
         function r.Set(frac)
-            local lit = frac > 0 and math.max(1, math.floor(frac * DIAL_N + 0.5)) or 0
-            for i, t in ipairs(r.ticks) do
-                if i <= lit then t:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
-                else t:SetColorTexture(0.2, 0.17, 0.11, 1) end
+            local k = frac > 0 and math.max(1, math.floor(frac * DIAL_STEPS + 0.5)) or 0
+            r.lit = k
+            r.arc:SetShown(k > 0)
+            if k > 0 then
+                local l, t = ((k - 1) % 8) / 8, math.floor((k - 1) / 8) / (DIAL_STEPS / 8)
+                r.arc:SetTexCoord(l, l + 1 / 8, t, t + 8 / DIAL_STEPS)
             end
         end
         return r

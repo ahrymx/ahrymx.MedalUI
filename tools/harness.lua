@@ -29103,10 +29103,10 @@ if profPass then
                     local _, _, _, x, y = r:GetPoint(1)
                     -- (2026-12-04, the user's pick A of /workspace/alt-medals-sheet.png) a
                     -- medallion each, across one row: its ticks lit by its skill
-                    local lit = 0
-                    for _, t in ipairs(r.ticks) do if t.color and t.color[1] == ns.gold.light[1] then lit = lit + 1 end end
+                    -- (its ring the dial atlas's frame lit of 32, art/window/gen_dial.py)
+                    local lit = r.arc.shown and r.lit or 0
                     table.insert(cells, r.name.text .. "@" .. string.format("%.0f", x) .. "," .. y .. " " .. r.count.text
-                        .. " " .. r.value.text .. " ticks=" .. lit .. "/" .. #r.ticks)
+                        .. " " .. r.value.text .. " ring=" .. lit .. "/32 " .. tostring(r.arc.texture):match("[^\\]+$"))
                 end
             end
             local _, _, _, sx, sy = P.strip:GetPoint(1)
