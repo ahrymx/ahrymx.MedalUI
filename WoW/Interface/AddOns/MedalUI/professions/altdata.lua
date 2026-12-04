@@ -4,6 +4,7 @@
 -- the roster's slim summary (the Overview's rows):
 --
 --   { money, bags = { [itemID] = n }, bagsSeen, bank = { [itemID] = n }, bankSeen,
+--     mail = { [itemID] = n }, mailSeen,
 --     skills = { { name, icon, rank, max, primary } ... },
 --     recipes = { [profession] = { { id, name, icon, item } ... } },
 --     recipesSeen = { [profession] = time }, notes,
@@ -13,7 +14,9 @@
 -- (a change only marks them stale: nothing reads the bags while they sit
 -- closed); the bank while it is open (as it settles, out of combat); the professions at login and
 -- as they change; the recipes when this character's own crafting has its
--- list (never a linked one, nor another's). A note is anyone's to write.
+-- list (never a linked one, nor another's). The mail's attachments as the
+-- inbox shows them, each time it does (2026-12-04: the item tooltip's
+-- counts). A note is anyone's to write.
 -- What the game keeps secret is left out.
 --
 -- A recipe's cooldown (a Transmute, Mooncloth) is noted the first time its
@@ -29,6 +32,11 @@
 --                               first, then the soonest
 --   ns.alts.Left(ready)         "Ready" (and true), or what is left ("1d 6h",
 --                               "3h 20m", "42m")
+--   ns.alts.BankOpen()          true while the bank is open
+--   ns.alts.Held(itemID)        how many of it this character has: { bags,
+--                               bank, mail } (the bags now; the bank now while
+--                               open, else as last seen; the mail as the inbox
+--                               last showed it)
 local _, ns = ...
 local Tr = ns.L
 
@@ -272,6 +280,40 @@ end)
 ns.On("PLAYER_REGEN_ENABLED", function()
     if stale then Later() end
 end)
+-- ----------------------------------------------------------------- mail
+-- The inbox's attachments, summed by itemID: read as it shows, and again as
+-- it changes (an item taken, a mail gone)
+local function ReadMail()
+    local d = Mine()
+    if not d or not (GetInboxNumItems and GetInboxItem) then return end
+    local out = {}
+    local n = GetInboxNumItems() or 0
+    for i = 1, (not ns.IsSecret(n) and n or 0) do
+        for a = 1, ATTACHMENTS_MAX_RECEIVE or 16 do
+            local _, id, _, count = GetInboxItem(i, a)
+            if id and not ns.IsSecret(id) and not ns.IsSecret(count) then out[id] = (out[id] or 0) + (count or 1) end
+        end
+    end
+    d.mail, d.mailSeen = out, Now()
+end
+ns.On("MAIL_SHOW", ReadMail)
+ns.On("MAIL_INBOX_UPDATE", ReadMail)
+
+function A.BankOpen() return banking end
+
+-- how many of an item this character has, where
+function A.Held(id)
+    local d = Mine() or {}
+    local bags = GetItemCount and GetItemCount(id) or (d.bags and d.bags[id]) or 0
+    local bank
+    if banking and GetItemCount then
+        bank = GetItemCount(id, true) - GetItemCount(id)
+    else
+        bank = d.bank and d.bank[id] or 0
+    end
+    return { bags = bags or 0, bank = math.max(0, bank or 0), mail = d.mail and d.mail[id] or 0 }
+end
+
 ns.On("BANKFRAME_OPENED", function()
     banking = true
     ReadBags()

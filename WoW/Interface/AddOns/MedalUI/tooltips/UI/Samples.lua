@@ -68,7 +68,7 @@ local TYPES = {
                         { left = fill(DURABILITY_TEMPLATE, 61, 120), right = "", durability = { 61, 120 } },
                         { left = fill(L["Made by %s"], "Lorelei"), right = "", color = ui.FLAVOR_GOLD },
                     },
-                    footerRight = { { left = { money = 64218 }, right = "", sellPrice = true } },
+                    footerRight = { { left = { counts = { bags = 1 } }, right = "", counts = true } },
                     disenchant = { 2, 4, 63, "INVTYPE_2HWEAPON" },
                 },
             },
@@ -102,7 +102,7 @@ local TYPES = {
                     footerRight = {
                         { left = fill(ITEM_REQ_REPUTATION, L["Argent Dawn"], FACTION_STANDING_LABEL7), right = "",
                             requirement = true, met = false },
-                        { left = { money = 123767 }, right = "", sellPrice = true },
+                        { left = { counts = { bank = 1 } }, right = "", counts = true },
                     },
                 },
             },
@@ -123,7 +123,6 @@ local TYPES = {
                         { left = statLine("ATTACK_POWER", 62), right = "", color = { .09, .85, .09 } },
                     },
                     footerLeft = { { left = fill(DURABILITY_TEMPLATE, 100, 100), right = "", durability = { 100, 100 } } },
-                    footerRight = { { left = { money = 41250 }, right = "", sellPrice = true } },
                 },
             },
             {
@@ -134,7 +133,7 @@ local TYPES = {
                     header = { { left = "", right = fill(ITEM_MIN_LEVEL, 45), rightColor = PALE } },
                     effects = { { left = L["Restores 1050 to 1750 health."] .. " " .. fill(ITEM_COOLDOWN_TOTAL_MIN, 2),
                         right = "", use = true } },
-                    footerRight = { { left = { money = 5000, each = 1000, count = 5 }, right = "", sellPrice = true } },
+                    footerRight = { { left = { counts = { bags = 5, bank = 20 } }, right = "", counts = true } },
                 },
             },
             {
@@ -156,7 +155,7 @@ local TYPES = {
                         { name = itemName(3470, "Rough Grinding Stone"), count = 4, have = 4, icon = { item = 3470 } },
                         { name = itemName(5498, "Small Lustrous Pearl"), count = 3, have = 1, icon = { item = 5498 } },
                     },
-                    footerRight = { { left = { money = 400 }, right = "", sellPrice = true } },
+                    footerRight = { { left = { counts = { mail = 1 } }, right = "", counts = true } },
                 },
             },
             {
@@ -411,11 +410,7 @@ local function icon(getter, id)
     return QUESTION_MARK
 end
 
-local function money(marker)
-    local text = ui.formatMoney(marker.money)
-    if not marker.each then return text end
-    return text .. "  |cff9E9485(" .. marker.count .. " \195\151 " .. ui.formatMoney(marker.each) .. ")|r"
-end
+local function money(marker) return ui.formatMoney(marker.money) end
 
 -- A copy with each marker filled in.
 local function resolve(value)
@@ -430,6 +425,8 @@ local function resolve(value)
     if value.spellName then return ns.Game.spellName(value.spellName) or value[1] end
     if value.questName then return ns.Game.questName(value.questName) or L[value[1]] end
     if value.money then return money(value) end
+    -- (2026-12-04) the item counts' row, as the item tooltip writes it
+    if type(value.counts) == "table" then return ns.itemCountsText(value.counts) or "" end
     local copy = {}
     for key, item in pairs(value) do copy[key] = resolve(item) end
     return copy

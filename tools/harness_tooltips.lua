@@ -1771,9 +1771,9 @@ print("tooltips window part wrote", "caps=" .. tostring(style.caps), "size=" .. 
 E.show("item", "panel")
 local itemRows = rowsOf(E.kindPanels.item)
 click(itemRows.Restyle.switch)
-click(itemRows["Sell price"].switch)
+click(itemRows["Item counts"].switch)
 itemRows["Band top"].slider.minus.scripts.OnClick(itemRows["Band top"].slider.minus)
-print("tooltips window panel wrote", "itemPanels=" .. tostring(DB().itemPanels), "sellPrice=" .. tostring(DB().sellPrice),
+print("tooltips window panel wrote", "itemPanels=" .. tostring(DB().itemPanels), "itemCounts=" .. tostring(DB().itemCounts),
     "bandTop=" .. tostring(DB().headerTopAlphaItems), "dimmed=" .. tostring(E.nav.item.note:GetText()))
 -- a colour: the picker, then right-click to its default
 local stat = itemRows["Stat colors"]
@@ -1870,4 +1870,32 @@ do
     placement.refresh = realRefresh
     GameTooltip.IsForbidden = forbidden
     mdlui_TooltipsDB.cursorCurrencies, mdlui_TooltipsDB.cursorDisableInCombat = nil, nil
+end
+
+-- (2026-12-04, the user's) the item tooltip's footer: no price, how many of
+-- the item this character has, where (Bags, Bank, Mail; none held, no row).
+-- The mail is the inbox's attachments as it last showed them; the bank, while
+-- closed, as last seen
+do
+    local function plain(t) return t and (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) or "nil" end
+    print("tooltips counts text", plain(ns.itemCountsText({ bags = 2, bank = 30, mail = 5 })),
+        "| " .. plain(ns.itemCountsText({ bags = 0, bank = 3, mail = 0 })),
+        "| none=" .. plain(ns.itemCountsText({ bags = 0, bank = 0, mail = 0 })))
+    local was = { GetInboxNumItems, GetInboxItem, GetItemCount }
+    local inbox = { { { "Ore", 2771, 1, 5 } }, { { "Ore", 2771, 1, 3 }, { "Herb", 765, 1, 2 } } }
+    GetInboxNumItems = function() return #inbox end
+    GetInboxItem = function(i, a)
+        local it = inbox[i] and inbox[i][a]
+        if it then return it[1], it[2], it[3], it[4] end
+    end
+    GetItemCount = function(id, bank) if id == 2771 then return bank and 14 or 2 end return 0 end
+    for _, f in ipairs(H.events.MAIL_INBOX_UPDATE or {}) do f.scripts.OnEvent(f, "MAIL_INBOX_UPDATE") end
+    local me = M.alts.Data(UnitName("player"))
+    me.bank = { [2771] = 30 }
+    local c = ns.Game.itemCounts(2771)
+    print("tooltips counts held", "mail record=" .. tostring(me.mail and me.mail[2771]) .. "," .. tostring(me.mail and me.mail[765]),
+        string.format("bags=%d bank=%d mail=%d", c.bags, c.bank, c.mail), "footer=" .. plain(ns.itemCountsText(c)),
+        "not held=" .. plain(ns.itemCountsText(ns.Game.itemCounts(1234))))
+    GetInboxNumItems, GetInboxItem, GetItemCount = was[1], was[2], was[3]
+    me.bank, me.mail = nil, nil
 end

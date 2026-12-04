@@ -284,8 +284,9 @@ L["Where the game's own item tooltip shows, in the Blizzard layout or with items
     "Там, где показывается игровая подсказка предмета, в макете Blizzard или для предметов без оформления, эффекты «Если на персонаже» сокращаются, например до +1% к вероятности критического удара, а игровые цвета сохраняются, кроме силы заклинаний и эффектов при попадании, которые окрашены в цвета характеристик. Удерживайте клавишу игровой подсказки, чтобы увидеть полный текст."
 L["Disenchant"] = "Распыление"
 L["Green, blue, and purple armor and weapons list what they disenchant into, with each result's chance and the Enchanting it needs; with Auctionator, the expected value."] = "Для зеленой, синей и фиолетовой брони и оружия показывает результаты распыления, вероятность каждого результата и требуемый навык наложения чар; с Auctionator — ожидаемую стоимость."
-L["Sell price"] = "Цена продажи"
-L["The vendor price in the footer; for a stack, the price of one and of the whole stack."] = "Цена продажи торговцу внизу подсказки; для стопки — цена одной единицы и всей стопки."
+L["Item counts"] = "Количество предметов"
+L["In the footer, how many of the item this character has in its bags, its bank (as last seen) and its mail (as the mailbox last showed it)."] =
+    "Внизу подсказки — сколько этого предмета у персонажа в сумках, в банке (на момент последнего посещения) и на почте (как её последний раз показал почтовый ящик)."
 L["Swap Damage Stats"] = "Поменять урон местами"
 L["A weapon's damage on the large line, with its speed and damage per second on the small one under it."] =
     "Урон оружия — крупной строкой, его скорость и урон в секунду — мелкой строкой под ней."

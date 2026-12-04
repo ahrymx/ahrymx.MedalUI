@@ -106,6 +106,22 @@ function game.isEquipped(link)
     if ok and not isSecret(equipped) then return equipped == true end
 end
 
+-- How many of an item this character has: { bags, bank, mail } (MedalUI's
+-- record of itself, professions/altdata.lua); nil when it cannot tell.
+function game.itemCounts(itemID)
+    if isSecret(itemID) or type(itemID) ~= "number" then return end
+    local alts = medal.alts
+    if not (alts and alts.Held) then return end
+    local ok, held = pcall(alts.Held, itemID)
+    if not ok or type(held) ~= "table" then return end
+    local out = {}
+    for _, place in ipairs({ "bags", "bank", "mail" }) do
+        local n = number(held[place])
+        out[place] = n and n > 0 and n or 0
+    end
+    return out
+end
+
 -- Auctionator's last seen price, in copper.
 function game.auctionPrice(itemID)
     if isSecret(itemID) then return end

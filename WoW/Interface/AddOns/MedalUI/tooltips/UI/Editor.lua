@@ -1112,8 +1112,8 @@ local DETAILS = {
     { "Disenchant", "disenchant", "What it breaks into", "Green, blue, and purple armor and weapons list what "
         .. "they disenchant into, with each result's chance and the Enchanting it needs; with Auctionator, the "
         .. "expected value.", { item = true } },
-    { "Sell price", "sellPrice", "The vendor's price in the footer", "The vendor price in the footer; for a "
-        .. "stack, the price of one and of the whole stack.", { item = true } },
+    { "Item counts", "itemCounts", "How many you have", "In the footer, how many of the item this character has in "
+        .. "its bags, its bank (as last seen) and its mail (as the mailbox last showed it).", { item = true } },
     { "Spell power (Experimental)", "spellPower", "Coefficients, base and bonus", "Under the description, each "
         .. "amount's spell power coefficient and its split into base and spell power. No game API has "
         .. "coefficients: they come from Forever's client data, and ones marked ~ are estimates.",

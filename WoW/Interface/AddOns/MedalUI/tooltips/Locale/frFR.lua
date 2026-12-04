@@ -311,9 +311,9 @@ L["Where the game's own item tooltip shows, in the Blizzard layout or with items
 L["Disenchant"] = "Désenchanter"
 L["Green, blue, and purple armor and weapons list what they disenchant into, with each result's chance and the Enchanting it needs; with Auctionator, the expected value."] =
     "Les armures et armes vertes, bleues et violettes indiquent ce qu'elles donnent une fois désenchantées, avec la chance de chaque résultat et l'Enchantement requis ; avec Auctionator, la valeur estimée."
-L["Sell price"] = "Prix de vente"
-L["The vendor price in the footer; for a stack, the price of one and of the whole stack."] =
-    "Le prix chez le marchand dans le pied ; pour une pile, le prix d'un objet et de la pile entière."
+L["Item counts"] = "Nombre d'objets"
+L["In the footer, how many of the item this character has in its bags, its bank (as last seen) and its mail (as the mailbox last showed it)."] =
+    "Dans le pied, combien de cet objet ce personnage possède dans ses sacs, sa banque (vue en dernier) et son courrier (tel que la boîte aux lettres l'a montré en dernier)."
 L["Swap Damage Stats"] = "Inverser les dégâts"
 L["A weapon's damage on the large line, with its speed and damage per second on the small one under it."] =
     "Les dégâts d'une arme sur la grande ligne, sa vitesse et ses dégâts par seconde sur la petite ligne en dessous."

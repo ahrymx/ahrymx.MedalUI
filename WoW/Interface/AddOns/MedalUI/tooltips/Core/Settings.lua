@@ -64,7 +64,9 @@ local DEFAULTS = {
     disenchant = true,
     -- What herb and ore nodes and skinnable creatures give, on their panels.
     gatheringLoot = true,
-    sellPrice = true,
+    -- (2026-12-04, the user's) how many of the item this character has, in
+    -- the footer, where the sell price was
+    itemCounts = true,
     spellPower = true,
     -- Damage or healing per second and per mana, under the spell power breakdown.
     spellRates = true,

@@ -155,8 +155,9 @@ local function armorSlot(item)
     local stop = item.slot:find(" \194\183 ", 1, true) or #item.slot + 1
     return "|cff" .. util.hex(color) .. item.slot:sub(1, stop - 1) .. "|r" .. item.slot:sub(stop)
 end
--- A stack's per-item price, beside its total: a muted shade of the footer's gold.
-local PRICE_DETAIL = "9E9485"
+-- The counts' words (Bags, Bank, Mail), beside their numbers: a muted shade
+-- of the footer's gold.
+local COUNT_WORD = "9E9485"
 
 -- Can arrive color coded, or appended outside the tooltip data.
 local function itemKind(left, right, color)
@@ -311,14 +312,32 @@ end
 
 -- How many the shown stack holds: its bag slot knows, else the data line's
 -- price, which covers the stack, gives it away.
-local function stackCount(data, unitPrice, linePrice, game)
-    local count = game.stackCount(data.guid)
-    if count then return count end
-    if linePrice and linePrice > unitPrice and linePrice % unitPrice == 0 then
-        return linePrice / unitPrice
+-- The item counted: its link's, else its data's.
+local function countID(model, data)
+    if type(model.link) == "number" then return model.link end
+    if type(model.link) == "string" then
+        local id = tonumber(model.link:match("item:(%d+)"))
+        if id then return id end
     end
-    return 1
+    return not isSecret(data.id) and number(data.id) or nil
 end
+
+-- The places that hold some, each its word dimmed and its count: nil for none.
+-- (MedalUI's own words: this module's "Mail" is the armour)
+local Tr = medal.L
+local PLACES = { { "bags", Tr["Bags"] }, { "bank", Tr["Bank"] }, { "mail", Tr["Mail"] } }
+local function countsText(counts)
+    if type(counts) ~= "table" then return end
+    local parts = {}
+    for _, p in ipairs(PLACES) do
+        local n = counts[p[1]]
+        if type(n) == "number" and n > 0 then
+            parts[#parts + 1] = "|cff" .. COUNT_WORD .. p[2] .. "|r " .. n
+        end
+    end
+    if #parts > 0 then return table.concat(parts, "  \194\183  ") end
+end
+ns.itemCountsText = countsText                  -- (the style editor's samples)
 
 -- A recipe's lines hold the crafted item's whole tooltip, from its name line
 -- to the reagents; those go into model.created.
@@ -405,12 +424,9 @@ local function readModel(tooltip, data, game)
         if isSecret(line) or not line or isSecret(line.type) or isSecret(line.lineIndex) then
             return
         end
-        -- The amount is drawn by a money frame, not as text, so take it from the data.
-        if LINE.SellPrice and line.type == LINE.SellPrice then
-            m.hasSellPrice = true
-            local price = number(line.price)
-            if price then m.sellPrice = price end
-        end
+        -- The game's sell price line, drawn by a money frame: left out (the
+        -- footer says how many of it there are instead).
+        if LINE.SellPrice and line.type == LINE.SellPrice then m.hasSellPrice = true end
         if line.lineIndex then
         local left, right = safeText(line.leftText), safeText(line.rightText)
         if not left or not right then return end
@@ -674,21 +690,12 @@ local function readModel(tooltip, data, game)
     withBagSlots(model)
     if model.created then withBagSlots(model.created) end
 
-    -- The item's own price is per unit; the data line's covers the stack.
-    local unitPrice
-    local info = model.hasSellPrice and game.itemInfo(itemInfo)
-    if info and type(info.price) == "number" and info.price > 0 then unitPrice = info.price end
-    -- The coins say what the amount is. A stack leads with its total, then the
-    -- count and one item's price, dimmed: 2g  (20 × 10s).
-    local count = unitPrice and stackCount(data, unitPrice, model.sellPrice, game) or 1
-    local price = count > 1 and unitPrice or model.sellPrice or unitPrice
-    if price and price > 0 then
-        local text = formatMoney(price * count)
-        if count > 1 then
-            text = text .. "  |cff" .. PRICE_DETAIL .. "(" .. count .. " \195\151 " .. formatMoney(price) .. ")|r"
-        end
+    -- (2026-12-04, the user's) no price in the footer: how many of it this
+    -- character has, where: Bags 2 · Bank 30 · Mail 5 (none held, no row)
+    local text = game.itemCounts and countsText(game.itemCounts(countID(model, data)))
+    if text then
         add(model.footerRight, text, "")
-        model.footerRight[#model.footerRight].sellPrice = true
+        model.footerRight[#model.footerRight].counts = true
     end
     model.quest = model.quest or classID == QUEST_CLASS
     model.comparison = isComparison(tooltip)
@@ -767,10 +774,10 @@ end
 
 -- Read at draw time, so the editor's samples follow the setting too.
 local function shownFooterRight(model)
-    if ns.option("sellPrice") then return model.footerRight end
+    if ns.option("itemCounts") then return model.footerRight end
     local rows = {}
     for _, row in ipairs(model.footerRight) do
-        if not row.sellPrice then rows[#rows + 1] = row end
+        if not row.counts then rows[#rows + 1] = row end
     end
     return rows
 end

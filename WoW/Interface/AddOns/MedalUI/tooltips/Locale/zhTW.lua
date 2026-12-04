@@ -293,8 +293,9 @@ L["Where the game's own item tooltip shows, in the Blizzard layout or with items
 L["Disenchant"] = "分解"
 L["Green, blue, and purple armor and weapons list what they disenchant into, with each result's chance and the Enchanting it needs; with Auctionator, the expected value."] =
     "列出綠色、藍色和紫色護甲及武器的分解產物、各產物的機率和所需附魔技能。安裝Auctionator後還會顯示預期價值。"
-L["Sell price"] = "出售價格"
-L["The vendor price in the footer; for a stack, the price of one and of the whole stack."] = "在底部顯示商店售價。堆疊物品同時顯示單件和整組價格。"
+L["Item counts"] = "物品數量"
+L["In the footer, how many of the item this character has in its bags, its bank (as last seen) and its mail (as the mailbox last showed it)."] =
+    "在底部顯示此角色在背包、銀行（最後一次查看時）和郵件（郵箱最後一次顯示時）中擁有該物品的數量。"
 L["Swap Damage Stats"] = "交換傷害顯示"
 L["A weapon's damage on the large line, with its speed and damage per second on the small one under it."] =
     "武器傷害顯示在大字行，速度和每秒傷害顯示在其下方的小字行。"

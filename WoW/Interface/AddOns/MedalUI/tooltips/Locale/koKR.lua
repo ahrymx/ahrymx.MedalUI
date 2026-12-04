@@ -293,9 +293,9 @@ L["Where the game's own item tooltip shows, in the Blizzard layout or with items
 L["Disenchant"] = "마력 추출"
 L["Green, blue, and purple armor and weapons list what they disenchant into, with each result's chance and the Enchanting it needs; with Auctionator, the expected value."] =
     "녹색, 파란색, 보라색 방어구와 무기의 마력 추출 결과, 각 결과의 확률, 필요한 마법부여 숙련도를 표시합니다. Auctionator가 있으면 기대 가격도 표시합니다."
-L["Sell price"] = "판매 가격"
-L["The vendor price in the footer; for a stack, the price of one and of the whole stack."] =
-    "바닥글에 상점 판매 가격을 표시합니다. 묶음 아이템은 개당 가격과 전체 가격을 표시합니다."
+L["Item counts"] = "아이템 수량"
+L["In the footer, how many of the item this character has in its bags, its bank (as last seen) and its mail (as the mailbox last showed it)."] =
+    "하단에 이 캐릭터가 가방, 은행(마지막으로 본 기준), 우편(우편함이 마지막으로 보여준 기준)에 가진 이 아이템의 수량을 표시합니다."
 L["Swap Damage Stats"] = "피해량 표시 바꾸기"
 L["A weapon's damage on the large line, with its speed and damage per second on the small one under it."] =
     "무기의 피해량을 큰 줄에, 공격 속도와 초당 피해량을 그 아래 작은 줄에 표시합니다."
