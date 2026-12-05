@@ -212,10 +212,22 @@ local PIER_CAP, PIER_MID = 56, { 126, 130 }
 local SOCK, SEAT = 1.5, 1.5
 local GROOVE, GROOVE_END, BODY = 0.15, 0.5, { 61 / 128, 63 / 128 }
 local RULE_H = 2
--- (2026-11-29, the user's) the XP bar in segments, as Blizzard's: each
--- divider one of the band's hairlines across it
+-- (2026-11-29, the user's) the XP bar in segments, as Blizzard's.
+-- (2026-12-05, the user's pick C of /workspace/unbound-vial-sheet.png: "a
+-- vial look tinted yellow"; "the exp bar has bugged notches") each strip a
+-- glass vial (art/bars/gen_vial.py): the liquid a cylinder's shading tinted
+-- by the bar's colour, the cast amber, the experience pale gold, the rested
+-- a cool blue; the empty glass the liquid near black; the glass's walls and
+-- shine over it; an iron collar round each end (where the fill-caps were);
+-- the segments graduations etched on the glass, a long mark every fifth.
+-- A mark is a whole screen pixel wide, on the pixel grid: the hairlines,
+-- 0.6 of a point, fell between pixels at some scales and were not drawn.
 local SEGMENTS = 20
-local HAIR = { 160 / 255, 144 / 255, 98 / 255, 0.8 }
+local MARK = { long = { 0.25, 2, 0.5 }, short = { 0.55, 1, 0.3 } }   -- from how far down, pixels wide, alpha
+local MARK_RGB = { 1, 0.94, 0.78 }
+local VIAL = { empty = { 0.085, 0.072, 0.062 }, cast = { 1, 0.66, 0.16 }, xp = { 0.94, 0.84, 0.36 },
+    rested = { 0.42, 0.56, 0.80 }, collar = 0.9, meniscus = 0.5 }
+ns.FREE_VIAL = VIAL
 local plate
 local function Plate(holder, shape)
     local over = Stand(holder)
@@ -257,17 +269,23 @@ local function Plate(holder, shape)
                 g[2 + i]:SetTexCoord(BODY[1], BODY[2], 0, 1)
                 g[3 + i]:SetTexCoord(0.25, 0, 0, 1)
             end
-            g.capL, g.capR = tex("BORDER", 1, "fill-cap", over), tex("BORDER", 1, "fill-cap", over)
-            -- (2026-11-29, the user's) the cast bar under glass, its ends
-            -- cut by the caps over it
-            if k == "low" then g.glass = tex("BORDER", -1, "glass", over) end
+            -- the vial: its empty glass on the channel's floor, the glass
+            -- over the fill, an iron collar round each end
+            g.empty = tex("BACKGROUND", 2, "vial-liquid")
+            g.empty:SetVertexColor(VIAL.empty[1], VIAL.empty[2], VIAL.empty[3])
+            g.glass = tex("BORDER", -1, "vial-glass", over)
+            g.capL, g.capR = tex("BORDER", 1, "vial-collar", over), tex("BORDER", 1, "vial-collar", over)
             g.capR:SetTexCoord(1, 0, 0, 1)
             plate[k] = g
         end
         plate.ticks = {}
         for i = 1, SEGMENTS - 1 do
             local t = tex("BORDER", 2, nil, over)
-            t:SetColorTexture(HAIR[1], HAIR[2], HAIR[3], HAIR[4])
+            local m = i % 5 == 0 and MARK.long or MARK.short
+            t:SetColorTexture(MARK_RGB[1], MARK_RGB[2], MARK_RGB[3], m[#m])
+            if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false) end
+            if t.SetTexelSnappingBias then t:SetTexelSnappingBias(0) end
+            t.mark = m
             plate.ticks[i] = t
         end
         -- the rules over the strip and under it
@@ -318,7 +336,7 @@ local function Plate(holder, shape)
     rect(plate.face, -fade, w + fade, -PLATE_PAD, h + PLATE_PAD)
     plate.face:SetTexCoord(0, (w + 2 * fade) / (PLATE_TILE * px), 0, 1)
     -- each strip's groove and what lies over it
-    local function groove(g, y0, y1)
+    local function groove(g, y0, y1, capped)
         local sh = y1 - y0
         local out, e = GROOVE * sh, GROOVE_END * (1 + 2 * GROOVE) * sh
         local gy0, gy1 = y0 - out, y1 + out
@@ -327,15 +345,33 @@ local function Plate(holder, shape)
             rect(g[2 + i], -out + e, w + out - e, gy0, gy1)
             rect(g[3 + i], w + out - e, w + out, gy0, gy1)
         end
-        if g.glass then rect(g.glass, 0, w, y0, y1) end
-        rect(g.capL, 0, sh / 2, y0, y1)
-        rect(g.capR, w - sh / 2, w, y0, y1)
+        rect(g.empty, 0, w, y0, y1)
+        rect(g.glass, 0, w, y0, y1)
+        -- the collars: on the cast bar just inside the gryphons' fronts
+        -- (with them on: their heads hide the glass past them); on the XP
+        -- bar, under their heads where nothing hides it, capping the
+        -- tube's ends (2026-12-05, the user's: "xp bar has bugged caps",
+        -- its glass ran on past them); standing a little past the glass
+        -- above and below
+        local cw, ch = sh * VIAL.collar, out + 1
+        local inset = ns.db.bar1Gryphons ~= false and not capped and GRYPHON_IN - cw / 2 or -out
+        rect(g.capL, inset, inset + cw, y0 - ch, y1 + ch)
+        rect(g.capR, w - inset - cw, w - inset, y0 - ch, y1 + ch)
     end
     groove(plate.low, h + shape.low[4], h + shape.low[3])
-    groove(plate.beam, shape.beam[4], shape.beam[3])
+    groove(plate.beam, shape.beam[4], shape.beam[3], true)
+    -- the graduations: each on a screen pixel's edge, whole pixels wide
+    -- (the holder's scale read now: a reshape or a rescale lays them again)
+    local pixel = 1
+    local pw, ph = GetPhysicalScreenSize and GetPhysicalScreenSize()
+    local scale = holder.GetEffectiveScale and holder:GetEffectiveScale() or 1
+    if ph and ph > 0 and scale and scale > 0 then pixel = 768 / ph / scale end
+    local b0, b1 = shape.beam[4], shape.beam[3]
     for i, t in ipairs(plate.ticks) do
-        local x = w * i / SEGMENTS
-        rect(t, x - 0.3, x + 0.3, shape.beam[4] + 1, shape.beam[3] - 1)
+        local m = t.mark
+        local x = math.floor(w * i / SEGMENTS / pixel + 0.5) * pixel
+        local top = b1 - (b1 - b0) * m[1]
+        rect(t, x, x + m[2] * pixel, b0 + pixel, top)
     end
     -- a recess under each button shown
     local mid = h / 2
@@ -366,10 +402,73 @@ end
 -- from the holder's top left: bars/cast.lua, power.lua, lowrow.lua) and the
 -- beam's (console/xp.lua, through ns.PlaceOn), the plate and the gryphons.
 -- The windows are kept as one table each, changed in place: the pieces hold it.
+-- The strips' fills as the vial's liquid (2026-12-05, pick C of
+-- /workspace/unbound-vial-sheet.png): every bar in the lower row and the
+-- beam on the liquid's texture, their inks the empty glass; the cast amber,
+-- the experience pale gold, the rested blue; the cast's spark and the
+-- experience's end the liquid's bright lip (the meniscus). Only on
+-- Unbound's bar 1: the console's strips keep their own look. Each piece
+-- once, as it comes to be: the strips are laid before the row's bars are
+-- built, and again after (ns.BuildFreeBars).
+local LIQUID = BAR .. "vial-liquid"
+local function Lip(bar, spark)
+    local t = spark or bar:CreateTexture(nil, "OVERLAY")
+    t:SetTexture(BAR .. "vial-meniscus")
+    t:SetVertexColor(1, 1, 1, 1)
+    t:SetBlendMode("BLEND")
+    t:ClearAllPoints()
+    t:SetPoint("TOPRIGHT", bar:GetStatusBarTexture(), "TOPRIGHT", 1, 0)
+    t:SetPoint("BOTTOMRIGHT", bar:GetStatusBarTexture(), "BOTTOMRIGHT", 1, 0)
+    return t
+end
+local function Dress(shape)
+    local function Once(piece)
+        if not piece or piece.vialDressed then return false end
+        piece.vialDressed = true
+        return true
+    end
+    local function Liquid(bar)
+        if not Once(bar) then return end
+        bar:SetStatusBarTexture(LIQUID)
+        if bar.ink then
+            bar.ink:SetTexture(LIQUID)
+            bar.ink:SetVertexColor(VIAL.empty[1], VIAL.empty[2], VIAL.empty[3], 1)
+        end
+    end
+    for _, key in ipairs({ "barCast", "barSwing", "barMana", "barSpare", "xpBar", "repBar", "xpRested" }) do
+        Liquid(ns[key])
+    end
+    local power = ns.barPower
+    if Once(power) then
+        if power.ink then
+            power.ink:SetTexture(LIQUID)
+            power.ink:SetVertexColor(VIAL.empty[1], VIAL.empty[2], VIAL.empty[3], 1)
+        end
+        for _, seg in ipairs(power.segments or {}) do seg:SetStatusBarTexture(LIQUID) end
+    end
+    local cast = ns.barCast
+    if cast and not cast.vialFill then
+        cast.vialFill = VIAL.cast
+        if cast.spark then
+            cast.spark:SetWidth((shape.low[3] - shape.low[4]) * VIAL.meniscus)
+            Lip(cast, cast.spark)
+        end
+    end
+    local xp = ns.xpBar
+    if xp and not xp.lip then
+        xp:SetStatusBarColor(VIAL.xp[1], VIAL.xp[2], VIAL.xp[3])
+        xp.lip = Lip(xp)
+        xp.lip:SetWidth((shape.beam[3] - shape.beam[4]) * VIAL.meniscus)
+    end
+    if ns.xpRested then ns.xpRested:SetStatusBarColor(VIAL.rested[1], VIAL.rested[2], VIAL.rested[3]) end
+end
+ns.FreeVialDress = Dress
+
 function ns.RelayStrips(shape)
     local holder = holders[1]
     if not (holder and shape.low) then return end
     Plate(holder, shape)
+    Dress(shape)
     for i = 1, 4 do ns.barLow[i] = shape.low[i] end
     ns.unboundBeam = ns.unboundBeam or {}
     for i = 1, 4 do ns.unboundBeam[i] = shape.beam[i] end

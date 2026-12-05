@@ -48,6 +48,7 @@ rested:SetFrameLevel(ns.levels.bars)
 rested:SetStatusBarTexture(ns.bar)
 rested:SetStatusBarColor(unpack(C.rested))
 rested:SetAllPoints(xp)
+ns.xpRested = rested            -- (Unbound's vial: bars/free.lua)
 
 local function AtMaxLevel()
     local max = GetMaxPlayerLevel and GetMaxPlayerLevel() or MAX_PLAYER_LEVEL

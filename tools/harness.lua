@@ -17295,6 +17295,26 @@ function UnboundStrips(tag)
             .. (t.parent == h and "" or " over") .. " " .. tostring(t.layer) .. "/" .. tostring(t.sub)
     end
     print("unbound plate segments" .. (tag or ""), #p.ticks, table.concat(o, " "))
+    -- (2026-12-05, the user's pick C of /workspace/unbound-vial-sheet.png)
+    -- the strips as vials: the empty glass under each, the fills on the
+    -- liquid's texture in their colours, the cast's spark and the
+    -- experience's end the meniscus
+    do
+        local function file(t) return tostring(t and t.texture):match("[^\\]+$") or "-" end
+        local function bar(b)
+            if not b then return "-" end
+            local c = b.barColor or {}
+            local st = b.statusTexture or (b.GetStatusBarTexture and b:GetStatusBarTexture())
+            return file(type(st) == "string" and { texture = st } or st) .. string.format(
+                " %.2f,%.2f,%.2f", c[1] or -1, c[2] or -1, c[3] or -1) .. " ink=" .. file(b.ink)
+        end
+        print("unbound vial" .. (tag or ""), "empty low=" .. piece("e", p.low.empty) .. " beam=" .. piece("e", p.beam.empty),
+            "cast=" .. bar(ns.barCast) .. " fill=" .. table.concat(ns.barCast.vialFill or {}, ",")
+                .. " lip=" .. file(ns.barCast.spark) .. string.format(" w=%.1f", ns.barCast.spark.w or 0),
+            "xp=" .. bar(ns.xpBar) .. " lip=" .. file(ns.xpBar.lip), "rested=" .. bar(ns.xpRested),
+            "spare=" .. bar(ns.barSpare), "mana=" .. bar(ns.barMana), "power ink=" .. file(ns.barPower.ink)
+                .. " seg=" .. file(ns.barPower.segments[1]:GetStatusBarTexture()))
+    end
     -- (2026-11-29, "cut into the plate") the rules between the buttons'
     -- recesses and each strip's channel
     o = {}

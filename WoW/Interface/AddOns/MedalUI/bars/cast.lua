@@ -19,12 +19,14 @@ function ns.BuildCast(tray)
     ink:SetAllPoints()
     ink:SetColorTexture(unpack(ns.colors.ink))
     ns.barCast = bar
+    bar.ink = ink               -- (Unbound's vial: bars/free.lua)
 
     -- the spark rides the fill's leading edge, wherever the value came from
     local spark = bar:CreateTexture(nil, "OVERLAY")
     spark:SetColorTexture(1, 1, 1, 0.8)
     spark:SetSize(2, w[3] - w[4])
     spark:SetPoint("CENTER", bar:GetStatusBarTexture(), "RIGHT")
+    bar.spark = spark
 
     local name, clock = ns.Text(bar, 10), ns.Text(bar, 10)
     -- clear of the window's gold edge

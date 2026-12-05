@@ -157,7 +157,7 @@ for _, path in ipairs({ "strip", "options\\arrow", "options\\check", "tooltips\\
     "tooltips\\stat-marker", "quests\\knob",
     "console-light-explore", "console-light-combat", "actionbar-light", "hybrid-light", "bar-wing-light",
     "bar\\plate", "bar\\plate-face", "bar\\pier", "bar\\rule", "bar\\socket", "bar\\seat-drawer", "bar\\seat-pager",
-    "bar\\groove", "bar\\groove-sink" }) do
+    "bar\\groove", "bar\\groove-sink", "bar\\vial-collar" }) do
     gilt[ns.media .. path] = true
 end
 function ns.IsGilt(path) return not secret(path) and type(path) == "string" and gilt[path] == true end

@@ -111,6 +111,7 @@ function ns.BuildPower(tray)
     ink:SetAllPoints()
     ink:SetColorTexture(unpack(ns.colors.ink))
     ns.barPower = strip
+    strip.ink = ink             -- (Unbound's vial: bars/free.lua)
 
     local _, class = UnitClass("player")
     local p = POWERS[class]

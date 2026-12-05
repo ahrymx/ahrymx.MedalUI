@@ -68,7 +68,8 @@ function ns.CastBar(bar, unit, parts)
         else
             state, start, finish = kind, s / 1000, f / 1000
         end
-        bar:SetStatusBarColor(unpack(FILL))
+        -- (Unbound's bar 1: bars/free.lua's vial) its liquid's own colour
+        bar:SetStatusBarColor(unpack(bar.vialFill or FILL))
         if name then
             name:SetText(label)
             name:SetTextColor(unpack(C.text))
