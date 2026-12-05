@@ -337,6 +337,7 @@ function ns.FinishBar(tray, extra, powerParent, castParent, over)
     ns.pager = Pager(tray)
     if ns.BuildPower then ns.BuildPower(powerParent) end
     if ns.BuildLowRow then ns.BuildLowRow(powerParent) end
+    if ns.BuildSpare then ns.BuildSpare(powerParent) end
     if ns.BuildCast then ns.BuildCast(castParent) end
     if ns.BuildDrawer then ns.BuildDrawer(tray) end
     Tint(ns.db.artColor)

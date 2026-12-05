@@ -25,6 +25,11 @@ local DEFAULTS = {
     -- the bar's lower row, under the cast bar (bars/lowrow.lua): "resource"
     -- (the class's), "swing" (the swing timer, Forever only) or "mana"
     barLowRow = "resource",
+    -- (2026-12-05) what the row shows while it is free (bars/spare.lua), each
+    -- on its own: eating or drinking, a timed quest, a flight, a weapon's
+    -- enchant running out, a hunter's pet and quiver
+    barSpareFood = true, barSpareQuest = true, barSpareFlight = true, barSpareWeapon = true, barSparePet = true,
+    barSpareAmmo = true,
     -- the bar's buttons' text and cooldowns (bars/buttons.lua); a size is a
     -- scale of what the button draws on its own, so 1 leaves it as it was
     hotkeySize = 1,         -- keybind text; 0 hides it
@@ -529,7 +534,8 @@ local OVERHEAD_KEYS = {
 }
 ns.OVERHEAD_KEYS = OVERHEAD_KEYS
 for _, key in ipairs({
-    "actionBar", "rows", "bareIcons", "artColor", "hideEmpty", "barLowRow", "visibility", "extraVisibility", "drawer",
+    "actionBar", "rows", "bareIcons", "artColor", "hideEmpty", "barLowRow", "barSpareFood", "barSpareQuest",
+    "barSpareFlight", "barSpareWeapon", "barSparePet", "barSpareAmmo", "visibility", "extraVisibility", "drawer",
     "hotkeySize", "cooldownText", "cooldownTextSize", "cooldownSwipe", "cooldownEdge", "cooldownBling",
     "consoleScale", "consoleX", "consoleY",
     "playerScale", "playerX", "playerY", "targetScale", "targetX", "targetY", "castScale", "castX", "castY",

@@ -374,7 +374,7 @@ function ns.RelayStrips(shape)
     ns.unboundBeam = ns.unboundBeam or {}
     for i = 1, 4 do ns.unboundBeam[i] = shape.beam[i] end
     local ref, point = ns.BarRef("cast")
-    for _, key in ipairs({ "barCast", "barPower", "barSwing", "barMana" }) do
+    for _, key in ipairs({ "barCast", "barPower", "barSwing", "barMana", "barSpare" }) do
         local piece = ns[key]
         if piece then
             piece:ClearAllPoints()
@@ -389,6 +389,13 @@ function ns.RelayStrips(shape)
         cast.name:SetPoint("LEFT", GRYPHON_IN + 8, 0)
         cast.clock:ClearAllPoints()
         cast.clock:SetPoint("RIGHT", -GRYPHON_IN - 8, 0)
+    end
+    -- the spare row's words too (bars/spare.lua)
+    local spare = ns.barSpare
+    if spare and spare.name then
+        spare.name:SetPoint("LEFT", GRYPHON_IN + 8, 0)
+        spare.clock:ClearAllPoints()
+        spare.clock:SetPoint("RIGHT", -GRYPHON_IN - 8, 0)
     end
     if ns.barPower and ns.barPower.Relay then ns.barPower.Relay() end
     if ns.RelayoutXP then ns.RelayoutXP() end

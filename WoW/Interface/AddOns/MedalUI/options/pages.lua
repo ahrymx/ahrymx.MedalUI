@@ -1346,6 +1346,24 @@ function ns.OptionPages()
                         On("elements", Group(Tr["Long Resource Bar"],
                             Choice("barLowRow", Tr["Shows"], LowRows(),
                                 Tr["What the row under the buttons shows. Your cast bar covers it while you cast."]))),
+                        -- (2026-12-05) what takes the row while it is free (bars/spare.lua), in this order
+                        On("elements", Tip(Tr["While the row has nothing to show (out of combat, or a class "
+                            .. "without the resource), the first of these with something to say takes it, in this "
+                            .. "order."], Group(Tr["Spare row"],
+                            Check("barSpareFood", Tr["Eating and drinking"],
+                                Tr["The food or drink's time left, filling as your health or mana comes back."]),
+                            Check("barSpareQuest", Tr["Quest timers"],
+                                Tr["A timed or escort quest's name and the time left."]),
+                            Check("barSpareFlight", Tr["Flights"],
+                                Tr["Where you are flying to, and the time left once you have flown that route "
+                                    .. "before."]),
+                            Check("barSpareWeapon", Tr["Weapon buffs"],
+                                Tr["A poison, oil, stone or imbue under two minutes left; out of combat and away "
+                                    .. "from towns, one that has run out."]),
+                            Check("barSparePet", Tr["Pet happiness"],
+                                Tr["Hunters: your pet when it is not happy, and Feed Pet's time left."]),
+                            Check("barSpareAmmo", Tr["Ammo"],
+                                Tr["Hunters: your ammo against the Ammo gauge's full mark (Corner strips)."])))),
                         On("elements", Group(Tr["Text"],
                             Choice("hotkeySize", Tr["Keybind text size"], TextSizes({ 0, Tr["Hidden"],
                                 Tr["No keybind text."] }),

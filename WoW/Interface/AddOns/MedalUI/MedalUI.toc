@@ -53,6 +53,7 @@ bars\free.lua
 bars\paging.lua
 bars\power.lua
 bars\lowrow.lua
+bars\spare.lua
 bars\cast.lua
 bars\drawer.lua
 bars\skills.lua

@@ -3836,3 +3836,38 @@ L["Your two professions and their skill: a click opens a crafting one."] =
 L["Go to the bottom"] = "К концу"
 L["Scrolls to the newest line."] = "Прокручивает к самой новой строке."
 L["Empties the log of %s. The chat keeps its lines."] = "Очищает журнал окна «%s». В самом чате строки остаются."
+L["%d%% health"] = "%d%% здоровья"
+L["%d%% mana"] = "%d%% маны"
+L["A poison, oil, stone or imbue under two minutes left; out of combat and away from towns, one that has run out."] =
+    "Яд, масло, камень или чары оружия, которым осталось меньше двух минут; вне боя и вне городов — закончившиеся."
+L["A timed or escort quest's name and the time left."] = "Название задания на время или сопровождение и оставшееся время."
+L["Drinking"] = "Питьё"
+L["Eating"] = "Еда"
+L["Eating and drinking"] = "Еда и питьё"
+L["Feed Pet"] = "Кормление питомца"
+L["Flights"] = "Полёты"
+L["Hunters: your ammo against the Ammo gauge's full mark (Corner strips)."] =
+    "Охотники: боеприпасы относительно полной отметки шкалы боеприпасов (Угловые полосы)."
+L["Hunters: your pet when it is not happy, and Feed Pet's time left."] =
+    "Охотники: питомец, когда он не доволен, и время кормления."
+L["Main hand"] = "Правая рука"
+L["Off hand"] = "Левая рука"
+L["Pet happiness"] = "Настроение питомца"
+L["Pet: %s"] = "Питомец: %s"
+L["Quest timers"] = "Таймеры заданий"
+L["Spare row"] = "Свободная полоса"
+L["The food or drink's time left, filling as your health or mana comes back."] =
+    "Оставшееся время еды или питья; полоса заполняется по мере восстановления здоровья или маны."
+L["Timed quest"] = "Задание на время"
+L["To %s"] = "В %s"
+L["Weapon buffs"] = "Усиления оружия"
+L["Where you are flying to, and the time left once you have flown that route before."] =
+    "Куда вы летите и сколько осталось, если вы уже летали этим маршрутом."
+L["While the row has nothing to show (out of combat, or a class without the resource), the first of these with something to say takes it, in this order."] =
+    "Когда полосе нечего показать (вне боя или у класса без ресурса), её занимает первое из этих, которому есть что показать, в этом порядке."
+L["first time on this route"] = "первый полёт этим маршрутом"
+L["low"] = "мало"
+L["no weapon buff"] = "нет усиления оружия"
+L["Unhappy"] = "Недоволен"
+L["Content"] = "Спокоен"
+L["Happy"] = "Доволен"

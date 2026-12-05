@@ -201,10 +201,14 @@ function ns.BuildPower(tray)
             n = 0
         end
         ApplyColor(color)
+        -- (bars/spare.lua) vigor keeps the row even out of combat
+        strip.vigor = vCur ~= nil
         if n ~= shown then Layout(n) end
         Value()
     end
     strip.Refresh = Refresh
+    -- (bars/spare.lua) the segments shown: none, the row is free in combat too
+    function strip.Count() return shown or 0 end
     -- (2026-11-29) the row's window changed (Unbound's bar 1 reshaped:
     -- bars/free.lua): the segments laid again to its width
     function strip.Relay() if shown then Layout(shown) end end

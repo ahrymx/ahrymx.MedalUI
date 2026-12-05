@@ -8131,6 +8131,169 @@ if barPass then
         UnitPower = realPower
         page.settings.barLowRow:Set("resource")
         rowState("resource again")
+
+        -- (2026-12-05, the user's) the row's spare uses (bars/spare.lua):
+        -- while the row is free, the first thing with something to say takes
+        -- it, its own faded under it; each thing from its own stubs
+        do
+            local sp = ns.barSpare
+            local nowWas = now          -- (the flights move the clock: put back after)
+            local function spare(tag)
+                local c = sp.barColor or {}
+                print("spare row " .. tag, "key=" .. tostring(sp.key), "shown=" .. tostring(sp.shown),
+                    "name=" .. tostring(sp.name.text), "right=" .. tostring(sp.clock.text),
+                    string.format("value=%.2f colour=%.2f,%.2f,%.2f", sp.value or -1, c[1] or -1, c[2] or -1, c[3] or -1),
+                    "row's own alpha=" .. tostring(strip.alpha or 1) .. "," .. tostring(sw.alpha or 1) .. ","
+                        .. tostring(mn.alpha or 1),
+                    "watcher=" .. tostring(sp.watcher.shown))
+            end
+            print("spare row", "level=" .. sp.level .. " cast over=" .. tostring(cb.level > sp.level),
+                "on the row=" .. tostring(sp.points.TOPLEFT[4] == strip.points.TOPLEFT[4]
+                    and sp.points.BOTTOMRIGHT[3] == strip.points.BOTTOMRIGHT[3]))
+            sp.Draw()
+            spare("as the pass stands")
+            local T = ns.spareThings
+            local saved = {}
+            for k, f in pairs(T) do saved[k] = f end
+            local function only(key, thing)
+                for k in pairs(saved) do T[k] = function() return nil end end
+                if key then T[key] = thing end
+                sp.Draw()
+            end
+            only(nil)
+            spare("nothing to say")
+            -- each thing as the row draws it (the real ones, from stubs)
+            local was = { UnitBuff = UnitBuff, C_UnitAuras = C_UnitAuras, GetQuestTimers = GetQuestTimers,
+                GetQuestIndexForTimer = GetQuestIndexForTimer, GetQuestLogTitle = GetQuestLogTitle,
+                UnitOnTaxi = UnitOnTaxi, TaxiNodeName = TaxiNodeName, NumTaxiNodes = NumTaxiNodes,
+                TaxiNodeGetType = TaxiNodeGetType, GetWeaponEnchantInfo = GetWeaponEnchantInfo,
+                GetPetHappiness = GetPetHappiness, UnitExists = UnitExists, UnitClass = UnitClass,
+                CharacterAmmoSlot = _G.CharacterAmmoSlot, GetInventoryItemCount = GetInventoryItemCount,
+                UnitPowerMax = UnitPowerMax, UnitPower = UnitPower, IsResting = IsResting,
+                GetInventoryItemID = GetInventoryItemID, MedalUIDB = MedalUIDB, GetSpellInfo = GetSpellInfo,
+                C_Spell = C_Spell }
+            -- the spells' names the row knows Food, Drink and Feed Pet by
+            local NAMES = { [430] = "Drink", [433] = "Food", [167152] = "Refreshment", [1539] = "Feed Pet Effect",
+                [6991] = "Feed Pet" }
+            C_Spell = nil
+            GetSpellInfo = function(id) return NAMES[id] end
+            local drink = "Drink"
+            local auras = {}
+            C_UnitAuras = nil
+            UnitBuff = function(unit, i)
+                local a = auras[unit] and auras[unit][i]
+                if a then return a[1], nil, 0, nil, a[2], a[3] end
+            end
+            -- drinking: 14 s of 18 left, mana at 78%
+            auras.player = { { drink, 18, now + 14 } }
+            UnitPowerMax = function(_, kind) return kind == 0 and 1000 or 100 end
+            UnitPower = function(_, kind) return kind == 0 and 780 or 0 end
+            T.food = saved.food
+            sp.Draw()
+            spare("drinking")
+            -- in combat with a resource shown: the resource keeps the row
+            local realCount = strip.Count
+            strip.Count = function() return 5 end
+            inCombat = true
+            sp.Draw()
+            spare("drinking, in combat with combo points")
+            -- in combat without one: still free
+            strip.Count = function() return 0 end
+            sp.Draw()
+            spare("drinking, in combat, no resource")
+            inCombat = false
+            strip.Count = realCount
+            -- switched off: the next thing, or nothing
+            page.settings.barSpareFood:Set(false)
+            spare("drinking, Eating and drinking off")
+            page.settings.barSpareFood:Set(true)
+            auras.player = {}
+            -- a timed quest: the shortest, by its title; red under a minute
+            T.quest = saved.quest
+            GetQuestTimers = function() return 375, 50 end
+            GetQuestIndexForTimer = function(i) return i == 2 and 7 or 3 end
+            GetQuestLogTitle = function(i) return i == 7 and "The Escort of Ruul" or "Other" end
+            sp.Draw()
+            spare("a timed quest, 50 s")
+            GetQuestTimers = function() return nil end
+            -- a flight: taken at the flight master, timed; the route kept;
+            -- the second time, the time left
+            T.flight = saved.flight
+            MedalUIDB = MedalUIDB or {}
+            MedalUIDB.flightTimes = nil
+            NumTaxiNodes = function() return 2 end
+            TaxiNodeName = function(i) return i == 1 and "Ironforge, Dun Morogh" or "Thelsamar, Loch Modan" end
+            TaxiNodeGetType = function(i) return i == 1 and "CURRENT" or "REACHABLE" end
+            local onTaxi = false
+            UnitOnTaxi = function() return onTaxi end
+            -- (the harness has no TakeTaxiNode for the hook: its function, as the hook calls it)
+            local function TakeTaxiNode(i) sp.Taken(i) end
+            local function flyFor(s, tag)
+                TakeTaxiNode(2)
+                print("spare row flight taken", "watcher=" .. tostring(sp.watcher.shown))
+                onTaxi = true
+                sp.watcher.scripts.OnUpdate(sp.watcher, 1)
+                now = now + s / 2
+                sp.watcher.scripts.OnUpdate(sp.watcher, 1)
+                spare(tag .. ", halfway")
+                now = now + s / 2
+                onTaxi = false
+                sp.watcher.scripts.OnUpdate(sp.watcher, 1)
+                spare(tag .. ", landed")
+            end
+            flyFor(90, "first flight")
+            print("spare row flight kept", "Ironforge, Dun Morogh > Thelsamar, Loch Modan="
+                .. tostring(MedalUIDB.flightTimes["Ironforge, Dun Morogh > Thelsamar, Loch Modan"]))
+            flyFor(80, "second flight")
+            -- left early: not kept
+            TakeTaxiNode(2)
+            onTaxi = true
+            sp.watcher.scripts.OnUpdate(sp.watcher, 1)
+            now = now + 20
+            TaxiRequestEarlyLanding = TaxiRequestEarlyLanding or function() end
+            if ns.spareFlight then ns.spareFlight.early = true end
+            onTaxi = false
+            sp.watcher.scripts.OnUpdate(sp.watcher, 1)
+            print("spare row flight left early", "kept=" .. tostring(MedalUIDB.flightTimes["Ironforge, Dun Morogh > Thelsamar, Loch Modan"]))
+            -- a weapon's enchant: under two minutes; gone, out of combat
+            T.weapon = saved.weapon
+            GetWeaponEnchantInfo = function() return true, 95000, 0, 3021, false end
+            GetInventoryItemID = function(_, slot) return slot == 16 and 1234 or nil end
+            sp.Draw()
+            spare("a weapon's enchant, 95 s")
+            GetWeaponEnchantInfo = function() return true, 1500000, 0, 3021, false end
+            sp.Draw()
+            spare("a weapon's enchant, 25 min")
+            GetWeaponEnchantInfo = function() return false end
+            IsResting = function() return false end
+            sp.Draw()
+            spare("a weapon's enchant gone")
+            IsResting = function() return true end
+            sp.Draw()
+            spare("a weapon's enchant gone, in town")
+            GetWeaponEnchantInfo = nil
+            -- a hunter: the pet content, then happy; the quiver
+            T.pet, T.ammo = saved.pet, saved.ammo
+            UnitClass = function() return "Hunter", "HUNTER" end
+            UnitExists = function(u) return u == "pet" or (was.UnitExists and was.UnitExists(u)) end
+            GetPetHappiness = function() return 2 end
+            _G.CharacterAmmoSlot = _G.CharacterAmmoSlot or {}
+            GetInventoryItemCount = function(_, slot) return slot == 0 and 150 or 0 end
+            sp.Draw()
+            spare("a hunter, the pet content")
+            GetPetHappiness = function() return 3 end
+            sp.Draw()
+            spare("a hunter, the pet happy, the quiver low")
+            GetInventoryItemCount = function(_, slot) return slot == 0 and 1400 or 0 end
+            sp.Draw()
+            spare("a hunter, the quiver fuller")
+            -- the stubs back, the things back, drawn again
+            for k, v in pairs(was) do _G[k] = v end
+            for k, f in pairs(saved) do T[k] = f end
+            now = nowWas
+            sp.Draw()
+            spare("back")
+        end
         casting = true
         cast("UNIT_SPELLCAST_START", 7)
         castState("cast over the row")
