@@ -36036,6 +36036,14 @@ if cdmPass then (function()
     ns.SetOption("cdmESwipe", true)
     ns.SetOption("cdmEDesat", true)
     ns.SetOption("cdmERange", true)
+    -- (the look before 2026-12-05's defaults: the round sweep, plain, as
+    -- the checks below start from)
+    ns.SetOption("cdmESweep", "radial")
+    ns.SetOption("cdmEInvert", false)
+    ns.SetOption("cdmEEdge", false)
+    ns.SetOption("cdmEFlash", false)
+    ns.SetOption("cdmECdColor", false)
+    ns.SetOption("cdmEPulse", false)
     it.Cooldown:SetDrawSwipe(true)
     it.Icon:SetDesaturated(true)
     print("cdm look on", "sweep=" .. tostring(it.Cooldown.drawSwipe), "grey=" .. tostring(it.Icon.desaturated),
@@ -36151,11 +36159,24 @@ if cdmPass then (function()
     print("cdm tooltips", "on=" .. on, "off=" .. hover())
     ns.SetOption("cdmETips", true)
     GameTooltip:Hide()
-    -- the fade: in combat only, then on mouseover
-    local V = ns.VISIBILITY
+    -- (2026-12-05, the user's) the viewers' own Visibility gone: a value
+    -- stored from before not heeded, whole out of combat
+    ns.db.cdmEVis, ns.db.cdmEFaded = ns.VISIBILITY.COMBAT, 0.2
+    D.Fade("essential", true)
+    print("cdm fade, an old Visibility", "alpha=" .. n1(e:GetAlpha()))
+    ns.db.cdmEVis, ns.db.cdmEFaded = nil, nil
+    -- the fade, now Minimal OoC Mode's alone: in combat, then on mouseover
+    local was = {}
+    local MIN = { "cdmMinimal", "cdmMinimalAlpha", "cdmMinimalTarget", "cdmMinimalHurt", "cdmMinimalGroup",
+        "cdmMinimalMouse" }
+    for _, k in ipairs(MIN) do was[k] = ns.db[k] end
     ns.SetOption("cdmEFadeTime", 0)
-    ns.SetOption("cdmEFaded", 0.2)
-    ns.SetOption("cdmEVis", V.COMBAT)
+    ns.SetOption("cdmMinimalTarget", false)
+    ns.SetOption("cdmMinimalHurt", false)
+    ns.SetOption("cdmMinimalGroup", false)
+    ns.SetOption("cdmMinimalMouse", false)
+    ns.SetOption("cdmMinimalAlpha", 0.2)
+    ns.SetOption("cdmMinimal", true)
     local a1 = e:GetAlpha()
     inCombat = true
     for _, fr in ipairs(events.PLAYER_REGEN_DISABLED or {}) do fr.scripts.OnEvent(fr, "PLAYER_REGEN_DISABLED") end
@@ -36164,7 +36185,7 @@ if cdmPass then (function()
     for _, fr in ipairs(events.PLAYER_REGEN_ENABLED or {}) do fr.scripts.OnEvent(fr, "PLAYER_REGEN_ENABLED") end
     print("cdm fade in combat", "out=" .. n1(a1), "in=" .. n1(a2), "out again=" .. n1(e:GetAlpha()),
         "utility=" .. n1(W.viewers.UtilityCooldownViewer:GetAlpha()))
-    ns.SetOption("cdmEVis", V.MOUSEOVER)
+    ns.SetOption("cdmMinimalMouse", true)
     local away = e:GetAlpha()
     mouseOver = D.holders.essential
     D.Fade("essential")
@@ -36175,18 +36196,20 @@ if cdmPass then (function()
     f:Show()
     print("cdm fade while /cdm open", "alpha=" .. n1(e:GetAlpha()))
     f:Hide()
-    -- faded to nothing on In combat: out of the pointer's way, its tooltip
-    -- gone; an icon come since too; back while /cdm is open, or seen at all
+    -- faded to nothing, nothing to wake it for the pointer: out of its way,
+    -- its tooltip gone; an icon come since too; back while /cdm is open,
+    -- or seen at all
     ;(function()
         local function m(tag)
             print("cdm untouchable " .. tag, "alpha=" .. n1(e:GetAlpha()), "icon=" .. tostring(it:IsMouseEnabled()),
                 "tip=" .. tostring(GameTooltip.shown))
         end
-        ns.SetOption("cdmEVis", V.ALWAYS)
-        ns.SetOption("cdmEFaded", 0)
+        ns.SetOption("cdmMinimal", false)
+        ns.SetOption("cdmMinimalMouse", false)
+        ns.SetOption("cdmMinimalAlpha", 0)
         GameTooltip:SetOwner(it, "ANCHOR_RIGHT")
         GameTooltip:Show()
-        ns.SetOption("cdmEVis", V.COMBAT)
+        ns.SetOption("cdmMinimal", true)
         m("idle")
         local late = CreateFrame("Frame", nil, e)
         D.Arrange("essential")
@@ -36203,14 +36226,14 @@ if cdmPass then (function()
         m("/cdm open")
         f:Hide()
         D.Fade("essential")
-        ns.SetOption("cdmEFaded", 0.3)
+        ns.SetOption("cdmMinimalAlpha", 0.3)
         m("faded 30%")
-        ns.SetOption("cdmEFaded", 0)
-        ns.SetOption("cdmEVis", V.MOUSEOVER)
+        ns.SetOption("cdmMinimalAlpha", 0)
+        ns.SetOption("cdmMinimalMouse", true)
         m("on mouseover")
         -- a fade that takes time: back as it starts in, away once it is out
+        ns.SetOption("cdmMinimalMouse", false)
         ns.SetOption("cdmEFadeTime", 0.2)
-        ns.SetOption("cdmEVis", V.COMBAT)
         local d = D.faders[e].driver
         local function step(n) for _ = 1, n do if d.shown then d.scripts.OnUpdate(d, 0.05) end end end
         inCombat = true
@@ -36225,9 +36248,8 @@ if cdmPass then (function()
         step(3)
         m("faded out")
         ns.SetOption("cdmEFadeTime", 0)
-        ns.SetOption("cdmEFaded", 0.2)
     end)()
-    ns.SetOption("cdmEVis", V.ALWAYS)
+    for _, k in ipairs(MIN) do ns.SetOption(k, was[k]) end
     -- Minimal OoC Mode (Shared > Immersion Mode): every viewer at its
     -- opacity out of combat, over each one's own Visibility (essential's
     -- Always here); back in combat, for a target, on mouseover, as ticked;
@@ -36559,12 +36581,15 @@ if cdmPass then (function()
     print("cdm bars tooltips", "on=" .. tipOn, "off=" .. barTip())
     ns.SetOption("cdmTTips", true)
     GameTooltip:Hide()
-    -- its fade, on its own
+    -- its fade: Minimal OoC Mode's, at its own fade time
+    local hadMin, hadAlpha = ns.db.cdmMinimal, ns.db.cdmMinimalAlpha
     ns.SetOption("cdmTFadeTime", 0)
-    ns.SetOption("cdmTFaded", 0.3)
-    ns.SetOption("cdmTVis", V.COMBAT)
+    ns.SetOption("cdmEFadeTime", 0)
+    ns.SetOption("cdmMinimalAlpha", 0.3)
+    ns.SetOption("cdmMinimal", true)
     print("cdm bars fade", "bars=" .. n1(tv:GetAlpha()), "essential=" .. n1(e:GetAlpha()))
-    ns.SetOption("cdmTVis", V.ALWAYS)
+    ns.SetOption("cdmMinimal", hadMin)
+    ns.SetOption("cdmMinimalAlpha", hadAlpha)
     -- the page's tab, and its options kept per profile
     for _, page in ipairs(ns.OptionPages()) do
         if page.id == "cooldowns" then
@@ -36721,15 +36746,17 @@ if cdmPass then (function()
     print("cdm sim still", "durations=" .. table.concat(cds, ","), "out of range=" .. tinted)
     click("cdm.cooling")
     click("cdm.away")
-    -- Visibility in combat: faded until the panel plays a fight
-    ns.SetOption("cdmEFaded", 0.2)
-    ns.SetOption("cdmEVis", V.COMBAT)
+    -- Minimal OoC Mode: faded until the panel plays a fight
+    local hadMin, hadAlpha = ns.db.cdmMinimal, ns.db.cdmMinimalAlpha
+    ns.SetOption("cdmMinimalAlpha", 0.2)
+    ns.SetOption("cdmMinimal", true)
     local out1 = Sim.sets.essential.root:GetAlpha()
     click("cdm.combat")
     print("cdm sim combat", "out=" .. n1(out1), "in=" .. n1(Sim.sets.essential.root:GetAlpha()),
         "viewer=" .. n1(e:GetAlpha()))
     click("cdm.combat")
-    ns.SetOption("cdmEVis", V.ALWAYS)
+    ns.SetOption("cdmMinimal", hadMin)
+    ns.SetOption("cdmMinimalAlpha", hadAlpha)
     -- your spells: the viewers' own, in their order (the Cooldown Manager's, not the frames')
     for i, item in ipairs(e.items) do item.layoutIndex = #e.items - i + 1 end
     click("cdm.source.yours")
@@ -36826,6 +36853,7 @@ if cdmPass then (function()
         end
         e1.Icon:SetDesaturated(false)
         e2.Icon:SetDesaturated(false)
+        ns.SetOption("cdmEOnlyCooling", false)
         only("off")
         ns.SetOption("cdmEOnlyCooling", true)
         only("on, both ready")

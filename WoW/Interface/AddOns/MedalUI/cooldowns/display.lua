@@ -890,40 +890,34 @@ end
 display.Place = Place
 
 -- ---------------------------------------------------------------- the fade
--- Each viewer's alpha by its Visibility (ns.VISIBILITY): whole while the
+-- Each viewer's alpha: whole, but under Minimal OoC Mode; whole while the
 -- Cooldown Manager or Edit Mode is open, so it can be seen to be set. The
 -- alpha alone, so it is allowed in combat.
 local faders, goals = {}, {}   -- by the frame faded: a viewer, or the simulation's
 display.faders = faders
 local inCombat = false
-display.simCombat = false       -- the simulation playing a fight, for Visibility
+display.simCombat = false       -- the simulation playing a fight, for Minimal
 
 -- Minimal OoC Mode (Shared > Immersion Mode): every viewer faded out of
--- combat, back for what is ticked. While on, it takes over from each
--- viewer's own Visibility and faded opacity; each keeps its fade time.
+-- combat, back for what is ticked; each viewer at its own fade time.
 local function Minimal() return ns.db.cdmMinimal and true or false end
 
+-- (2026-12-05, the user's) the viewers' own Visibility gone from the page,
+-- and a value stored from before not heeded: whole, but under Minimal
 local function Wanted(key)
-    local V, vis = ns.VISIBILITY, Num(key, "Vis")
-    local minimal = Minimal()
-    if not minimal and (vis == V.ALWAYS or vis == 0) then return true end
+    if not Minimal() then return true end
     local s = _G.CooldownViewerSettings
     local e = _G.EditModeManagerFrame
     if (s and s:IsShown()) or (e and e:IsShown()) then return true end
     local over = holders[key]:IsMouseOver()
     local fighting = inCombat or (sims[key] ~= nil and display.simCombat)
-    if minimal then
-        local db = ns.db
-        return fighting
-            or (db.cdmMinimalTarget and UnitExists("target"))
-            or (db.cdmMinimalHurt and ns.PlayerHurt and ns.PlayerHurt())
-            or (db.cdmMinimalGroup and IsInGroup())
-            or (db.cdmMinimalMouse and over)
-            or false
-    end
-    if vis == V.COMBAT then return fighting end
-    if vis == V.MOUSEOVER then return over end
-    return fighting or over
+    local db = ns.db
+    return fighting
+        or (db.cdmMinimalTarget and UnitExists("target"))
+        or (db.cdmMinimalHurt and ns.PlayerHurt and ns.PlayerHurt())
+        or (db.cdmMinimalGroup and IsInGroup())
+        or (db.cdmMinimalMouse and over)
+        or false
 end
 
 -- The viewer's alpha, or, while the simulation runs, the simulation's (the
@@ -939,7 +933,6 @@ local function Touch(key, f)
         -- (nothing that wakes it for the pointer: In combat, or Minimal
         -- OoC Mode without mouseover)
         local blind = Minimal() and not ns.db.cdmMinimalMouse
-            or not Minimal() and Num(key, "Vis") == ns.VISIBILITY.COMBAT
         return blind and goals[f] == 0 and Fader(f).alpha == 0
     end)
     touches[f].name = touches[f].name or ("cdm " .. tostring(key))
@@ -954,7 +947,7 @@ local function Fade(key, now)
         goals[v] = 0
         Touch(key, v):Update()
     end
-    local faded = Minimal() and (tonumber(ns.db.cdmMinimalAlpha) or 0) or Num(key, "Faded")
+    local faded = Minimal() and (tonumber(ns.db.cdmMinimalAlpha) or 0) or 1
     local goal = Wanted(key) and 1 or math.max(0, math.min(1, faded))
     if goals[f] == goal and not now then return end
     goals[f] = goal
@@ -983,11 +976,9 @@ watch:SetScript("OnUpdate", function(_, dt)
     FadeAll()
 end)
 local function Watch()
-    local V, any = ns.VISIBILITY, false
+    local any = false
     for key in pairs(holders) do
-        local vis = Num(key, "Vis")
         local mouse = Minimal() and ns.db.cdmMinimalMouse
-            or not Minimal() and (vis == V.MOUSEOVER or vis == V.COMBAT_OR_MOUSEOVER)
         any = any or ((viewers[key] or sims[key]) and mouse and true or false)
     end
     watch:SetShown(any)
@@ -1019,7 +1010,7 @@ ns.OnAnySetting(function(setting)
     local letter, field = tostring(setting):match("^cdm([EUBT])(%u%a*)$")
     local key = letter and BY_LETTER[letter]
     if not key or not List(key) or field == "X" or field == "Y" then return end
-    if field == "Vis" or field == "Faded" or field == "FadeTime" then
+    if field == "FadeTime" then
         Watch()
         Fade(key, true)
         return

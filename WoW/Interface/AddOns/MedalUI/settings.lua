@@ -372,7 +372,10 @@ local CDM_FIELDS = {
     -- ("OUTLINE", "THICKOUTLINE" or "SHADOW") and nudges in px
     CdColour = "ffffffff", CountColour = "ffffffff", Outline = "OUTLINE",
     CdX = 0, CdY = 0, CountX = 0, CountY = 0,
-    Swipe = true, Desat = true, Range = true, Tips = true,
+    -- (2026-12-05, the user's defaults: the line sweep, inverted, its edge,
+    -- the flash, red and the throb at the end, no greying; Essential and
+    -- Utility there only while cooling, below)
+    Swipe = true, Desat = false, Range = true, Tips = true,
     -- (2026-12-05, the user's) a spell's icon there only while it cools down
     -- (Essential and Utility: the buffs' come and go already)
     OnlyCooling = false,
@@ -380,8 +383,10 @@ local CDM_FIELDS = {
     -- or a line down ("line"), over the time gone (Invert), its darkness,
     -- its edge, the flash as it ends; the number red and the icon throbbing
     -- in the last seconds
-    Sweep = "radial", Invert = false, Shade = 0.7, Edge = false, Flash = false, CdColor = false, Pulse = false,
-    Vis = 1, Faded = 0, FadeTime = 0.25,        -- ns.VISIBILITY; the faded opacity and the fade's length
+    Sweep = "line", Invert = true, Shade = 0.7, Edge = true, Flash = true, CdColor = true, Pulse = true,
+    -- (its Visibility and Faded opacity gone, 2026-12-05, the user's: only
+    -- Shared > Immersion Mode's Minimal OoC Mode fades it, at this pace)
+    FadeTime = 0.25,
     X = 0, Y = 0,           -- moved from where it is drawn (movers.lua)
 }
 ns.CDM_FIELDS = CDM_FIELDS
@@ -390,6 +395,8 @@ for _, v in ipairs(ns.CDM_VIEWERS) do
     DEFAULTS["cdm" .. v[1] .. "Size"] = v[4]
 end
 DEFAULTS.cdmBGaps = true
+DEFAULTS.cdmEOnlyCooling = true
+DEFAULTS.cdmUOnlyCooling = true
 -- Minimal OoC Mode for the whole Cooldown Manager (Shared > Immersion Mode):
 -- out of combat every viewer at cdmMinimalAlpha, back for what is ticked;
 -- while on, it takes over from each viewer's Visibility (cooldowns/display.lua)
@@ -418,7 +425,7 @@ local CDM_BAR_FIELDS = {
     NameColour = "fff2ead2", TimeColour = "fff2ead2", CountColour = "ffffffff", Outline = "OUTLINE",
     NameX = 0, NameY = 0, TimeX = 0, TimeY = 0,
     Tips = true,
-    Vis = 1, Faded = 0, FadeTime = 0.25,
+    FadeTime = 0.25,
     X = 0, Y = 0,
 }
 ns.CDM_BAR_FIELDS = CDM_BAR_FIELDS

@@ -387,27 +387,6 @@ local function CdmSimulate()
         .. "a random full set, cooling down, with charges and stacks, buffs coming and going. A small "
         .. "panel on the right sets what they show."])
 end
-local function CdmVisibility(K, letter)
-    local V = ns.VISIBILITY
-    local function Faded(spec)
-        spec.can = function() return ns.db[K("Vis")] ~= V.ALWAYS end
-        return spec
-    end
-    local specs = {
-        Choice(K("Vis"), Tr["Visibility"], {
-            { V.ALWAYS, Tr["Always"] },
-            { V.COMBAT, Tr["In combat"], Tr["Faded out of combat. Faded to 0%, no tooltips."] },
-            { V.MOUSEOVER, Tr["On mouseover"], Tr["Faded until the pointer is over it."] },
-            { V.COMBAT_OR_MOUSEOVER, Tr["In combat or on mouseover"] },
-        }, Tr["Faded, it is only see-through: it still tracks everything (on In combat at 0%, without "
-            .. "its tooltips). Whole while the Cooldown Manager or "
-            .. "Edit Mode is open. Edit Mode's own Visibility (Cooldown Settings) still hides it outright. "
-            .. "Shared > Immersion Mode's Minimal OoC Mode, while on, takes over from it."]),
-        Faded(Opacity(K("Faded"), Tr["Faded opacity"], Tr["How see-through it is when faded: 0% is gone."])),
-        Faded(Seconds(K("FadeTime"), Tr["Fade time"], Tr["How long a fade in or out takes."])),
-    }
-    return On("visibility", Group(Tr["Visibility"], specs[1], specs[2], specs[3]))
-end
 -- its place: movers.lua's sliders, on Position after its layout
 local function CdmPlace(groups, letter)
     for _, g in ipairs(ns.ConsolePlaceGroups(Group, { { "cdm" .. letter, Tr["Place"] } })) do
@@ -537,7 +516,6 @@ local function CooldownTab(v)
             Check(K("Range"), Tr["Out-of-range tint"],
                 Tr["A red tint over a spell whose target is out of its range."]),
             Check(K("Tips"), Tr["Tooltips"], Tr["The spell's tooltip with the pointer over its icon."]))),
-        CdmVisibility(K, letter),
     }
     CdmPlace(groups, letter)
     return {
@@ -599,7 +577,6 @@ local function BarsTab(v)
             Nudge(K("TimeX"), Tr["Time left across"], Tr["Moves the time left right, or left below 0."]),
             Nudge(K("TimeY"), Tr["Time left up"], Tr["Moves the time left up, or down below 0."]),
             Check(K("Tips"), Tr["Tooltips"], Tr["The spell's tooltip with the pointer over its bar."]))),
-        CdmVisibility(K, letter),
     }
     CdmPlace(groups, letter)
     return {
