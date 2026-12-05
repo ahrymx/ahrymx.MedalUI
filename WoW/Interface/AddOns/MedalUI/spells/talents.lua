@@ -1212,8 +1212,12 @@ local function Panel(p, window, OnTab, TabTip)
     c.tabs:SetPoint("TOPLEFT")
     c.tabs:SetPoint("TOPRIGHT")
     c.tabs:SetHeight(TABS_H)
+    -- (2026-12-05, a BugSack report) the talents window has a Refresh of its
+    -- own; the inspect window (the shell's alone) has not: its page's then
     c.tabs:SetScript("OnSizeChanged", function()
-        if p.console and window.Current() == p then window.Refresh() end
+        if not (p.console and window.Current and window.Current() == p) then return end
+        local Again = window.Refresh or p.Refresh
+        if Again then Again() end
     end)
     -- the row: a gold rule over it
     local rule = c:CreateTexture(nil, "BORDER")

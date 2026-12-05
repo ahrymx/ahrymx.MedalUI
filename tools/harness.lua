@@ -23967,6 +23967,14 @@ if args.inspect then
         tab.scripts.OnEnter(tab)
         ns.Tip = realTip
         print("inspect.talents tab tip", tostring(tip[1]))
+        -- (2026-12-05, a BugSack report: talents.lua:1216, "attempt to call
+        -- a nil value") the tree tabs resized while the page is open: the
+        -- inspect window has no Refresh of its own, the page's runs
+        do
+            local tabs = talents.console.tabs
+            local ok, err = pcall(tabs.scripts.OnSizeChanged, tabs, 400, 30)
+            print("inspect.talents tabs resized", "ok=" .. tostring(ok), err and tostring(err) or "")
+        end
         -- a new inspection: back to its fullest tree; not come yet: waiting
         fire("INSPECT_READY", "guid")
         frame()
