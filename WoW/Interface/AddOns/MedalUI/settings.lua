@@ -365,7 +365,19 @@ local CDM_FIELDS = {
     Spacing = 4,            -- between icons
     CdSize = 1, CdPos = "center",               -- the cooldown's number: a scale (0, hidden), and where
     CountSize = 1, CountPos = "bottomright",    -- charges and stacks: the same
+    -- (2026-12-05, the user's) the texts' colours (AARRGGBB), their outline
+    -- ("OUTLINE", "THICKOUTLINE" or "SHADOW") and nudges in px
+    CdColour = "ffffffff", CountColour = "ffffffff", Outline = "OUTLINE",
+    CdX = 0, CdY = 0, CountX = 0, CountY = 0,
     Swipe = true, Desat = true, Range = true, Tips = true,
+    -- (2026-12-05, the user's) a spell's icon there only while it cools down
+    -- (Essential and Utility: the buffs' come and go already)
+    OnlyCooling = false,
+    -- (2026-12-05, the user's: the auras' Look) the sweep round ("radial")
+    -- or a line down ("line"), over the time gone (Invert), its darkness,
+    -- its edge, the flash as it ends; the number red and the icon throbbing
+    -- in the last seconds
+    Sweep = "radial", Invert = false, Shade = 0.7, Edge = false, Flash = false, CdColor = false, Pulse = false,
     Vis = 1, Faded = 0, FadeTime = 0.25,        -- ns.VISIBILITY; the faded opacity and the fade's length
     X = 0, Y = 0,           -- moved from where it is drawn (movers.lua)
 }
@@ -399,6 +411,9 @@ local CDM_BAR_FIELDS = {
     Icon = "left",          -- the spell's icon: "left", "right" or "none"
     Shape = "round",        -- the icon's, as the other viewers': "round", "rounded", "square", "bare"
     NameSize = 1, TimeSize = 1, CountSize = 1,  -- the texts: a scale (0, hidden)
+    -- (2026-12-05) their colours, outline and nudges, as the icons'
+    NameColour = "fff2ead2", TimeColour = "fff2ead2", CountColour = "ffffffff", Outline = "OUTLINE",
+    NameX = 0, NameY = 0, TimeX = 0, TimeY = 0,
     Tips = true,
     Vis = 1, Faded = 0, FadeTime = 0.25,
     X = 0, Y = 0,

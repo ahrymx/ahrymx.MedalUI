@@ -18,9 +18,11 @@
 --            with Close gaps an icon that is hidden (a buff not up) leaves
 --            no hole, the others closing ranks as it comes and goes
 --   look     the shape (a round medallion, a rounded or plain square, or
---            bare), the size and spacing, the texts' sizes and places, the
---            sweep, the grey while cooling down, the out-of-range tint, and
---            the tooltips
+--            bare), the size and spacing, the texts' sizes, places, nudges,
+--            colours and outline, the sweep (round or a line across, its
+--            side and darkness, its edge, the flash as it ends), the last
+--            seconds (the number red, the icon throbbing), the grey while
+--            cooling down, the out-of-range tint, and the tooltips
 --   fade     its alpha by its Visibility: always, in combat, on mouseover
 --
 -- The viewers are placed and scaled out of combat only; Edit Mode moving one
@@ -119,10 +121,20 @@ end
 function display.On() return started end
 
 -- ---------------------------------------------------------------- the dress
-local function Font(fs, size)
+-- (2026-12-05, the user's: "text options") an outline, a thick one, or
+-- none and a drop shadow
+local function Font(fs, size, outline)
     if not fs or not fs.SetFont then return end
-    fs:SetFont(ns.font, size, "OUTLINE")
+    if outline == "SHADOW" then
+        fs:SetFont(ns.font, size, "")
+        if fs.SetShadowColor then fs:SetShadowColor(0, 0, 0, 1) end
+        if fs.SetShadowOffset then fs:SetShadowOffset(1, -1) end
+    else
+        fs:SetFont(ns.font, size, outline == "THICKOUTLINE" and "THICKOUTLINE" or "OUTLINE")
+        if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
+    end
 end
+local function Colour(key, field) return ns.HexColor(Opt(key, field)) end
 
 local Arrange
 
@@ -142,18 +154,155 @@ local function CooldownTexts(cd)
     return out
 end
 
--- A text: its size as a scale of Normal (0: hidden), and its place on the icon
-local function Text(fs, base, scale, pos, icon)
+-- A text: its size as a scale of Normal (0: hidden), its place on the
+-- icon nudged by dx, dy, its outline and its colour
+local function Text(fs, base, scale, pos, icon, outline, r, g, b, dx, dy)
     if not fs then return end
     if scale <= 0 then
         fs:SetAlpha(0)
         return
     end
     fs:SetAlpha(1)
-    Font(fs, base * scale)
+    Font(fs, base * scale, outline)
+    if r and fs.SetTextColor then fs:SetTextColor(r, g, b) end
     local p = POINTS[pos] or POINTS.center
     fs:ClearAllPoints()
-    fs:SetPoint(p[1], icon, p[2], p[3], p[4])
+    fs:SetPoint(p[1], icon, p[2], p[3] + (dx or 0), p[4] + (dy or 0))
+end
+
+-- ------------------------------------------------------------ the sweep
+-- (2026-12-05, the user's: "give cdm the horizontal sweep ... and other
+-- upgrades": the auras' Look, console/auras.lua) The sweep round, as the
+-- game's, or a line across the icon going down as the time runs (the
+-- shade under it, or over it inverted), its darkness, its edge, its flash.
+-- In combat the game's times are secret: never read here. Each icon keeps
+-- a duration object the game's own calls set (SetTimeFromStart takes the
+-- secret times), the line a status bar run on it (SetTimerDuration), the
+-- last seconds' red and throb colours and alphas evaluated on it, all
+-- handed on untested.
+local LAST = 3                  -- the last seconds, as the auras'
+local LATE = { 1, 0.25, 0.2 }
+local REMAINING = Enum and Enum.StatusBarTimerDirection and Enum.StatusBarTimerDirection.RemainingTime
+
+local function SweepOf(key)
+    if not Opt(key, "Swipe") then return "off" end
+    return Opt(key, "Sweep") == "line" and "line" or "radial"
+end
+local function Shade(key)
+    local v = tonumber(Opt(key, "Shade"))
+    return v and math.max(0, math.min(1, v)) or 0.7
+end
+
+-- the step curves: the number's colour (red under LAST seconds), the
+-- throb's (whole under them); by viewer, made again as its colour changes
+local curves = {}
+local function Step(curve)
+    local step = Enum and Enum.LuaCurveType and Enum.LuaCurveType.Step
+    if step and curve.SetType then pcall(curve.SetType, curve, step) end
+end
+local function Curves(key)
+    local c = curves[key]
+    local colour = tostring(Opt(key, "CdColour"))
+    if c and c.colour == colour then return c end
+    c = { colour = colour }
+    local U = C_CurveUtil
+    if U and U.CreateColorCurve and CreateColor then
+        local ok, curve = pcall(U.CreateColorCurve)
+        if ok and curve and pcall(function()
+            Step(curve)
+            local r, g, b = ns.HexColor(colour)
+            curve:AddPoint(0, CreateColor(LATE[1], LATE[2], LATE[3], 1))
+            curve:AddPoint(LAST, CreateColor(r, g, b, 1))
+        end) then c.red = curve end
+    end
+    if U and U.CreateCurve then
+        local ok, curve = pcall(U.CreateCurve)
+        if ok and curve and pcall(function()
+            Step(curve)
+            curve:AddPoint(0, 1)
+            curve:AddPoint(LAST, 0)
+        end) then c.throb = curve end
+    end
+    curves[key] = c
+    return c
+end
+
+-- The line: a vertical bar under the cooldown's frame (its numbers stay
+-- over it), in the icon's shape, filled from the bottom by the time left;
+-- its fill's top the line.
+local function LineBar(item, d)
+    if d.line then return d.line end
+    local cd = item.Cooldown
+    local bar = CreateFrame("StatusBar", nil, item)
+    local level = cd:GetFrameLevel()
+    bar:SetFrameLevel(level)
+    cd:SetFrameLevel(level + 1)
+    bar:SetAllPoints(cd)
+    bar:SetOrientation("VERTICAL")
+    bar:SetStatusBarTexture(WHITE)
+    bar:SetMinMaxValues(0, 1)
+    bar:SetValue(0)
+    local fill = bar:GetStatusBarTexture()
+    local gone = bar:CreateTexture(nil, "ARTWORK")
+    gone:SetTexture(WHITE)
+    gone:SetPoint("TOPLEFT")
+    gone:SetPoint("TOPRIGHT")
+    gone:SetPoint("BOTTOM", fill, "TOP")
+    local line = bar:CreateTexture(nil, "OVERLAY")
+    line:SetColorTexture(1, 1, 1, 0.9)
+    line:SetHeight(1)
+    line:SetPoint("LEFT", bar, "LEFT")
+    line:SetPoint("RIGHT", bar, "RIGHT")
+    line:SetPoint("TOP", fill, "TOP")
+    if bar.CreateMaskTexture then
+        bar.mask = bar:CreateMaskTexture()
+        bar.mask:SetAllPoints(bar)
+        for _, t in ipairs({ fill, gone, line }) do
+            if t.AddMaskTexture then t:AddMaskTexture(bar.mask) end
+        end
+    end
+    bar.fill, bar.gone, bar.line = fill, gone, line
+    bar:Hide()
+    d.line = bar
+    return bar
+end
+
+-- the line run on the icon's time, or away
+local function Run(item, d)
+    local bar = d.line
+    if not bar then return end
+    local on = d.active and SweepOf(d.key) == "line" and d.dur ~= nil and bar.SetTimerDuration ~= nil
+    if on then on = pcall(bar.SetTimerDuration, bar, d.dur, 0, REMAINING) end
+    bar:SetShown(on and true or false)
+end
+
+-- the last seconds: the number's colour, the throb (Tick, below)
+local function Plain(item, d)
+    if not item.Cooldown then return end
+    local r, g, b = Colour(d.key, "CdColour")
+    for _, fs in ipairs(CooldownTexts(item.Cooldown)) do
+        if fs.SetTextColor then fs:SetTextColor(r, g, b) end
+    end
+    if d.throb then d.throb:SetAlpha(0) end
+end
+
+-- the throb: a dark wash over the icon in its shape, whole in the last
+-- seconds (an alpha the client evaluates); its frame's alpha the wave
+local function Throb(item, d)
+    if d.throb then return d.throb end
+    local f = CreateFrame("Frame", nil, item)
+    f:SetAllPoints(item.Icon)
+    f:SetFrameLevel(item.Cooldown and item.Cooldown:GetFrameLevel() or item:GetFrameLevel())
+    local t = f:CreateTexture(nil, "OVERLAY")
+    t:SetAllPoints(f)
+    t:SetColorTexture(0, 0, 0, 1)
+    t:SetAlpha(0)
+    if f.CreateMaskTexture and t.AddMaskTexture then
+        f.mask = f:CreateMaskTexture()
+        t:AddMaskTexture(f.mask)
+    end
+    d.throbFrame, d.throb = f, t
+    return t
 end
 
 -- The viewer's options on one of its icons: its shape, its texts, its
@@ -192,21 +341,79 @@ local function Restyle(item)
         oor:SetAlpha(Opt(key, "Range") and 1 or 0)
     end
     local cd = item.Cooldown
+    local outline = Opt(key, "Outline")
     if cd then
         if cd.SetSwipeTexture then cd:SetSwipeTexture(shape.tex) end
         if cd.SetUseCircularEdge then cd:SetUseCircularEdge(shape.circular and true or false) end
         Inset(cd)
-        if not Opt(key, "Swipe") and cd.SetDrawSwipe then cd:SetDrawSwipe(false) end
+        -- the sweep: round, a line, or none; its side, darkness, edge, flash
+        local sweep = SweepOf(key)
+        d.swiping = true
+        if cd.SetReverse then cd:SetReverse(Opt(key, "Invert") and true or false) end
+        if cd.SetSwipeColor then cd:SetSwipeColor(0, 0, 0, Shade(key)) end
+        if cd.SetDrawSwipe then cd:SetDrawSwipe(sweep == "radial") end
+        if cd.SetDrawEdge then cd:SetDrawEdge(sweep == "radial" and Opt(key, "Edge") and true or false) end
+        if cd.SetDrawBling then cd:SetDrawBling(Opt(key, "Flash") and true or false) end
+        d.swiping = nil
+        if sweep == "line" or d.line then
+            local bar = LineBar(item, d)
+            local invert = Opt(key, "Invert")
+            bar.fill:SetVertexColor(0, 0, 0, invert and 0 or Shade(key))
+            bar.gone:SetVertexColor(0, 0, 0, invert and Shade(key) or 0)
+            if bar.mask then bar.mask:SetTexture(shape.tex, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") end
+            Run(item, d)
+        end
+        local r, g, b = Colour(key, "CdColour")
         for _, fs in ipairs(CooldownTexts(cd)) do
-            Text(fs, CD_FONT, Num(key, "CdSize"), Opt(key, "CdPos"), icon)
+            Text(fs, CD_FONT, Num(key, "CdSize"), Opt(key, "CdPos"), icon, outline, r, g, b,
+                Num(key, "CdX"), Num(key, "CdY"))
+        end
+        if Opt(key, "Pulse") or d.throb then
+            Throb(item, d)
+            if d.throbFrame.mask then
+                d.throbFrame.mask:SetTexture(shape.tex, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+                Inset(d.throbFrame.mask)
+            end
+            d.throb:SetAlpha(0)
         end
     end
     if not Opt(key, "Desat") and icon.SetDesaturated then icon:SetDesaturated(false) end
+    display.Only(item, d)
     local scale, pos = Num(key, "CountSize"), Opt(key, "CountPos")
-    if item.ChargeCount then Text(item.ChargeCount.Current, COUNT_FONT, scale, pos, icon) end
-    if item.Applications then Text(item.Applications.Applications, COUNT_FONT, scale, pos, icon) end
+    local r, g, b = Colour(key, "CountColour")
+    local dx, dy = Num(key, "CountX"), Num(key, "CountY")
+    if item.ChargeCount then Text(item.ChargeCount.Current, COUNT_FONT, scale, pos, icon, outline, r, g, b, dx, dy) end
+    if item.Applications then
+        Text(item.Applications.Applications, COUNT_FONT, scale, pos, icon, outline, r, g, b, dx, dy)
+    end
 end
 display.Restyle = Restyle
+
+-- (2026-12-05, the user's: "show only when the cooldown is active") An
+-- icon of a viewer with Only while cooling down: whole while its spell is
+-- on its own cooldown, else not there (its place kept: in combat whether
+-- it cools is the client's secret, handed on to SetAlphaFromBoolean, never
+-- tested). All of them whole while the Cooldown Manager's window or Edit
+-- Mode is open, to be arranged.
+local function Editing()
+    local s, e = _G.CooldownViewerSettings, _G.EditModeManagerFrame
+    return (s and s:IsShown()) or (e and e:IsShown()) or false
+end
+function display.Only(item, d)
+    if not item.SetAlpha or d.bar then return end
+    if not Opt(d.key, "OnlyCooling") or Editing() then
+        if d.only then
+            d.only = nil
+            item:SetAlpha(1)
+        end
+        return
+    end
+    d.only = true
+    local cooling = d.cooling
+    if cooling == nil then cooling = false end
+    if item.SetAlphaFromBoolean and pcall(item.SetAlphaFromBoolean, item, cooling, 1, 0) then return end
+    item:SetAlpha((not ns.IsSecret(cooling) and cooling) and 1 or 0)
+end
 
 -- A spell's frame in our dress: its masks swapped for ours, its overlay
 -- hidden, a rim under it; and the hooks that keep the viewer's options
@@ -239,27 +446,60 @@ local function DressIcon(item, key)
     d.rim:SetAllPoints(icon)
     local cd = item.Cooldown
     if cd then
-        if cd.SetSwipeColor then cd:SetSwipeColor(0, 0, 0, 0.7) end
-        if cd.SetDrawEdge then cd:SetDrawEdge(false) end
-        -- the game sets its sweep on each refresh: put ours back after. In
-        -- combat what it sets can be secret, never tested: put back as off
-        -- all the same, which is all that is wanted
-        if cd.SetDrawSwipe then
-            hooksecurefunc(cd, "SetDrawSwipe", function(self, on)
-                if d.swiping or Opt(key, "Swipe") then return end
-                if ns.IsSecret(on) or on then
-                    d.swiping = true
-                    self:SetDrawSwipe(false)
-                    d.swiping = nil
-                end
+        -- the game sets its sweep, its colour and its edge on each refresh:
+        -- ours put back after. What it sets can be secret in combat, never
+        -- tested: ours is set again whatever it was. A round sweep wanted
+        -- keeps the game's own (it is off while nothing cools).
+        local function Keep(method, want)
+            if not cd[method] then return end
+            hooksecurefunc(cd, method, function(self)
+                if d.swiping then return end
+                local args = want()
+                if args == nil then return end
+                d.swiping = true
+                self[method](self, unpack(args))
+                d.swiping = nil
             end)
+        end
+        Keep("SetDrawSwipe", function() if SweepOf(key) ~= "radial" then return { false } end end)
+        Keep("SetSwipeColor", function() return { 0, 0, 0, Shade(key) } end)
+        Keep("SetDrawEdge", function() return { SweepOf(key) == "radial" and Opt(key, "Edge") and true or false } end)
+        Keep("SetDrawBling", function() return { Opt(key, "Flash") and true or false } end)
+        -- its time, for the line and the last seconds: the game's own calls
+        d.dur = C_DurationUtil and C_DurationUtil.CreateDuration and C_DurationUtil.CreateDuration() or nil
+        local function Active(on)
+            d.active = on and true or false
+            Run(item, d)
+            if not d.active then Plain(item, d) end
+        end
+        hooksecurefunc(cd, "SetCooldown", function(_, start, dur, modRate)
+            if not d.dur then return end
+            -- (the simulation's 0, 0 clears; a secret is never compared)
+            if not ns.IsSecret(dur) and (tonumber(dur) or 0) <= 0 then return Active(false) end
+            local ok = pcall(d.dur.SetTimeFromStart, d.dur, start, dur, modRate or 1)
+            Active(ok)
+        end)
+        if cd.SetCooldownFromDurationObject then
+            hooksecurefunc(cd, "SetCooldownFromDurationObject", function(_, obj)
+                if not d.dur then return end
+                Active(pcall(d.dur.Assign, d.dur, obj))
+            end)
+        end
+        if cd.Clear then hooksecurefunc(cd, "Clear", function() Active(false) end) end
+        if cd.HasScript and cd:HasScript("OnCooldownDone") then
+            cd:HookScript("OnCooldownDone", function() Active(false) end)
         end
     end
     -- the game greys a cooling-down icon: put back, if this viewer says not
-    -- to (a secret greying, in combat, untested: put back as not grey)
+    -- to (a secret greying, in combat, untested: put back as not grey).
+    -- What it says is kept too: whether the spell is on its own cooldown
+    -- (not the global one; a charge left is not), for Only while cooling
     if icon.SetDesaturated then
         hooksecurefunc(icon, "SetDesaturated", function(self, on)
-            if d.greying or Opt(key, "Desat") then return end
+            if d.greying then return end
+            d.cooling = on
+            display.Only(item, d)
+            if Opt(key, "Desat") then return end
             if ns.IsSecret(on) or on then
                 d.greying = true
                 self:SetDesaturated(false)
@@ -286,14 +526,14 @@ end
 -- A bar's icon in a shape (the other viewers' masks and rims); its texts'
 -- sizes. Again on each option changed; its size and its parts' places are
 -- Arrange's (they follow its Width and Size).
-local function Fontsize(fs, base, scale, colour)
+local function Fontsize(fs, base, scale, colour, outline)
     if not fs then return end
     if scale <= 0 then
         fs:SetAlpha(0)
         return
     end
     fs:SetAlpha(1)
-    Font(fs, base * scale)
+    Font(fs, base * scale, outline)
     if colour and fs.SetTextColor then fs:SetTextColor(colour[1], colour[2], colour[3]) end
 end
 
@@ -317,13 +557,14 @@ function RestyleBar(item)
         else
             d.rim:Hide()
         end
-        Text(frame.Applications, COUNT_FONT, Num(key, "CountSize"), "bottomright", icon)
+        local r, g, b = Colour(key, "CountColour")
+        Text(frame.Applications, COUNT_FONT, Num(key, "CountSize"), "bottomright", icon, Opt(key, "Outline"), r, g, b)
     end
     local bar = item.Bar
     if bar then
-        local cream = ns.colors and ns.colors.text
-        Fontsize(bar.Name, BAR_FONT, Num(key, "NameSize"), cream)
-        Fontsize(bar.Duration, BAR_FONT, Num(key, "TimeSize"), cream)
+        local outline = Opt(key, "Outline")
+        Fontsize(bar.Name, BAR_FONT, Num(key, "NameSize"), { Colour(key, "NameColour") }, outline)
+        Fontsize(bar.Duration, BAR_FONT, Num(key, "TimeSize"), { Colour(key, "TimeColour") }, outline)
     end
 end
 
@@ -507,6 +748,18 @@ local function Shape(item, key, u)
         else
             bar:SetPoint("LEFT", frame, "RIGHT", BAR_GAP * u, 0)
             bar:SetPoint("RIGHT", item, "RIGHT", 0, 0)
+        end
+        -- (2026-12-05) the name and the time nudged (the game's own places,
+        -- 5 in from the left and 8 from the right, at none)
+        local name, time = bar.Name, bar.Duration
+        if time and time.ClearAllPoints then
+            time:ClearAllPoints()
+            time:SetPoint("RIGHT", bar, "RIGHT", -8 + Num(key, "TimeX") * u, Num(key, "TimeY") * u)
+        end
+        if name and name.ClearAllPoints then
+            name:ClearAllPoints()
+            name:SetPoint("LEFT", bar, "LEFT", 5 + Num(key, "NameX") * u, Num(key, "NameY") * u)
+            if time then name:SetPoint("RIGHT", time, "LEFT", -6, 0) end
         end
     end
 end
@@ -702,6 +955,10 @@ display.Fade = Fade
 
 local function FadeAll(now)
     for key in pairs(holders) do Fade(key, now) end
+    -- (Edit Mode or the window opened or shut: Only while cooling's icons)
+    for item, d in pairs(deco) do
+        if type(d) == "table" then display.Only(item, d) end
+    end
 end
 
 -- the pointer over a viewer whose Visibility asks for it: a look each tenth
@@ -763,6 +1020,51 @@ ns.OnAnySetting(function(setting)
     end
     Arrange(key)
 end)
+
+-- ------------------------------------------------------ the last seconds
+-- (2026-12-05, the user's) Red in last seconds and Pulse in last seconds,
+-- as the auras' (console/auras.lua): each running icon of a viewer with
+-- either on, ten times a second. The colour and the throb's alpha are the
+-- client's evaluation of the icon's time against the viewer's curves,
+-- handed on untested; the throb's wave is the clock's, as the auras' is.
+local function Wave(at) return 0.65 + 0.35 * math.abs(math.sin(at * 3)) end
+local lastWait = 0
+local ticker = CreateFrame("Frame")
+ticker:SetScript("OnUpdate", function(_, elapsed)
+    lastWait = lastWait - elapsed
+    if lastWait > 0 then return end
+    lastWait = 0.1
+    local wave
+    for item, d in pairs(deco) do
+        if type(d) == "table" and not d.bar and d.active and d.dur and item.Cooldown then
+            local key = d.key
+            local red, throb = Opt(key, "CdColor"), Opt(key, "Pulse")
+            if red or throb then
+                local c = Curves(key)
+                if red and c.red then
+                    local ok = pcall(function()
+                        local colour = d.dur:EvaluateRemainingDuration(c.red)
+                        local r, g, b = colour:GetRGB()
+                        for _, fs in ipairs(CooldownTexts(item.Cooldown)) do fs:SetTextColor(r, g, b) end
+                    end)
+                    if not ok then Plain(item, d) end
+                end
+                if throb and c.throb then
+                    Throb(item, d)
+                    wave = wave or Wave(GetTime())
+                    d.throbFrame:SetAlpha(1 - wave)
+                    if not pcall(function() d.throb:SetAlpha(d.dur:EvaluateRemainingDuration(c.throb)) end) then
+                        d.throb:SetAlpha(0)
+                    end
+                elseif d.throb then
+                    d.throb:SetAlpha(0)
+                end
+            end
+        end
+    end
+end)
+display.Deco = function(item) return deco[item] end   -- (the harness's)
+display.Tick = function() lastWait = 0; ticker:GetScript("OnUpdate")(ticker, 0) end   -- (the harness's)
 
 -- a totem dropped or gone: the bars' names again, once the game has
 -- refreshed them

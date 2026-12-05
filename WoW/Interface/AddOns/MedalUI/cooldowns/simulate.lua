@@ -301,8 +301,10 @@ end
 
 local function DrawAll(now)
     now = now or GetTime()
-    for key, set in pairs(sets) do
-        if set.root:IsShown() then
+    -- (in the viewers' order: their draws one sequence, the same each run)
+    for _, v in ipairs(VIEWERS) do
+        local key, set = v[2], sets[v[2]]
+        if set and set.root:IsShown() then
             for _, item in ipairs(set.items) do
                 local t = item.sim
                 -- a buff gone a few seconds before it comes back (at once
@@ -455,6 +457,14 @@ if Menu and Menu.ModifyMenu then
         root:CreateTitle("MedalUI")
         root:CreateCheckbox(Tr["Simulate cooldowns"], function() return ns.db.simCdm and true or false end,
             function() ns.SetOption("simCdm", not ns.db.simCdm) end)
+        -- (2026-12-05, the user's) Essential's and Utility's icons only
+        -- while cooling down: here too, beside the viewers' own lists
+        for _, v in ipairs({ { "cdmEOnlyCooling", Tr["Essential: only while cooling down"] },
+            { "cdmUOnlyCooling", Tr["Utility: only while cooling down"] } }) do
+            local key = v[1]
+            root:CreateCheckbox(v[2], function() return ns.db[key] and true or false end,
+                function() ns.SetOption(key, not ns.db[key]) end)
+        end
     end)
 end
 -- a viewer's option changed: its look restyled (display.lua), then ours

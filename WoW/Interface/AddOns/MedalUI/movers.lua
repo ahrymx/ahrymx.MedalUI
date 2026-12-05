@@ -227,6 +227,7 @@ local LOOK_X, LOOK_W, LOOK_H = 272, 236, 388
 local function RefreshPopup()
     if not popup or not popup:IsShown() then return end
     local y = -40
+    local fy = popup.controls.fadeTop
     for _, ctl in ipairs(popup.controls) do
         if ctl.look then
             local used = not ctl.spec.can or ctl.spec.can()
@@ -236,9 +237,16 @@ local function RefreshPopup()
                 ctl:SetPoint("TOPLEFT", LOOK_X, y)
                 y = y - ctl:GetHeight() - 8
             end
+        elseif ctl.fade then
+            -- (under its place: always there, greyed by the page's own test)
+            ctl:ClearAllPoints()
+            ctl:SetPoint("TOPLEFT", 12, fy)
+            fy = fy - ctl:GetHeight() - 8
         end
         ctl:Refresh(true)
     end
+    -- as tall as its taller column, its buttons under both
+    if fy then popup:SetHeight(math.max(LOOK_H, -math.min(y, fy) + 44)) end
 end
 
 local Popup
@@ -419,6 +427,7 @@ function Popup(c)
     -- each console's sliders are built once, and shown while it is selected
     for id, set in pairs(popup.byConsole) do
         for _, ctl in ipairs(set) do ctl:SetShown(id == c.id) end
+        if set.fadeHead then set.fadeHead:SetShown(id == c.id) end
     end
     if not popup.byConsole[c.id] then
         local s, set = Specs(c), {}
@@ -429,6 +438,22 @@ function Popup(c)
             ctl:SetPoint("TOPLEFT", 12, y)
             y = y - UI.SLIDER_H - 8
             table.insert(set, ctl)
+        end
+        -- (2026-12-05, the user's) a viewer's Visibility under its place:
+        -- the Cooldowns page's own specs (ns.CdmFadeSpecs)
+        local fades = c.look and ns.CdmFadeSpecs and ns.CdmFadeSpecs(c.look)
+        if fades then
+            local head = UI.Serif(popup, 12, C.goldBright)
+            head:SetPoint("TOPLEFT", 12, y - 4)
+            head:SetText(Tr["Visibility"])
+            set.fadeHead = head
+            set.fadeTop = y - 24
+            for _, spec in ipairs(fades) do
+                local make = spec.kind == "choice" and UI.Choice or UI.Slider
+                local ctl = make(popup, spec, 236)
+                ctl.fade = true
+                table.insert(set, ctl)
+            end
         end
         -- a viewer's look: the Cooldowns page's own specs (options/pages.lua)
         for _, spec in ipairs(looks or {}) do

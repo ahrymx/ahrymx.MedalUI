@@ -442,6 +442,8 @@ function harnessMetal(b)
         v and string.format("%.2f", v[1]) or "-")
 end
 function Region:SetTextColor(r, g, b, a) self.textColor = { r, g, b, a } end
+function Region:SetShadowOffset(x, y) self.shadowOffset = { x, y } end
+function Region:SetShadowColor(r, g, b, a) self.shadowColor = { r, g, b, a } end
 function Region:SetBlendMode(m) self.blend = m end
 function Region:GetBlendMode() return self.blend or "BLEND" end
 function Region:SetText(t)
@@ -5338,6 +5340,39 @@ if cdmPass or ccPass then (function()
         MedalUIDB = MedalUIDB or {}
         MedalUIDB.cdmWindow, MedalUIDB.cdmDisplay = false, false
     end
+    -- (2026-12-05) the icons' times: a duration object each, set by the
+    -- game's calls and evaluated by its curves at harnessCdmLeft seconds
+    -- left; the curves step (the last point at or under x)
+    harnessCdmLeft = 10
+    C_DurationUtil = { CreateDuration = function()
+        local o = {}
+        function o.SetTimeFromStart(self, start, dur, rate) self.set = { start, dur, rate } end
+        function o.Assign(self, other) self.set = { "object", other } end
+        function o.EvaluateRemainingDuration(self, curve)
+            if harnessCdmEvalFails then error("secret") end
+            return curve:Evaluate(harnessCdmLeft)
+        end
+        return o
+    end }
+    local function StepCurve()
+        local c = { points = {} }
+        function c.SetType(self, v) self.type = v end
+        function c.AddPoint(self, x, y) table.insert(self.points, { x, y }) end
+        function c.Evaluate(self, x)
+            local got
+            for _, q in ipairs(self.points) do if x >= q[1] then got = q[2] end end
+            return got
+        end
+        return c
+    end
+    C_CurveUtil = { CreateCurve = StepCurve, CreateColorCurve = StepCurve }
+    -- (as the game's: a ColorMixin, here read as an array too)
+    CreateColor = function(r, g, b, a)
+        return { r, g, b, a, r = r, g = g, b = b, a = a, GetRGB = function(self) return self.r, self.g, self.b end }
+    end
+    Enum = Enum or {}
+    Enum.LuaCurveType = Enum.LuaCurveType or { Linear = 0, Step = 1 }
+    Enum.StatusBarTimerDirection = Enum.StatusBarTimerDirection or { ElapsedTime = 0, RemainingTime = 1 }
     function Region:GetObjectType() return self.kind end
     -- the game's pools: what they gave out, in order
     local function Pool()
@@ -35981,6 +36016,104 @@ if cdmPass then (function()
     it.Icon:SetDesaturated(true)
     print("cdm look on", "sweep=" .. tostring(it.Cooldown.drawSwipe), "grey=" .. tostring(it.Icon.desaturated),
         "oor alpha=" .. tostring(it.OutOfRange.alpha))
+    -- (2026-12-05, the user's: "give cdm the horizontal sweep, text options,
+    -- and other upgrades") the auras' look on a viewer's icons
+    do
+        local cd = it.Cooldown
+        local d = ns.cooldownDisplay
+        local function c3(t) return t and string.format("%.2f,%.2f,%.2f", t[1] or -1, t[2] or -1, t[3] or -1) or "-" end
+        local function line()
+            local bar
+            for _, f in ipairs(it.all_) do if f.kind == "StatusBar" and f.fill then bar = f end end
+            return bar
+        end
+        local function sweep(tag)
+            local bar = line()
+            print("cdm sweep " .. tag, "round=" .. tostring(cd.drawSwipe), "edge=" .. tostring(cd.drawEdge),
+                "flash=" .. tostring(cd.drawBling), "reverse=" .. tostring(cd.reverse),
+                "shade=" .. tostring(cd.swipeColor and cd.swipeColor[4]),
+                "line=" .. (bar and tostring(bar.shown ~= false) or "none"),
+                "timer=" .. tostring(bar and bar.timer and bar.timer[1] and bar.timer[1].set and table.concat(
+                    { tostring(bar.timer[1].set[1]), tostring(bar.timer[1].set[2]) }, "+") or "-"),
+                "fill/gone=" .. (bar and (tostring(bar.fill.vertex and bar.fill.vertex[4]) .. "/"
+                    .. tostring(bar.gone.vertex and bar.gone.vertex[4])) or "-"),
+                "under the numbers=" .. tostring(bar and bar:GetFrameLevel() < cd:GetFrameLevel()))
+        end
+        cd:SetCooldown(100, 30)
+        sweep("round, as it was")
+        ns.SetOption("cdmESweep", "line")
+        sweep("line")
+        cd:SetCooldown(200, 12)
+        sweep("line, a new cooldown")
+        ns.SetOption("cdmEInvert", true)
+        ns.SetOption("cdmEShade", 0.5)
+        sweep("line inverted, half shade")
+        cd:Clear()
+        sweep("line, cleared")
+        cd:SetCooldown(300, 0)
+        sweep("line, the simulation's 0")
+        cd:SetCooldown(secret(), secret())
+        sweep("line, secret times")
+        ns.SetOption("cdmESweep", "radial")
+        ns.SetOption("cdmEInvert", false)
+        ns.SetOption("cdmEEdge", true)
+        ns.SetOption("cdmEFlash", true)
+        sweep("round, edge and flash")
+        -- the game's own refresh: ours kept
+        cd:SetSwipeColor(0, 0, 0, 0.9)
+        cd:SetDrawEdge(false)
+        cd:SetDrawBling(secret())
+        sweep("round, the game's refresh after")
+        ns.SetOption("cdmESwipe", false)
+        cd:SetDrawSwipe(true)
+        sweep("no sweep")
+        for _, k in ipairs({ "Swipe", "Edge", "Flash" }) do ns.SetOption("cdmE" .. k, k == "Swipe") end
+        ns.SetOption("cdmEShade", 0.7)
+        -- the texts: colours, a shadow, nudges
+        ns.SetOption("cdmECdColour", "ff40c0ff")
+        ns.SetOption("cdmECountColour", "ffff8000")
+        ns.SetOption("cdmEOutline", "SHADOW")
+        ns.SetOption("cdmECdX", 3)
+        ns.SetOption("cdmECdY", -4)
+        ns.SetOption("cdmECountX", -2)
+        local t, c = cd.timer, it.ChargeCount.Current
+        local function at(fs)
+            local pt, q = next(fs.points or {})
+            return pt and (pt .. " " .. tostring(q[3]) .. "," .. tostring(q[4])) or "-"
+        end
+        print("cdm texts dressed", "number " .. c3(t.textColor) .. " " .. tostring(t.font and t.font[3]) .. " shadow="
+            .. tostring(t.shadowOffset and t.shadowOffset[1]) .. " at " .. at(t),
+            "count " .. c3(c.textColor) .. " at " .. at(c))
+        ns.SetOption("cdmEOutline", "THICKOUTLINE")
+        print("cdm texts thick", tostring(t.font and t.font[3]), "shadow=" .. tostring(t.shadowOffset and t.shadowOffset[1]))
+        -- the last seconds: red and the throb, by the icon's time
+        ns.SetOption("cdmECdColor", true)
+        ns.SetOption("cdmEPulse", true)
+        cd:SetCooldown(400, 20)
+        local function last(tag)
+            d.Tick()
+            local dd = d.Deco(it)
+            print("cdm last seconds " .. tag, "number " .. c3(t.textColor),
+                "throb=" .. (dd.throb and string.format("%.2f x %.2f", dd.throbFrame.alpha or 1, dd.throb.alpha or 1)
+                    or "none"))
+        end
+        harnessCdmLeft = 10
+        last("10 s left")
+        harnessCdmLeft = 2
+        last("2 s left")
+        cd:Clear()
+        last("cleared")
+        -- (the evaluation refused: at the pass's end, its error's garbage
+        -- reorders what the simulation's draws follow)
+        harnessCdmLast = { last = last, cd = cd }
+        ns.SetOption("cdmECdColor", false)
+        ns.SetOption("cdmEPulse", false)
+        for _, k in ipairs({ "CdX", "CdY", "CountX" }) do ns.SetOption("cdmE" .. k, 0) end
+        ns.SetOption("cdmECdColour", "ffffffff")
+        ns.SetOption("cdmECountColour", "ffffffff")
+        ns.SetOption("cdmEOutline", "OUTLINE")
+        harnessCdmLeft = 10
+    end
     -- its tooltip, gone with Tooltips off
     it:SetScript("OnEnter", it.scripts.OnEnter)
     local function hover()
@@ -36618,6 +36751,81 @@ if cdmPass then (function()
         ns.SetOption("cdmDisplay", true)
         ns.SetOption("simCdm", had)
     end)()
+    -- (2026-12-05) the last seconds' evaluation refused (a secret the client
+    -- would not hand on): the number back to its own colour, no throb
+    if harnessCdmLast then
+        ns.SetOption("cdmECdColor", true)
+        ns.SetOption("cdmEPulse", true)
+        harnessCdmLast.cd:SetCooldown(500, 20)
+        harnessCdmLeft = 2
+        harnessCdmLast.last("2 s left, again")
+        harnessCdmEvalFails = true
+        harnessCdmLast.last("evaluation refused")
+        harnessCdmEvalFails = nil
+        ns.SetOption("cdmECdColor", false)
+        ns.SetOption("cdmEPulse", false)
+    end
+    -- (2026-12-05) the tracked bars' texts: colours, a thick outline, nudges
+    do
+        local bar = W.viewers.BuffBarCooldownViewer.items[1].Bar
+        local function texts(tag)
+            local function one(fs, pt)
+                local p = fs.points[pt]
+                return string.format("%.2f,%.2f,%.2f %s %s %s,%s", fs.textColor and fs.textColor[1] or -1,
+                    fs.textColor and fs.textColor[2] or -1, fs.textColor and fs.textColor[3] or -1,
+                    tostring(fs.font and fs.font[3]), pt, n1(p and p[3] or 0),
+                    n1(p and p[4] or 0))
+            end
+            print("cdm bar texts " .. tag, "name " .. one(bar.Name, "LEFT"), "time " .. one(bar.Duration, "RIGHT"))
+        end
+        texts("as drawn")
+        ns.SetOption("cdmTNameColour", "ff80ff80")
+        ns.SetOption("cdmTTimeColour", "ffff4040")
+        ns.SetOption("cdmTOutline", "THICKOUTLINE")
+        ns.SetOption("cdmTNameX", 4)
+        ns.SetOption("cdmTNameY", 2)
+        ns.SetOption("cdmTTimeX", -3)
+        texts("dressed")
+        for _, k in ipairs({ "NameX", "NameY", "TimeX" }) do ns.SetOption("cdmT" .. k, 0) end
+        ns.SetOption("cdmTNameColour", "fff2ead2")
+        ns.SetOption("cdmTTimeColour", "fff2ead2")
+        ns.SetOption("cdmTOutline", "OUTLINE")
+    end
+    -- (2026-12-05, the user's: "show only when the cooldown is active") an
+    -- icon there only while the game greys it (its own cooldown): by the
+    -- game's calls, a secret one handed on; all whole in Edit Mode
+    do
+        local e1, e2 = e.items[1], e.items[2]
+        local function only(tag)
+            print("cdm only cooling " .. tag, "first=" .. tostring(e1.alpha) .. (e1.alphaSecret and " (secret)" or ""),
+                "second=" .. tostring(e2.alpha))
+        end
+        e1.Icon:SetDesaturated(false)
+        e2.Icon:SetDesaturated(false)
+        only("off")
+        ns.SetOption("cdmEOnlyCooling", true)
+        only("on, both ready")
+        e1.Icon:SetDesaturated(true)
+        only("the first cooling")
+        local s1 = secret()
+        rawset(s1, "v", true)
+        e1.Icon:SetDesaturated(s1)
+        only("the first, in combat, cooling")
+        s1 = secret()
+        rawset(s1, "v", false)
+        e1.Icon:SetDesaturated(s1)
+        only("the first, in combat, ready")
+        local cw = _G.CooldownViewerSettings
+        local had = cw.shown
+        cw:Show()
+        only("the Cooldown Manager open")
+        cw:Hide()
+        only("the Cooldown Manager shut")
+        if had then cw:Show() end
+        ns.SetOption("cdmEOnlyCooling", false)
+        only("off again")
+        e1.Icon:SetDesaturated(false)
+    end
 end)() end
 
 -- --------------------------------------------------------- click casting

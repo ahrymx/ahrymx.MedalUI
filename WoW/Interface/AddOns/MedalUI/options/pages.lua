@@ -368,6 +368,22 @@ local function Slider(key, label, min, max, step, tip, text)
 end
 local cdmLook = {}               -- by viewer letter: CooldownTab's look specs
 function ns.CdmLookSpecs(letter) return cdmLook[letter] end
+-- (2026-12-05, the user's: "add show/fade options to the edit mode options
+-- for each") its Visibility's specs, on its mover's popup too (movers.lua)
+local cdmFade = {}
+function ns.CdmFadeSpecs(letter) return cdmFade[letter] end
+-- (2026-12-05) the texts' outline, their nudges, and the sweep's choices
+local function CdmOutline(K)
+    return Choice(K("Outline"), Tr["Outline"], {
+        { "OUTLINE", Tr["Outline"], Tr["A thin dark edge round each letter."] },
+        { "THICKOUTLINE", Tr["Thick outline"], Tr["A heavier edge: easier over a bright icon."] },
+        { "SHADOW", Tr["Drop shadow"], Tr["No edge: a soft drop shadow under the letters."] },
+    }, Tr["How the texts stand out from what is under them."])
+end
+local function Nudge(key, label, tip)
+    return { kind = "slider", key = key, label = label, min = -20, max = 20, step = 1, tip = tip,
+        text = function(n) return string.format(Tr["%d px"], n) end }
+end
 -- every viewer's tab: the simulation at its tabs' right, its fade on Visibility
 local function CdmSimulate()
     return Check("simCdm", Tr["Simulate cooldowns"],
@@ -375,9 +391,13 @@ local function CdmSimulate()
         .. "a random full set, cooling down, with charges and stacks, buffs coming and going. A small "
         .. "panel on the right sets what they show."])
 end
-local function CdmVisibility(K)
+local function CdmVisibility(K, letter)
     local V = ns.VISIBILITY
-    return On("visibility", Group(Tr["Visibility"],
+    local function Faded(spec)
+        spec.can = function() return ns.db[K("Vis")] ~= V.ALWAYS end
+        return spec
+    end
+    local specs = {
         Choice(K("Vis"), Tr["Visibility"], {
             { V.ALWAYS, Tr["Always"] },
             { V.COMBAT, Tr["In combat"], Tr["Faded out of combat. Faded to 0%, no tooltips."] },
@@ -387,8 +407,11 @@ local function CdmVisibility(K)
             .. "its tooltips). Whole while the Cooldown Manager or "
             .. "Edit Mode is open. Edit Mode's own Visibility (Cooldown Settings) still hides it outright. "
             .. "Shared > Immersion Mode's Minimal OoC Mode, while on, takes over from it."]),
-        Opacity(K("Faded"), Tr["Faded opacity"], Tr["How see-through it is when faded: 0% is gone."]),
-        Seconds(K("FadeTime"), Tr["Fade time"], Tr["How long a fade in or out takes."])))
+        Faded(Opacity(K("Faded"), Tr["Faded opacity"], Tr["How see-through it is when faded: 0% is gone."])),
+        Faded(Seconds(K("FadeTime"), Tr["Fade time"], Tr["How long a fade in or out takes."])),
+    }
+    cdmFade[letter] = specs
+    return On("visibility", Group(Tr["Visibility"], specs[1], specs[2], specs[3]))
 end
 -- its place: movers.lua's sliders, on Position after its layout
 local function CdmPlace(groups, letter)
@@ -447,6 +470,16 @@ local function CooldownTab(v)
         Slider(K("Size"), Tr["Size"], 16, 80, 1, Tr["Each icon's width."], px),
         Slider(K("Spacing"), Tr["Spacing"], 0, 30, 1, Tr["Between icons, and between rows."], px),
     }
+    -- (Essential and Utility) icons there only while cooling down: on the
+    -- page's Cooldowns group, and last on the Edit Mode popup's look
+    if letter ~= "B" then
+        local only = Check(K("OnlyCooling"), Tr["Only while cooling down"],
+            Tr["A spell's icon shows only while it is on its own cooldown: not for the global cooldown, nor "
+                .. "while a charge is left. Its place stays empty meanwhile. All show while the Cooldown "
+                .. "Manager or Edit Mode is open."])
+        table.insert(look, only)
+        look.only = only
+    end
     cdmLook[letter] = look
     local groups = {
         On("position", Group(Tr["Layout"],
@@ -473,15 +506,36 @@ local function CooldownTab(v)
             Choice(K("CountSize"), Tr["Charges and stacks size"], TextSizes({ 0, Tr["Hidden"],
                 Tr["No count on the icon."] }),
                 Tr["A spell's charges, a buff's stacks."]),
-            Choice(K("CountPos"), Tr["Charges and stacks at"], Positions(true), Tr["Where the count stands."]))),
-        On("elements", Group(Tr["Cooldowns"],
-            Check(K("Swipe"), Tr["Sweep"], Tr["The dark sweep that winds round a cooling-down icon."]),
+            Choice(K("CountPos"), Tr["Charges and stacks at"], Positions(true), Tr["Where the count stands."]),
+            Color(K("CdColour"), Tr["Cooldown number colour"], Tr["The time left's colour."]),
+            Color(K("CountColour"), Tr["Charges and stacks colour"], Tr["The count's colour."]),
+            CdmOutline(K),
+            Nudge(K("CdX"), Tr["Cooldown number across"], Tr["Moves the time left right, or left below 0."]),
+            Nudge(K("CdY"), Tr["Cooldown number up"], Tr["Moves the time left up, or down below 0."]),
+            Nudge(K("CountX"), Tr["Charges and stacks across"], Tr["Moves the count right, or left below 0."]),
+            Nudge(K("CountY"), Tr["Charges and stacks up"], Tr["Moves the count up, or down below 0."]))),
+        On("elements", Packed(Tr["Cooldowns"],
+            Check(K("Swipe"), Tr["Sweep"], Tr["The dark sweep over a cooling-down icon."]),
+            Needs(K("Swipe"), Choice(K("Sweep"), Tr["Sweep style"], {
+                { "radial", Tr["Radial"], Tr["Round, as a clock's hand."] },
+                { "line", Tr["Line"], Tr["A line across the icon, going down from the top as it runs."] },
+            }, Tr["Radial: round, as a clock. Line: a line down the icon."])),
+            Needs(K("Swipe"), Check(K("Invert"), Tr["Inverted shade"],
+                Tr["The shade over the time gone: the icon darkens as it runs."])),
+            Needs(K("Swipe"), Slider(K("Shade"), Tr["Shade darkness"], 0, 1, 0.05, Tr["0%: no shade."],
+                function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end)),
+            Needs(K("Swipe"), Check(K("Edge"), Tr["Sweep edge"],
+                Tr["A bright line along the round sweep's leading edge."])),
+            Check(K("Flash"), Tr["Flash when ready"], Tr["The flash an icon gives as its cooldown ends."]),
+            Check(K("CdColor"), Tr["Colour as it ends"], Tr["The cooldown number red under 3 seconds."]),
+            Check(K("Pulse"), Tr["Pulse, last 3 s"], Tr["The icon throbs in its last 3 seconds."]),
+            look.only,
             Check(K("Desat"), Tr["Grey while cooling down"],
                 Tr["The game greys an icon while its spell cools down. Off, it keeps its colour."]),
             Check(K("Range"), Tr["Out-of-range tint"],
                 Tr["A red tint over a spell whose target is out of its range."]),
             Check(K("Tips"), Tr["Tooltips"], Tr["The spell's tooltip with the pointer over its icon."]))),
-        CdmVisibility(K),
+        CdmVisibility(K, letter),
     }
     CdmPlace(groups, letter)
     return {
@@ -534,8 +588,16 @@ local function BarsTab(v)
                 Tr["The time left, at the bar's end."]),
             Choice(K("CountSize"), Tr["Stacks size"], TextSizes({ 0, Tr["Hidden"], Tr["No count on the icon."] }),
                 Tr["A buff's stacks, on its icon."]),
+            Color(K("NameColour"), Tr["Name colour"], Tr["The spell's name's colour."]),
+            Color(K("TimeColour"), Tr["Time left colour"], Tr["The time left's colour."]),
+            Color(K("CountColour"), Tr["Stacks colour"], Tr["The count's colour."]),
+            CdmOutline(K),
+            Nudge(K("NameX"), Tr["Name across"], Tr["Moves the name right, or left below 0."]),
+            Nudge(K("NameY"), Tr["Name up"], Tr["Moves the name up, or down below 0."]),
+            Nudge(K("TimeX"), Tr["Time left across"], Tr["Moves the time left right, or left below 0."]),
+            Nudge(K("TimeY"), Tr["Time left up"], Tr["Moves the time left up, or down below 0."]),
             Check(K("Tips"), Tr["Tooltips"], Tr["The spell's tooltip with the pointer over its bar."]))),
-        CdmVisibility(K),
+        CdmVisibility(K, letter),
     }
     CdmPlace(groups, letter)
     return {
