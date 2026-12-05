@@ -368,10 +368,6 @@ local function Slider(key, label, min, max, step, tip, text)
 end
 local cdmLook = {}               -- by viewer letter: CooldownTab's look specs
 function ns.CdmLookSpecs(letter) return cdmLook[letter] end
--- (2026-12-05, the user's: "add show/fade options to the edit mode options
--- for each") its Visibility's specs, on its mover's popup too (movers.lua)
-local cdmFade = {}
-function ns.CdmFadeSpecs(letter) return cdmFade[letter] end
 -- (2026-12-05) the texts' outline, their nudges, and the sweep's choices
 local function CdmOutline(K)
     return Choice(K("Outline"), Tr["Outline"], {
@@ -410,7 +406,6 @@ local function CdmVisibility(K, letter)
         Faded(Opacity(K("Faded"), Tr["Faded opacity"], Tr["How see-through it is when faded: 0% is gone."])),
         Faded(Seconds(K("FadeTime"), Tr["Fade time"], Tr["How long a fade in or out takes."])),
     }
-    cdmFade[letter] = specs
     return On("visibility", Group(Tr["Visibility"], specs[1], specs[2], specs[3]))
 end
 -- its place: movers.lua's sliders, on Position after its layout
