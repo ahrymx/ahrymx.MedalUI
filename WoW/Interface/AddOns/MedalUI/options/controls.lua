@@ -945,6 +945,153 @@ function UI.Grid(parent, spec, width)
     return f
 end
 
+-- ------------------------------------------------------------ order
+-- (2026-12-05, the user's pick A of /workspace/strips-page-sheet.png) a
+-- list in order, one of two (a corner strip's drawers): each row its icon
+-- and name, then up, down, across to the other list and off; under them an
+-- "Add..." dropdown of those in neither. spec: items() { { id, label, tip,
+-- icon } } every one there is; lists() this list's ids, the other's;
+-- set(mine, other) both, changed; across (the other list's name).
+UI.ORDER_ROW = 24
+local ORDER_KEY = 22
+local function OrderKey(parent, glyph, turn, tip, click)
+    local b = UI.Button(parent, "", ORDER_KEY, 20, click, tip)
+    b.glyph = b:CreateTexture(nil, "ARTWORK")
+    b.glyph:SetTexture(glyph)
+    b.glyph:SetSize(14, 14)
+    b.glyph:SetPoint("CENTER")
+    if turn then b.glyph:SetRotation(turn) end
+    b.glyph:SetVertexColor(C.gold[1], C.gold[2], C.gold[3])
+    b.spec.label = tip
+    return b
+end
+function UI.Order(parent, spec, width)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(width, UI.ORDER_ROW)
+    f.spec, f.rows = spec, {}
+    local function Lists()
+        local mine, other = spec.lists()
+        local a, b = {}, {}
+        for i, id in ipairs(mine) do a[i] = id end
+        for i, id in ipairs(other) do b[i] = id end
+        return a, b
+    end
+    local function Item(id)
+        for _, e in ipairs(spec.items()) do
+            if e.id == id then return e end
+        end
+    end
+    local function Move(i, by)
+        local mine, other = Lists()
+        local j = i + by
+        if not (mine[i] and mine[j]) then return end
+        mine[i], mine[j] = mine[j], mine[i]
+        spec.set(mine, other)
+    end
+    local function Across(i)
+        local mine, other = Lists()
+        table.insert(other, table.remove(mine, i))
+        spec.set(mine, other)
+    end
+    local function Off(i)
+        local mine, other = Lists()
+        table.remove(mine, i)
+        spec.set(mine, other)
+    end
+    local function Row(i)
+        local r = f.rows[i]
+        if r then return r end
+        r = CreateFrame("Frame", nil, f)
+        r:SetHeight(UI.ORDER_ROW)
+        r:EnableMouse(true)
+        r.icon = r:CreateTexture(nil, "ARTWORK")
+        r.icon:SetSize(16, 16)
+        r.icon:SetPoint("LEFT", 2, 0)
+        r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        r.label = UI.Plain(r, 12)
+        r.label:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
+        r.label:SetJustifyH("LEFT")
+        r.label:SetWordWrap(false)
+        local across = spec.side == "left" and -math.pi / 2 or math.pi / 2
+        r.off = OrderKey(r, MEDIA .. "cross", nil, Tr["Off"], function() Off(r.i) end)
+        r.across = OrderKey(r, MEDIA .. "arrow", across, format(Tr["Move to the %s"], spec.across),
+            function() Across(r.i) end)
+        r.down = OrderKey(r, ns.media .. "strips\\chevron-down", nil, Tr["Move down"], function() Move(r.i, 1) end)
+        r.up = OrderKey(r, ns.media .. "strips\\chevron-up", nil, Tr["Move up"], function() Move(r.i, -1) end)
+        r.off:SetPoint("RIGHT", 0, 0)
+        r.across:SetPoint("RIGHT", r.off, "LEFT", -4, 0)
+        r.down:SetPoint("RIGHT", r.across, "LEFT", -4, 0)
+        r.up:SetPoint("RIGHT", r.down, "LEFT", -4, 0)
+        r.label:SetPoint("RIGHT", r.up, "LEFT", -8, 0)
+        r:SetScript("OnEnter", function(self) if self.item then UI.Tip(self, self.item.label, self.item.tip) end end)
+        r:SetScript("OnLeave", Untip)
+        f.rows[i] = r
+        return r
+    end
+    -- the ones in neither list, to add
+    local add = UI.Choice(f, { kind = "choice", label = Tr["Add..."], tip = spec.addTip,
+        get = function() return false end,
+        list = function()
+            local mine, other = Lists()
+            local used = {}
+            for _, id in ipairs(mine) do used[id] = true end
+            for _, id in ipairs(other) do used[id] = true end
+            local out = {}
+            for _, e in ipairs(spec.items()) do
+                if not used[e.id] then table.insert(out, { e.id, e.label, e.tip }) end
+            end
+            return out
+        end,
+        set = function(id)
+            local mine, other = Lists()
+            table.insert(mine, id)
+            spec.set(mine, other)
+        end }, 160, false)
+    add.label:Hide()
+    add:SetHeight(22)
+    f.add = add
+    f.none = UI.Plain(f, 11, C.dim)
+    f.none:SetText(Tr["Nothing: the drawer rests empty."])
+    function f:Refresh(enabled)
+        local mine = Lists()
+        local y = 0
+        for i, id in ipairs(mine) do
+            local r, e = Row(i), Item(id)
+            r.i, r.item = i, e
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", 0, y)
+            r:SetPoint("TOPRIGHT", 0, y)
+            r.icon:SetTexture(e and e.icon)
+            r.label:SetText(e and e.label or id)
+            local c = enabled and C.text or C.dim
+            r.label:SetTextColor(c[1], c[2], c[3])
+            r.up:Refresh(enabled and i > 1)
+            r.down:Refresh(enabled and i < #mine)
+            r.across:Refresh(enabled)
+            r.off:Refresh(enabled)
+            r:Show()
+            y = y - UI.ORDER_ROW
+        end
+        for i = #mine + 1, #self.rows do self.rows[i]:Hide() end
+        self.none:ClearAllPoints()
+        self.none:SetPoint("TOPLEFT", 2, y - 4)
+        self.none:SetShown(#mine == 0)
+        if #mine == 0 then y = y - 20 end
+        add:Refresh(enabled)
+        local left = #add.spec.list() > 0
+        add:SetShown(left)
+        add.button.value:SetText(Tr["Add..."])
+        if left then
+            add:ClearAllPoints()
+            add:SetPoint("TOPLEFT", 0, y - 4)
+            y = y - 30
+        end
+        self:SetHeight(math.max(-y, UI.ORDER_ROW))
+        self:SetAlpha(enabled and 1 or 0.55)
+    end
+    return f
+end
+
 -- ------------------------------------------------------------ note
 -- Words the page reads as it draws (spec.text(), two lines at most): what
 -- the game says of the player, such as the dispels they know.

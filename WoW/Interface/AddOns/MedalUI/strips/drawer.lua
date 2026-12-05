@@ -57,6 +57,7 @@ local TO = art.width
 local function Drawer(side)
     local strip = ns.strips[side]
     local D = { side = side, open = false, reach = 0, keyList = {}, infoList = {} }
+    D.room = cells.to - START - 2 * KEY.inset          -- the cells' width, all told (strips/infocells.lua)
     local away = 0
 
     local function Layer(what)

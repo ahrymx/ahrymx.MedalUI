@@ -123,6 +123,9 @@ local DEFAULTS = {
     -- on the row, the menu keys unrolled over it by the chevron beside the medallion
     stripDrawerLeft = true, stripDrawerRight = true,
     stripAmmoFull = 2000,   -- the left drawer's ammo gauge: this many is a full one (strips/infocells.lua)
+    -- (2026-12-05) what each drawer shows, in order: { left = { ids }, right = { ids } }, an element in
+    -- neither off; false is the default (strips/infocells.lua's STRIP_DEFAULT)
+    stripCells = false,
     meterColumns = 1,       -- 2 shows a second list beside the first
     meterLeft = "damage",   -- what the first list shows: see METER_METRICS
     meterRight = "healing", -- what the second list shows

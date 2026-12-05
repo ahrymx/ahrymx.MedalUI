@@ -9,11 +9,13 @@
 -- same day ("2000 as 100%, with a configurable value in settings":
 -- stripAmmoFull).
 --
---   left    ammo (a hunter's, where there is ammo), else the lowest
---           durability; then the class's reagents, each with the spell that
---           spends it: a click casts that spell, where there is one.
---   right   the secondary professions, then the primaries; a click opens
---           a crafting one.
+-- (2026-12-05, the user's: "make the elements modular", on their own page,
+-- Interface > Corner strips) what each drawer shows is a list of elements
+-- in order (stripCells, ELEMENTS below), each in either drawer or off: by
+-- default the left's ammo, durability and reagents, the right's secondary
+-- then primary professions. Food, water, bandages, healing potions, bag
+-- space, gold and the hearthstone may join them. Cells past what the
+-- channel holds (MIN_CELL each) are left off its far end.
 --
 -- A reagent shows while a spell that spends it is known, or some is
 -- carried. One at none is greyed, not hidden, so the gap shows. Ammo and
@@ -54,6 +56,7 @@ local GREEN = { 0.65, 0.85, 0.56 }      -- a profession at its rank's cap
 local AMBER = { 0.94, 0.64, 0.23 }
 local RED = { 1, 0.35, 0.29 }
 local AMMO_LOW = 200
+local MIN_CELL = 38                     -- a cell's least width: an icon and three digits
 local AMMO_FULL = 2000                  -- stripAmmoFull's default
 local DURABILITY_ICON = "Interface\\Icons\\Trade_BlackSmithing"
 local AMMO_ICON = "Interface\\Icons\\INV_Ammo_Arrow_02"
@@ -212,20 +215,6 @@ local function Reagent(r)
         end }
 end
 
-local function Left()
-    local out = {}
-    local _, class = UnitClass("player")
-    local old = OldWorld()
-    table.insert(out, (old and class == "HUNTER") and Ammo() or Durability())
-    if old then
-        for _, r in ipairs(REAGENTS[class] or {}) do
-            local s = Reagent(r)
-            if s then table.insert(out, s) end
-        end
-    end
-    return out
-end
-
 local function Profession(index, primary)
     local name, icon, rank, max, _, offset = GetProfessionInfo(index)
     if not name then return nil end
@@ -251,17 +240,322 @@ local function Profession(index, primary)
         end }
 end
 
-local function Right()
+-- the professions, secondary (cooking, first aid, fishing, archaeology) or primary
+local function Professions(primary)
     local out = {}
     if not (GetProfessions and GetProfessionInfo) then return out end
     -- prof1, prof2, archaeology, fishing, cooking, first aid (the last on Forever's)
     local p1, p2, arch, fish, cook, aid = GetProfessions()
-    for i, index in ipairs({ cook or false, aid or false, fish or false, arch or false, p1 or false, p2 or false }) do
-        local s = index and Profession(index, i > 4)
+    local list = primary and { p1 or false, p2 or false } or { cook or false, aid or false, fish or false, arch or false }
+    for _, index in ipairs(list) do
+        local s = index and Profession(index, primary)
         if s then table.insert(out, s) end
     end
     return out
 end
+
+-- ------------------------------------------------- the bags' consumables
+-- (2026-12-05, the user's: "add food, water as options"; bandages, potions,
+-- bag space, gold and the hearthstone with them) each a total of what is
+-- carried, a click using the best one
+
+local CONSUMABLE = 0
+local FOOD_DRINK = Enum and Enum.ItemConsumableSubclass and Enum.ItemConsumableSubclass.Fooddrink or 5
+local BANDAGE = Enum and Enum.ItemConsumableSubclass and Enum.ItemConsumableSubclass.Bandage or 7
+local HEARTHSTONE = 6948
+local FOOD_ICON = "Interface\\Icons\\INV_Misc_Food_15"
+local WATER_ICON = "Interface\\Icons\\INV_Drink_07"
+local BANDAGE_ICON = "Interface\\Icons\\INV_Misc_Bandage_15"
+local POTION_ICON = "Interface\\Icons\\INV_Potion_54"
+local BAGS_ICON = "Interface\\Icons\\INV_Misc_Bag_08"
+local GOLD_ICON = "Interface\\Icons\\INV_Misc_Coin_01"
+local HEARTH_ICON = "Interface\\Icons\\INV_Misc_Rune_01"
+
+-- healing potions and healthstones, the best first (each client's; the
+-- first carried is the one a click drinks)
+local POTIONS = {
+    -- healthstones: Wrath's fel and demonic, Burning Crusade's master, then the old world's
+    36894, 36893, 36892, 36891, 36890, 36889, 22105, 22104, 22103,
+    19013, 19012, 9421, 19011, 19010, 5510, 19009, 19008, 5509, 19007, 19006, 5511, 19005, 19004, 5512,
+    -- the War Within's Algari (by quality)
+    211880, 211879, 211878,
+    -- Wrath's runic and resurgent, Burning Crusade's super, then the old world's
+    33447, 39671, 22829, 13446, 3928, 1710, 929, 858, 118,
+}
+
+local function ItemInstant(id)
+    local f = C_Item and C_Item.GetItemInfoInstant or _G.GetItemInfoInstant
+    if not f then return nil end
+    local _, _, _, _, _, class, sub = f(id)
+    return class, sub
+end
+local function ItemSpell(id)
+    local f = C_Item and C_Item.GetItemSpell or _G.GetItemSpell
+    return f and (f(id)) or nil
+end
+-- its level needed, and whether it sells (a conjured one does not)
+local function ItemLevels(id)
+    local f = C_Item and C_Item.GetItemInfo or _G.GetItemInfo
+    if not f then return 0, true end
+    local _, _, _, _, min, _, _, _, _, _, price = f(id)
+    return min or 0, (price or 0) > 0
+end
+
+-- each stack in the bags: fn(itemID, count)
+local function EachItem(fn)
+    local C = C_Container
+    local slots = C and C.GetContainerNumSlots or _G.GetContainerNumSlots
+    if not slots then return end
+    for bag = 0, NUM_BAG_SLOTS or 4 do
+        for slot = 1, slots(bag) or 0 do
+            local id, n
+            if C and C.GetContainerItemInfo then
+                local i = C.GetContainerItemInfo(bag, slot)
+                if i then id, n = i.itemID, i.stackCount end
+            elseif _G.GetContainerItemInfo then
+                local _, c, _, _, _, _, _, _, _, iid = _G.GetContainerItemInfo(bag, slot)
+                id, n = iid, c
+            end
+            if id then fn(id, n or 1) end
+        end
+    end
+end
+
+-- what an item of food and drink restores: "food", "drink" or "both" (the
+-- spell it casts, by the names of Food, Drink and Refreshment)
+local function Kind(id)
+    local spell = ItemSpell(id)
+    if not spell then return nil end
+    if spell == SpellName(433) then return "food" end
+    if spell == SpellName(430) then return "drink" end
+    if spell == SpellName(167152) then return "both" end
+    return nil
+end
+
+-- the bags' food (or drink, or bandages): its total, and the best one: the
+-- most level needed at or under the player's, a conjured one before one
+-- that sells
+local function Stock(want)
+    local total, best, bestMin, bestSells = 0, nil, -1, true
+    local level = UnitLevel and UnitLevel("player") or 1
+    local seen = {}
+    EachItem(function(id, n)
+        local class, sub = ItemInstant(id)
+        if class ~= CONSUMABLE then return end
+        local hit
+        if want == "bandage" then
+            hit = sub == BANDAGE
+        elseif sub == FOOD_DRINK then
+            local k = Kind(id)
+            hit = k == want or k == "both"
+        end
+        if not hit then return end
+        total = total + n
+        if seen[id] then return end
+        seen[id] = true
+        local min, sells = ItemLevels(id)
+        if min > level then return end
+        if min > bestMin or (min == bestMin and bestSells and not sells) then
+            best, bestMin, bestSells = id, min, sells
+        end
+    end)
+    return total, best
+end
+
+-- a total and a click on the best: food, drink, bandages
+local function Supply(id, want, label, icon)
+    local total, best = Stock(want)
+    local name = best and ItemName(best)
+    return { id = id .. ":" .. tostring(best), icon = best and ItemIcon(best) or icon, text = tostring(total),
+        color = WHITE, grey = total == 0, use = best and ("item:" .. best) or nil,
+        Tip = function(owner)
+            ns.Tip(owner, Outside, { title = label,
+                { "row", Tr["Carried"], tostring(total) },
+                name and { "row", Tr["Best"], name } or false,
+                name and { "hint", format(Tr["Click: use %s."], name) } or false })
+        end }
+end
+
+local function Potions()
+    local total, best = 0, nil
+    for _, id in ipairs(POTIONS) do
+        local n = Count(id)
+        if n > 0 then
+            total = total + n
+            best = best or id
+        end
+    end
+    local name = best and ItemName(best)
+    return { id = "potions:" .. tostring(best), icon = best and ItemIcon(best) or POTION_ICON,
+        text = tostring(total), color = WHITE, grey = total == 0, use = best and ("item:" .. best) or nil,
+        Tip = function(owner)
+            ns.Tip(owner, Outside, { title = Tr["Healing potions"],
+                { "row", Tr["Carried"], tostring(total) },
+                name and { "row", Tr["Best"], name } or false,
+                name and { "hint", format(Tr["Click: use %s."], name) } or false })
+        end }
+end
+
+-- the bags' free slots, of all there are (quivers and soul bags left out:
+-- strips/status.lua's count); a click opens them
+local function Bags()
+    local used, total = 0, 0
+    if ns.stripBagCount then used, total = ns.stripBagCount() end
+    local free = total - used
+    return { id = "bags", icon = BAGS_ICON, text = tostring(free), sub = "/" .. total, share = 1.2,
+        color = free <= 2 and RED or free < total * 0.1 and AMBER or WHITE,
+        click = function()
+            if ToggleAllBags then ToggleAllBags() elseif OpenAllBags then OpenAllBags() end
+        end,
+        Tip = function(owner)
+            ns.Tip(owner, Outside, { title = Tr["Bag space"],
+                { "bar", used, total, format(Tr["%d / %d slots used (%d%%)"], used, total,
+                    total > 0 and math.floor(used / total * 100 + 0.5) or 0) },
+                { "hint", Tr["Click: open the bags."] } })
+        end }
+end
+
+-- the money, short: whole gold where there is any, else silver, else copper
+local startMoney
+local function Short(c)
+    local function Num(v) return BreakUpLargeNumbers and BreakUpLargeNumbers(v) or tostring(v) end
+    if c >= 10000 then return Num(math.floor(c / 10000)) .. "g" end
+    if c >= 100 then return math.floor(c / 100) .. "s" end
+    return c .. "c"
+end
+local function Exact(c)
+    if GetMoneyString then return GetMoneyString(c, true) end
+    return format("%dg %ds %dc", math.floor(c / 10000), math.floor(c / 100) % 100, c % 100)
+end
+local function Gold()
+    local money = GetMoney and GetMoney() or 0
+    startMoney = startMoney or money
+    return { id = "gold", icon = GOLD_ICON, text = Short(money), color = GOLD, share = 1.3,
+        Tip = function(owner)
+            local change = money - startMoney
+            ns.Tip(owner, Outside, { title = Tr["Gold"],
+                { "row", Tr["Carried"], Exact(money) },
+                { "row", Tr["This session"], change == 0 and "0" or ((change > 0 and "+" or "-")
+                    .. Exact(math.abs(change))) } })
+        end }
+end
+
+-- the hearthstone: its cooldown left, or Ready; a click uses it
+local function Cooldown(id)
+    local f = C_Container and C_Container.GetItemCooldown or _G.GetItemCooldown
+    if not f then return 0 end
+    local start, dur = f(id)
+    if not (start and dur) or start == 0 or dur <= 1.5 then return 0 end
+    return math.max(0, start + dur - GetTime())
+end
+local function Hearth()
+    if Count(HEARTHSTONE) == 0 then return nil end
+    local left = Cooldown(HEARTHSTONE)
+    local text = left <= 0 and Tr["Ready"] or left >= 60 and format("%dm", math.ceil(left / 60))
+        or format("%ds", math.ceil(left))
+    local bind = GetBindLocation and GetBindLocation() or nil
+    return { id = "hearth", icon = ItemIcon(HEARTHSTONE) or HEARTH_ICON, text = text, share = 1.3,
+        color = left <= 0 and GREEN or WHITE, use = "item:" .. HEARTHSTONE, cooling = left > 0,
+        Tip = function(owner)
+            ns.Tip(owner, Outside, { title = ItemName(HEARTHSTONE) or Tr["Hearthstone"],
+                bind and { "row", Tr["Home"], bind } or false,
+                { "row", Tr["Cooldown"], left <= 0 and Tr["Ready"] or text },
+                { "hint", Tr["Click: use it."] } })
+        end }
+end
+
+-- -------------------------------------------------------- the elements
+-- What a drawer can rest on, each with its page's name, tip and icon
+-- (options/pages.lua's Corner strips), whether it is there for this
+-- character, and its cells now (none, one or several). Each drawer's are
+-- an ordered list of these ids (stripCells; false: STRIP_DEFAULT).
+local function Class() local _, c = UnitClass("player") return c end
+local ELEMENTS = {
+    { id = "ammo", label = Tr["Ammo"], icon = AMMO_ICON,
+        tip = Tr["A hunter's arrows or bullets, a gauge of a full quiver (Ammo gauge, below)."],
+        Applies = function() return OldWorld() and Class() == "HUNTER" end,
+        Cells = function() return { Ammo() } end },
+    { id = "durability", label = Tr["Durability"], icon = DURABILITY_ICON,
+        tip = Tr["Your most worn piece of gear."],
+        Cells = function() return { Durability() } end },
+    { id = "reagents", label = Tr["Reagents"], icon = "Interface\\Icons\\INV_Misc_Dust_02",
+        tip = Tr["Your class's reagents, each with the spell that spends it: a click casts it. Grey is none "
+            .. "carried."],
+        Applies = OldWorld,
+        Cells = function()
+            local out = {}
+            for _, r in ipairs(REAGENTS[Class()] or {}) do
+                local s = Reagent(r)
+                if s then table.insert(out, s) end
+            end
+            return out
+        end },
+    { id = "food", label = Tr["Food"], icon = FOOD_ICON,
+        tip = Tr["All the food you carry; a click eats the best of it."],
+        Cells = function() return { Supply("food", "food", Tr["Food"], FOOD_ICON) } end },
+    { id = "water", label = Tr["Water"], icon = WATER_ICON,
+        tip = Tr["All the drink you carry; a click drinks the best of it."],
+        Cells = function() return { Supply("water", "drink", Tr["Water"], WATER_ICON) } end },
+    { id = "bandages", label = Tr["Bandages"], icon = BANDAGE_ICON,
+        tip = Tr["All the bandages you carry; a click uses the best of them."],
+        Cells = function() return { Supply("bandages", "bandage", Tr["Bandages"], BANDAGE_ICON) } end },
+    { id = "potions", label = Tr["Healing potions"], icon = POTION_ICON,
+        tip = Tr["Healing potions and healthstones; a click drinks the best."],
+        Cells = function() return { Potions() } end },
+    { id = "bags", label = Tr["Bag space"], icon = BAGS_ICON,
+        tip = Tr["Your bags' free slots; a click opens them."],
+        Cells = function() return { Bags() } end },
+    { id = "gold", label = Tr["Gold"], icon = GOLD_ICON,
+        tip = Tr["Your money; its tooltip gives what this session has made or spent."],
+        Cells = function() return { Gold() } end },
+    { id = "hearth", label = Tr["Hearthstone"], icon = HEARTH_ICON,
+        tip = Tr["Its cooldown, or Ready; a click uses it. Only while you carry one."],
+        Cells = function() return { Hearth() } end },
+    { id = "secondary", label = Tr["Secondary professions"], icon = "Interface\\Icons\\Trade_Fishing",
+        tip = Tr["Cooking, first aid, fishing and archaeology, each a gauge to its rank's cap."],
+        Cells = function() return Professions(false) end },
+    { id = "primary", label = Tr["Primary professions"], icon = "Interface\\Icons\\Trade_Alchemy",
+        tip = Tr["Your two professions and their skill: a click opens a crafting one."],
+        Cells = function() return Professions(true) end },
+}
+local BY_ID = {}
+for _, e in ipairs(ELEMENTS) do BY_ID[e.id] = e end
+local STRIP_DEFAULT = { left = { "ammo", "durability", "reagents" }, right = { "secondary", "primary" } }
+
+-- each drawer's ids as set: none unknown, none twice (the left's first)
+local function Lists()
+    local set = ns.db and type(ns.db.stripCells) == "table" and ns.db.stripCells or STRIP_DEFAULT
+    local seen, out = {}, {}
+    for _, k in ipairs({ "left", "right" }) do
+        out[k] = {}
+        for _, id in ipairs(type(set[k]) == "table" and set[k] or {}) do
+            if BY_ID[id] and not seen[id] then
+                seen[id] = true
+                table.insert(out[k], id)
+            end
+        end
+    end
+    return out.left, out.right
+end
+
+-- the cells a drawer's elements make now, in its order
+local function Specs(side)
+    local left, right = Lists()
+    local out = {}
+    for _, id in ipairs(side < 0 and left or right) do
+        local e = BY_ID[id]
+        if not e.Applies or e.Applies() then
+            for _, s in ipairs(e.Cells()) do
+                if s then table.insert(out, s) end
+            end
+        end
+    end
+    return out
+end
+
+ns.stripElements = ELEMENTS
+ns.StripCellLists = Lists
+function ns.SetStripCells(left, right) ns.SetOption("stripCells", { left = left, right = right }) end
 
 -- ----------------------------------------------------------- the buttons
 local Fit, Lit
@@ -327,6 +621,10 @@ local function Cell(side, i)
         self.hover = true
         Lit(self)
         if self.spec then self.spec.Tip(self) end
+    end)
+    -- a cell's own click, not the game's (the bags'): on the button's release
+    b:HookScript("OnClick", function(self, _, down)
+        if not down and self.spec and self.spec.click then self.spec.click() end
     end)
     b:SetScript("OnLeave", function(self)
         self.hover = nil
@@ -417,8 +715,16 @@ end
 local Refresh
 local waiting = { [-1] = false, [1] = false }
 
+-- the most cells a drawer's channel holds, each at least MIN_CELL wide; the
+-- rest are left off its far end
+local function Room(side)
+    local room = ns.stripDrawers[side].room
+    return room and math.max(1, math.floor(room / MIN_CELL)) or math.huge
+end
+
 function Refresh(side)
-    local specs = side < 0 and Left() or Right()
+    local specs = Specs(side)
+    for i = #specs, Room(side) + 1, -1 do specs[i] = nil end
     local was = laid[side]
     if Same(specs, was) or InCombatLockdown() then
         -- the faces of the cells still standing; the rest after the fight
@@ -444,8 +750,9 @@ function Refresh(side)
         local b = Cell(side, i)
         Face(b, s)
         b.share = s.share
-        b:SetAttribute("type", s.cast and "spell" or nil)
+        b:SetAttribute("type", s.cast and "spell" or s.use and "item" or nil)
         b:SetAttribute("spell", s.cast)
+        b:SetAttribute("item", s.use)
         b:Show()
         list[i] = b
     end
@@ -454,30 +761,80 @@ function Refresh(side)
         b.spec = nil
         b:SetAttribute("type", nil)
         b:SetAttribute("spell", nil)
+        b:SetAttribute("item", nil)
         b:Hide()
     end
     laid[side] = specs
     ns.stripDrawers[side].Info(list)
 end
 
+-- the hearthstone's countdown: its face once a second while it cools
+local clock = CreateFrame("Frame")
+clock:Hide()
+local function Cooling(side)
+    for _, s in ipairs(laid[side]) do
+        if s.cooling then return true end
+    end
+    return false
+end
+local since = 0
+clock:SetScript("OnUpdate", function(self, dt)
+    since = since + dt
+    if since < 1 then return end
+    since = 0
+    local any = false
+    for _, side in ipairs({ -1, 1 }) do
+        if Cooling(side) then
+            Refresh(side)
+            any = any or Cooling(side)
+        end
+    end
+    if not any then self:Hide() end
+end)
+local Refreshed = Refresh
+function Refresh(side)
+    Refreshed(side)
+    if Cooling(side) then clock:Show() end
+end
+
 local function Both()
     Refresh(-1)
     Refresh(1)
 end
-local function LeftOnly() Refresh(-1) end
-local function RightOnly() Refresh(1) end
+-- the drawers holding any of these elements
+local function Holding(ids)
+    return function()
+        local left, right = Lists()
+        for side, list in pairs({ [-1] = left, [1] = right }) do
+            for _, id in ipairs(list) do
+                if ids[id] then
+                    Refresh(side)
+                    break
+                end
+            end
+        end
+    end
+end
+local GEAR = Holding({ ammo = true, durability = true })
+local BAGS = Holding({ ammo = true, reagents = true, food = true, water = true, bandages = true, potions = true,
+    bags = true, hearth = true })
+local PROFESSIONS = Holding({ secondary = true, primary = true })
 
 ns.stripInfo = { Refresh = Refresh, pool = pool }
 
 ns.On("PLAYER_LOGIN", Both)
 ns.On("PLAYER_ENTERING_WORLD", Both)
 ns.On("SPELLS_CHANGED", Both)
-for _, e in ipairs({ "BAG_UPDATE", "UPDATE_INVENTORY_DURABILITY", "PLAYER_EQUIPMENT_CHANGED" }) do
-    ns.On(e, LeftOnly)
-end
+for _, e in ipairs({ "UPDATE_INVENTORY_DURABILITY", "PLAYER_EQUIPMENT_CHANGED" }) do ns.On(e, GEAR) end
+for _, e in ipairs({ "BAG_UPDATE", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN" }) do ns.On(e, BAGS) end
+-- (an item's spell and level come once the game has it: food told from drink)
+ns.On("GET_ITEM_INFO_RECEIVED", Holding({ food = true, water = true, bandages = true, potions = true }))
+ns.On("PLAYER_LEVEL_UP", Holding({ food = true, water = true, bandages = true }))
+ns.On("PLAYER_MONEY", Holding({ gold = true }))
 local events = CreateFrame("Frame")
 ns.RegisterUnitEvent(events, "UNIT_INVENTORY_CHANGED", "player")
-events:SetScript("OnEvent", LeftOnly)
-ns.OnSetting("stripAmmoFull", LeftOnly)
-ns.On("SKILL_LINES_CHANGED", RightOnly)
-ns.On("TRADE_SKILL_LIST_UPDATE", RightOnly)
+events:SetScript("OnEvent", Holding({ ammo = true }))
+ns.OnSetting("stripAmmoFull", Holding({ ammo = true }))
+ns.OnSetting("stripCells", Both)
+ns.On("SKILL_LINES_CHANGED", PROFESSIONS)
+ns.On("TRADE_SKILL_LIST_UPDATE", PROFESSIONS)

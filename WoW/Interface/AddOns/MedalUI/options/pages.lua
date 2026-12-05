@@ -363,6 +363,24 @@ end
 -- A Cooldown Manager viewer's tab (cooldowns/display.lua): the same options
 -- for each, keyed cdm<letter><field> (settings.lua's CDM_FIELDS), an
 -- option greyed while its layout does not use it.
+-- (2026-12-05, the user's pick A of /workspace/strips-page-sheet.png) a
+-- corner strip's drawer: what it rests on, in order (strips/infocells.lua)
+local function StripOrder(side)
+    local left = side == "left"
+    return { kind = "order", side = side, label = left and Tr["Left drawer"] or Tr["Right drawer"],
+        needs = left and "stripDrawerLeft" or "stripDrawerRight",
+        across = left and Tr["right drawer"] or Tr["left drawer"],
+        addTip = Tr["An element neither drawer shows, added at this one's end."],
+        items = function() return ns.stripElements or {} end,
+        lists = function()
+            local l, r = ns.StripCellLists()
+            if left then return l, r end
+            return r, l
+        end,
+        set = function(mine, other)
+            if left then ns.SetStripCells(mine, other) else ns.SetStripCells(other, mine) end
+        end }
+end
 local function Slider(key, label, min, max, step, tip, text)
     return { kind = "slider", key = key, label = label, min = min, max = max, step = step, tip = tip, text = text }
 end
@@ -1152,18 +1170,6 @@ function ns.OptionPages()
                     Check("simRolls", Tr["Simulate rolls"], Tr["Drop simulated items to roll on: the Roll window "
                         .. "pops up as for a real roll, its choices work, and a simulated group rolls too. A small "
                         .. "panel on the right sets what drops. Nothing is sent to the game."])),
-                Group(Tr["Corner strips"],
-                    Check("stripDrawerLeft", Tr["Left drawer"],
-                        Tr["The micro menu rolls away behind the chevron beside your portrait. The strip shows "
-                        .. "your lowest durability (a hunter's ammo) and your class's reagents instead, each with "
-                        .. "the spell that spends it: a click casts it. Grey is none carried."]),
-                    Slider("stripAmmoFull", Tr["Ammo gauge"], 200, 5000, 100,
-                        Tr["How many arrows or bullets fill the gauge a hunter's ammo shows on the left drawer. "
-                        .. "Red is under 200, green is full; its tooltip gives the count."]),
-                    Check("stripDrawerRight", Tr["Right drawer"],
-                        Tr["The shortcut keys and the clock roll away behind the chevron beside the backpack. "
-                        .. "The strip shows your professions instead, secondary then primary, each with its "
-                        .. "skill: a click opens a crafting one."])),
                 Group(Tr["Editor"],
                     Editor(nil, Tr["Edit unit frames"])),
                 Group(Tr["Key bindings"],
@@ -2013,6 +2019,28 @@ function ns.OptionPages()
             },
         },
         {
+            -- (2026-12-05, the user's: "move it into its own menu in /mui > Interface") the
+            -- drawers and what each rests on (strips/drawer.lua, strips/infocells.lua)
+            id = "strips", name = Tr["Corner strips"], intro = Tr["Shared by every profile."],
+            groups = {
+                Group(Tr["Drawers"],
+                    Check("stripDrawerLeft", Tr["Left drawer"],
+                        Tr["The micro menu rolls away behind the chevron beside your portrait. The strip shows "
+                        .. "the Left drawer's elements instead."]),
+                    Check("stripDrawerRight", Tr["Right drawer"],
+                        Tr["The shortcut keys and the clock roll away behind the chevron beside the backpack. "
+                        .. "The strip shows the Right drawer's elements instead."])),
+                Tip(Tr["From the medallion inward. An element there is nothing of (reagents a class has none "
+                    .. "of, ammo off a hunter) shows nothing; more cells than the strip holds leave the last "
+                    .. "off."], Group(Tr["Left drawer"], StripOrder("left"))),
+                Group(Tr["Right drawer"], StripOrder("right")),
+                Group(Tr["Gauges"],
+                    Slider("stripAmmoFull", Tr["Ammo gauge"], 200, 5000, 100,
+                        Tr["How many arrows or bullets fill the gauge a hunter's ammo shows. Red is under 200, "
+                        .. "green is full; its tooltip gives the count."])),
+            },
+        },
+        {
             id = "tray", name = Tr["Edge Draw"], intro = Tr["Shared by every profile."],
             master = Check("tray", Tr["Edge Draw"],
                 Tr["Touch the screen's left edge with the pointer, near its middle: a rail of tabs slides out, a "
@@ -2159,7 +2187,7 @@ function ns.OptionCategories()
             items = { "units/general", "units/party", "units/raid", "units/battleground", "units/boss",
                 "units/arena" } },
         { name = Tr["Interface"], glyph = "view-full", scope = Tr["Shared by every profile"],
-            items = { "chat", "side", "quests", "tray", "windows", "tooltips" } },
+            items = { "chat", "side", "strips", "quests", "tray", "windows", "tooltips" } },
         { name = Tr["Extensions"], glyph = "misc", note = Tr["Other addons"], items = { "questiedb", "radial" } },
     }
 end

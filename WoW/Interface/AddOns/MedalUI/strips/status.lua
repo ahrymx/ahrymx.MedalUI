@@ -34,6 +34,8 @@ local function BagCount()
     return used, total
 end
 
+ns.stripBagCount = BagCount         -- (the drawers' bag space cell, strips/infocells.lua)
+
 local bags = ns.Ring(1)
 
 local function UpdateBags()

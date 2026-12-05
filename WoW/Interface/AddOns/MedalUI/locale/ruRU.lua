@@ -3229,20 +3229,17 @@ L["Lowest"] = "Наименьшая"
 L["None equipped."] = "Не надеты."
 L["%s of %s"] = "%s из %s"
 L["Ammo gauge"] = "Шкала боеприпасов"
-L["How many arrows or bullets fill the gauge a hunter's ammo shows on the left drawer. "
-    .. "Red is under 200, green is full; its tooltip gives the count."] =
-    "Сколько стрел или пуль заполняет шкалу боеприпасов охотника в левом ящике. "
+L["How many arrows or bullets fill the gauge a hunter's ammo shows. Red is under 200, green is full; its "
+    .. "tooltip gives the count."] =
+    "Сколько стрел или пуль заполняет шкалу боеприпасов охотника. "
     .. "Красная — меньше 200, зелёная — полная; подсказка даёт количество."
-L["The micro menu rolls away behind the chevron beside your portrait. The strip shows your lowest durability "
-    .. "(a hunter's ammo) and your class's reagents instead, each with the spell that spends it: a click casts it. "
-    .. "Grey is none carried."] =
-    "Микроменю сворачивается за шеврон у портрета. Вместо него полоса показывает наименьшую прочность "
-    .. "(у охотника — боеприпасы) и реагенты вашего класса, каждый с заклинанием, которое его тратит: нажатие "
-    .. "применяет его. Серый — нет с собой."
-L["The shortcut keys and the clock roll away behind the chevron beside the backpack. The strip shows your "
-    .. "professions instead, secondary then primary, each with its skill: a click opens a crafting one."] =
-    "Кнопки быстрого доступа и часы сворачиваются за шеврон у рюкзака. Вместо них полоса показывает ваши "
-    .. "профессии, сначала вторичные, затем основные, каждую с её навыком: нажатие открывает ремесленную."
+L["The micro menu rolls away behind the chevron beside your portrait. The strip shows the Left drawer's "
+    .. "elements instead."] =
+    "Микроменю сворачивается за шеврон у портрета. Вместо него полоса показывает элементы левого ящика."
+L["The shortcut keys and the clock roll away behind the chevron beside the backpack. The strip shows the "
+    .. "Right drawer's elements instead."] =
+    "Кнопки быстрого доступа и часы сворачиваются за шеврон у рюкзака. Вместо них полоса показывает "
+    .. "элементы правого ящика."
 L["The party frames."] =
     "Рамки группы."
 L["Shared by every profile. The party frames, under their Party tab; in a raid they give way to the raid frames."] =
@@ -3788,3 +3785,52 @@ L["Which way the bar widens as icons come and go. Fill order still says where th
     "В какую сторону растёт полоса, когда значки появляются и исчезают. Где стоит первый, по-прежнему задаёт порядок заполнения."
 L["Show two rows"] = "Показать два ряда"
 L["Show all %d items"] = "Показать все предметы (%d)"
+-- (2026-12-05) Interface > Corner strips: the drawers' elements
+L["Drawers"] = "Ящики"
+L["Gauges"] = "Шкалы"
+L["From the medallion inward. An element there is nothing of (reagents a class has none of, ammo off a "
+    .. "hunter) shows nothing; more cells than the strip holds leave the last off."] =
+    "От медальона внутрь. Элемент, которого у вас нет (реагенты классу без них, боеприпасы не охотнику), "
+    .. "ничего не показывает; ячейки сверх того, что вмещает полоса, отбрасываются с конца."
+L["An element neither drawer shows, added at this one's end."] =
+    "Элемент, которого нет ни в одном ящике, добавляется в конец этого."
+L["left drawer"] = "левый ящик"
+L["right drawer"] = "правый ящик"
+L["Add..."] = "Добавить..."
+L["Move up"] = "Выше"
+L["Move down"] = "Ниже"
+L["Move to the %s"] = "Перенести в %s"
+L["Nothing: the drawer rests empty."] = "Ничего: ящик пуст."
+L["Durability"] = "Прочность"
+L["Food"] = "Еда"
+L["Water"] = "Вода"
+L["Bandages"] = "Бинты"
+L["Healing potions"] = "Лечебные зелья"
+L["Bag space"] = "Место в сумках"
+L["Hearthstone"] = "Камень возвращения"
+L["Best"] = "Лучшее"
+L["Click: use %s."] = "Нажатие: использовать %s."
+L["Click: open the bags."] = "Нажатие: открыть сумки."
+L["Cooldown"] = "Восстановление"
+L["Home"] = "Дом"
+L["This session"] = "За сеанс"
+L["A hunter's arrows or bullets, a gauge of a full quiver (Ammo gauge, below)."] =
+    "Стрелы или пули охотника: шкала полного колчана (шкала боеприпасов ниже)."
+L["Your most worn piece of gear."] = "Самый изношенный предмет экипировки."
+L["Your class's reagents, each with the spell that spends it: a click casts it. Grey is none carried."] =
+    "Реагенты вашего класса, каждый с заклинанием, которое его тратит: нажатие применяет его. Серый — нет с собой."
+L["All the food you carry; a click eats the best of it."] = "Вся еда при вас; нажатие съедает лучшую."
+L["All the drink you carry; a click drinks the best of it."] = "Всё питьё при вас; нажатие выпивает лучшее."
+L["All the bandages you carry; a click uses the best of them."] =
+    "Все бинты при вас; нажатие использует лучший."
+L["Healing potions and healthstones; a click drinks the best."] =
+    "Лечебные зелья и камни здоровья; нажатие использует лучшее."
+L["Your bags' free slots; a click opens them."] = "Свободные ячейки сумок; нажатие открывает их."
+L["Your money; its tooltip gives what this session has made or spent."] =
+    "Ваши деньги; подсказка показывает, сколько заработано или потрачено за сеанс."
+L["Its cooldown, or Ready; a click uses it. Only while you carry one."] =
+    "Его восстановление или «Готово»; нажатие использует его. Только если он при вас."
+L["Cooking, first aid, fishing and archaeology, each a gauge to its rank's cap."] =
+    "Кулинария, первая помощь, рыбная ловля и археология, каждая — шкала до предела ранга."
+L["Your two professions and their skill: a click opens a crafting one."] =
+    "Ваши две профессии и их навык: нажатие открывает ремесленную."

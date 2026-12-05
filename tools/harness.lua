@@ -6695,7 +6695,52 @@ if barPass then
     for _, path in ipairs({ "general", "shared/visibility", "shared/auras", "shared/minimap", "shared/sounds",
         "shared/look", "console/general", "console/layout", "console/bar", "console/paging", "console/overhead",
         "units/general", "units/party", "units/raid", "units/battleground", "units/boss",
-        "units/arena", "chat", "side", "windows" }) do dump(path) end
+        "units/arena", "chat", "side", "strips", "windows" }) do dump(path) end
+    -- (2026-12-05, the user's pick A of /workspace/strips-page-sheet.png)
+    -- Interface > Corner strips: each drawer's elements in order, the
+    -- first's up and the last's down greyed; one moved, one sent across,
+    -- one off, one added back; a drawer off greys its list
+    do
+        ns.OpenOptions("strips")
+        local f = ns.optionPages["strips"]
+        local orders = {}
+        for _, c in ipairs(f.controls) do
+            if c.spec and c.spec.kind == "order" then table.insert(orders, c) end
+        end
+        local function show(tag)
+            for _, o in ipairs(orders) do
+                local rows = {}
+                for _, r in ipairs(o.rows) do
+                    if r.shown ~= false then
+                        table.insert(rows, r.label.text .. (r.up:IsEnabled() and "" or " ^-")
+                            .. (r.down:IsEnabled() and "" or " v-") .. (r.off:IsEnabled() and "" or " grey"))
+                    end
+                end
+                local adds = {}
+                for _, c in ipairs(o.add.spec.list()) do table.insert(adds, c[2]) end
+                print("options.strips " .. tag, o.spec.side, "h=" .. tostring(o.h), table.concat(rows, " | "),
+                    "add=" .. (o.add.shown ~= false and o.add.button.value.text .. " [" .. table.concat(adds, ", ")
+                        .. "]" or "none"), "empty=" .. tostring(o.none.shown), string.format("alpha=%.2f", o.alpha or 1))
+            end
+        end
+        local function click(b) b.scripts.OnClick(b) end
+        show("default")
+        click(orders[1].rows[1].down)
+        show("ammo down")
+        click(orders[1].rows[1].across)
+        show("durability across")
+        click(orders[2].rows[1].off)
+        show("secondary off")
+        orders[1].add.spec.set("food")
+        show("food added")
+        for _ = 1, 3 do click(orders[1].rows[1].off) end
+        show("the left emptied")
+        ns.SetOption("stripDrawerLeft", false)
+        show("left drawer off")
+        ns.SetOption("stripDrawerLeft", true)
+        ns.SetOption("stripCells", false)
+        show("default again")
+    end
     -- (2026-11-30, the user's) Shared > Sound Effects: each option, its
     -- value, greyed or not; Play it plays the skill up's sound on its channel
     do
@@ -13666,6 +13711,123 @@ if stripsPass then
         cells("pointer on Herbalism, a readout", 1)
         info.pool[1][5].scripts.OnLeave(info.pool[1][5])
         cells("pointer gone", 1)
+
+        -- (2026-12-05, the user's: modular, food and water) the elements
+        -- set per drawer in order (stripCells): food, drink, bandages and
+        -- potions totalled, a click using the best; bag space, gold, the
+        -- hearthstone; one moved, one gone; more than the channel holds
+        do
+            local had = { slots = C_Container, instant = C_Item.GetItemInfoInstant, spell = C_Item.GetItemSpell,
+                info = C_Item.GetItemInfo, money = GetMoney, time = GetTime, level = UnitLevel,
+                bagCount = ns.stripBagCount, toggle = ToggleAllBags }
+            -- itemID = { class, subclass, spell, level needed, sell price }
+            local I = {
+                [2001] = { 0, 5, "spell433", 5, 10 }, [2002] = { 0, 5, "spell433", 15, 25 },
+                [2003] = { 0, 5, "spell433", 15, 0 }, [2004] = { 0, 5, "spell433", 70, 80 },
+                [3001] = { 0, 5, "spell430", 5, 10 }, [3002] = { 0, 5, "spell167152", 10, 0 },
+                [4001] = { 0, 7, "spell746", 0, 20 }, [4002] = { 0, 7, "spell1159", 20, 40 },
+                [5001] = { 7, 0, nil, 0, 5 },
+            }
+            local stacks = { { 2001, 20 }, { 2002, 5 }, { 2003, 8 }, { 2004, 2 }, { 3001, 10 }, { 3002, 4 },
+                { 4001, 6 }, { 4002, 3 }, { 5001, 40 } }
+            C_Container = setmetatable({
+                GetContainerNumSlots = function(bag) return bag == 0 and #stacks or 0 end,
+                GetContainerItemInfo = function(bag, slot)
+                    local s = bag == 0 and stacks[slot]
+                    return s and { itemID = s[1], stackCount = s[2] } or nil
+                end,
+                GetItemCooldown = function(id) if id == 6948 then return bags.hearthStart or 0, 1800, 1 end return 0, 0, 1 end,
+            }, { __index = had.slots })
+            C_Item.GetItemInfoInstant = function(id)
+                local i = I[id]
+                if i then return id, "", "", "", 0, i[1], i[2] end
+                return id, "", "", "", 0, 15, 0
+            end
+            C_Item.GetItemSpell = function(id) return I[id] and I[id][3] or nil end
+            C_Item.GetItemInfo = function(id)
+                local i = I[id]
+                return "item" .. id, nil, 1, 1, i and i[4] or 0, nil, nil, 20, nil, nil, i and i[5] or 0
+            end
+            UnitLevel = function() return 20 end
+            local money = 1234567
+            GetMoney = function() return money end
+            local t = 1000
+            GetTime = function() return t end
+            ns.stripBagCount = function() return bags.used or 70, 80 end
+            local opened = 0
+            ToggleAllBags = function() opened = opened + 1 end
+            bags[929], bags[5512], bags[6948] = 2, 1, 1
+            bags.hearthStart = 1000 - 900
+            local function uses(tag, side)
+                local out = {}
+                for _, b in ipairs(info.pool[side]) do
+                    if b.shown and b.spec then
+                        table.insert(out, string.format("%s=%s%s%s%s", b.spec.id, tostring(b.count.text),
+                            b.sub.shown and tostring(b.sub.text) or "", b.icon.desaturated and " grey" or "",
+                            b:GetAttribute("type") and (" " .. b:GetAttribute("type") .. ":"
+                                .. tostring(b:GetAttribute("item") or b:GetAttribute("spell"))) or ""))
+                    end
+                end
+                print("drawer elements " .. tag, side < 0 and "left" or "right", table.concat(out, " | "))
+            end
+            ns.SetStripCells({ "food", "water", "bandages", "potions" }, { "bags", "gold", "hearth", "primary" })
+            uses("set", -1)
+            uses("set", 1)
+            tip("drawer cell tip food", info.pool[-1][1])
+            tip("drawer cell tip gold", info.pool[1][2])
+            tip("drawer cell tip hearth", info.pool[1][3])
+            -- the bags' cell opens them, on the release only
+            info.pool[1][1].scripts.OnClick(info.pool[1][1], "LeftButton", true)
+            info.pool[1][1].scripts.OnClick(info.pool[1][1], "LeftButton", false)
+            print("drawer bags click", "opened=" .. opened)
+            -- eaten down, earned, the hearthstone cooling down to ready; low on room
+            stacks[3] = { 2003, 0 }
+            table.remove(stacks, 3)
+            money = money + 50000
+            bags.used = 79
+            ns.stripInfo.Refresh(-1)
+            ns.stripInfo.Refresh(1)
+            uses("the conjured eaten, bags full", -1)
+            uses("the conjured eaten, bags full", 1)
+            tip("drawer cell tip gold after", info.pool[1][2])
+            t = 1000 + 880
+            ns.stripInfo.Refresh(1)
+            uses("hearth at 20s", 1)
+            t = 1000 + 1000
+            ns.stripInfo.Refresh(1)
+            uses("hearth ready", 1)
+            -- none of a kind: greyed, no click
+            stacks = { { 5001, 40 } }
+            bags[929], bags[5512] = 0, 0
+            ns.stripInfo.Refresh(-1)
+            uses("none carried", -1)
+            -- moved: the potions to the right's front, the water off
+            ns.SetStripCells({ "food", "bandages" }, { "potions", "bags", "gold", "hearth", "primary" })
+            uses("potions moved, water off", -1)
+            uses("potions moved, water off", 1)
+            -- every element on the left: as many as the channel holds
+            local all = {}
+            for _, e in ipairs(ns.stripElements) do table.insert(all, e.id) end
+            ns.SetStripCells(all, {})
+            local n = 0
+            for _, b in ipairs(info.pool[-1]) do if b.shown then n = n + 1 end end
+            print("drawer every element left", "cells=" .. n, "room=" .. D[-1].room)
+            uses("every element", -1)
+            uses("none", 1)
+            -- a saved list with an unknown id and one twice: dropped
+            ns.SetOption("stripCells", { left = { "food", "bogus", "food" }, right = { "food", "gold" } })
+            local l, r = ns.StripCellLists()
+            print("drawer lists cleaned", table.concat(l, ","), table.concat(r, ","))
+            ns.SetOption("stripCells", false)
+            C_Container, C_Item.GetItemInfoInstant, C_Item.GetItemSpell = had.slots, had.instant, had.spell
+            C_Item.GetItemInfo, GetMoney, GetTime, UnitLevel = had.info, had.money, had.time, had.level
+            ns.stripBagCount, ToggleAllBags = had.bagCount, had.toggle
+            bags[929], bags[5512], bags[6948], bags.hearthStart, bags.used = nil, nil, nil, nil, nil
+            ns.stripInfo.Refresh(-1)
+            ns.stripInfo.Refresh(1)
+            uses("defaults back", -1)
+            uses("defaults back", 1)
+        end
 
         -- the roll: a click, then the frames until it is out
         mouseOver = ns.strips[-1]
