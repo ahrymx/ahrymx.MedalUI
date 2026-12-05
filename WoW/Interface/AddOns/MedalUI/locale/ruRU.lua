@@ -3786,3 +3786,5 @@ L["Its right end stays put: icons come on its left. A short row lines up at the 
     "Правый край на месте: значки добавляются слева. Неполный ряд выравнивается по правому краю."
 L["Which way the bar widens as icons come and go. Fill order still says where the first stands."] =
     "В какую сторону растёт полоса, когда значки появляются и исчезают. Где стоит первый, по-прежнему задаёт порядок заполнения."
+L["Show two rows"] = "Показать два ряда"
+L["Show all %d items"] = "Показать все предметы (%d)"

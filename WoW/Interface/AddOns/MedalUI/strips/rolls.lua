@@ -59,6 +59,11 @@ local CARD = 9 + ICON + 8 + BUTTON + 8 + BAR + 9  -- the card: its item, its but
 -- wrap when full (its chevrons removed the same day); the viewed item opens into a pill
 -- with its name; each item wears your choice as a disc on its corner
 local NAV, PILL_MAX, BADGE = 16, 112, 13       -- the fold's square; a pill's widest; a corner disc
+-- (2026-12-05, the user's pick B of /workspace/rolls-rail-sheet.png: "two
+-- rows max before a chevron appears ... times underneath") each tile its
+-- time under it; two rows, the rest behind a "+N" tile that opens them
+local AGE_H, RAIL_ROWS, MORE_W = 11, 2, 36      -- the time's line; rows while folded; the "+N" tile's width
+local railOpen = false                          -- the rail opened past its two rows (for the session)
 local CROWN = "Interface\\GroupFrame\\UI-Group-LeaderIcon"
 -- the pane under the lit boss tab; a tab's and the pane's edges
 local PANE, PANE_EDGE = ns.Themed({ 0.137, 0.110, 0.071 }), ns.Themed({ 0.357, 0.290, 0.173 })
@@ -112,6 +117,9 @@ local EQUIP = {
 }
 local ARMOR, WEAPON = 4, 2                      -- item classes; armour subclasses 1-4: cloth to plate
 
+-- the head's helpers, in one table (the file is near Lua's 200 locals);
+-- H.bossSeen: "#id" or name -> true; H.mobKind: name -> "boss"/"elite"/"misc"
+local H = { bossSeen = {}, mobKind = {} }
 local frame, top, card, logHead, empty, more, foot, linger, pane
 local tabs, stamps, rows, sources, heads = {}, {}, {}, {}, {}
 local owed = {}                                 -- the rolls not yet chosen (Owe)
@@ -725,6 +733,10 @@ local function Tab(i)
     c.bar = c:CreateTexture(nil, "ARTWORK", nil, 1)
     c.bar:SetPoint("TOPLEFT", c.track)
     c.bar:SetHeight(2)
+    -- its time under it: how long ago it dropped, or a roll's time left
+    c.age = Plain(c, 9)
+    c.age:SetPoint("TOP", c.edge, "BOTTOM", 0, -4)
+    c.age:SetJustifyH("CENTER")
     -- your choice: a glyph in a dark disc on the icon's top-left corner
     -- (a crown on gold once the item is yours)
     c.bring = c:CreateTexture(nil, "OVERLAY", nil, 1)
@@ -821,6 +833,31 @@ end
 
 -- a tab's item drawn: its icon (a roll's own, else the item's), its time,
 -- your choice; lit, the pill with its name. Its width.
+-- a tile's time: a roll's time left (red once late), else how long ago
+-- its drop came; nothing when the game says neither
+local function TabAge(c)
+    local item, text, late = c.item, nil, false
+    if item and item.roll then
+        local left = TimeLeft(item.roll)
+        if left > 0 then text, late = Clock(left), left <= LATE end
+    elseif item and item.drop and not item.done then
+        -- a drop still rolling (another's): its time left too (when the
+        -- game gives its length; else how long ago, as a decided one's)
+        local left = Left(item.drop, item.info)
+        if left then text, late = Clock(left), left <= LATE else text = H.Ago(item.drop.startTime) end
+    elseif item and item.drop then
+        text = H.Ago(item.drop.startTime)
+    end
+    if text ~= c.ageText then
+        c.ageText = text
+        c.age:SetText(text or "")
+    end
+    if late ~= c.ageLate then
+        c.ageLate = late
+        Paint(c.age, late and RED or DIM)
+    end
+end
+
 local function FillTab(c, item, lit)
     c.item = item
     if item.roll then
@@ -870,7 +907,55 @@ local function FillTab(c, item, lit)
     end
     c:SetWidth(w)
     c:SetAlpha((item.done and not lit) and 0.75 or 1)
+    TabAge(c)
     return w
+end
+
+-- the rail's "+N" tile, folded (the rest behind it), or its fold, opened
+local railMore
+local function More()
+    if railMore then return railMore end
+    local m = CreateFrame("Button", nil, frame)
+    m:SetSize(MORE_W, TAB)
+    m:SetFrameLevel(logHead:GetFrameLevel() + 2)
+    m.edge = m:CreateTexture(nil, "BACKGROUND", nil, 2)
+    m.edge:SetAllPoints()
+    Fill(m.edge, GOLD_D)
+    m.fill = m:CreateTexture(nil, "BACKGROUND", nil, 3)
+    m.fill:SetPoint("TOPLEFT", 1, -1)
+    m.fill:SetPoint("BOTTOMRIGHT", -1, 1)
+    Fill(m.fill, FILL_DOWN)
+    m.count = Forum(m, 11)
+    m.count:SetPoint("LEFT", 5, 0)
+    Paint(m.count, GOLD)
+    m.arrow = m:CreateTexture(nil, "ARTWORK")
+    m.arrow:SetSize(9, 9)
+    m.arrow:SetVertexColor(GOLD[1], GOLD[2], GOLD[3])
+    m:SetScript("OnClick", function()
+        railOpen = not railOpen
+        ns.rolls.Draw()
+    end)
+    m:SetScript("OnEnter", function(self)
+        self.edge:SetVertexColor(1, 1, 1)
+        Fill(self.edge, GOLD)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(railOpen and Tr["Show two rows"] or string.format(Tr["Show all %d items"], self.total or 0))
+        GameTooltip:Show()
+    end)
+    m:SetScript("OnLeave", function(self)
+        Fill(self.edge, GOLD_D)
+        GameTooltip:Hide()
+    end)
+    railMore = m
+    return m
+end
+-- folded, "+N" and a chevron down; opened, a chevron up alone
+local function FillMore(m, hidden, total)
+    m.total = total
+    m.count:SetText(hidden > 0 and ("+" .. hidden) or "")
+    m.arrow:SetTexture(ns.media .. "strips\\chevron-" .. (hidden > 0 and "down" or "up"))
+    m.arrow:ClearAllPoints()
+    if hidden > 0 then m.arrow:SetPoint("RIGHT", -5, 0) else m.arrow:SetPoint("CENTER") end
 end
 
 -- a stamp: a roll chosen, still running: what you chose, how many are
@@ -993,9 +1078,7 @@ local KINDS = {
     { key = "elite", word = Tr["Elites"], tex = ns.media .. "strips\\achievement", size = 20 },
     { key = "misc", word = Tr["Misc"], tex = ns.media .. "strips\\side-loot", size = 20 },
 }
--- the head's helpers, in one table (the file is near Lua's 200 locals);
--- H.bossSeen: "#id" or name -> true; H.mobKind: name -> "boss"/"elite"/"misc"
-local H = { bossSeen = {}, mobKind = {} }
+-- (the head's helpers, H: declared at the top, the rail's times using them)
 
 -- (2026-11-28) the window's sounds, its own files (art/sounds/gen_sounds.py):
 -- an item dropping as a roll pops it up; a clock's tick each second once a
@@ -1650,24 +1733,59 @@ local function Draw()
     logHead.drop, logHead.info = d, info
     logHead:ClearAllPoints()
     logHead:SetPoint("TOPLEFT", 1, -y)
-    local x0, x1, RAIL_GAP = PAD + 3, WIDTH - 2 - PAD, 9
+    -- (2026-12-05) each tile's time under it; RAIL_ROWS rows, the last
+    -- slot then a "+N" tile that opens the rest (and, open, folds them)
+    local x0, x1, RAIL_GAP = PAD + 3, WIDTH - 2 - PAD, 7
+    local STEP = TAB + AGE_H + RAIL_GAP
     local litI
-    local x, line = x0, 0
+    local widths = {}
     for i, item in ipairs(items) do
         local lit = (item.drop ~= nil and item.drop == d)
             or (item.roll ~= nil and d ~= nil and item.link ~= nil and item.link == d.itemHyperlink and Rolling(d))
             or (item.roll ~= nil and d == nil and item.roll == r)
         if lit and not litI then litI = i else lit = false end
-        local c = Tab(i)
-        local w = FillTab(c, item, lit)
+        widths[i] = FillTab(Tab(i), item, lit)
+    end
+    -- the rows they take all shown
+    local rowsAll = 0
+    do
+        local x = x0
+        for i = 1, #items do
+            if i == 1 or (x > x0 and x + widths[i] > x1) then rowsAll, x = rowsAll + 1, x0 end
+            x = x + widths[i] + 6
+        end
+    end
+    local folding = rowsAll > RAIL_ROWS
+    local x, line, shownN = x0, 0, #items
+    for i, item in ipairs(items) do
+        local w = widths[i]
         if x > x0 and x + w > x1 then x, line = x0, line + 1 end
+        -- folded: on the last row, this one and the tile both must fit
+        -- (or it is the last of all); else the tile stands here
+        if folding and not railOpen and (line >= RAIL_ROWS
+            or (line == RAIL_ROWS - 1 and x + w + 6 + MORE_W > x1)) then
+            if line >= RAIL_ROWS then x, line = x0, RAIL_ROWS - 1 end
+            shownN = i - 1
+            break
+        end
+        local c = tabs[i]
         c:ClearAllPoints()
-        c:SetPoint("TOPLEFT", x, -y - 7 - line * (TAB + RAIL_GAP))
+        c:SetPoint("TOPLEFT", x, -y - 7 - line * STEP)
         c:Show()
         x = x + w + 6
     end
-    for i = #items + 1, #tabs do tabs[i]:Hide(); tabs[i].item = nil end
-    local headH = #items > 0 and (7 + (line + 1) * TAB + line * RAIL_GAP + 8) or HEAD
+    for i = shownN + 1, #tabs do tabs[i]:Hide(); if i > #items then tabs[i].item = nil end end
+    if folding then
+        local m = More()
+        if x > x0 and x + MORE_W > x1 then x, line = x0, line + 1 end
+        FillMore(m, railOpen and 0 or #items - shownN, #items)
+        m:ClearAllPoints()
+        m:SetPoint("TOPLEFT", x, -y - 7 - line * STEP)
+        m:Show()
+    elseif railMore then
+        railMore:Hide()
+    end
+    local headH = #items > 0 and (7 + (line + 1) * STEP - RAIL_GAP + 8) or HEAD
     logHead:SetHeight(headH)
     y = y + headH
     local n, hidden, g = 0, 0, 0
@@ -1756,6 +1874,7 @@ local function Tick()
     if card:IsShown() and card.roll then SetBar(card.bar, BAR_W, card.roll, card.sec) end
     for _, c in ipairs(tabs) do
         if c:IsShown() and c.item and c.item.roll then SetBar(c.bar, TAB, c.item.roll) end
+        if c:IsShown() and c.item then TabAge(c) end
     end
     local ran = false
     for i = #chosen, 1, -1 do
@@ -2131,7 +2250,8 @@ end
 ns.rolls = { tabs = tabs, stamps = stamps, rows = rows, owed = function() return owed end,
     chosen = function() return chosen end, Draw = Draw, Close = Close, Choose = Choose, Dropped = Dropped, Drag = Drag,
     GAME = GAME, Use = Use, Start = SimStart, Cancel = SimCancel, Redraw = Redraw,
-    Menu = Menu, cats = cats, menu = function() return menu end, Kind = function(info) return H.Kind(info) end }
+    Menu = Menu, cats = cats, menu = function() return menu end, Kind = function(info) return H.Kind(info) end,
+    rail = function() return railMore end }
 ns.On("PLAYER_LOGIN", function()
     Start()
     ns.rolls.frame, ns.rolls.top, ns.rolls.card, ns.rolls.head = frame, top, card, logHead

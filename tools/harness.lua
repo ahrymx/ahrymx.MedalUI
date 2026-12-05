@@ -11398,7 +11398,8 @@ if sidePass then
                         tb.bglyph:IsShown() and ("mine=" .. tostring(tb.bglyph.texture):match("[^\\]+$")
                             .. (tb.won and " won" or "")) or "",
                         tb.bar:IsShown() and string.format("bar=%.1f", tb.bar:GetWidth()) or "",
-                        "icon=" .. tostring(tb.icon.texture))
+                        "icon=" .. tostring(tb.icon.texture),
+                        "time=" .. tostring(tb.age.text) .. (tb.ageLate and " red" or ""))
                 end
             end
             for _, s in ipairs(R.stamps) do
@@ -11416,6 +11417,13 @@ if sidePass then
                     if p and not tops[p[4]] then tops[p[4]] = true; rows = rows + 1 end
                 end
                 if rows > 0 then print("", "rail", "rows=" .. rows, "off-rail=" .. off) end
+                -- (2026-12-05) past two rows: the "+N" tile, or its fold
+                local m = R.rail()
+                if m and m:IsShown() then
+                    local p = m.points.TOPLEFT
+                    print("", string.format("rail tile@%.0f,%.0f", p[3], -p[4]), "count=" .. tostring(m.count.text),
+                        "arrow=" .. tostring(m.arrow.texture):match("[^\\]+$"))
+                end
             end
             print("", "head" .. y(h), string.format("h=%.0f", h:GetHeight()),
                 R.foot:IsShown() and string.format("fold rot=%.2f", R.foot.fold.arrow.rotation or 0) or "-",
@@ -11905,6 +11913,26 @@ if sidePass then
                 fire("CANCEL_LOOT_ROLL", 40 + k)
             end
             rolls("rolls sim the five taken back: one row again")
+            -- (2026-12-05, the user's: "two rows max before a chevron appears
+            -- to show everything") twenty more: two rows, then "+N"; it opens
+            -- them all, and folds them again
+            for k = 1, 20 do
+                local id = 60 + k
+                loot.rolls[id] = { link = "|cff1eff00|Hitem:3201" .. k .. "::|h[Heap Ring " .. k .. "]|h|r", left = 30000,
+                    info = { "iconRing" .. k, "Heap Ring " .. k, 1, 2, true, true, true, false,
+                        nil, nil, nil, nil, false } }
+                fire("START_LOOT_ROLL", id, 30000)
+            end
+            rolls("rolls sim twenty more: two rows and the tile")
+            R.rail().scripts.OnClick(R.rail())
+            rolls("rolls sim the tile clicked: all of them")
+            R.rail().scripts.OnClick(R.rail())
+            rolls("rolls sim folded again")
+            for k = 1, 20 do
+                loot.rolls[60 + k] = nil
+                fire("CANCEL_LOOT_ROLL", 60 + k)
+            end
+            rolls("rolls sim the twenty taken back: no tile")
             -- (2026-11-28) a kind's button opens its menu; again shuts it;
             -- another kind's swaps it; a dark (empty) kind opens nothing
             do
