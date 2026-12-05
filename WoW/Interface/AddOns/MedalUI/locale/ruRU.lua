@@ -888,7 +888,6 @@ L["Chat"] = "Чат"
 L["%d |4line:lines;"] = "%d |4строка:строки:строк;"
 L["%d new |4line:lines;: click outside to see"] =
     "%d |4новая строка:новые строки:новых строк;: нажмите вне окна, чтобы увидеть"
-L["Drag to select, Ctrl+C to copy"] = "Выделите мышью, Ctrl+C — скопировать"
 L["Show %s's lines."] = "Показать строки окна «%s»."
 L["Close the log."] = "Закрыть журнал."
 L["A chat window's lines, a tab for each: drag to select, Ctrl+C to copy."] =
@@ -3834,3 +3833,6 @@ L["Cooking, first aid, fishing and archaeology, each a gauge to its rank's cap."
     "Кулинария, первая помощь, рыбная ловля и археология, каждая — шкала до предела ранга."
 L["Your two professions and their skill: a click opens a crafting one."] =
     "Ваши две профессии и их навык: нажатие открывает ремесленную."
+L["Go to the bottom"] = "К концу"
+L["Scrolls to the newest line."] = "Прокручивает к самой новой строке."
+L["Empties the log of %s. The chat keeps its lines."] = "Очищает журнал окна «%s». В самом чате строки остаются."

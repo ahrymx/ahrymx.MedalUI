@@ -43,6 +43,8 @@
 --                        plate round it, its band and step for the head, keys
 --                        for the chevron and the cross, a foot plate under
 --                        the margin; its pages on ink sunk in the plate),
+--                        ironShelf (iron: the plate bare over the ink, that
+--                        tall, for a row of the page's own),
 --                        exclusive (docked, it closes the other docked
 --                        windows on its strip as it opens, and they close
 --                        it as they open: Close() each) }
@@ -1939,7 +1941,9 @@ function ns.Window(spec)
         -- under the dropdown's medallion: below the step's foot, a rule's gap
         if medallion then pageTop = math.max(pageTop, top + medallion + RULE) end
         if chrome.iron then
-            pageTop = pageTop + IRON_TOP
+            -- (spec.ironShelf) the plate left bare over the ink, that tall:
+            -- the page's own row on the iron (the chat log's tabs)
+            pageTop = pageTop + IRON_TOP + (spec.ironShelf or 0)
             chrome.iron.Page(pageTop - IRON_TOP)
         end
         rule:ClearAllPoints()
@@ -2012,8 +2016,11 @@ function ns.Window(spec)
     -- view glyph) and the head's chevron at the left, the name and its
     -- ringed icon at the right. Every fade runs from the screen's edge
     -- towards its middle: a list row's from the side away from the window
-    -- (PlaceList)
-    local mirror = side < 0
+    -- (PlaceList). (2026-12-05, the user's: the chat log's head "a visual
+    -- mess") never in iron: its head (inventory/iron.lua's I.Head, its step
+    -- at the left) is drawn one way, the medallion at the left, as the bags'
+    -- and the Characters window's
+    local mirror = side < 0 and not spec.iron
     -- the window's name, for the list's heading: "Character window" (its
     -- spec's named, in the client's language, else from its frame's name)
     local function Title()
@@ -2489,6 +2496,11 @@ function ns.Window(spec)
                     t:SetColorTexture(c[1], c[2], c[3], c[4])
                     k.groove[j] = t
                 end
+                -- (2026-12-05) the head's hover a brighter title, not the
+                -- box's white wash across the iron band
+                Park(h.glow)
+                h:HookScript("OnEnter", function() h.label:SetTextColor(1, 0.94, 0.82) end)
+                h:HookScript("OnLeave", function() h.label:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
                 k.seat = I.Seat(h, k, "BACKGROUND", 2)
                 k.key = I.Key(h, k, "BACKGROUND", 3)
                 function k.SetLit(on)

@@ -6,12 +6,18 @@
 -- selected only in an edit box, so the log is one, that a key cannot
 -- change.
 --
---   [ log ]                                                     [x]
---   ---------------------------------------------------------------
---   [General][Trade][Whispers]
+-- (2026-12-05, the user's pick C of /workspace/chatlog-iron-sheet.png) in
+-- the bags' and the Characters window's iron (the shell's spec.iron): the
+-- tabs a row of keys in a recess on the plate over the ink, the shown
+-- window's raised; the band on the foot plate. (2026-12-05, the user's) on
+-- its right two keys, Clear (the shown window's log emptied) and one to go
+-- to the newest line (a glyph, no words); the lines waiting, when there
+-- are, in a recess before them.
+--
+--   (o)              CHAT LOG                                  [x]
+--   [(GENERAL) TRADE  WHISPERS                                    ]
 --   | the window's lines, oldest first, scrolled to the newest
---   ---------------------------------------------------------------
---   General · 214 lines                     drag to select, Ctrl+C
+--   [ General · 214 lines          [2 new lines]  (Clear) (v)  // ]
 --
 -- The lines are kept here, as each window's AddMessage passes them (the
 -- one wrap on Blizzard's chat, strips/chat.lua): reading them back out of
@@ -40,6 +46,14 @@ local DIM = { 0.70, 0.66, 0.55 }
 local MAX = 1000                        -- lines kept for each window, at least
 local GUTTER, STEP = 10, 14 * 3         -- the scroll bar's room, a wheel's step (three lines)
 local INSET = 2                         -- the text's room inside the box
+local HOLD = 6                          -- the text and its bar in from the page's sides (on the ink)
+-- the tabs' row: its keys' height, the shelf of plate it takes over the
+-- ink, its ends in from the page's, a key's room past its word, between keys
+local TABS = { h = 22, shelf = 32, inset = 8, room = 28, gap = 4, least = 48 }
+-- the foot's keys: their height, the glyph's, a word's room, the gap
+-- between them; the last one's end clear of the size grip
+local FOOT = { h = 18, glyph = 14, room = 20, gap = 6, right = 34, bottom = 26 }
+local I = ns.iron
 local SECRET = Tr["(a line the game keeps hidden)"]
 local FADED = 0.6                       -- a saved line's colour, put back
 local DIVIDER = Tr["\226\128\148 last session, saved %s \226\128\148"]
@@ -80,7 +94,8 @@ local function Lasting(text)
 end
 ns.chatLog.Lasting = Lasting
 
-local W, page, box, measure, scroller, name, note, marked
+local W, page, box, measure, scroller, name, count, note, noteRecess, clear, bottom, marked
+local row, tabs = nil, {}               -- the tabs' row, its keys
 local shown, frame = "", nil            -- the text set, and whose it is
 local picked                            -- the window a tab chose (else the chat's own)
 local waiting = 0                       -- lines come while the text is selected
@@ -123,26 +138,23 @@ local function Band()
     if not name then return end
     local f = frame
     local n = f and logs[f] and #logs[f] or 0
-    name:SetText(Label(f) .. " · " .. ns.Plural(n, format(Tr["%d |4line:lines;"], n)))
-    if waiting > 0 then
-        note:SetText(ns.Plural(waiting, format(Tr["%d new |4line:lines;: click outside to see"], waiting)))
-        note:SetTextColor(unpack(GOLD))
-    else
-        note:SetText(Tr["Drag to select, Ctrl+C to copy"])
-        note:SetTextColor(unpack(DIM))
-    end
+    name:SetText(Label(f))
+    count:SetText("· " .. ns.Plural(n, format(Tr["%d |4line:lines;"], n)))
+    -- the lines waiting while the text is selected; nothing else
+    note:SetText(waiting > 0 and ns.Plural(waiting, format(Tr["%d new |4line:lines;: click outside to see"], waiting))
+        or "")
+    noteRecess.SetShown(waiting > 0)
 end
 
--- the shown window's tab marked: the head's tabs again when it changes
+local Fill, Tabs
+-- the shown window's tab marked: the tabs again when it changes
 local function Mark()
     if not W or marked == frame then return end
     marked = frame
-    W.Retab()
+    Tabs()
 end
 
-local Fill
--- The log's head: a tab for each window (the shell draws them in the
--- page's tab's place), the shown one marked.
+-- The tabs: one for each window, the shown one marked.
 local function Heads()
     local items, found = {}, false
     for _, f in ipairs(Windows()) do
@@ -158,11 +170,72 @@ local function Heads()
     return items
 end
 
+-- A tab's key: its word cut into the iron; raised (an iron key) while its
+-- window is shown, lit under the pointer
+local function Key(i)
+    local b = tabs[i]
+    if b then return b end
+    b = CreateFrame("Button", nil, row)
+    b:SetHeight(TABS.h)
+    b.key = I.Key(b, b, "BACKGROUND")
+    local hl = I.Key(b, b, "HIGHLIGHT")
+    hl.SetBlendMode("ADD")
+    hl.SetAlpha(0.22)
+    b.lit = hl
+    b.label = I.Engrave(ns.Text(b, 12))
+    b.label:SetPoint("CENTER", 0, 0)
+    b.label:SetWordWrap(false)
+    b:SetScript("OnClick", function(self) if self.item then self.item.click() end end)
+    b:SetScript("OnEnter", function(self)
+        if not self.item then return end
+        ns.Tip(self, ns.window.OutsideTop, { title = self.item.label, { "body", self.item.tip() } })
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    tabs[i] = b
+    return b
+end
+
+-- The keys laid across the row: each its word's width and a margin; when
+-- they are more than the row holds, shared out evenly, their words cut short
+function Tabs()
+    if not row then return end
+    local items = Heads()
+    local room = math.max(1, W.window:GetWidth() - 2 * ns.window.pad - 2 * TABS.inset)
+    local widths, total = {}, 0
+    for i, item in ipairs(items) do
+        local b = Key(i)
+        b.item = item
+        b.label:SetWidth(0)
+        b.label:SetText(item.label)
+        widths[i] = math.ceil(b.label:GetStringWidth()) + TABS.room
+        total = total + widths[i] + (i > 1 and TABS.gap or 0)
+    end
+    local even = total > room and #items > 0
+        and math.max(TABS.least, math.floor((room - (#items - 1) * TABS.gap) / #items)) or nil
+    local x = 0
+    for i, item in ipairs(items) do
+        local b = tabs[i]
+        local w = even or widths[i]
+        b:ClearAllPoints()
+        b:SetPoint("LEFT", row, "LEFT", x, 0)
+        b:SetWidth(w)
+        if even then b.label:SetWidth(w - TABS.room / 2) end
+        for _, t in ipairs(b.key) do t:SetShown(item.selected) end
+        b.label:SetTextColor(unpack(item.selected and GOLD or DIM))
+        b:Show()
+        x = x + w + TABS.gap
+    end
+    for i = #items + 1, #tabs do
+        tabs[i].item = nil
+        tabs[i]:Hide()
+    end
+end
+
 -- A tab for each window, again: one added, closed, docked or renamed.
 local function Retab()
     if not W then return end
     marked = frame
-    W.Retab()
+    Tabs()
 end
 ns.chatLog.Retab = Retab
 
@@ -175,7 +248,7 @@ ns.chatLog.Retab = Retab
 -- read as it opens, can be 0.
 local function Fit()
     local child = scroller.child
-    local width = math.max(1, W.window:GetWidth() - 2 * ns.window.pad - GUTTER)
+    local width = math.max(1, W.window:GetWidth() - 2 * ns.window.pad - 2 * HOLD - GUTTER)
     measure:SetWidth(math.max(1, width - 2 * INSET))
     measure:SetText(shown)
     local tall = shown ~= "" and measure:GetStringHeight() + 2 * INSET or 0
@@ -340,7 +413,18 @@ end
 
 -- ----------------------------------------------------------- the window
 local function Build(body, _, band)
-    scroller = ns.window.Scroller(body, GUTTER)
+    -- the tabs on the plate over the ink (the shelf the window leaves), in a recess
+    row = CreateFrame("Frame", nil, body)
+    row:SetPoint("TOPLEFT", body, "TOPLEFT", TABS.inset, TABS.shelf + 1)
+    row:SetPoint("TOPRIGHT", body, "TOPRIGHT", -TABS.inset, TABS.shelf + 1)
+    row:SetHeight(TABS.h)
+    row.recess = I.Recess(body, row, TABS.h, "BACKGROUND", 1, 2, 2)
+    ns.chatLog.row, ns.chatLog.tabs = row, tabs
+    -- the text and its bar in from the ink's sides
+    local hold = CreateFrame("Frame", nil, body)
+    hold:SetPoint("TOPLEFT", HOLD, 0)
+    hold:SetPoint("BOTTOMRIGHT", -HOLD, 0)
+    scroller = ns.window.Scroller(hold, GUTTER)
     body:EnableMouseWheel(true)
     body:SetScript("OnMouseWheel", function(_, delta) scroller.To(scroller.target - delta * STEP) end)
     box = CreateFrame("EditBox", "MedalUIChatLogText", scroller.child)
@@ -380,29 +464,91 @@ local function Build(body, _, band)
     end)
     ns.chatLog.box = box
 
-    name = ns.Text(band, 12)
-    name:SetPoint("LEFT", 2, 0)
+    -- on the foot plate: the window's name and its count cut into it, the
+    -- note in a recess (the Characters window's)
+    name = I.Engrave(ns.Text(band, 13))
+    name:SetPoint("LEFT", 14, 0)
     name:SetTextColor(unpack(GOLD))
+    count = I.Engrave(ns.Text(band, 11))
+    count:SetPoint("LEFT", name, "RIGHT", 6, 0)
+    count:SetTextColor(unpack(DIM))
+    -- the keys at the right: seated in the plate, lit under the pointer
+    local function Key(width, click, tip)
+        local b = CreateFrame("Button", nil, band)
+        b:SetSize(width, FOOT.h)
+        b.seat = I.Seat(b, b)
+        b.key = I.Key(b, b, "BACKGROUND")
+        local hl = I.Key(b, b, "HIGHLIGHT")
+        hl.SetBlendMode("ADD")
+        hl.SetAlpha(0.22)
+        b.lit = hl
+        b:SetScript("OnClick", click)
+        b:SetScript("OnEnter", function(self) ns.Tip(self, ns.window.OutsideTop, tip()) end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        return b
+    end
+    bottom = Key(FOOT.bottom, function()
+        stick = true
+        scroller.To(scroller.scroll:GetVerticalScrollRange() or 0, true)
+    end, function() return { title = Tr["Go to the bottom"], { "body", Tr["Scrolls to the newest line."] } } end)
+    bottom:SetPoint("RIGHT", -FOOT.right, 0)
+    bottom.glyph = bottom:CreateTexture(nil, "ARTWORK")
+    bottom.glyph:SetTexture(ns.media .. "strips\\chevron-double")
+    bottom.glyph:SetSize(FOOT.glyph, FOOT.glyph)
+    bottom.glyph:SetPoint("CENTER")
+    bottom.glyph:SetVertexColor(unpack(DIM))
+    clear = Key(1, function()
+        local lines = frame and logs[frame]
+        if lines then wipe(lines) end
+        box:ClearFocus()
+        waiting = 0
+        stick = true
+        Fill()
+    end, function()
+        return { title = Tr["Clear"], { "body", format(Tr["Empties the log of %s. The chat keeps its lines."],
+            Label(frame)) } }
+    end)
+    clear.label = I.Engrave(ns.Text(clear, 11))
+    clear.label:SetPoint("CENTER")
+    clear.label:SetText(Tr["Clear"])
+    clear.label:SetTextColor(unpack(ns.colors.text))
+    clear:SetWidth(math.ceil(clear.label:GetStringWidth()) + FOOT.room)
+    clear:SetPoint("RIGHT", bottom, "LEFT", -FOOT.gap, 0)
+    for _, b in ipairs({ bottom, clear }) do
+        b:HookScript("OnEnter", function(self)
+            if self.glyph then self.glyph:SetVertexColor(GOLD[1], GOLD[2], GOLD[3])
+            else self.label:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end
+        end)
+        b:HookScript("OnLeave", function(self)
+            local c = self.glyph and DIM or ns.colors.text
+            if self.glyph then self.glyph:SetVertexColor(c[1], c[2], c[3]) else self.label:SetTextColor(unpack(c)) end
+        end)
+    end
+    ns.chatLog.clear, ns.chatLog.bottom = clear, bottom
     note = ns.Text(band, 11)
-    note:SetPoint("RIGHT", -18, 0)          -- clear of the size grip
+    note:SetPoint("RIGHT", clear, "LEFT", -(FOOT.gap + 10), 0)
+    note:SetTextColor(unpack(GOLD))
+    noteRecess = I.Recess(band, note, 16, "BACKGROUND", 1, 10, 3)
+    noteRecess.Hide()
 end
 
 local function Start()
     W = ns.Window{
         name = "MedalUIChatLog", named = Tr["Chat Log"], side = -1, place = "chatLogPlace", detachedOnly = true,
+        iron = true, ironShelf = TABS.shelf,
         closeTip = Tr["Close the log."],
         Close = function() W.SetShown(false) end,
         Lifted = function() return {} end,
     }
-    page = { key = "log", label = Tr["Chat log"], glyph = "log", order = 1, flex = true, bandUsed = true,
-        height = 80,
+    page = { key = "log", label = Tr["Chat log"], heading = Tr["Chat Log"], glyph = "log", order = 1, flex = true,
+        bandUsed = true, height = 80,
         tip = Tr["A chat window's lines, a tab for each: drag to select, Ctrl+C to copy."],
         Available = function() return true end,
-        headTabs = Heads,
         Build = Build,
         Refresh = function() Fill() end,
         Fit = function()
             if box then Fit() end
+            Tabs()
         end,
         -- opened at the newest line of the chat's chosen window
         Shown = function()

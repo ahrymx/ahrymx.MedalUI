@@ -14676,6 +14676,33 @@ if stripsPass then
             "grip=" .. tostring(lw.grip and lw.grip.shown), "medallion=" .. tostring(lw.medal.shown),
             "tab=" .. tostring(log.W.Current().tab and log.W.Current().tab.w))
         logState("opened")
+        -- (2026-12-05, the user's pick C of /workspace/chatlog-iron-sheet.png)
+        -- in iron: the head's title, the page's ink under a shelf of plate,
+        -- the tabs' row on it in a recess, the foot plate and its grip, the
+        -- scroll bar's pill; where each stands from the window's top left
+        do
+            local iron = lw.chrome and lw.chrome.iron or log.W.chrome and log.W.chrome.iron
+            local function rel(f)
+                local r, wr = resolve(f), resolve(lw)
+                return string.format("%.0f,%.0f..%.0f,%.0f", r[1] - wr[1], r[2] - wr[2], r[3] - wr[1], r[4] - wr[2])
+            end
+            local h = log.W.dropdown and log.W.dropdown.head
+            print("chat log iron", "iron=" .. tostring(iron ~= nil),
+                "title=" .. tostring(h and h.label and h.label.text), "medallion=" .. tostring(h and h.medal and h.medal.shown),
+                "page=" .. (iron and rel(iron.page) or "-"), "row=" .. rel(log.row),
+                "recess=" .. tostring(log.row.recess ~= nil), "foot=" .. (iron and rel(iron.foot) or "-"),
+                "grip=" .. rel(lw.grip), "scroll bar=" .. tostring(log.W.Current().body ~= nil))
+            -- (2026-12-05, the user's: "the visual mess of the title bar")
+            -- never mirrored in iron: the medallion at the left, the cross
+            -- at the right; the head's hover its title brighter, no wash
+            local glowParked = h and h.glow and h.glow:GetParent() == iron.park
+            h.scripts.OnEnter(h)
+            local c = h.label.textColor
+            local lit = c and string.format("%.2f,%.2f,%.2f", c[1], c[2], c[3])
+            h.scripts.OnLeave(h)
+            print("chat log iron head", "medallion=" .. rel(h.medal), "cross=" .. rel(lw.close),
+                "head=" .. rel(h), "glow parked=" .. tostring(glowParked), "title lit=" .. tostring(lit))
+        end
         local text = lbox.text or ""
         local i = 0
         for l in (text .. "\n"):gmatch("(.-)\n") do
@@ -14728,6 +14755,21 @@ if stripsPass then
         ChatFrame1:AddMessage("while scrolled up")
         lw.scripts.OnUpdate(lw, 0.01)
         logState("a line while scrolled up")
+        -- (2026-12-05, the user's) the foot's key with the glyph: to the newest
+        -- line, and kept there as lines come
+        do
+            local b = log.bottom
+            b.scripts.OnEnter(b)
+            print("chat log bottom key", "tip=" .. tipSpec(), "glyph=" .. tostring(b.glyph.texture),
+                string.format("%.0fx%.0f", b.w, b.h))
+            b.scripts.OnLeave(b)
+            b.scripts.OnClick(b, "LeftButton")
+            for _ = 1, 30 do lw.scripts.OnUpdate(lw, 0.05) end
+            logState("the bottom key")
+            ChatFrame1:AddMessage("after the bottom key")
+            lw.scripts.OnUpdate(lw, 0.01)
+            logState("a line after it")
+        end
         -- a line longer than the box is wide wraps, and the list is taller
         ChatFrame1:AddMessage(string.rep("a long line ", 60))
         lw.scripts.OnUpdate(lw, 0.01)
@@ -14749,9 +14791,11 @@ if stripsPass then
             -- and how wide, "*" for the marked (its underline, floating)
             local function tabsState(tag)
                 local list = {}
-                for _, b in ipairs(log.W.tabs) do
+                -- (2026-12-05, iron) the log's own keys in a recess on the
+                -- plate over the ink: "*" for the raised one
+                for _, b in ipairs(log.tabs) do
                     if b.shown then
-                        local on = (b.under and b.under.shown) or (b.mark and b.mark.shown)
+                        local on = b.key[1].shown ~= false
                         table.insert(list, (on and "*" or "") .. tostring(b.label.text)
                             .. string.format("@%.0f+%.0f/%.0f", resolve(b)[1] - resolve(lw)[1], b.w or 0, b.label.w or 0))
                     end
@@ -14764,7 +14808,7 @@ if stripsPass then
             lw.scripts.OnUpdate(lw, 0.01)
             tabsState("opened")
             logState("tabs opened")
-            local second = log.W.tabs[2]
+            local second = log.tabs[2]
             second.scripts.OnClick(second, "LeftButton")
             lw.scripts.OnUpdate(lw, 0.01)
             tabsState("second clicked")
@@ -14775,6 +14819,25 @@ if stripsPass then
             logState("chat chose General, tab kept")
             second.scripts.OnEnter(second)
             print("chat log tab tip", tipSpec())
+            -- (2026-12-05) Clear: the shown window's log emptied, the others'
+            -- kept; where the foot's keys and note stand
+            do
+                local c = log.clear
+                local function rel(f)
+                    local r, wr = resolve(f), resolve(lw)
+                    return string.format("%.0f..%.0f", r[1] - wr[1], r[3] - wr[1])
+                end
+                c.scripts.OnEnter(c)
+                print("chat log clear key", "tip=" .. tipSpec(), "word=" .. tostring(c.label.text),
+                    "clear@" .. rel(c), "bottom@" .. rel(log.bottom), "grip@" .. rel(lw.grip))
+                c.scripts.OnClick(c, "LeftButton")
+                lw.scripts.OnUpdate(lw, 0.01)
+                logState("cleared")
+                print("chat log cleared", "ChatFrame3=" .. #log.logs[ChatFrame3], "ChatFrame1=" .. #log.logs[ChatFrame1])
+                ChatFrame3:AddMessage("in chat 3 again")
+                lw.scripts.OnUpdate(lw, 0.01)
+                logState("a line after the clear")
+            end
             -- renamed, and a window more: the tabs follow
             _G.ChatFrame3Tab.Text:SetText("Trade and LookingForGroup")
             for i = 4, 9 do _G["ChatFrame" .. i]:Show() end
