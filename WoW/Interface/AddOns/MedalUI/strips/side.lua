@@ -273,7 +273,9 @@ end
 -- (2026-11-23) the current view's quest items are out in combat (the Zone
 -- tab's, strips/zone.lua): its body cannot go until the end, its buttons
 -- standing over it
+local gated = false              -- the tabs covered by the gate's buttons (Gated, below)
 local function Holds()
+    if gated then return false end
     return current ~= nil and not closed and current.Holds ~= nil and current.Holds() and true or false
 end
 ns.side.Holds = Holds
@@ -281,7 +283,8 @@ ns.side.Holds = Holds
 -- The tabs that are on, from the outer end inward, sharing the row edge to
 -- edge; the panel goes when none is.
 local function Arrange()
-    if Holds() then return ns.OutOfCombat(Arrange) end
+    -- (the gate's buttons over the tabs stay where they were laid)
+    if Holds() or gated and InCombatLockdown() then return ns.OutOfCombat(Arrange) end
     local shown, pick = {}, nil
     for _, v in ipairs(views) do
         if v.available then
@@ -333,6 +336,9 @@ local function Tab(view)
         g:SetPoint("BOTTOMRIGHT", tab.glyph, "BOTTOMRIGHT", grow, -grow)
     end
     tab:SetScript("OnClick", function(self)
+        self:Pick()
+    end)
+    function tab.Pick(self)
         if ns.side.Wake then ns.side.Wake() end
         if Holds() then return end      -- (told so by its tooltip)
         if closed then
@@ -344,7 +350,7 @@ local function Tab(view)
             Select(view)
         end
         if self:IsMouseOver() and self.OnEnter then self:OnEnter() end
-    end)
+    end
     tab.OnEnter = function(self)
         ns.Tip(self, ns.side.Beside, { title = view.label,
             { "hint", Holds() and Tr["Its quest items are out: after combat."]
@@ -865,12 +871,71 @@ local function Immersion()
     Immerse(true)
 end
 
+-- (2026-12-04, the user's: "can't switch zone tabs while in combat") A
+-- view whose secure buttons cannot be hidden in a fight (the Zone tab's
+-- quest items: view.Armed, view.Gate) has its gate: as the fight starts,
+-- while the lockdown still waits (PLAYER_REGEN_DISABLED), a secure button
+-- over each tab shown, its click hiding the gate when another tab is
+-- picked, or flipping it with the view's own tab (shown as it opens, gone
+-- as it closes), before the tab's own click runs. Away again after.
+local covers = {}
+local function Cover(v, gate)
+    local c = covers[v]
+    if c then return c end
+    c = CreateFrame("Button", "MedalUISideCover" .. v.key, ns.strips[1], "SecureHandlerClickTemplate")
+    c:RegisterForClicks("LeftButtonUp")
+    c:Hide()
+    c:SetScript("OnEnter", function() local f = v.tab:GetScript("OnEnter"); if f then f(v.tab) end end)
+    c:SetScript("OnLeave", function() local f = v.tab:GetScript("OnLeave"); if f then f(v.tab) end end)
+    c:HookScript("OnClick", function() v.tab:Pick() end)
+    covers[v] = c
+    return c
+end
+local function Gated(on)
+    if InCombatLockdown() then return end
+    local owner, gate
+    for _, v in ipairs(views) do
+        if on and v.Gate and v.Armed and v == current and not closed and v.Armed() then
+            owner, gate = v, v.Gate()
+        end
+    end
+    gated = gate ~= nil and panel ~= nil and panel:IsVisible()
+    for _, v in ipairs(views) do
+        local c = covers[v]
+        if gated and v.available and v.tab:IsShown() then
+            c = Cover(v, gate)
+            c:SetFrameRef("gate", gate)
+            c:SetAttribute("_onclick", v == owner
+                and [[local g = self:GetFrameRef("gate")
+                    local up = not g:GetAttribute("up")
+                    g:SetAttribute("up", up)
+                    if up then g:Show() else g:Hide() end]]
+                or [[local g = self:GetFrameRef("gate")
+                    g:SetAttribute("up", false)
+                    g:Hide()]])
+            c:SetFrameStrata(v.tab:GetFrameStrata())
+            c:SetFrameLevel(v.tab:GetFrameLevel() + 10)
+            if ns.window.Over(c, v.tab) then c:Show() else c:Hide() end
+        elseif c then
+            c:Hide()
+        end
+    end
+    if gate then gate:SetAttribute("up", true) end
+end
+ns.side.Gated = function() return gated end
+ns.side.Covers = covers         -- (the harness's)
+
 ns.On("PLAYER_REGEN_DISABLED", function()
+    Gated(true)
     inCombat = true
     if ns.side.StopDrag then ns.side.StopDrag() end
     Immerse()
 end)
-ns.On("PLAYER_REGEN_ENABLED", function() inCombat = false; Immerse() end)
+ns.On("PLAYER_REGEN_ENABLED", function()
+    Gated(false)
+    inCombat = false
+    Immerse()
+end)
 ns.On("PLAYER_TARGET_CHANGED", function() Immerse() end)
 ns.On("GROUP_ROSTER_UPDATE", function() Immerse() end)
 for _, key in ipairs({ "sideImmersion", "sideFadedAlpha", "sideShowCombat", "sideShowTarget", "sideShowHurt",

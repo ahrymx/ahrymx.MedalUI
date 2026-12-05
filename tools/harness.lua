@@ -1489,6 +1489,18 @@ function CreateFrame(kind, name, parent, template)
         -- (keys Left, Middle, Right) and its magnifier (searchIcon)
         for _, k in ipairs({ "Left", "Middle", "Right" }) do f[k] = f:CreateTexture(nil, "BACKGROUND") end
         f.searchIcon = f:CreateTexture(nil, "OVERLAY")
+    elseif template == "SecureHandlerClickTemplate" then
+        -- (2026-12-04) a click runs the _onclick snippet first, securely,
+        -- self a handle: its frame refs' Show, Hide and attributes
+        f.scripts.OnClick = function(self, button, down)
+            local body = self.attrs._onclick
+            if body then
+                local was = harnessSecure
+                harnessSecure = true
+                setfenv(assert(loadstring(body)), { self = harnessHandle(self), button = button, down = down })()
+                harnessSecure = was
+            end
+        end
     elseif template == "SecureHandlerStateTemplate" then
         -- a state-<name> attribute runs the _onstate-<name> snippet
         function f:SetAttribute(k, v)
@@ -1651,10 +1663,18 @@ local function Handle(f)
     for _, m in ipairs({ "IsShown", "GetAttribute", "SetWidth", "ClearAllPoints" }) do
         h[m] = function(self, ...) return f[m](f, ...) end
     end
+    -- (shown, hidden or set in combat: a protected frame's only)
+    for _, m in ipairs({ "Show", "Hide", "SetAttribute" }) do
+        h[m] = function(self, ...)
+            if inCombat and not protected then error("Invalid frame handle", 2) end
+            return f[m](f, ...)
+        end
+    end
     function h:GetFrameRef(k) return Handle(f:GetFrameRef(k)) end
     function h:SetPoint(p, rel, rp, x, y) return f:SetPoint(p, frameOf(rel), rp, x, y) end
     return h
 end
+harnessHandle = Handle
 function SecureHandlerWrapScript(f, script, header, pre)
     local old = f.scripts[script]
     f.scripts[script] = function(self, ...)
@@ -10587,6 +10607,7 @@ if sidePass then
         -- and the rows under it stand still: a fold and a scroll wait for
         -- the end of combat, the count changes where it stands
         local function combat(on)
+            if on then fire("PLAYER_REGEN_DISABLED") end       -- (before the lockdown, as the game's)
             harnessHolds.combat, inCombat = on or nil, on
             if not on then fire("PLAYER_REGEN_ENABLED") end
             stateTick()
@@ -10597,6 +10618,41 @@ if sidePass then
         end
         combat(true)
         button("in combat")
+        -- (2026-12-04, the user's: "can't switch zone tabs while in combat")
+        -- the tabs covered by the gate's secure buttons: another tab hides
+        -- the items' gate and is picked; the Zone's own shows it again
+        do
+            local gate = _G.MedalUIZoneItemGate
+            local function gated(tag)
+                local covered = {}
+                for v, c in pairs(ns.side.Covers) do
+                    if c.shown then table.insert(covered, v.key) end
+                end
+                table.sort(covered)
+                print("zone gate " .. tag, "covers=" .. table.concat(covered, ","),
+                    "gate=" .. tostring(gate and gate.shown ~= false), "up=" .. tostring(gate and gate:GetAttribute("up")),
+                    "zone=" .. tostring(ns.side.IsCurrent(z)), "auras=" .. tostring(ns.side.IsCurrent(views.auras)),
+                    "zone body=" .. tostring(z.body.shown ~= false), "holds=" .. tostring(ns.side.Holds()))
+            end
+            gated("in combat, armed")
+            local cover = ns.side.Covers[views.auras]
+            cover.scripts.OnClick(cover, "LeftButton")
+            gated("auras picked in combat")
+            cover = ns.side.Covers[z]
+            cover.scripts.OnClick(cover, "LeftButton")
+            gated("zone picked again")
+            -- the fight over on another tab: the buttons away, then the gate
+            -- up again, no cover; the Zone again and into the fight again
+            cover = ns.side.Covers[views.auras]
+            cover.scripts.OnClick(cover, "LeftButton")
+            combat(false)
+            gated("the fight over on auras")
+            button("the fight over on auras")
+            z.tab.scripts.OnClick(z.tab, "LeftButton")
+            combat(true)
+            gated("the zone, a fight again")
+            button("in combat, again")
+        end
         -- a quest below with the same item, opened: the rows above stand
         -- as they are, its own row new and locked (the button out is the
         -- other row's); closed again

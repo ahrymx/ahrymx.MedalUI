@@ -301,11 +301,29 @@ local function Secure(i)
     return b
 end
 
+-- (2026-12-04, the user's: "can't switch zone tabs while in combat") the
+-- items' buttons, here and on the controls' bar, stand in a secure gate:
+-- the side panel's tabs, in a fight with them out, are covered by secure
+-- buttons of its (strips/side.lua's Gated) that hide the gate as another
+-- tab is picked and show it again with this one, which insecure code may
+-- not do in combat. Shown again once the fight is over, after the buttons
+-- were placed again (away, with the tab not up).
+local gate
+local function Gate()
+    if not gate and not InCombatLockdown() then
+        gate = CreateFrame("Frame", "MedalUIZoneItemGate", ns.strips[1], "SecureHandlerBaseTemplate")
+        gate:SetAllPoints(ns.strips[1])
+        gate:SetAttribute("up", true)
+    end
+    return gate
+end
+ns.ZoneItemGate = Gate
+
 -- Out of combat only: a button over each item line shown, the rest away.
 local function PlaceItems()
     if InCombatLockdown() then return end
     if not layer then
-        layer = CreateFrame("Frame", "MedalUIZoneItems", ns.strips[1])
+        layer = CreateFrame("Frame", "MedalUIZoneItems", Gate())
         layer:SetFrameStrata("LOW")
         layer:SetAllPoints(ns.strips[1])
         layer.buttons = {}
@@ -1136,7 +1154,14 @@ function view.Build(f)
         end
     end)
     -- the items' counts and names; their buttons placed again after a fight
-    ns.On("PLAYER_REGEN_ENABLED", function() if ns.side.IsCurrent(view) then Refresh() else PlaceItems() end end)
+    ns.On("PLAYER_REGEN_ENABLED", function()
+        if ns.side.IsCurrent(view) then Refresh() else PlaceItems() end
+        -- (the controls' bar placed already: its handler is older)
+        if gate then
+            gate:SetAttribute("up", true)
+            gate:Show()
+        end
+    end)
     for _, e in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA",
         "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_UP", "QUEST_TURNED_IN" }) do
         ns.On(e, Update)
@@ -1199,8 +1224,13 @@ end
 -- in combat with any quest item out (here or on the controls' bar): the
 -- body holds (the side panel's tabs wait, strips/side.lua)
 function view.Holds()
-    return InCombatLockdown() and (Armed() or ns.zoneControls ~= nil and ns.zoneControls.Armed()) or false
+    return InCombatLockdown() and view.Armed() or false
 end
+-- the items' buttons out, here or on the controls' bar; and their gate
+function view.Armed()
+    return Armed() or ns.zoneControls ~= nil and ns.zoneControls.Armed() or false
+end
+function view.Gate() return gate end
 
 -- The well and the list, for the body's size (the panel's height dragged,
 -- 2026-12-01) and the route's width:

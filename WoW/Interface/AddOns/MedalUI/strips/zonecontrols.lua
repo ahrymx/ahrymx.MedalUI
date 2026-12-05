@@ -181,7 +181,7 @@ end
 local function PlaceBar()
     if InCombatLockdown() then return end
     if not layer then
-        layer = CreateFrame("Frame", "MedalUIZoneControlItems", ns.strips[1])
+        layer = CreateFrame("Frame", "MedalUIZoneControlItems", ns.ZoneItemGate and ns.ZoneItemGate() or ns.strips[1])
         layer:SetFrameStrata("LOW")
         layer:SetAllPoints(ns.strips[1])
         layer.buttons = {}
