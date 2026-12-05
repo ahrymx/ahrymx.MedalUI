@@ -70,8 +70,12 @@ local function Rows(n, s)
         local m = math.min(per, n - k)
         local row, line = {}, #rows
         for i = 1, m do
+            -- (Grows) a short row centred, or lined up at the held end;
+            -- down, growing left, the next column to the left
             local along = (i - (m + 1) / 2) * step
-            local across = line * step
+            if s.grows == "right" then along = (i - 1) * step
+            elseif s.grows == "left" then along = (i - m) * step end
+            local across = (down and s.grows == "left" and -line or line) * step
             row[i] = down and { across, -along } or { along, across }
         end
         rows[#rows + 1] = row

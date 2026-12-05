@@ -704,6 +704,7 @@ local function Spec(key)
     return {
         layout = Opt(key, "Layout"), orient = Opt(key, "Orient"), perRow = Num(key, "PerRow"),
         span = Num(key, "Span"), opens = Opt(key, "Opens"), order = Opt(key, "Order"),
+        grows = Opt(key, "Layout") ~= "arch" and Opt(key, "Grows") or "middle",
         size = Num(key, "Size"), spacing = Num(key, "Spacing"),
     }
 end
@@ -862,6 +863,16 @@ local function Place()
             if key == BARS and Opt(key, "Grow") == "down" then
                 -- growing down, held by its top: the first bar stays where it was
                 h:SetPoint("TOP", UIParent, "BOTTOM", x, y + Num(key, "Size"))
+            elseif key ~= BARS and Opt(key, "Layout") ~= "arch" and (Opt(key, "Grows") == "right"
+                or Opt(key, "Grows") == "left") then
+                -- (Grows) held by an end: where one icon would stand
+                -- centred, its end; the bar widens the other way
+                local half = Num(key, "Size") / 2
+                if Opt(key, "Grows") == "right" then
+                    h:SetPoint("BOTTOMLEFT", UIParent, "BOTTOM", x - half, y)
+                else
+                    h:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOM", x + half, y)
+                end
             else
                 h:SetPoint("BOTTOM", UIParent, "BOTTOM", x, y)
             end
@@ -1014,7 +1025,7 @@ ns.OnAnySetting(function(setting)
         return
     end
     for _, item in ipairs(List(key)) do Restyle(item) end
-    if field == "Size" or (key == BARS and field == "Grow") then
+    if field == "Size" or field == "Grows" or field == "Layout" or (key == BARS and field == "Grow") then
         if sims[key] then sims[key].Resize() end
         ns.OutOfCombat(Place)
     end

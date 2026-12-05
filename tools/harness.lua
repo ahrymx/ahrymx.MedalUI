@@ -35882,6 +35882,26 @@ if cdmPass then (function()
         print(tag, table.concat(out, " "))
     end
     holders("cdm holders")
+    -- (2026-12-05) growing right or left: the holder held by that end, where
+    -- one icon would stand centred; the arch always by its middle
+    do
+        local h = D.holders.essential
+        local function held(tag)
+            local name, p = next(h.points)
+            print("cdm holder " .. tag, tostring(name), p and tostring(p[2]) or "-", n1(p and p[3] or 0),
+                n1(p and p[4] or 0), "w=" .. n1(h:GetWidth()))
+        end
+        held("grows middle")
+        ns.SetOption("cdmEGrows", "right")
+        held("grows right")
+        ns.SetOption("cdmEGrows", "left")
+        held("grows left")
+        ns.SetOption("cdmELayout", "arch")
+        held("grows left, arch")
+        ns.SetOption("cdmELayout", "bar")
+        ns.SetOption("cdmEGrows", "middle")
+        held("grows middle again")
+    end
     -- every viewer option kept per profile, as the console's are
     local all, kept = 0, 0
     for _, v in ipairs(ns.CDM_VIEWERS) do
@@ -35910,6 +35930,10 @@ if cdmPass then (function()
     geo("bar rows of 3", 5, { perRow = 3 })
     geo("bar down", 3, { orient = "down" })
     geo("bar down rows of 2", 3, { orient = "down", perRow = 2 })
+    -- (2026-12-05, the user's) growing right or left: a short row at the held end
+    geo("bar rows of 3, grows right", 5, { perRow = 3, grows = "right" })
+    geo("bar rows of 3, grows left", 5, { perRow = 3, grows = "left" })
+    geo("bar down rows of 2, grows left", 3, { orient = "down", perRow = 2, grows = "left" })
     geo("arch up 180", 5, { layout = "arch", span = 180, opens = "up" })
     geo("arch up 90", 5, { layout = "arch", span = 90, opens = "up" })
     geo("arch down 90 middle", 5, { layout = "arch", span = 90, opens = "down", order = "middle" })

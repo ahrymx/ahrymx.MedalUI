@@ -3785,3 +3785,13 @@ L["A spell's icon shows only while it is on its own cooldown: not for the global
     .. "редактирования, видны все."
 L["Essential: only while cooling down"] = "Основные: только во время восстановления"
 L["Utility: only while cooling down"] = "Вспомогательные: только во время восстановления"
+L["From the middle"] = "От середины"
+L["To the right"] = "Вправо"
+L["To the left"] = "Влево"
+L["Centred on its place: it widens both ways as icons come."] = "По центру своего места: с новыми значками растёт в обе стороны."
+L["Its left end stays put: icons come on its right. A short row lines up at the left."] =
+    "Левый край на месте: значки добавляются справа. Неполный ряд выравнивается по левому краю."
+L["Its right end stays put: icons come on its left. A short row lines up at the right."] =
+    "Правый край на месте: значки добавляются слева. Неполный ряд выравнивается по правому краю."
+L["Which way the bar widens as icons come and go. Fill order still says where the first stands."] =
+    "В какую сторону растёт полоса, когда значки появляются и исчезают. Где стоит первый, по-прежнему задаёт порядок заполнения."

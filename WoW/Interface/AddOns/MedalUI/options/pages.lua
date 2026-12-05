@@ -451,6 +451,13 @@ local function CooldownTab(v)
             { "across", Tr["Across"], Tr["Left to right; another row above."] },
             { "down", Tr["Down"], Tr["Top to bottom; another column to the right."] },
         }, Tr["A bar's direction."])),
+        When("Layout", "bar", Choice(K("Grows"), Tr["Grows"], {
+            { "middle", Tr["From the middle"], Tr["Centred on its place: it widens both ways as icons come."] },
+            { "right", Tr["To the right"], Tr["Its left end stays put: icons come on its right. A short row lines "
+                .. "up at the left."] },
+            { "left", Tr["To the left"], Tr["Its right end stays put: icons come on its left. A short row lines "
+                .. "up at the right."] },
+        }, Tr["Which way the bar widens as icons come and go. Fill order still says where the first stands."])),
         When("Layout", "bar", Slider(K("PerRow"), Tr["Icons per row"], 0, 20, 1,
             Tr["A row this long, then another. All in one row at 0."],
             function(n) return n == 0 and Tr["One row"] or tostring(n) end)),
@@ -483,7 +490,7 @@ local function CooldownTab(v)
     cdmLook[letter] = look
     local groups = {
         On("position", Group(Tr["Layout"],
-            look[1], look[2], look[3], look[4], look[5],
+            look[1], look[2], look[3], look[4], look[5], look[6],
             Choice(K("Order"), Tr["Fill order"], {
                 { "middle", Tr["Middle out"], Tr["The first in the middle, then right of it, then left, outward."] },
                 { "start", Tr["From the start"], Tr["The first at the left, or the top."] },
@@ -495,7 +502,7 @@ local function CooldownTab(v)
                     .. "goes, "
                 .. "in combat too. Off, each keeps its place."]))),
         On("look", Group(Tr["Icons"],
-            look[6], look[7], look[8])),
+            look[7], look[8], look[9])),
         On("elements", Group(Tr["Text"],
             Choice(K("CdSize"), Tr["Cooldown number size"], TextSizes({ 0, Tr["Hidden"],
                 Tr["The sweep alone says how long."] }),

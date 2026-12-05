@@ -356,6 +356,9 @@ ns.CDM_VIEWERS = {
 local CDM_FIELDS = {
     Layout = "bar",         -- "bar" or "arch" (cooldowns/layout.lua)
     Orient = "across",      -- a bar's rows: "across" or "down"
+    -- (2026-12-05, the user's) a bar's growth: "middle" (centred on its
+    -- place), "right" (its left end held) or "left" (its right end held)
+    Grows = "middle",
     PerRow = 0,             -- a bar's icons a row; 0, one row
     Span = 120,             -- an arch's sweep, in degrees
     Opens = "up",           -- an arch: "up" (its ends low) or "down"
