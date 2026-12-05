@@ -1044,7 +1044,18 @@ do
         GameTooltip:Show()
         GameTooltip.GetOwner = function() return other end
         GameTooltip:Show()
+        -- (2026-12-05, the user's) OpenMap's own quest marker: a button of
+        -- its pin sets, its quest in data.id under a state mark
+        local openPin = { data = { id = 255, complete = false, map = 1426 }, questMark = {},
+            IsForbidden = pin.IsForbidden, GetWidth = pin.GetWidth }
+        GameTooltip.GetOwner = function() return openPin end
+        GameTooltip:Show()
         print("tooltips questie pin hook", "drawn=" .. table.concat(drawn, ","))
+        print("tooltips openmap pin owner", "pin=" .. tostring((QP.quest(openPin))),
+            "another set's pin=" .. tostring((QP.quest({ data = { id = 255 }, IsForbidden = pin.IsForbidden,
+                GetWidth = pin.GetWidth }))),
+            "no id=" .. tostring((QP.quest({ data = { id = 0 }, questMark = {}, IsForbidden = pin.IsForbidden,
+                GetWidth = pin.GetWidth }))))
         GameTooltip.IsForbidden, GameTooltip.NumLines, GameTooltip.GetOwner = nil, nil, nil
         ns.Hooks.renderLines = renderLines
         -- (2026-11-25) Shift over the marker, with QuestieDB but not Questie
@@ -1379,6 +1390,8 @@ do
                 IsForbidden = pin.IsForbidden, GetWidth = pin.GetWidth })
             foot("not on the map", { GetQuestID = pin.GetQuestID, GetMap = function() return nil end,
                 IsForbidden = pin.IsForbidden, GetWidth = pin.GetWidth })
+            foot("openmap pin", { data = { id = 253 }, questMark = {}, IsForbidden = pin.IsForbidden,
+                GetWidth = pin.GetWidth })
             -- the style editor's preview names no click, whatever its anchor's owner
             anchor.GetOwner = function() return pin end
             local p, right = ui.renderPreview(anchor, bare, byKey.quest.dataType), 0

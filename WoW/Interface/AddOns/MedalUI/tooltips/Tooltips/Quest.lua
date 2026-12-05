@@ -465,9 +465,25 @@ local function readRow(model, row, state)
     end
 end
 
--- A quest's marker on the world map (the game's quest pin): its quest.
+-- (2026-12-05, the user's) OpenMap's own quest markers, which stand in for
+-- the game's zoomed out or over the next zone: a button of its pin sets,
+-- its quest in data.id and a state mark (questMark) over its badge, only
+-- its quests' pins having one (OpenMap's Map/Quests.lua)
+local function openMapQuest(owner)
+    if rawget(owner, "questMark") == nil then return end
+    local data = rawget(owner, "data")
+    if type(data) ~= "table" then return end
+    local id = util.number(rawget(data, "id"))
+    return id and id > 0 and id or nil
+end
+
+-- A quest's marker on the world map (the game's quest pin, or OpenMap's):
+-- its quest.
 local function mapPinQuest(owner)
-    if not util.canModify(owner) or type(owner.GetQuestID) ~= "function" or type(owner.GetMap) ~= "function" then
+    if not util.canModify(owner) or type(owner) ~= "table" then return end
+    local other = openMapQuest(owner)
+    if other then return other end
+    if type(owner.GetQuestID) ~= "function" or type(owner.GetMap) ~= "function" then
         return
     end
     local map = util.call(owner.GetMap, owner)

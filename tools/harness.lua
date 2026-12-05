@@ -31444,6 +31444,16 @@ if questLogPass then (function()
         click("secret quest id", pin)
         pinQuest = 201
         click("left button", pin, "LeftButton")
+        -- (2026-12-05, the user's) OpenMap's own quest marker: its quest in
+        -- data.id under a state mark; another of its pins (no mark) is not one
+        local openPin = new("Button", WorldMapFrame)
+        openPin.data, openPin.questMark = { id = 201, complete = false, map = 1426 }, new("Texture", openPin)
+        click("openmap marker", openPin)
+        openPin.data = { id = 999 }
+        click("openmap marker, not in the log", openPin)
+        local flight = new("Button", WorldMapFrame)
+        flight.data = { id = 201 }
+        click("openmap's other pin", flight)
         click("bare map", WorldMapFrame)
         -- (2026-11-22) what the tooltips companion asks before its foot names
         -- the right click: in the log, a number, not a secret

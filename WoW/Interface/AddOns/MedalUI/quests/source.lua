@@ -465,6 +465,10 @@ local function QuestOf(f)
         if type(f) ~= "table" then return nil end
         local data = rawget(f, "data")
         if type(data) == "table" and type(data.Id) == "number" and data.QuestData then return data.Id end
+        -- (2026-12-05) OpenMap's quest markers: its quest in data.id, a state
+        -- mark over the badge that only its quests' pins have
+        if type(data) == "table" and rawget(f, "questMark") ~= nil and type(rawget(data, "id")) == "number"
+            and not ns.IsSecret(data.id) and data.id > 0 then return data.id end
         local get = f.GetQuestID
         if type(get) == "function" then
             local ok, id = pcall(get, f)
