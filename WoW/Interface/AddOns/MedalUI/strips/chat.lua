@@ -452,9 +452,22 @@ local TAG = "|Hchannel:channel:(%d+)|h%[%d+%.[^%]]*%]|h"
 -- no level. Anything secret is left as it came.
 local levels = {}          -- by "Name" on this realm, "Name-Realm" off it
 ns.chatLevels = levels
+-- (2026-12-06, the user's: guild members' levels still behind) a realm
+-- spelt as the game's links and its realm names each spell it: spaces,
+-- dashes and apostrophes aside ("Medal UI", "MedalUI"); the guild's roster
+-- names its members one way, their chat lines another, and its levels went
+-- under a key no line looked up
+local function Bare(r) return (r:gsub("[%s%-']", "")) end
 local function Key(name, server)
     if not name or ns.IsSecret(name) or ns.IsSecret(server) or name == "" then return end
-    if server and server ~= "" and server ~= GetNormalizedRealmName() then return name .. "-" .. server end
+    if type(server) == "string" and server ~= "" then
+        local r = Bare(server)
+        local home = GetNormalizedRealmName and GetNormalizedRealmName()
+        local named = GetRealmName and GetRealmName()
+        local mine = (type(home) == "string" and not ns.IsSecret(home) and r:lower() == Bare(home):lower())
+            or (type(named) == "string" and not ns.IsSecret(named) and r:lower() == Bare(named):lower())
+        if not mine then return name .. "-" .. r end
+    end
     return name
 end
 local function KeyOf(full)

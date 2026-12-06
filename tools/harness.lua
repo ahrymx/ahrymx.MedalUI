@@ -14865,6 +14865,18 @@ if stripsPass then
                 "Solo-Other=" .. tostring(ns.chatLevels["Solo-Other"]))
             ns.chatLevels.Meister, ns.chatLevels["Solo-Other"] = nil, nil
             WHO_LIST_FORMAT, WHO_LIST_GUILD_FORMAT = wl, wg
+            -- the roster spells the realm apart from the chat's links (yours
+            -- and another's): its levels reach their lines
+            local was = harnessGuild
+            ns.chatLevels.Elaine = 41
+            harnessGuild = { { "Elaine-Medal UI", 45 }, { "Faye-Living Flame", 30 } }
+            hear("GUILD_ROSTER_UPDATE")
+            ChatFrame1.said = {}
+            ChatFrame1:AddMessage("|Hplayer:Elaine-MedalUI:110:GUILD|h[Elaine]|h: beyond me", 1, 1, 1)
+            ChatFrame1:AddMessage("|Hplayer:Faye-LivingFlame:111:GUILD|h[Faye-LivingFlame]|h: all good", 1, 1, 1)
+            print("chat roster realm spelt apart", tostring(ChatFrame1.said[1].text), tostring(ChatFrame1.said[2].text))
+            ns.chatLevels.Elaine, ns.chatLevels["Faye-LivingFlame"] = nil, nil
+            harnessGuild = was
         end
         ns.SetOption("chatLevels", false)
         names_("no levels")
