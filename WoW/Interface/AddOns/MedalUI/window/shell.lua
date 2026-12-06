@@ -1883,7 +1883,11 @@ function ns.Window(spec)
             end
         end
     end
+    -- (2026-12-06, the user's report: a spec switch, PLAYER_TALENT_UPDATE)
+    -- the page can be gone between its event and Retab letting go of its
+    -- events (Retab, below: none available for a moment): nothing to tell
     listener:SetScript("OnEvent", function(_, event, ...)
+        if not current then return end
         if current.OnEvent then current.OnEvent(event, ...) end
         dirty = true
     end)
@@ -3105,8 +3109,15 @@ function ns.Window(spec)
             for _, p in ipairs(pages) do
                 if p.available then Select(p); break end
             end
+            -- none to show: its events let go too
+            if not current then Listen() end
         elseif current then
             Layout()
+        elseif window:IsShown() then
+            -- open on none (every page gone a moment, above): the first back
+            for _, p in ipairs(pages) do
+                if p.available then Select(p); break end
+            end
         end
     end
 

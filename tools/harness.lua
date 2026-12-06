@@ -28783,6 +28783,23 @@ if talentPass then
     prim.scripts.OnClick(prim)
     frame()
     foot("talents.primary viewed")
+    -- (2026-12-06, the user's report) every page gone for a moment (the
+    -- switch's PLAYER_TALENT_UPDATE, Retab) and its event after: no error,
+    -- its events let go; back when they are
+    do
+        local avail, was = {}, W.Current()
+        for _, pg in ipairs(W.pages) do avail[pg] = pg.Available; pg.Available = function() return false end end
+        W.Retab()
+        local ok, err = pcall(fire, "PLAYER_TALENT_UPDATE")
+        print("talents.no page left", "event ok=" .. tostring(ok), ok and "" or tostring(err),
+            "current=" .. tostring(W.Current() ~= nil))
+        for pg, f in pairs(avail) do pg.Available = f end
+        W.Retab()
+        frame()
+        print("talents.pages back", "current=" .. tostring(W.Current() ~= nil))
+        W.Select(was)
+        frame()
+    end
 
     -- 6. combat: it reads, and changes nothing
     T.active = 1
