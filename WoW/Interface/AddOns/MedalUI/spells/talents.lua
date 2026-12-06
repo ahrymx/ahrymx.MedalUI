@@ -650,6 +650,29 @@ end
 -- --------------------------------------------------------------- talents
 -- The talent's own name over its rank and every rank's description: the
 -- game's own tooltip for a talent heads it with "Passive".
+-- (2026-12-06, the user's: "allow dragging learned spells from the talent
+-- window onto action bars") A learned talent that is a spell to cast, in
+-- the talents in use, drags onto a bar as the spellbook's do; not in
+-- combat (picking a spell up is protected for an addon then), nor a
+-- passive, nor another's talents.
+local function Passive(spell)
+    if C_Spell and C_Spell.IsSpellPassive then return C_Spell.IsSpellPassive(spell) end
+    return IsPassiveSpell and IsPassiveSpell(spell) or false
+end
+local function Known(spell)
+    if IsPlayerSpell then return IsPlayerSpell(spell) end
+    return IsSpellKnown and IsSpellKnown(spell) or false
+end
+local function Draggable(b)
+    local spell = b.talent and b.talent.spell
+    return not b.readonly and spell ~= nil and Viewed() == Active() and Known(spell) and not Passive(spell)
+end
+local function Drag(b)
+    if InCombatLockdown() or not Draggable(b) then return end
+    local spell = b.talent.spell
+    if C_Spell and C_Spell.PickupSpell then C_Spell.PickupSpell(spell) elseif PickupSpell then PickupSpell(spell) end
+end
+
 local tipOwner                          -- the talent whose tooltip shows (drawn again on a load)
 local function Tooltip(owner, n)
     tipOwner = owner
@@ -660,7 +683,9 @@ local function Tooltip(owner, n)
             .. (plan and format(Tr["  ·  Planned %d/%d"], n.planned, n.node.maxRanks) or ""), ns.colors.dim },
         text ~= "" and { "body", text } or false,
         plan and n.refusal and { "warn", n.refusal } or not plan and not n.readonly and lock and { "warn", lock }
-            or false })
+            or false,
+        n.drags and Draggable(n) and { "hint", InCombatLockdown() and Tr["Drag to an action bar: not in combat."]
+            or Tr["Drag to an action bar."] } or false })
 end
 
 -- a talent's spell come (Want, above): the tooltip still under the pointer
@@ -768,6 +793,9 @@ local function Node(p, i)
     glow:SetColorTexture(1, 1, 1, 0.15)
     b.readonly = p.readonly
     b:SetScript("OnClick", function(self, button) Click(p, self, button) end)
+    b:RegisterForDrag("LeftButton")
+    b:SetScript("OnDragStart", Drag)
+    b.drags = true                      -- (the plans' rows share the tooltip, not the drag)
     b:SetScript("OnEnter", function(self) Tooltip(self, self) end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
     p.nodes[i] = b

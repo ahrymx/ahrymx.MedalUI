@@ -28684,6 +28684,39 @@ if talentPass then
         mouseOver = wasOver
         C_TooltipInfo.GetTraitEntry, C_Spell, C_Timer = ctt, cs, timer
     end
+    -- (2026-12-06, the user's) a learned spell to cast drags onto a bar;
+    -- a passive, one not learned, in combat or the other spec's: nothing
+    do
+        local cs, ips = C_Spell, IsPlayerSpell
+        local em, conv, conc = node("Elemental Mastery"), node("Convection"), node("Concussion")
+        local known = { [em.talent.spell] = true, [conv.talent.spell] = true }
+        local picked = {}
+        IsPlayerSpell = function(id) return known[id] or false end
+        C_Spell = setmetatable({
+            IsSpellPassive = function(id) return id ~= em.talent.spell end,
+            PickupSpell = function(id) table.insert(picked, T.names[id / 10] or id) end,
+        }, { __index = cs })
+        local function drag(tag, b)
+            picked = {}
+            local lines = {}
+            local set, add = GameTooltip.SetText, GameTooltip.AddLine
+            GameTooltip.SetText = function(_, t) lines = { t } end
+            GameTooltip.AddLine = function(_, t) table.insert(lines, t) end
+            b.scripts.OnEnter(b)
+            GameTooltip.SetText, GameTooltip.AddLine = set, add
+            b.scripts.OnDragStart(b)
+            print("talents.drag " .. tag, "picked=" .. table.concat(picked, ","), "tip=" .. lines[#lines])
+        end
+        print("talents.drag registered", "buttons=" .. tostring(em.drag and em.drag[1]))
+        drag("learned spell", em)
+        drag("passive", conv)
+        drag("not learned", conc)
+        local lock = InCombatLockdown
+        InCombatLockdown = function() return true end
+        drag("in combat", em)
+        InCombatLockdown = lock
+        C_Spell, IsPlayerSpell = cs, ips
+    end
     -- a right-click takes it back; a locked talent stages nothing
     click("Concussion", "RightButton")
     sounds("talents.sounds refund")

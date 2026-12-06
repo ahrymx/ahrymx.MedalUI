@@ -3906,3 +3906,7 @@ L["Hold Alt over a chat window: its messages turn to plain text you can drag acr
 
 -- the tours' samples (options/tutorials.lua)
 L["Training Dummy"] = "Тренировочный манекен"
+
+-- talents dragged to the bars (spells/talents.lua)
+L["Drag to an action bar."] = "Перетащите на панель команд."
+L["Drag to an action bar: not in combat."] = "Перетащите на панель команд: не в бою."
