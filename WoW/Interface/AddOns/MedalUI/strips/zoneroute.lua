@@ -831,6 +831,7 @@ local function Pips()
         b:ClearAllPoints()
         b:SetPoint("CENTER", row.pips, "LEFT", x0 + (j - 1) * pitch, 0)
         b.line = { quest = s.entry }
+        ns.QuestHover(b, s.entry and s.entry.id)
         b.step = i
         R.Paint(b.badge, s.label, i == stepAt)
         b:SetAlpha(stepAt and i < stepAt and DONE_PIP or 1)
@@ -1008,6 +1009,7 @@ local function Paint()
         local b = Stop(i)
         local s = g.lead
         b.members, b.entry, b.line = g.members, s.entry, { quest = s.entry }
+        ns.QuestHover(b, s.entry and s.entry.id)
         b.head = s.entry == head
         local size = g.rim and PIP or STOP
         b:SetSize(size, size)

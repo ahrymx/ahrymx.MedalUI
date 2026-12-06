@@ -9831,6 +9831,26 @@ if sidePass then
             pickRow.scripts.OnClick(pickRow, "LeftButton")
             fire("USER_WAYPOINT_UPDATED")
             way("cleared")
+            -- (2026-12-06) with F1 Comments: the quest to take marked for its
+            -- key, and Alt-click its tip (its slash command), not the pin
+            do
+                local loaded, tracker, slash = C_AddOns.IsAddOnLoaded, _G.QuestObjectiveTracker, SlashCmdList.F1COMMENTS
+                _G.QuestObjectiveTracker = tracker or {}
+                C_AddOns.IsAddOnLoaded = function(n) return n == "F1Comments" or (loaded and loaded(n)) end
+                local ran = 0
+                SlashCmdList.F1COMMENTS = function() ran = ran + 1 end
+                z.Refresh()
+                pickRow = rowOf(302)
+                local b = pickRow.parentBlock
+                modsDown.ALT = true
+                pickRow.scripts.OnClick(pickRow, "LeftButton")
+                modsDown.ALT = nil
+                print("zone guide pick f1", "block=" .. tostring(b and b.parentModule == _G.QuestObjectiveTracker and b.id),
+                    "ran=" .. ran)
+                way("pick f1 alt-click")
+                C_AddOns.IsAddOnLoaded, _G.QuestObjectiveTracker, SlashCmdList.F1COMMENTS = loaded, tracker, slash
+                z.Refresh()
+            end
             -- (the overflow seen in game, 2026-11-23) you point the game at
             -- another quest while the Guide's pin is up: the game clears the
             -- pin first and says so, then points at the quest. The Guide

@@ -405,6 +405,7 @@ local function PickTip(r, q)
     end
     table.insert(spec, { "key", "left", nil, Tr["Waypoint"] })
     table.insert(spec, { "key", "right", "Ctrl", ns.questGuide.Ignored(q) and Tr["Unignore"] or Tr["Ignore"] })
+    if ns.QuestTipOn and ns.QuestTipOn() then table.insert(spec, { "key", "left", "Alt", Tr["Tip"] }) end
     ns.Tip(r, ns.side.Beside, spec)
 end
 
@@ -455,7 +456,8 @@ end
 
 -- A line's click (a row's; the route's stops and strip too: owner, their
 -- tooltip's): a quest to take, the waypoint at its giver or away (Ctrl+
--- right-click: ignored, or not); else as the quest log's (Q.Click)
+-- right-click: ignored, or not; Alt-click: its F1 Comments tip, as a quest
+-- in the log's, 2026-12-06); else as the quest log's (Q.Click)
 local function ClickLine(owner, line, mouse)
     local q = line and line.quest
     if not q or line.item then return end
@@ -467,6 +469,7 @@ local function ClickLine(owner, line, mouse)
             if GameTooltip:IsOwned(owner) then Tip(owner) end
             return
         end
+        if mouse == "LeftButton" and IsAltKeyDown() and ns.QuestTip and ns.QuestTip() then return end
         local p = q.guide.where
         if mouse ~= "LeftButton" or not p then return end
         if ns.waypoint.IsPoint(p.map, p.x, p.y) then
