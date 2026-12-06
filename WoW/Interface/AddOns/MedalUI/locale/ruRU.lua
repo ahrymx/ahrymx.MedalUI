@@ -946,10 +946,10 @@ L["Trade goods"] = "Хозяйственные товары"
 L["Junk"] = "Хлам"
 L["Free slots"] = "Свободные ячейки"
 L["That item"] = "Этот предмет"
-L["%s is locked and is not sold. Alt+click it to unlock it."] =
-    "%s защищён и не продаётся. Alt+щелчок снимает защиту."
-L["%s is locked. Alt+click it in your bags to unlock it."] =
-    "%s защищён. Alt+щелчок по нему в сумках снимает защиту."
+L["%s is locked and is not sold. Alt+right-click it to unlock it."] =
+    "%s защищён и не продаётся. Alt+правый щелчок снимает защиту."
+L["%s is locked. Alt+right-click it in your bags to unlock it."] =
+    "%s защищён. Alt+правый щелчок по нему в сумках снимает защиту."
 L["Locked"] = "Защищено"
 
 -- -------------------------------------------------------------- the console
@@ -1143,9 +1143,9 @@ L["Buy %d %s (it costs more than money)?"] = "Купить %d × %s (стоит 
 L["Buy"] = "Купить"
 L["Repair everything from the guild bank: %s."] = "Починить всё за счёт гильдии: %s."
 L["Nothing to repair."] = "Нечего чинить."
-L["Repairing on its own at every repair vendor. Alt-click: stop."] =
-    "Ремонт сам собой у каждого ремонтника. Alt-щелчок: выключить."
-L["Alt-click: repair on its own at every repair vendor."] = "Alt-щелчок: чинить само собой у каждого ремонтника."
+L["Repairing on its own at every repair vendor. Alt+right-click: stop."] =
+    "Ремонт сам собой у каждого ремонтника. Alt+правый щелчок: выключить."
+L["Alt+right-click: repair on its own at every repair vendor."] = "Alt+правый щелчок: чинить само собой у каждого ремонтника."
 L["Repair"] = "Починить"
 L["Repair everything: %s."] = "Починить всё: %s."
 L["Sell junk"] = "Продать хлам"

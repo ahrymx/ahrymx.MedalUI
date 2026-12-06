@@ -1,8 +1,9 @@
--- Items kept from the vendor and from destroying: Alt+click one in the bags
+-- Items kept from the vendor and from destroying: Alt+right-click one in the bags
 -- or the bank (inventory/slots.lua) and every one of that item (by itemID,
 -- so it follows the item from bag to bag) is locked on this character,
 -- marked with a padlock in its slot's bottom left corner and a "Locked" line
--- in its tooltip. Alt+click again unlocks it.
+-- in its tooltip. Alt+right-click again unlocks it (2026-12-06: was Alt+click,
+-- which now looks an item up in F1 Forever).
 --
 -- Locked items are
 --   destroyed: never. The game asks first (DELETE_ITEM_CONFIRM, synchronous)
@@ -53,7 +54,7 @@ ns.On("DELETE_ITEM_CONFIRM", function(_, name)
     local kind, id = GetCursorInfo()
     if kind ~= "item" or not locks.Is(id) then return end
     ClearCursor()
-    Say(format(Tr["%s is locked. Alt+click it in your bags to unlock it."], name or Tr["That item"]))
+    Say(format(Tr["%s is locked. Alt+right-click it in your bags to unlock it."], name or Tr["That item"]))
 end)
 
 -- ---------------------------------------------------------------- the vendor

@@ -103,7 +103,7 @@ Runs on **WoW Forever** (`16001`) and **Retail** (`120105`).
 ![MedalUI's character and bags card: the character window with gear slots and item levels around the model, and the bags window in groups](https://raw.githubusercontent.com/ahrymx/ahrymx.MedalUI/main/showcase/cards/12-character.png)
 
 - **Bags** (inspired by Baganator) put the backpack, bags and reagent bag in one window, grouped as New, Equipment, Consumables, Quest items, Trade goods and Junk.
-- **Alt+click** an item to lock it: it shows a padlock and can't be sold or destroyed.
+- **Alt+right-click** an item to lock it: it shows a padlock and can't be sold or destroyed. With F1 Forever, **Alt+click** an item to look it up.
 
 ## Talents and plans
 
@@ -201,7 +201,7 @@ These addons are by other authors and pair well with MedalUI. They are not part 
 | **[Shadowflare](https://www.curseforge.com/wow/addons/shadowflare)** | On-screen alerts for spell procs: when your next spell is instant, faster, free or usable. | Forever |
 | **[MF Nameplates](https://www.curseforge.com/wow/addons/mf-nameplates)** | Customizable nameplates with a live visual designer. | Forever · Retail |
 | **[LootOptimizer Forever](https://www.curseforge.com/wow/addons/lootoptimizer-forever)** | Frees bag space for new loot when your bags are full, and compares gear upgrades for you and your alts. | Forever |
-| **[F1 Forever](https://www.curseforge.com/wow/addons/f1-forever)** | An in-game database of items, creatures and quests, with guides, best-in-slot lists and quest tips. Press F1 over an item, a creature or a quest (Alt+click a quest too, in MedalUI's quest log, quest pages, tracker or Zone tab) to look it up. It includes F1 Comments' tips. | Forever |
+| **[F1 Forever](https://www.curseforge.com/wow/addons/f1-forever)** | An in-game database of items, creatures and quests, with guides, best-in-slot lists and quest tips. Press F1 over an item, a creature or a quest to look it up, or Alt+click an item in MedalUI's bags or bank, or a quest in its quest log, quest pages, tracker or Zone tab. It includes F1 Comments' tips. | Forever |
 | **[F1 Comments](https://www.curseforge.com/wow/addons/f1-comments-wowhead-style-quest-tips-for-questie)** | Reviewed tips for quests, such as where a cave entrance is or what a quest needs first. Press F1 over a quest, or Alt+click one, in MedalUI's quest log, quest pages, tracker or Zone tab. | Forever |
 | **[Keep or Toss: Forever](https://www.curseforge.com/wow/addons/keep-or-toss-forever)** | A tooltip section saying whether an item is useful to your character, and why. | Forever |
 

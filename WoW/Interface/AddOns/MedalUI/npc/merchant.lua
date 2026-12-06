@@ -255,7 +255,7 @@ end
 
 local function Update() ns.npc.Update("merchant") end
 
--- Auto repair (Alt-click Repair): everything mended as a repair vendor
+-- Auto repair (Alt+right-click Repair): everything mended as a repair vendor
 -- opens, when you can pay for it
 local function AutoRepair()
     if not (ns.db.merchantAutoRepair and CanMerchantRepair and CanMerchantRepair()) then return end
@@ -296,7 +296,7 @@ local function Foot()
                 tip = broken and format(Tr["Repair everything from the guild bank: %s."], Money(cost))
                     or Tr["Nothing to repair."] })
         end
-        -- Alt-click: repair on opening every repair vendor from now on, or
+        -- Alt+right-click: repair on opening every repair vendor from now on, or
         -- no longer; blue while it is on
         local auto = ns.db.merchantAutoRepair and true or false
         table.insert(foot, 1, { label = Tr["Repair"], click = function() RepairAllItems() end,
@@ -307,8 +307,8 @@ local function Foot()
                 Update()
             end,
             tip = (broken and format(Tr["Repair everything: %s."], Money(cost)) or Tr["Nothing to repair."]) .. "\n"
-                .. (auto and Tr["Repairing on its own at every repair vendor. Alt-click: stop."]
-                    or Tr["Alt-click: repair on its own at every repair vendor."]) })
+                .. (auto and Tr["Repairing on its own at every repair vendor. Alt+right-click: stop."]
+                    or Tr["Alt+right-click: repair on its own at every repair vendor."]) })
     end
     local count, value = Junk()
     table.insert(foot, { label = Tr["Sell junk"], click = SellJunk, enabled = count > 0,

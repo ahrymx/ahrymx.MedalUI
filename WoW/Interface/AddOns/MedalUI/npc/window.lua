@@ -139,7 +139,7 @@ local TENTH = 0.1                                -- the far edge of a fade, as t
 local GOLD = ns.gold.light
 local GOLD_D = ns.gold.dark
 local DEED = { 0.42, 0.13, 0.09 }                -- the primary button's fill
-local AUTO = { 0.16, 0.36, 0.70 }                -- a button's fill while its Alt-click mode is on
+local AUTO = { 0.16, 0.36, 0.70 }                -- a button's fill while its Alt+right-click mode is on
 -- the head's and foot's own ink over the box's: 5/9 more, the box's fade
 -- from solid to a tenth becomes solid to 60% (1 - 0.9 * 4/9 = 0.6)
 local BAND_INK = 5 / 9
@@ -823,13 +823,17 @@ local function Foot(spec)
         local d = spec[i]
         local b = buttons[i]
         if d and not b then
-            -- Alt-click: the button's alt, if it has one (it stays clickable
-            -- for it, its words dim, while its click is not to be had)
-            b = ns.window.Button(foot, 60, function(self)
+            -- Alt+right-click: the button's alt, if it has one (it stays
+            -- clickable for it, its words dim, while its click is not to be
+            -- had); 2026-12-06, the user's: was Alt+click. A right click
+            -- otherwise does nothing.
+            b = ns.window.Button(foot, 60, function(self, mouse)
                 local data = self.data
-                if data.alt and IsAltKeyDown() then data.alt()
+                if mouse == "RightButton" then
+                    if data.alt and IsAltKeyDown() then data.alt() end
                 elseif data.enabled ~= false and data.click then data.click() end
             end, function() return "" end)
+            b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
             b:SetHeight(BUTTON)
             b.label:SetFont(ns.font, 14, "")
             b.deed = b:CreateTexture(nil, "BACKGROUND", nil, 3)

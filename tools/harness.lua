@@ -22873,24 +22873,36 @@ if bagsPass then
         end
         stone.scripts.OnClick(stone, "LeftButton")
         marks("bags.lock plain click")
+        -- (2026-12-06, the user's) Alt+right-click locks; Alt+click looks
+        -- the item up in F1 Forever (its key's button), and locks nothing
         modsDown.ALT = true
         stone.scripts.OnClick(stone, "LeftButton")
+        marks("bags.lock alt-left, no F1 Forever")
+        do
+            local was, looked = C_AddOns.IsAddOnLoaded, 0
+            C_AddOns.IsAddOnLoaded = function(n) return n == "F1Forever" or (was and was(n)) end
+            _G.ForeverDBHelpButton = { Click = function() looked = looked + 1 end }
+            stone.scripts.OnClick(stone, "LeftButton")
+            print("bags.f1 alt-left", "looked up=" .. looked)
+            _G.ForeverDBHelpButton, C_AddOns.IsAddOnLoaded = nil, was
+        end
+        stone.scripts.OnClick(stone, "RightButton")
         marks("bags.lock alt")
         ore.scripts.OnClick(ore, "RightButton")
         marks("bags.lock alt right, ore")
         -- with Shift or Ctrl too, or an item held: not a lock
         modsDown.SHIFT = true
-        ore.scripts.OnClick(ore, "LeftButton")
+        ore.scripts.OnClick(ore, "RightButton")
         modsDown.SHIFT, modsDown.CTRL = nil, true
-        ore.scripts.OnClick(ore, "LeftButton")
+        ore.scripts.OnClick(ore, "RightButton")
         modsDown.CTRL = nil
         local held = CursorHasItem
         CursorHasItem = function() return true end
-        ore.scripts.OnClick(ore, "LeftButton")
+        ore.scripts.OnClick(ore, "RightButton")
         CursorHasItem = held
         marks("bags.lock alt with more, or held")
         -- an empty slot: nothing to lock
-        slot(0, 4).scripts.OnClick(slot(0, 4), "LeftButton")
+        slot(0, 4).scripts.OnClick(slot(0, 4), "RightButton")
         marks("bags.lock empty slot")
         modsDown.ALT = nil
         -- the lock follows the item: ore put in another bag wears it there
@@ -22914,10 +22926,10 @@ if bagsPass then
         print("bags.destroy locked", "put back=" .. put, "said=" .. table.concat(W.said, " / "))
         UIErrorsFrame = errors
         GetCursorInfo, ClearCursor = info, clear
-        -- Alt+click again: unlocked
+        -- Alt+right-click again: unlocked
         modsDown.ALT = true
-        stone.scripts.OnClick(stone, "LeftButton")
-        slot(4, 3).scripts.OnClick(slot(4, 3), "LeftButton")
+        stone.scripts.OnClick(stone, "RightButton")
+        slot(4, 3).scripts.OnClick(slot(4, 3), "RightButton")
         modsDown.ALT = nil
         marks("bags.unlocked")
 
@@ -23011,12 +23023,12 @@ if bagsPass then
         end)()
         ChatEdit_GetActiveWindow, ChatEdit_InsertLink = chat, insert
         UIErrorsFrame = errors
-        -- a lock made at the vendor is guarded at once; Alt+click on the guard unlocks
+        -- a lock made at the vendor is guarded at once; Alt+right-click on the guard unlocks
         modsDown.ALT = true
-        ore.scripts.OnClick(ore, "LeftButton")
+        ore.scripts.OnClick(ore, "RightButton")
         guards("bags.guard locked at the vendor")
         W.picked = {}
-        ore.guard.scripts.OnClick(ore.guard, "LeftButton")
+        ore.guard.scripts.OnClick(ore.guard, "RightButton")
         modsDown.ALT = nil
         guards("bags.guard unlocked at the vendor")
         print("bags.guard alt picks up", #W.picked > 0 and table.concat(W.picked, ",") or "nothing")
@@ -33415,12 +33427,12 @@ if npcPass then
             if b.shown and b.data and b.data.label == label then return b end
         end
     end
-    local function press(tag, label)
+    local function press(tag, label, mouse)
         local f = foot(tag)
         local b = button(f, label)
         if not b then print(tag, "no " .. label) return end
         if b.disabled then print(tag .. " " .. label, "disabled") return end
-        b.scripts.OnClick(b, "LeftButton")
+        b.scripts.OnClick(b, mouse or "LeftButton")
     end
     local function tipOf(label)
         local f = foot("tip")
@@ -33723,12 +33735,17 @@ if npcPass then
     fire("UPDATE_INVENTORY_DURABILITY")
     foot("npc merchant repaired")
     print("npc merchant repaired tip", tipOf("Repair"))
-    -- Alt-click Repair: repair on opening every repair vendor (blue while
-    -- on), clickable for it with nothing to repair; a plain click still none
+    -- Alt+right-click Repair (2026-12-06: was Alt-click): repair on opening
+    -- every repair vendor (blue while on), clickable for it with nothing to
+    -- repair; a plain click still none, and Alt+left-click or a plain right
+    -- click no mode
     press("npc merchant auto plain", "Repair")
     calls("npc merchant auto plain")
+    press("npc merchant auto right", "Repair", "RightButton")
     modsDown.ALT = true
-    press("npc merchant auto on", "Repair")
+    press("npc merchant auto alt-left", "Repair")
+    print("npc merchant auto alt-left or right", "auto=" .. tostring(ns.db.merchantAutoRepair))
+    press("npc merchant auto on", "Repair", "RightButton")
     modsDown.ALT = nil
     foot("npc merchant auto on")
     print("npc merchant auto tip", "auto=" .. tostring(ns.db.merchantAutoRepair), (tipOf("Repair"):gsub("\n", " / ")))
@@ -33740,11 +33757,11 @@ if npcPass then
     calls("npc merchant auto poor")
     W.money = 23655
     modsDown.ALT = true
-    press("npc merchant auto off", "Repair")
+    press("npc merchant auto off", "Repair", "RightButton")
     -- (and on again, gear to mend: this vendor repairs at once)
-    press("npc merchant auto again", "Repair")
+    press("npc merchant auto again", "Repair", "RightButton")
     calls("npc merchant auto again")
-    press("npc merchant auto off", "Repair")
+    press("npc merchant auto off", "Repair", "RightButton")
     modsDown.ALT = nil
     fire("MERCHANT_SHOW")
     calls("npc merchant auto off")

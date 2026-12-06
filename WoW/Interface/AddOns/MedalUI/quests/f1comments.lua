@@ -46,6 +46,17 @@ function ns.QuestTip()
 end
 ns.QuestTipOn = On
 
+-- F1 Forever's lookup of what is under the mouse (Alt+click on an item in
+-- the bags or the bank, inventory/slots.lua): its key's button, which reads
+-- the item from the game's tooltip the slot shows. False without it.
+function ns.F1Lookup()
+    local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
+    local help = _G.ForeverDBHelpButton
+    if not (loaded and loaded("F1Forever") and help and help.Click) then return false end
+    pcall(help.Click, help, "LeftButton")
+    return true
+end
+
 -- id: the quest the frame shows, or nil for none
 function ns.QuestHover(f, id)
     if not f then return end

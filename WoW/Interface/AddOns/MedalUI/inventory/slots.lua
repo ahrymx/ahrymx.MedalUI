@@ -25,15 +25,18 @@
 -- is left out until it ends.
 --
 -- A locked item (inventory/locks.lua) wears a padlock in the bottom left;
--- Alt+click locks or unlocks it. The click is hooked, never replaced: the
+-- Alt+right-click locks or unlocks it, and Alt+click (left) looks it up in
+-- F1 Forever, when it is loaded (2026-12-06, the user's: "make alt-
+-- rightclick the keybind to lock inventory items ... alt-leftclick should
+-- work on items for f1-forever"). The click is hooked, never replaced: the
 -- template's own OnClick runs first and does nothing with Alt.
 --
 -- At a vendor the template's right click sells, and it cannot be stopped
 -- without tainting it. So while a vendor is open a guard of our own covers
 -- each locked slot and takes its clicks: a left click or a drag picks the
 -- item up or puts the held one down (PickupContainerItem, as the template
--- would), Shift+click links it, Alt+click unlocks it, and a right click
--- only says why nothing happened.
+-- would), Shift+click links it, Alt+right-click unlocks it, Alt+click looks
+-- it up in F1 Forever, and a right click only says why nothing happened.
 --
 -- The views:
 --   grid    every slot in order, a container Apart on rows of its own
@@ -179,11 +182,18 @@ ns.locks.Watch(function()
     for _, b in ipairs(all) do Locked(b) end
 end)
 
--- Alt+click, alone and with nothing held: the item's lock turned over
-local function Lock(b)
+-- Alt alone, nothing held: a right click turns the item's lock over, a
+-- left one looks it up in F1 Forever (its own key's lookup, which reads
+-- the item from the tooltip the slot shows: quests/f1comments.lua)
+local function Lock(b, button)
     if not IsAltKeyDown() or IsShiftKeyDown() or IsControlKeyDown() or CursorHasItem() then return end
-    if b.itemID then ns.locks.Toggle(b.itemID) end
-    return true
+    if button == "RightButton" then
+        if b.itemID then ns.locks.Toggle(b.itemID) end
+        return true
+    end
+    if button == "LeftButton" and b.itemID and ns.F1Lookup then
+        return ns.F1Lookup() or nil
+    end
 end
 
 local function Where(b) return b:GetParent():GetID(), b:GetID() end
@@ -207,11 +217,11 @@ local function Guard(b)
     g:RegisterForDrag("LeftButton")
     g:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     g:SetScript("OnClick", function(_, button)
-        if Lock(b) then return end
+        if Lock(b, button) then return end
         local bag, slot = Where(b)
         if button == "RightButton" then
             local info = C_Container.GetContainerItemInfo(bag, slot)
-            ns.locks.Say(format(Tr["%s is locked and is not sold. Alt+click it to unlock it."],
+            ns.locks.Say(format(Tr["%s is locked and is not sold. Alt+right-click it to unlock it."],
                 info and info.itemName or Tr["That item"]))
         elseif ns.ItemClick(C_Container.GetContainerItemLink(bag, slot)) then
             return
