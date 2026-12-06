@@ -468,11 +468,10 @@ L["Learn a second specialization to use %s talents."] =
     "Изучите вторую специализацию, чтобы использовать таланты %s специализации."
 L["View your %s talents."] = "Показать таланты %s специализации."
 L["They are in use."] = "Они сейчас активны."
-L["Use your %s talents."] = "Использовать таланты %s специализации."
+L["Switch to your %s talents (a cast)."] = "Переключиться на таланты %s специализации (произнесение)."
 L["Back to the trees."] = "Назад к веткам."
 L["The plans kept, and the order the active one learns in."] =
     "Сохранённые планы и порядок, в котором изучается активный."
-L["Activate"] = "Включить"
 L["Not in combat."] = "Не в бою."
 L["Click to open it."] = "Щёлкните, чтобы открыть."
 L["Forget the talents chosen."] = "Сбросить выбранные таланты."

@@ -19,7 +19,7 @@
 --   plan's mode, [Exit plan] [Checkpoint] [Save plan]         [name]
 --        and a hint: why a click was refused, or what comes next
 --   ---------------------------------------------------------------
---   (backpack)   [Primary] [Secondary] | [Plans] [Activate]
+--   (backpack)   [Primary] [Secondary] | [Plans]
 --
 -- Behind the tree, its ground (Ground): a faint cloudy wash in the colour
 -- of the tree's role (damage ember, tank blue, healer green), its edges
@@ -43,8 +43,12 @@
 -- forgets them). A talent's tooltip and the details say what each rank
 -- gives: "by 33% / 66% / 100%", the rank it is at in green. In the plan's
 -- mode the foot is the plan's controls instead, and it never folds. The
--- margin views the Primary or the Secondary talents; the one not in use
--- reads only, and Activate switches to it (a cast).
+-- margin views the Primary or the Secondary talents, and (2026-12-06, the
+-- user's: "pressing secondary button ... should cast spec switch (and vice
+-- versa)") switches to them: the cast begun, the tree turned to them at
+-- once. Until the cast is done (or in combat, where only the view turns)
+-- the ones not in use read only; their button again casts it again
+-- (Activate, which stood beside Plans for that, went: "not needed").
 --
 -- A plan: the order to learn talents in, as checkpoints, one talent and
 -- the ranks it takes each. Plans are named, several for each
@@ -860,15 +864,13 @@ end
 
 -- ------------------------------------------------------------- the foot
 -- the margin: which talents are in view (marked), which in use (gold),
--- Plans marked while the plan's list shows, Activate while another's are
--- in view (off in combat)
+-- Plans marked while the plan's list shows
 local function Band(p)
     local active, groupsLearned = Active(), GetNumSpecGroups and GetNumSpecGroups() or 1
     for i in ipairs(p.specs) do
         p.margin:Set(i, { selected = i == Viewed(), enabled = i <= groupsLearned,
             color = i == active and GOLD or ns.colors.dim })
     end
-    p.margin:Set("activate", { shown = Viewed() ~= active, enabled = not InCombatLockdown() })
     p.margin:Set("plans", { selected = p.list and true or false })
 end
 
@@ -973,7 +975,7 @@ local function Back()
 end
 
 -- The margin, edge to edge: the specialisations, then the plans and
--- Activate past a divider, joined (ns.window.Segments)
+-- past a divider, joined (ns.window.Segments)
 local function Margin(p, band)
     local items = {}
     for i, name in ipairs(SPECS) do
@@ -982,13 +984,22 @@ local function Margin(p, band)
             if i ~= Viewed() then End() end
             view = i
             p.chosen = nil
+            -- not in use: the switch cast (not in combat; the game's own refusal else)
+            if i ~= Active() and not InCombatLockdown() then
+                C_SpecializationInfo.SetActiveSpecGroup(i)
+            end
             W.Refresh()
         end, tip = function()
             if i > (GetNumSpecGroups and GetNumSpecGroups() or 1) then
                 return format(Tr["Learn a second specialization to use %s talents."], SPEC_WORD[i])
             end
-            return format(Tr["View your %s talents."],
-                SPEC_WORD[i]) .. (i == Active() and " " .. Tr["They are in use."] or "")
+            if i == Active() then
+                return format(Tr["View your %s talents."], SPEC_WORD[i]) .. " " .. Tr["They are in use."]
+            end
+            if InCombatLockdown() then
+                return format(Tr["View your %s talents."], SPEC_WORD[i]) .. " " .. Tr["Not in combat."]
+            end
+            return format(Tr["Switch to your %s talents (a cast)."], SPEC_WORD[i])
         end })
     end
     -- the plans kept, and back from them to the tree they were opened over
@@ -1001,18 +1012,12 @@ local function Margin(p, band)
         return W.Current() == plansPage and Tr["Back to the trees."]
             or Tr["The plans kept, and the order the active one learns in."]
     end })
-    table.insert(items, { key = "activate", label = Tr["Activate"], group = "plans", click = function()
-        if InCombatLockdown() or Viewed() == Active() then return end
-        C_SpecializationInfo.SetActiveSpecGroup(Viewed())
-    end, tip = function()
-        return InCombatLockdown() and Tr["Not in combat."] or format(Tr["Use your %s talents."], SPEC_WORD[Viewed()])
-    end })
     local row = ns.window.Segments(band, { height = band:GetHeight(), engraved = true, items = items })
     row:SetPoint("TOPLEFT")
     row:SetPoint("TOPRIGHT")
     p.margin = row
     p.specs = { row.byKey[1], row.byKey[2] }
-    p.plans, p.activate = row.byKey.plans, row.byKey.activate
+    p.plans = row.byKey.plans
 end
 
 

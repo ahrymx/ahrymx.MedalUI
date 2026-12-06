@@ -28482,8 +28482,8 @@ if talentPass then
             table.insert(specs, b.label.text .. (b.mark.shown and "*" or "") .. "(" .. c3(b.label.textColor)
                 .. (b.enabled and "" or ",off") .. ")")
         end
-        print(tag .. " margin", table.concat(specs, " "), "activate=" .. tostring(p.activate.shown)
-            .. (p.activate.enabled and "" or "(off)"), "calls=" .. table.concat(T.calls, ","))
+        print(tag .. " margin", table.concat(specs, " "), "activate=" .. tostring(p.margin.byKey.activate ~= nil),
+            "calls=" .. table.concat(T.calls, ","))
     end
     local function node(name)
         for _, b in ipairs(W.Current().nodes) do
@@ -28768,21 +28768,43 @@ if talentPass then
     click("Ancestral Knowledge", "RightButton")
     foot("talents.no secondary click")
     T.groups = 2
+    -- (2026-12-06, the user's) a click on Secondary casts the switch too;
+    -- until it lands, the tree reads
+    T.calls = {}
     sec.scripts.OnClick(sec)
     frame()
+    print("talents.secondary pressed", "calls=" .. table.concat(T.calls, ","))
     tree("talents.secondary")
     foot("talents.secondary")
     click("Ancestral Knowledge")
     foot("talents.secondary click")
-    W.Current().activate.scripts.OnClick(W.Current().activate)
+    -- the cast landed
     T.active = 2
     fire("ACTIVE_TALENT_GROUP_CHANGED", 2, 1)
     frame()
     foot("talents.activated")
     local prim = W.Current().specs[1]
+    T.calls = {}
     prim.scripts.OnClick(prim)
     frame()
     foot("talents.primary viewed")
+    print("talents.primary pressed", "calls=" .. table.concat(T.calls, ","))
+    -- the one in use pressed: nothing cast
+    T.calls = {}
+    sec.scripts.OnClick(sec)
+    frame()
+    print("talents.in use pressed", "calls=" .. table.concat(T.calls, ","))
+    prim.scripts.OnClick(prim)
+    frame()
+    -- in combat: only the view turns
+    local lock = InCombatLockdown
+    InCombatLockdown = function() return true end
+    T.calls = {}
+    prim.scripts.OnClick(prim)
+    print("talents.combat pressed", "calls=" .. table.concat(T.calls, ","), "viewing primary")
+    InCombatLockdown = lock
+    prim.scripts.OnClick(prim)
+    frame()
     -- (2026-12-06, the user's report) every page gone for a moment (the
     -- switch's PLAYER_TALENT_UPDATE, Retab) and its event after: no error,
     -- its events let go; back when they are
