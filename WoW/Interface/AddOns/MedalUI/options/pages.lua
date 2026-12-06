@@ -1618,6 +1618,12 @@ function ns.OptionPages()
                         .. "divider, and in the chat log. Kept for each character; not the combat log."]),
                     Button(Tr["Clear saved history"], function() if ns.chatLog then ns.chatLog.Clear() end end,
                         Tr["Forget the saved lines, and this session's so far: the next login starts empty."])),
+                -- (2026-12-06, the user's) copying from the chat itself
+                Group(Tr["Copying"],
+                    Check("chatCopy", Tr["Alt+drag to copy"],
+                        Tr["Hold Alt over a chat window: its messages turn to plain text you can drag across to "
+                        .. "select, and Ctrl+C copies it. Let go of Alt, press Escape or click elsewhere to go back. "
+                        .. "The chat log has every line too."])),
                 Switched(Check("chatImmersion", Tr["Bare when idle"],
                         Tr["Left alone, the chat drops its box, tabs and buttons, each message on a faint band of "
                         .. "its own over the world. The box comes back while you type, point at it or scroll up."]),

@@ -3898,3 +3898,8 @@ L["Switch between Find Herbs and Find Minerals every %d yards. Now: %s."] = "М�
 L["With the tab's dual gathering button on, Find Herbs and Find Minerals take turns on the minimap: the other one each time you have gone this far. Never in combat, while casting or in a form that cannot cast it."] = "Когда кнопка двойного поиска на вкладке включена, «Поиск трав» и «Поиск минералов» сменяют друг друга на миникарте: другой каждый раз, как вы пройдёте столько. Никогда в бою, во время заклинания или в облике, где его нельзя применить."
 L["dual gathering needs Find Herbs and Find Minerals."] = "для двойного поиска нужны «Поиск трав» и «Поиск минералов»."
 L["neither"] = "ни один"
+
+-- copying from the chat (strips/chatcopy.lua)
+L["Copying"] = "Копирование"
+L["Alt+drag to copy"] = "Alt+перетаскивание для копирования"
+L["Hold Alt over a chat window: its messages turn to plain text you can drag across to select, and Ctrl+C copies it. Let go of Alt, press Escape or click elsewhere to go back. The chat log has every line too."] = "Удерживайте Alt над окном чата: его сообщения становятся простым текстом, который можно выделить перетаскиванием, а Ctrl+C копирует его. Отпустите Alt, нажмите Escape или щёлкните в другом месте, чтобы вернуться. Все строки есть и в журнале чата."

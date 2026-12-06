@@ -87,6 +87,7 @@ local DEFAULTS = {
     chatClassColors = true, -- a speaker's name in the chat in their class's colour (strips/chat.lua)
     chatLevels = true,      -- and their level before it, "[60:Name]", when it is known
     chatHistory = 500,      -- the lines of each chat window kept for the next session, per character (0: none)
+    chatCopy = true,        -- Alt over a chat window: its lines as text to select and copy (strips/chatcopy.lua)
     side = true,            -- the chat panel's mirror on the right strip: the meter, the loot, the auras
     sideAuras = true,       -- its Auras tab
     sideMeter = true,       -- its Meter tab

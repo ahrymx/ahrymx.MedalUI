@@ -84,6 +84,7 @@ local function Plain(text)
     text = text:gsub("|cn[^:]*:", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
     return (text:gsub("|n", " "))
 end
+ns.chatLog.Plain = Plain            -- (the chat's copy layer too, strips/chatcopy.lua)
 
 -- A line as it can be shown in another session: a player's link without
 -- its line ID, a Battle.net name as plain text (its IDs are this session's).

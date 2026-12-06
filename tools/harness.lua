@@ -15258,6 +15258,85 @@ if stripsPass then
                 lw.scripts.OnUpdate(lw, 0.01)
                 logState("a line after the clear")
             end
+            -- (2026-12-06, the user's) copying from the chat itself
+            -- (strips/chatcopy.lua): Alt over a window lays its lines as
+            -- text over it, the messages hidden; selected, it stays when Alt
+            -- is let go; read only; Ctrl+C, Escape or a click out end it
+            do
+                local cc = ns.chatCopy
+                local f = ChatFrame1
+                local over = true
+                local isOver = f.IsMouseOver
+                f.IsMouseOver = function() return over end
+                local timers = {}
+                local timer = C_Timer
+                C_Timer = setmetatable({ After = function(_, fn) table.insert(timers, fn) end }, { __index = timer })
+                local function say(tag)
+                    local b = cc.box
+                    print("chat copy " .. tag, "shown=" .. tostring(cc.Shown()),
+                        "over=" .. tostring(cc.Frame() and cc.Frame():GetName()),
+                        "messages alpha=" .. tostring(f.FontStringContainer.alpha or 1),
+                        b and ("text=" .. tostring(b.text):gsub("\n", " / ")) or "")
+                end
+                local function alt(down)
+                    modsDown.ALT = down or nil
+                    fire("MODIFIER_STATE_CHANGED", "LALT", down and 1 or 0)
+                end
+                f.visibleLines[2].text = "|cff40ff40|Hitem:6948::|h[Hearthstone]|h|r for |T136235:0|tsale"
+                local chatFont = { f:GetFont() }
+                f:SetFont("Fonts\\ARIALN.TTF", 14, "")
+                say("before")
+                alt(true)
+                say("alt over the chat")
+                print("chat copy font", "box=" .. tostring(cc.box.font) .. " " .. tostring(cc.box.size),
+                    "chat=" .. tostring((f:GetFont())) .. " " .. tostring((select(2, f:GetFont()))))
+                -- a key that would change it: put back
+                cc.box:SetText("typed over")
+                cc.box.scripts.OnTextChanged(cc.box, true)
+                say("typed in")
+                -- selected (the box has focus), Alt let go: it stays
+                cc.box:SetFocus()
+                alt(false)
+                say("selected, Alt let go")
+                -- Ctrl+C: copied, gone the next frame
+                modsDown.CTRL = true
+                cc.box.scripts.OnKeyDown(cc.box, "C")
+                modsDown.CTRL = nil
+                say("Ctrl+C, this frame")
+                for _, fn in ipairs(timers) do fn() end
+                timers = {}
+                say("Ctrl+C, the next frame")
+                -- Alt, then the pointer leaves: gone; Alt let go with nothing selected: gone
+                alt(true)
+                over = false
+                cc.Watch()
+                say("pointer away")
+                over = true
+                cc.Watch()
+                alt(false)
+                say("Alt let go")
+                -- Escape on a selection
+                alt(true)
+                cc.box:SetFocus()
+                cc.box.scripts.OnEscapePressed(cc.box)
+                alt(false)
+                say("Escape")
+                -- with Shift or Ctrl too: not opened
+                modsDown.SHIFT = true
+                alt(true)
+                say("Alt with Shift")
+                alt(false)
+                modsDown.SHIFT = nil
+                -- the option off
+                ns.SetOption("chatCopy", false)
+                alt(true)
+                say("option off")
+                alt(false)
+                ns.SetOption("chatCopy", true)
+                f.visibleLines[2].text = "Message 2"
+                f:SetFont(chatFont[1], chatFont[2], chatFont[3])
+                f.IsMouseOver, C_Timer = isOver, timer
+            end
             -- renamed, and a window more: the tabs follow
             _G.ChatFrame3Tab.Text:SetText("Trade and LookingForGroup")
             for i = 4, 9 do _G["ChatFrame" .. i]:Show() end
