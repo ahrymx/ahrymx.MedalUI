@@ -22,9 +22,18 @@
 --    (2)  The Coastal Menace                            17           this one gold
 --     |
 --    (3)  Red Linen Goods                               18
---   Drag across the words to select them, Ctrl+C to copy
 --   ---------------------------------------------------------------
 --   [ Untrack | Share | (map) | (pin) ]  [ Abandon ]
+--
+-- (2026-12-06, the user's pick A of /workspace/questpage-iron-sheet.png:
+-- "improve the quest info window to the new metallic style") in the iron
+-- (the shell's spec.iron, as the Characters window and the chat log): the
+-- facts in a well cut in the plate under the head (the shelf it leaves
+-- over the page's ink), cut rules between them; a gold hairline under each
+-- heading; an objective's bar a groove cut in the ink, gold in it; a
+-- chain's steps in sockets, this one's on a raised key; the band's buttons
+-- iron keys on the foot plate. The words can still be selected and copied;
+-- the line saying so is gone.
 --
 -- The facts stand in tiles across the window under the head (edge to
 -- edge, ns.window.Strip): its level, its zone, who gave it (as recorded,
@@ -69,12 +78,14 @@ local RED = { 0.86, 0.27, 0.22 }
 local ICON, LINE = 28, 16
 local TILE, GAP = 32, 6                 -- a reward's tile, and between tiles
 local SEND = 18                         -- an objective's chat button, and its room on the right
-local TILES = 44                        -- the facts' strip
+local TILES = 40                        -- the facts' well
+local SHELF = TILES + 14                -- the plate it is cut in, over the page's ink
 local AROUND = 6                        -- a chain's quests spelt out, at most
 local STEPH, DOT = 22, 16               -- a chain's step: its row, and its numbered box
-local HINT = 16                         -- the selecting hint's line, over the band
 local CONFIRM = 4
 local STEP = 40                         -- a turn of the wheel
+local BAR = 12                          -- the scroll bar's room at the page's right
+local GRIP_ROOM = 28                    -- the band's end clear of the size grip on the foot plate's end
 
 local qp = {}
 ns.questPage = qp
@@ -101,8 +112,17 @@ local function Take(kind)
     local p = list[used[kind]]
     if p then return p end
     if kind == "heading" then
-        p = ns.Text(child, 13)
-        p:SetTextColor(unpack(GOLD))
+        -- its words, a gold hairline under them across the page
+        p = CreateFrame("Frame", nil, child)
+        p:SetHeight(18)
+        p.text = ns.iron.Engrave(ns.Text(p, 13))
+        p.text:SetPoint("LEFT", 0, 1)
+        p.text:SetTextColor(unpack(GOLD))
+        p.rule = p:CreateTexture(nil, "BORDER")
+        p.rule:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.55)
+        p.rule:SetHeight(1)
+        p.rule:SetPoint("BOTTOMLEFT", 0, 0)
+        p.rule:SetPoint("BOTTOMRIGHT", 0, 0)
     elseif kind == "plain" then
         p = ns.PlainText(child, 12)
         p:SetJustifyH("LEFT")
@@ -151,18 +171,27 @@ local function Take(kind)
         -- a chain's step: its box on the rail, its title, its level
         p = CreateFrame("Button", nil, child)
         p:SetHeight(STEPH)
+        -- (iron) the rail a groove, gold in it; the step's box a socket,
+        -- this one's a raised key
         p.rail = p:CreateTexture(nil, "BACKGROUND")
-        p.rail:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.7)
-        p.rail:SetWidth(1)
+        p.rail:SetColorTexture(0, 0, 0, 0.8)
+        p.rail:SetWidth(3)
         p.rail:SetHeight(STEPH)
         p.rail:SetPoint("TOP", p, "TOPLEFT", 10 + DOT / 2, -STEPH / 2)
-        p.edge = p:CreateTexture(nil, "BORDER")
+        p.railGold = p:CreateTexture(nil, "BACKGROUND", nil, 1)
+        p.railGold:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.9)
+        p.railGold:SetWidth(1)
+        p.railGold:SetPoint("TOP", p.rail, "TOP")
+        p.railGold:SetPoint("BOTTOM", p.rail, "BOTTOM")
+        p.edge = CreateFrame("Frame", nil, p)
         p.edge:SetSize(DOT, DOT)
         p.edge:SetPoint("LEFT", 10, 0)
-        p.well = p:CreateTexture(nil, "ARTWORK")
+        p.socket = ns.iron.Well(p, p.edge, "BORDER", 0)
+        p.key = ns.iron.Key(p, p.edge, "BORDER", 1)
+        p.well = p:CreateTexture(nil, "BORDER", nil, -1)
         p.well:SetPoint("TOPLEFT", p.edge, 1, -1)
         p.well:SetPoint("BOTTOMRIGHT", p.edge, -1, 1)
-        p.num = ns.PlainText(p, 10)
+        p.num = ns.iron.Engrave(ns.PlainText(p, 10))
         p.num:SetPoint("CENTER", p.edge, 0, 0)
         p.lvl = ns.PlainText(p, 11)
         p.lvl:SetPoint("RIGHT", -6, 0)
@@ -197,15 +226,27 @@ local function Take(kind)
             if Find(id) then qp.Open(id) end
         end)
     elseif kind == "bar" then
+        -- a groove cut in the ink: dark, a faint lit lip under it; the
+        -- count's share of it gold, lit along its top
         p = CreateFrame("Frame", nil, child)
-        p:SetHeight(2)
+        p:SetHeight(3)
         p.track = p:CreateTexture(nil, "BACKGROUND")
         p.track:SetAllPoints()
-        p.track:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.25)
+        p.track:SetColorTexture(0, 0, 0, 0.8)
+        p.lip = p:CreateTexture(nil, "BACKGROUND", nil, 1)
+        p.lip:SetHeight(1)
+        p.lip:SetPoint("TOPLEFT", p, "BOTTOMLEFT", 0, 0)
+        p.lip:SetPoint("TOPRIGHT", p, "BOTTOMRIGHT", 0, 0)
+        p.lip:SetColorTexture(1, 0.92, 0.75, 0.07)
         p.fill = p:CreateTexture(nil, "ARTWORK")
-        p.fill:SetPoint("TOPLEFT")
-        p.fill:SetPoint("BOTTOMLEFT")
-        p.fill:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.7)
+        p.fill:SetPoint("TOPLEFT", 0, -1)
+        p.fill:SetPoint("BOTTOMLEFT", 0, 0)
+        p.fill:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
+        p.shine = p:CreateTexture(nil, "ARTWORK", nil, 1)
+        p.shine:SetHeight(1)
+        p.shine:SetPoint("TOPLEFT", p.fill, "TOPLEFT")
+        p.shine:SetPoint("TOPRIGHT", p.fill, "TOPRIGHT")
+        p.shine:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.9)
     else
         p = CreateFrame("Button", nil, child)
         p:SetHeight(TILE)
@@ -305,18 +346,24 @@ local function Tile(i)
     if t then return t end
     t = CreateFrame("Frame", nil, facts)
     t:SetHeight(TILES - 2)
-    t.label = ns.PlainText(t, 9)
-    t.label:SetPoint("TOP", 0, -7)
+    t.label = ns.iron.Engrave(ns.PlainText(t, 9))
+    t.label:SetPoint("TOP", 0, -6)
     t.label:SetTextColor(unpack(DIM))
-    t.value = ns.PlainText(t, 12)
-    t.value:SetPoint("TOPLEFT", 6, -21)
-    t.value:SetPoint("TOPRIGHT", -6, -21)
+    t.value = ns.iron.Engrave(ns.PlainText(t, 12))
+    t.value:SetPoint("TOPLEFT", 6, -19)
+    t.value:SetPoint("TOPRIGHT", -6, -19)
     t.value:SetWordWrap(false)
+    -- the rule at its left cut in the iron: a dark line, a faint lit one by it
     t.rule = t:CreateTexture(nil, "BORDER")
-    t.rule:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.6)
+    t.rule:SetColorTexture(0, 0, 0, 0.75)
     t.rule:SetWidth(1)
-    t.rule:SetPoint("TOPLEFT", 0, -6)
-    t.rule:SetPoint("BOTTOMLEFT", 0, 6)
+    t.rule:SetPoint("TOPLEFT", 0, -5)
+    t.rule:SetPoint("BOTTOMLEFT", 0, 5)
+    t.lit = t:CreateTexture(nil, "BORDER")
+    t.lit:SetColorTexture(1, 0.92, 0.75, 0.1)
+    t.lit:SetWidth(1)
+    t.lit:SetPoint("TOPLEFT", 1, -5)
+    t.lit:SetPoint("BOTTOMLEFT", 1, 5)
     t:EnableMouse(true)
     t:SetScript("OnEnter", function(self)
         if self.tip then ns.Tip(self, ns.window.Outside, { title = self.tip, wrap = true }) end
@@ -329,7 +376,9 @@ end
 -- The tiles across the strip: each as wide as its words, the last to the
 -- end; all narrowed alike when they come to more than the strip
 local function Facts(q)
-    local list = { { Tr["Level"], tostring(q.level or "") }, { Tr["Zone"], q.zone or "" } }
+    -- the level in the quest's colour (the head's words are the iron's gold)
+    local list = { { Tr["Level"], tostring(q.level or ""), ns.QuestColour and ns.QuestColour(q) or nil },
+        { Tr["Zone"], q.zone or "" } }
     local giver = ns.questGivers and ns.questGivers.Of(q.id)
     table.insert(list, giver and { Tr["Given by"], giver }
         or { Tr["Given by"], "\226\128\148", DIM, Tr["Accepted before MedalUI recorded who gave it."] })
@@ -363,9 +412,10 @@ local function Facts(q)
         local w = math.floor(widths[i] * k)
         if i == #list then w = math.max(w, room + 1 - x) end
         t:ClearAllPoints()
-        t:SetPoint("TOPLEFT", x, -1)
+        t:SetPoint("TOPLEFT", x, 0)
         t:SetWidth(w)
         t.rule:SetShown(i > 1)
+        t.lit:SetShown(i > 1)
         t:Show()
         x = x + w
     end
@@ -414,8 +464,9 @@ local function Draw(q)
     local function Heading(s)
         y = y + 6
         local h = Take("heading")
-        h:SetText(s)
-        Put(h, 0, 20)
+        h.text:SetText(s)
+        h:SetWidth(width - 4)
+        Put(h, 0, 24)
     end
     local d = Q.Details(q)
     Heading(Tr["Objectives"])
@@ -445,10 +496,11 @@ local function Draw(q)
             bar:SetWidth(width - 10)
             bar.fill:SetWidth(math.max(0.01, (width - 10) * math.min(1, have / math.max(1, need))))
             bar.fill:SetShown(have > 0)
+            bar.shine:SetShown(have > 0)
             bar:ClearAllPoints()
             bar:SetPoint("TOPLEFT", child, "TOPLEFT", 10, -(at + h + 3))
             bar:Show()
-            y = y + 2
+            y = y + 3
         end
     end
     if d.text and d.text ~= "" then
@@ -539,11 +591,12 @@ local function Draw(q)
             r.name:SetText(title)
             r.name:SetTextColor(unpack(this and GOLD or done and DIM or ns.colors.text))
             r.num:SetText(done and ns.Tick(DIM) or tostring(i))
-            r.num:SetTextColor(unpack(this and ns.colors.ink or done and DIM or GOLD))
-            local edge = (this or held and not done) and GOLD or GOLD_D
-            r.edge:SetColorTexture(edge[1], edge[2], edge[3], 1)
-            local well = this and GOLD or ns.colors.ink
-            r.well:SetColorTexture(well[1], well[2], well[3], 1)
+            r.num:SetTextColor(unpack(this and GOLD or done and DIM or (held and GOLD or ns.colors.text)))
+            -- this one on a key; the rest sunk in their sockets, one in the log lit
+            r.key.SetAlpha(this and 1 or 0)
+            for _, t in ipairs(r.socket) do t:SetShown(not this) end
+            local ink = ns.colors.ink
+            r.well:SetColorTexture(ink[1], ink[2], ink[3], this and 0 or 0.9)
             r.lvl:SetText(level and tostring(level) or "")
             -- this one's from the game (its rewards above), the rest from QuestieDB
             local xp = this and (rw.xp or 0) > 0 and rw.xp or (not this and ns.questChains and ns.questChains.XP(id))
@@ -551,6 +604,7 @@ local function Draw(q)
             r.xp:SetAlpha(done and 0.6 or 1)
             r.name:SetPoint("RIGHT", xp and -(34 + 8 + math.ceil(r.xp:GetStringWidth() or 0)) or -44, 0)
             r.rail:SetShown(i < to)
+            r.railGold:SetShown(i < to)
             r.glow:SetAlpha(r.go and 1 or 0)
             Put(r, 0, STEPH)
         end
@@ -567,12 +621,13 @@ local function Draw(q)
     return y
 end
 
-local function Scroll(to)
-    local range = math.max(0, child:GetHeight() - scroll:GetHeight())
-    offset = math.max(0, math.min(range, to))
-    child:ClearAllPoints()
-    child:SetPoint("TOPLEFT", 0, offset)
-    child:SetPoint("TOPRIGHT", 0, offset)
+-- (2026-12-06, the user's: "it needs scroll bar") the shell's scroller
+-- (its iron bar: a slim channel, a steel pill) at the page's right; the
+-- wheel eases, a refresh keeps the place
+local scroller
+local function Scroll(to, eased)
+    scroller.To(to, not eased)
+    offset = scroller.target
 end
 
 function qp.Refresh()
@@ -596,6 +651,9 @@ function qp.Refresh()
     band:Set("waypoint", { shown = WP.Has(), lit = WP.Is(q.id) and { wash = WP.WASH, color = WP.COLOR } or nil })
     band:Set("abandon", { color = RED, selected = armed ~= nil })
     band.byKey.abandon.label:SetText(armed and Tr["Confirm: abandon"] or Tr["Abandon"])
+    -- the eye as the deed: open to track, struck through to stop
+    band.byKey.track.icon:SetTexture(ns.media .. "strips\\" .. (q.tracked and "track-off" or "track"))
+    band:Layout()             -- (the keys fitted to their words, which may have changed)
 end
 
 local function Abandon()
@@ -625,6 +683,7 @@ local function Window()
     if W then return W end
     W = ns.Window{
         name = "MedalUIQuestPage", named = Tr["Quest Page"], side = 1, place = "questPagePlace", detachedOnly = true,
+        iron = true, ironShelf = SHELF,
         closeTip = Tr["Close the quest's page."],
         Close = function() qp.Close() end,
         Lifted = function() return {} end,
@@ -653,19 +712,27 @@ local function Window()
         Available = function() return true end,
         Build = function(b, _, margin)
             parts = { heading = {}, text = {}, plain = {}, bar = {}, send = {}, item = {}, step = {} }
-            facts = ns.window.Strip(b, TILES, 0)
-            scroll = CreateFrame("ScrollFrame", nil, b)
-            scroll:SetPoint("TOPLEFT", 0, -(TILES + 8))
-            scroll:SetPoint("BOTTOMRIGHT", 0, HINT)
-            local hint = ns.PlainText(b, 10)
-            hint:SetPoint("BOTTOMLEFT", 0, 2)
-            hint:SetTextColor(unpack(DIM))
-            hint:SetText(Tr["Drag across the words to select them, Ctrl+C to copy."])
-            child = CreateFrame("Frame", nil, scroll)
-            child:SetPoint("TOPLEFT")
-            child:SetPoint("TOPRIGHT")
+            -- the facts on the plate over the ink (the shelf the window
+            -- leaves), in a well cut in it
+            facts = CreateFrame("Frame", nil, b)
+            facts:SetPoint("TOPLEFT", b, "TOPLEFT", 4, SHELF - 4)
+            facts:SetPoint("TOPRIGHT", b, "TOPRIGHT", -4, SHELF - 4)
+            facts:SetHeight(TILES)
+            facts.well = ns.iron.Well(b, facts, "BACKGROUND", 1)
+            facts.ink = b:CreateTexture(nil, "BACKGROUND", nil, 2)
+            facts.ink:SetPoint("TOPLEFT", facts, "TOPLEFT", 2, -2)
+            facts.ink:SetPoint("BOTTOMRIGHT", facts, "BOTTOMRIGHT", -2, 2)
+            facts.ink:SetColorTexture(0.031, 0.027, 0.027, 0.55)
+            scroller = ns.window.Scroller(b, 0)
+            scroll, child = scroller.scroll, scroller.child
+            scroll:ClearAllPoints()
+            scroll:SetPoint("TOPLEFT", 0, -4)
+            scroll:SetPoint("BOTTOMRIGHT", -BAR, 0)
+            scroller.bar:ClearAllPoints()
+            scroller.bar:SetPoint("TOPRIGHT", 0, -4)
+            scroller.bar:SetPoint("BOTTOMRIGHT", 0, 0)
+            scroller.bar:SetWidth(6)
             child:SetHeight(1)
-            scroll:SetScrollChild(child)
             -- the words' heights, from a hidden string of the same font and width
             measure = child:CreateFontString(nil, "ARTWORK")
             measure:SetJustifyH("LEFT")
@@ -673,13 +740,15 @@ local function Window()
             measure:SetNonSpaceWrap(true)
             measure:Hide()
             scroll:EnableMouseWheel(true)
-            scroll:SetScript("OnMouseWheel", function(_, delta) Scroll(offset - delta * STEP) end)
+            scroll:SetScript("OnMouseWheel", function(_, delta) Scroll(scroller.target - delta * STEP, true) end)
             scroll:SetScript("OnSizeChanged", function(self, w)
                 if w and w > 0 then child:SetWidth(w) end
                 qp.Refresh()
             end)
-            band = ns.window.Segments(margin, { height = 28, engraved = true, items = {
-                { key = "track", label = Tr["Track"], group = "do", click = function()
+            -- (2026-12-06, the user's pick D of /workspace/questfoot-sheet.png)
+            -- keys fitted to a glyph and a word each, Abandon apart at the end
+            band = ns.window.Segments(margin, { height = 24, iron = true, size = 11, room = 22, items = {
+                { key = "track", label = Tr["Track"], glyph = "track", group = "do", click = function()
                     local q = qp.quest
                     if not q then return end
                     if q.tracked then Q.Untrack(q) else Q.Track(q) end
@@ -688,31 +757,31 @@ local function Window()
                 end, tip = function()
                     return qp.quest and qp.quest.tracked and Tr["Stop tracking it."] or Tr["Track it."]
                 end },
-                { key = "share", label = Tr["Share"], group = "do", click = function()
+                { key = "share", label = Tr["Share"], glyph = "social", group = "do", click = function()
                     if qp.quest and Q.CanShare(qp.quest) then Q.Share(qp.quest) end
                 end, tip = function()
                     return qp.quest and Q.CanShare(qp.quest) and Tr["Offer it to your group."]
                         or Tr["Only in a group, and only a quest that can be shared."]
                 end },
-                { key = "map", label = Tr["View on map"], icon = "side-zone", group = "do", click = function()
+                { key = "map", label = Tr["Map"], tipTitle = Tr["View on map"], glyph = "side-zone", group = "do", click = function()
                     if qp.quest then Q.ShowOnMap(qp.quest) end
                 end, tip = function()
                     return qp.quest and Q.CanMap(qp.quest) and Tr["Open the world map at it."]
                         or Tr["Neither the game nor Questie knows where it is."]
                 end },
-                { key = "waypoint", label = Tr["Waypoint"], icon = "waypoint", group = "do", click = function()
+                { key = "waypoint", label = Tr["Pin"], tipTitle = Tr["Waypoint"], glyph = "waypoint", group = "do", click = function()
                     if qp.quest then WP.Toggle(qp.quest) end
                 end, tip = function()
                     return qp.quest and WP.Is(qp.quest.id) and Tr["Clear the waypoint."]
                         or Tr["Set the waypoint to it."]
                 end },
-                { key = "abandon", label = Tr["Abandon"], group = "abandon", color = RED, click = Abandon,
+                { key = "abandon", label = Tr["Abandon"], glyph = "close", group = "abandon", color = RED, click = Abandon,
                     tip = function()
                         return armed and Tr["Click again to abandon it."] or Tr["Abandon it. It asks once more first."]
                     end },
             } })
             band:SetPoint("LEFT", 4, 0)
-            band:SetPoint("RIGHT", -4, 0)
+            band:SetPoint("RIGHT", -GRIP_ROOM, 0)
             qp.band, qp.child, qp.scroll, qp.facts = band, child, scroll, facts
             -- the waypoint: the band's pin and the facts' tile; the distance kept up
             WP.OnChange(function() qp.Refresh() end)

@@ -31732,6 +31732,8 @@ if questLogPass then (function()
         for _, b in ipairs(row_.buttons) do
             if b.shown then
                 local icon = b.icon.shown and b.icon.texture and ("<" .. tostring(b.icon.texture):match("[^\\]+$") .. ">")
+                -- (2026-12-06, iron) a glyph and its word: both
+                if icon and b.glyphed then icon = icon .. " " .. tostring(b.label.text) end
                 table.insert(out, (icon or b.label.text) .. (b.enabled and "" or "/off") .. (b.selected and "*" or "")
                     .. (b.lit and "~lit" or ""))
             end
@@ -32074,6 +32076,10 @@ if questLogPass then (function()
             if c.shown and (c.kind == "FontString" or c.kind == "EditBox") and c.text and c.text ~= "" then
                 table.insert(out, (c.kind == "EditBox" and "'" or "") .. c.text)
             end
+            -- (2026-12-06, iron) a heading: its words over a hairline
+            if c.shown and c.kind == "Frame" and c.rule and type(c.text) == "table" and c.text.text then
+                table.insert(out, c.text.text)
+            end
             if c.shown and c.kind == "Button" and c.name then
                 local p_ = c.points.TOPLEFT
                 table.insert(out, "[" .. c.name.text .. (p_ and p_[3] > 10 and " >" or "") .. "]")
@@ -32217,7 +32223,8 @@ if questLogPass then (function()
                 local at = c.points and c.points.TOPLEFT
                 local y_ = at and -(at[4] or 0) or 0
                 if c.shown and c.kind == "Button" and c.num then
-                    local lit = c.edge.color and c.edge.color[1] > 0.9
+                    -- (2026-12-06, iron) this one's on its key
+                    local lit = c.key and (c.key[1].alpha or 1) > 0.5
                     table.insert(out, string.format("(%s%s) %s [%s] %s%s%s", ((c.num.text or ""):gsub("|T.-\\(%a+):.-|t", "<%1>")), lit and "*" or "",
                         tostring(c.name.text), c3(c.name.textColor), c.lvl.text ~= "" and ("lvl " .. c.lvl.text) or "-",
                         c.rail.shown and " |" or "", c.go and " >" or ""))

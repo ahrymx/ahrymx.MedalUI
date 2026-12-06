@@ -445,7 +445,15 @@ ns.window.Button = Button
 --               hairline under the row), engraved (2026-11-25, the
 --               user's pick A of /workspace/tabs-mock-sheet.png: each an
 --               engraved slot apart in a sunk tray, ns.reskin.Slot; the
---               window bands' rows) })
+--               window bands' rows), iron (2026-12-06, the quest page's
+--               pick A of /workspace/questpage-iron-sheet.png: each a raised
+--               iron key apart on the plate, ns.iron.Key, its word cut in,
+--               lit under the pointer; the held one's a gold line at its
+--               foot; each as wide as its word, not stretched, the last
+--               group at the row's far end; an item's glyph (a media/strips
+--               name) before its word, tinted as the word: the user's pick D
+--               of /workspace/questfoot-sheet.png) })
+--   (iron) an item's glyph, glyph's tip title (tipTitle: the tip its body)
 --   row:Fill({ { key, label, icon, group, tip() -> text, click(button),
 --                selected, enabled, shown, color } ... })   (again: the
 --               buttons kept, their words and deeds changed)
@@ -467,6 +475,7 @@ ns.window.Button = Button
 local SEG_PAD, SEG_MIN, BREAK = 20, 36, 4       -- a fit button's room past its word, its least; the gap between groups
 local ICON_PAD = 12                              -- a fit button's room past its icon
 local SLOT_GAP = 3                               -- engraved: between slots, and round them
+local IRON_GLYPH, IRON_GLYPH_GAP = 12, 5         -- iron: a key's glyph, and from it to its word
 local function Paint(b)
     b.mark:SetShown(b.selected and true or false)
     if b.slot then
@@ -490,6 +499,14 @@ local function Paint(b)
     end
     b.icon:SetDesaturated(lit and true or false)
     if lit then b.icon:SetVertexColor(unpack(lit.color)) else b.icon:SetVertexColor(1, 1, 1) end
+    if b.glyphed then
+        -- (iron) the glyph tinted as its word, the waypoint's colour lit
+        b.icon:SetDesaturated(true)
+        b.icon:SetAlpha(not b.enabled and 0.45 or 1)
+        local g = lit and lit.color or c
+        b.icon:SetVertexColor(g[1] * 1.15, g[2] * 1.15, g[3] * 1.15)
+        if lit then b.label:SetTextColor(g[1], g[2], g[3]) end
+    end
 end
 
 local function Segments(parent, spec)
@@ -522,12 +539,12 @@ local function Segments(parent, spec)
         -- (not placed): as wide as their words until it comes
         -- (OnSizeChanged lays them out again)
         local total = math.floor(self:GetWidth() or 0) - breaks * BREAK + (#shown - 1 - breaks)
-        if spec.engraved then
+        if spec.engraved or spec.iron then
             -- the slots apart, and in from the tray's ends
             total = math.floor(self:GetWidth() or 0) - 2 * SLOT_GAP - breaks * (BREAK + SLOT_GAP)
                 - (#shown - 1 - breaks) * SLOT_GAP
         end
-        local fit = spec.fit or total < #shown * SEG_MIN
+        local fit = spec.fit or spec.iron or total < #shown * SEG_MIN
         local widths = {}
         -- stretched, an icon keeps its own width and the words share the rest
         local words, icons = 0, 0
@@ -537,6 +554,7 @@ local function Segments(parent, spec)
         local share, k = total - icons, 0
         for i, b in ipairs(shown) do
             local inner = b.data.icon and (spec.iconSize or 24) + ICON_PAD or math.ceil(b.label:GetStringWidth()) + (spec.room or SEG_PAD)
+            if b.glyphed then inner = inner + IRON_GLYPH + IRON_GLYPH_GAP end
             if fit or b.data.icon then
                 widths[i] = fit and math.max(SEG_MIN, inner) or inner
             else
@@ -544,23 +562,43 @@ local function Segments(parent, spec)
                 widths[i] = math.floor(k * share / words) - math.floor((k - 1) * share / words)
             end
         end
-        local x = spec.engraved and SLOT_GAP or 0
+        local apart = spec.engraved or spec.iron
+        local x = apart and SLOT_GAP or 0
         self.gaps = {}
         for i, b in ipairs(shown) do
             if i > 1 then
                 if b.data.group ~= shown[i - 1].data.group then
                     table.insert(self.gaps, x)  -- where the gap starts
-                    x = x + BREAK + (spec.engraved and SLOT_GAP or 0)
+                    x = x + BREAK + (apart and SLOT_GAP or 0)
                 else
-                    x = x + (spec.engraved and SLOT_GAP or -1)  -- apart, or the edge shared
+                    x = x + (apart and SLOT_GAP or -1)  -- apart, or the edge shared
                 end
             end
             b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", x, spec.engraved and -SLOT_GAP or 0)
+            b:SetPoint("TOPLEFT", x, apart and -SLOT_GAP or 0)
             b:SetWidth(widths[i])
+            if b.glyphed then
+                -- its glyph and word centred together (as its word now is)
+                b.icon:ClearAllPoints()
+                b.icon:SetPoint("LEFT", b, "CENTER", -math.floor((IRON_GLYPH + IRON_GLYPH_GAP
+                    + math.ceil(b.label:GetStringWidth() or 0)) / 2), 0)
+            end
             x = x + widths[i]
         end
-        if spec.fit then self:SetWidth(math.max(1, x + (spec.engraved and SLOT_GAP or 0))) end
+        if spec.fit then self:SetWidth(math.max(1, x + (apart and SLOT_GAP or 0))) end
+        -- (iron) the last group at the row's far end
+        if spec.iron and #self.gaps > 0 and not spec.fit then
+            -- (from the row's right: its width may not be known yet)
+            local last = shown[#shown].data.group
+            local right = SLOT_GAP
+            for i = #shown, 1, -1 do
+                local b = shown[i]
+                if b.data.group ~= last then break end
+                b:ClearAllPoints()
+                b:SetPoint("TOPRIGHT", self, "TOPRIGHT", -right, -SLOT_GAP)
+                right = right + widths[i] + SLOT_GAP
+            end
+        end
     end
 
     function row:Set(key, state)
@@ -583,9 +621,26 @@ local function Segments(parent, spec)
             local b = self.buttons[i]
             if not b then
                 b = CreateFrame("Button", nil, self)
-                b:SetHeight(spec.engraved and spec.height - 2 * SLOT_GAP or spec.height)
+                b:SetHeight((spec.engraved or spec.iron) and spec.height - 2 * SLOT_GAP or spec.height)
                 local face = b
-                if spec.engraved then
+                if spec.iron then
+                    local I = ns.iron
+                    b.key = I.Key(b, b, "BACKGROUND")
+                    local hl = I.Key(b, b, "HIGHLIGHT")
+                    hl.SetBlendMode("ADD")
+                    hl.SetAlpha(0.22)
+                    b.label = I.Engrave(ns.Text(face, spec.size or 12))
+                    b.glow = b:CreateTexture(nil, "BACKGROUND", nil, -8)
+                    -- held: a gold line along its foot, inside the key's ends
+                    b.mark = CreateFrame("Frame", nil, b)
+                    b.mark:SetAllPoints()
+                    local line = b.mark:CreateTexture(nil, "ARTWORK")
+                    line:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.8)
+                    line:SetHeight(1)
+                    line:SetPoint("BOTTOMLEFT", 8, 3)
+                    line:SetPoint("BOTTOMRIGHT", -8, 3)
+                    b.mark.line = line
+                elseif spec.engraved then
                     b.label = ns.Text(face, spec.size or 12)
                     b.glow = ns.reskin.Slot(b)
                     b.mark = b.slotHeld
@@ -635,7 +690,10 @@ local function Segments(parent, spec)
                 b:SetScript("OnEnter", function(self)
                     local d = self.data
                     local tip = d.tip and d.tip()
-                    if d.icon and d.label then
+                    if d.tipTitle then
+                        ns.Tip(self, spec.tipAt or OutsideTop, { title = d.tipTitle, color = GOLD, wrap = true,
+                            tip and { "body", tip } or nil })
+                    elseif d.icon and d.label then
                         ns.Tip(self, spec.tipAt or OutsideTop, { title = d.label, color = GOLD, wrap = true,
                             tip and { "body", tip } or nil })
                     elseif tip then
@@ -649,6 +707,24 @@ local function Segments(parent, spec)
             b.label:SetText(not d.icon and d.label or "")
             b.icon:SetShown(d.icon and true or false)
             if d.icon then b.icon:SetTexture(ns.media .. "strips\\" .. d.icon) end
+            b.glyphed = spec.iron and d.glyph and true or nil
+            if spec.iron then
+                -- the glyph and its word, the pair centred in the key
+                b.icon:ClearAllPoints()
+                b.label:ClearAllPoints()
+                if d.glyph then
+                    b.icon:SetTexture(ns.media .. "strips\\" .. d.glyph)
+                    b.icon:SetSize(IRON_GLYPH, IRON_GLYPH)
+                    b.icon:Show()
+                    b.icon:SetPoint("LEFT", b, "CENTER", -math.floor((IRON_GLYPH + IRON_GLYPH_GAP
+                        + math.ceil(b.label:GetStringWidth() or 0)) / 2), 0)
+                    b.label:SetPoint("LEFT", b.icon, "RIGHT", IRON_GLYPH_GAP, 0)
+                else
+                    b.icon:SetSize(spec.iconSize or 24, spec.iconSize or 24)
+                    b.icon:SetPoint("CENTER")
+                    b.label:SetPoint("CENTER")
+                end
+            end
             b.selected, b.enabled, b.shown, b.color = d.selected and true or false, d.enabled ~= false,
                 d.shown ~= false, d.color
             b.lit = d.lit
@@ -1528,6 +1604,10 @@ function ns.Window(spec)
         end
         local text, c = head.Text()
         c = c or GOLD
+        -- (2026-12-06, the user's: the quest page's head "colour mismatching")
+        -- in iron the title the band's gold, as every iron window's
+        if chrome.iron then c = GOLD end
+        b.headColor = c
         b.headText:SetText(text or "")
         b.headText:SetTextColor(c[1], c[2], c[3])
         b.headText:ClearAllPoints()
@@ -2407,9 +2487,39 @@ function ns.Window(spec)
         if grip then
             grip:ClearAllPoints()
             grip:SetPoint("BOTTOMRIGHT", IRON_FOOT.grip[1], IRON_FOOT.grip[2])
+            -- (2026-12-06, the user's: "improved bottom-right corner handle
+            -- style") the gold corner gone: six pits cut in the plate's end in
+            -- a triangle, each dark with a lit lip under it; gold under the
+            -- pointer
+            for _, t in ipairs({ grip:GetRegions() }) do Park(t) end
+            grip.pits = {}
+            local STEP_ = 4
+            for row = 0, 2 do
+                for col = 0, row do
+                    local x, y = -(col * STEP_ + 1), (2 - row) * STEP_ + 2
+                    local lip = grip:CreateTexture(nil, "ARTWORK", nil, 0)
+                    lip:SetSize(2, 2)
+                    lip:SetPoint("BOTTOMRIGHT", x + 1, y - 1)
+                    lip:SetColorTexture(1, 0.94, 0.82, 0.16)
+                    local pit = grip:CreateTexture(nil, "ARTWORK", nil, 1)
+                    pit:SetSize(2, 2)
+                    pit:SetPoint("BOTTOMRIGHT", x, y)
+                    pit:SetColorTexture(0.02, 0.02, 0.02, 0.95)
+                    table.insert(grip.pits, { pit = pit, lip = lip })
+                end
+            end
+            local function Lit(on)
+                for _, p_ in ipairs(grip.pits) do
+                    if on then p_.lip:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.9)
+                    else p_.lip:SetColorTexture(1, 0.94, 0.82, 0.16) end
+                end
+            end
+            grip:HookScript("OnEnter", function() Lit(true) end)
+            grip:HookScript("OnLeave", function() Lit(false) end)
         end
         -- a key, lit under the pointer (the bags' Sort and cross)
         local function Keyed(b)
+            if b.glow then Park(b.glow) end         -- the box's white wash: the key's own lights it
             b.ironSeat = I.Seat(b, b)
             b.ironKey = I.Key(b, b, "BACKGROUND")
             local hl = I.Key(b, b, "HIGHLIGHT")
@@ -2473,7 +2583,45 @@ function ns.Window(spec)
         end
         -- the head: its middle the band's, short of the cross by a gap; its
         -- step the band's (the shell's parked), the turning keys at its end
+        -- the band's step at its left: under the dropdown's medallion; with
+        -- none (a page's own head, the quest page's) the band runs whole,
+        -- its gold line from the rim
+        local rimX = I.RIM_IN or 6
+        function iron.Stepped(on)
+            iron.band.step:SetShown(on)
+            iron.band.hair:SetPoint("TOPLEFT", on and I.STEP_X or rimX, -(I.HEAD_H - 1))
+        end
+        -- (2026-12-06, the user's: the quest page's head, "fix colour
+        -- mismatching and mouseover highlight ugliness") a page's own head
+        -- (its tab) on the band as the dropdown's: its middle the band's,
+        -- short of the cross; no box, no white wash: under the pointer its
+        -- words brighter; engraved
+        function iron.Tab(b)
+            iron.Stepped(false)
+            -- (2026-12-06, the user's: "fix cross button clipping") the tabs'
+            -- layout sets the cross as tall as their row: back to the band's key
+            iron.Corner()
+            local dy = I.HEAD_MID - TAB / 2
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", rimX + 2, -dy)
+            b:SetPoint("TOPRIGHT", -(IRON_KEY.right + IRON_KEY.w + IRON_KEY.apart), -dy)
+            if b.ironTab then return end
+            b.ironTab = true
+            if b.glow then Park(b.glow) end
+            if b.edge then Park(b.edge) end
+            if b.well then Park(b.well) end
+            if b.mark then b.mark:SetAlpha(0) end
+            I.Engrave(b.headText)
+            b:HookScript("OnEnter", function(self)
+                if self.headText then self.headText:SetTextColor(1, 0.94, 0.82) end
+            end)
+            b:HookScript("OnLeave", function(self)
+                local c = self.headColor or GOLD
+                if self.headText then self.headText:SetTextColor(c[1], c[2], c[3]) end
+            end)
+        end
         function iron.Head(h)
+            iron.Stepped(true)
             local dy = I.HEAD_MID - TAB / 2
             h:ClearAllPoints()
             h:SetPoint("TOPLEFT", 0, -dy)
@@ -2898,6 +3046,7 @@ function ns.Window(spec)
         end
         for i = n + 1, #tabs do tabs[i]:Hide() end
         Under(#second > 0 and 2 or 1)
+        if chrome.iron and n == 1 and tabs[1].page.head and not tabs[1].item then chrome.iron.Tab(tabs[1]) end
     end
 
     -- Which pages are there now: a page that has come is built, one that

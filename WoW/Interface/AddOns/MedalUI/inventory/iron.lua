@@ -57,6 +57,7 @@ local STEP_X = 66               -- where the step's slant meets the band (gen_ba
 local END_W = 15                                -- the band's ends, their corners cut (head-end)
 -- the band as it shows, the rim over its top: its middle, down from the top
 I.UA, I.HEAD_H, I.STEP = UA, HEAD_H, STEP_TOP
+I.STEP_X, I.RIM_IN = STEP_X, RIM / UA          -- (the shell: the gold line's start with the step, and without)
 I.HEAD_MID = (RIM / UA + HEAD_H - 1) / 2
 
 local function Tex(owner, layer, sub, file)
