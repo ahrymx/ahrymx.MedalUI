@@ -8229,6 +8229,19 @@ if barPass then
             T.food = saved.food
             sp.Draw()
             spare("drinking")
+            -- (2026-12-06, the user's report) the aura read raising, as the
+            -- game's does while the auras are secret: no error out of the row
+            do
+                local ub = UnitBuff
+                C_UnitAuras = { GetAuraDataByIndex = function()
+                    error("GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'MedalUI'")
+                end }
+                local ok, err = pcall(sp.Draw)
+                print("spare row auras secret", "drawn=" .. tostring(ok), ok and "" or tostring(err),
+                    "key=" .. tostring(sp.key))
+                C_UnitAuras, UnitBuff = nil, ub
+                sp.Draw()
+            end
             -- in combat with a resource shown: the resource keeps the row
             local realCount = strip.Count
             strip.Count = function() return 5 end

@@ -55,17 +55,21 @@ local function SpellName(id)
 end
 
 -- a unit's buffs: name and expiry, plain numbers only (a secret is no buff
--- the row can time)
+-- the row can time). The read is pcalled, as everywhere else (console/
+-- auras.lua, strips/buffs.lua): while the auras are secret (a fight) the
+-- client raises rather than answers ("Auras cannot be accessed when secret
+-- while tainted", 2026-12-06, 172 of them, one per UNIT_AURA); then there is
+-- nothing to time, and the row shows its next thing.
 local function Buffs(unit, fn)
     for i = 1, 40 do
         local name, duration, expires
         if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
-            local a = C_UnitAuras.GetAuraDataByIndex(unit, i, "HELPFUL")
-            if not a then return end
+            local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HELPFUL")
+            if not (ok and a) then return end
             name, duration, expires = a.name, a.duration, a.expirationTime
         elseif UnitBuff then
-            local n, _, _, _, d, e = UnitBuff(unit, i)
-            if not n then return end
+            local ok, n, _, _, _, d, e = pcall(UnitBuff, unit, i)
+            if not (ok and n) then return end
             name, duration, expires = n, d, e
         else
             return
