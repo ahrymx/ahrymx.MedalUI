@@ -1316,6 +1316,69 @@ ns.On("GUILD_ROSTER_UPDATE", function()
         if not Mine(name) then Saw(KeyOf(name), level) end
     end
 end)
+-- (2026-12-06, the user's: "guild members levels not updating in chat lvl
+-- tags") the game sends the roster only when it is asked for: asked for
+-- after login, on a guild line (at most every ROSTER_ASK seconds), and
+-- every ROSTER_EVERY while in a guild; a level risen comes with it
+local ROSTER_ASK, ROSTER_EVERY = 30, 120
+local asked = -math.huge
+local function AskRoster()
+    if not (IsInGuild and IsInGuild()) then return end
+    local now = GetTime()
+    if now - asked < ROSTER_ASK then return end
+    asked = now
+    if C_GuildInfo and C_GuildInfo.GuildRoster then C_GuildInfo.GuildRoster()
+    elseif GuildRoster then GuildRoster() end
+end
+ns.chatAskRoster = AskRoster
+ns.On("PLAYER_LOGIN", function()
+    if not C_Timer then return end
+    C_Timer.After(5, AskRoster)
+    if C_Timer.NewTicker then C_Timer.NewTicker(ROSTER_EVERY, AskRoster) end
+end)
+ns.On("CHAT_MSG_GUILD", AskRoster)
+ns.On("CHAT_MSG_OFFICER", AskRoster)
+-- /who of one player answers in a line, not the who list: "[Name]: Level
+-- 50 Gnome Mage <Guild> - Zone" (the game's WHO_LIST_FORMAT, and its
+-- _GUILD_ one), its level read from it
+local whoLines
+local function WhoPatterns()
+    if whoLines then return whoLines end
+    whoLines = {}
+    for _, f in ipairs({ WHO_LIST_GUILD_FORMAT, WHO_LIST_FORMAT }) do
+        if type(f) == "string" then
+            -- the format's numbered or plain slots, in order: the first %s
+            -- the link's name, the %d the level
+            local order, n = {}, 0
+            -- the slots (%s, %d, %1$s) marked first, the rest escaped, then
+            -- the marks made captures
+            local pat = f:gsub("%%(%d*)%$?([sd])", function(_, kind)
+                n = n + 1
+                order[n] = kind
+                return kind == "d" and "\001" or "\002"
+            end)
+            pat = pat:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+            pat = pat:gsub("\001", "(%%d+)"):gsub("\002", "(.-)")
+            table.insert(whoLines, { pat = "^" .. pat .. "$", order = order })
+        end
+    end
+    return whoLines
+end
+ns.On("CHAT_MSG_SYSTEM", function(_, text)
+    if type(text) ~= "string" or ns.IsSecret(text) or not text:find("|Hplayer:", 1, true) then return end
+    for _, w in ipairs(WhoPatterns()) do
+        local got = { text:match(w.pat) }
+        if #got > 0 then
+            local name, level
+            for i, kind in ipairs(w.order) do
+                if kind == "d" and not level then level = tonumber(got[i])
+                elseif kind == "s" and not name then name = got[i] end
+            end
+            if name and level and not Mine(name) then Saw(KeyOf(name), level) end
+            return
+        end
+    end
+end)
 ns.On("FRIENDLIST_UPDATE", function()
     for i = 1, C_FriendList.GetNumFriends() do
         local info = C_FriendList.GetFriendInfoByIndex(i)

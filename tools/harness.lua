@@ -14836,6 +14836,36 @@ if stripsPass then
             chatSenders[109], guidInfo["G-Aow"], ns.chatLevels.Aowyn = nil, nil, nil
             harnessGuild = was
         end
+        -- (2026-12-06, the user's: guild members' levels not updating) the
+        -- roster asked for on a guild line, not again within the half
+        -- minute; /who's one-line answer read for its level
+        do
+            local inGuild, gi, asks, clock = IsInGuild, C_GuildInfo, 0, now
+            IsInGuild = function() return true end
+            C_GuildInfo = { GuildRoster = function() asks = asks + 1 end }
+            hear("CHAT_MSG_GUILD", "ding 50", "Meister-MedalUI")
+            hear("CHAT_MSG_GUILD", "gz", "Caera-MedalUI")
+            local first = asks
+            now = now + 31
+            hear("CHAT_MSG_OFFICER", "later", "Caera-MedalUI")
+            print("chat roster asked", "first=" .. first, "after a half minute=" .. asks)
+            IsInGuild = function() return false end
+            now = now + 31
+            hear("CHAT_MSG_GUILD", "no guild", "Caera-MedalUI")
+            print("chat roster not in a guild", "asks=" .. asks)
+            IsInGuild, C_GuildInfo, now = inGuild, gi, clock
+            local wl, wg = WHO_LIST_FORMAT, WHO_LIST_GUILD_FORMAT
+            WHO_LIST_FORMAT = "|Hplayer:%s|h[%s]|h: Level %d %s %s - %s"
+            WHO_LIST_GUILD_FORMAT = "|Hplayer:%s|h[%s]|h: Level %d %s %s <%s> - %s"
+            ns.chatLevels.Meister = 45
+            hear("CHAT_MSG_SYSTEM", "|Hplayer:Meister-MedalUI|h[Meister]|h: Level 50 Gnome Mage <Order of Theramore> - Stormwind City")
+            hear("CHAT_MSG_SYSTEM", "|Hplayer:Solo-Other|h[Solo-Other]|h: Level 12 Orc Rogue - Durotar")
+            hear("CHAT_MSG_SYSTEM", "Meister has come online.")
+            print("chat /who line", "Meister=" .. tostring(ns.chatLevels.Meister),
+                "Solo-Other=" .. tostring(ns.chatLevels["Solo-Other"]))
+            ns.chatLevels.Meister, ns.chatLevels["Solo-Other"] = nil, nil
+            WHO_LIST_FORMAT, WHO_LIST_GUILD_FORMAT = wl, wg
+        end
         ns.SetOption("chatLevels", false)
         names_("no levels")
         ns.SetOption("chatLevels", true)
