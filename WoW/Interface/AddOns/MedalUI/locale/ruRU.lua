@@ -3910,3 +3910,17 @@ L["Training Dummy"] = "Тренировочный манекен"
 -- talents dragged to the bars (spells/talents.lua)
 L["Drag to an action bar."] = "Перетащите на панель команд."
 L["Drag to an action bar: not in combat."] = "Перетащите на панель команд: не в бою."
+
+-- the meter window's foot (strips/meterwindow.lua)
+L["Copy Result"] = "Копировать итог"
+L["Ctrl+C to copy, Escape to close."] = "Ctrl+C — копировать, Escape — закрыть."
+L["Show %s."] = "Показать: %s."
+L["After the fight: its numbers are hidden in it."] = "После боя: в бою цифры скрыты."
+L["The fight, every member and the chosen one's spells, as text to copy."] = "Бой, все участники и заклинания выбранного — текстом для копирования."
+L["Copy"] = "Копировать"
+L["Dmg"] = "Урон"
+L["Heal"] = "Исцел."
+L["Abs"] = "Погл."
+L["Kicks"] = "Прерыв."
+L["Disp"] = "Рассеив."
+L["Avoid"] = "Избег."

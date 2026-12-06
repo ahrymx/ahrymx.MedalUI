@@ -12906,6 +12906,61 @@ if sidePass then
             state("in combat")
             inCombat = false
             print("meter window asked in combat", table.concat(meter.asked, " "))
+            -- (2026-12-06, the user's) the foot's keys: a kind each, Copy
+            -- Result at the end; a kind's key shows it; the copy's lines
+            do
+                local band = MW.band
+                local keys = {}
+                for _, k in ipairs(band.buttons or {}) do
+                    if k.shown ~= false then
+                        table.insert(keys, (k.selected and "*" or "") .. tostring(k.label and k.label.text or k.key)
+                            .. (k.enabled == false and "(off)" or ""))
+                    end
+                end
+                print("meter window foot", table.concat(keys, " "))
+                do
+                    local at = {}
+                    for _, k in ipairs(band.buttons or {}) do
+                        local r = resolve(k)
+                        table.insert(at, string.format("%s %.0f-%.0f", tostring(k.label.text), r[1], r[3]))
+                    end
+                    local br = resolve(band)
+                    print("meter window foot at", string.format("band %.0f-%.0f", br[1], br[3]), table.concat(at, " "))
+                    -- wider: the whole words back
+                    local win = MW.window.window
+                    local w0 = win:GetWidth()
+                    win:SetWidth(900)
+                    band.scripts.OnSizeChanged(band)
+                    print("meter window foot wide", "tier=" .. tostring(MW.Tier()), tostring(band.byKey.copy.label.text),
+                        tostring(band.byKey.interrupts.label.text), "*" .. tostring(band.byKey.damage.selected))
+                    win:SetWidth(480)
+                    band.scripts.OnSizeChanged(band)
+                    local last = band.buttons[#band.buttons]
+                    print("meter window foot narrow", "tier=" .. tostring(MW.Tier()), tostring(band.byKey.interrupts.label.text),
+                        string.format("copy ends %.0f, band %.0f", resolve(last)[3], resolve(band)[3]))
+                    win:SetWidth(w0)
+                    band.scripts.OnSizeChanged(band)
+                end
+                local heal = band.byKey.healing
+                heal.scripts.OnClick(heal, "LeftButton")
+                state("foot: Healing")
+                local dmg = band.byKey.damage
+                dmg.scripts.OnClick(dmg, "LeftButton")
+                print("meter window copy text", (MW.Result():gsub("\n", " / ")))
+                local c = band.byKey.copy
+                c.scripts.OnClick(c, "LeftButton")
+                local cp = MW.copy
+                print("meter window copy plate", "shown=" .. tostring(cp and cp.catcher.shown),
+                    "focus=" .. tostring(cp and cp.box:HasFocus()), "highlighted=" .. tostring(cp and cp.box.highlighted),
+                    "same=" .. tostring(cp and cp.box.text == MW.Result()))
+                if cp then cp.box.scripts.OnEscapePressed(cp.box) end
+                print("meter window copy closed", "shown=" .. tostring(cp and cp.catcher.shown))
+                inCombat = true
+                MW.Refresh()
+                print("meter window copy in combat", "enabled=" .. tostring(band.byKey.copy.enabled),
+                    "lines=" .. tostring(MW.Lists and select(2, MW.Lists()).lines ~= nil))
+                inCombat = false
+            end
             -- a reset: back to the current fight
             fire("DAMAGE_METER_RESET")
             state("after a reset")

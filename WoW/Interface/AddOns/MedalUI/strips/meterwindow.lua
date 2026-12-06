@@ -27,6 +27,15 @@
 -- meter's iron look (strips/meter.lua): the icon in a socket, the name
 -- over a groove its bar fills, in the class's colour.
 --
+-- (2026-12-06, the user's: "the foot should become a button row. A button
+-- for each type of meter, and on the opposite side: Copy Result") the foot
+-- plate a row of iron keys (the quest page's, ns.window.Segments' iron): a
+-- key for each of the meter's kinds (the one shown lit; the members'
+-- heading still steps them), and at the far end Copy Result: the fight,
+-- what is shown and every member, then the chosen member's spells, as
+-- plain lines on a small iron plate, selected for Ctrl+C. Out of combat
+-- only (the numbers and names are secret in it).
+--
 -- In combat the numbers and names are secret: they go to the bars and the
 -- font strings as they come, never compared or added up. The shares and
 -- the clocks are out of combat only; a member is lit by their GUID only
@@ -45,6 +54,11 @@ local TEXT = ns.colors.text
 
 local HEAD, FIGHT, GAP, SPLIT = 20, 20, 3, 14
 local INSET = 7                 -- a list's rows in from its well's edge
+local GRIP_ROOM = 28            -- the foot's keys clear of the size grip (the quest page's)
+local KEY_GAP, BREAK = 3, 4     -- the iron keys' gaps (window/shell.lua's Segments)
+-- the kinds' words where the foot is narrow
+local SHORT = { damage = Tr["Dmg"], healing = Tr["Heal"], absorbs = Tr["Abs"], interrupts = Tr["Kicks"],
+    dispels = Tr["Disp"], taken = Tr["Taken"], avoidable = Tr["Avoid"] }
 local APART = 14                -- the fights' well to the members' heading
 local LEFT = 0.4                -- the left column's share of the width
 
@@ -282,6 +296,15 @@ local function DrawMembers()
     members.empty:SetText(not ok and (reason ~= "" and reason or Tr["The meter is not available here."])
         or Tr["No one in this fight."])
     local whole = M.Whole(sources)
+    -- every member as a plain line, for Copy Result (none while any is secret)
+    members.lines = {}
+    for i, src in ipairs(sources) do
+        local amount = rate and src.amountPerSecond or src.totalAmount
+        if not (Plain(src.name) and Plain(amount)) then members.lines = nil break end
+        local share = whole and Plain(src.totalAmount) and src.totalAmount / whole
+        table.insert(members.lines, string.format("%d. %s  %s%s", i, src.name, M.Short(amount),
+            share and string.format(" (%d%%)", math.floor(share * 100 + 0.5)) or ""))
+    end
     for i = 1, members.shown do
         local r, src = members.rows[i], sources[members.first + i]
         r.src = src
@@ -329,6 +352,18 @@ local function DrawSpells(sources)
     spells.empty:SetText(chosen.guid == nil and Tr["Click a member for their spells."]
         or Tr["Nothing for them in this fight."])
     local whole = b and Plain(b.totalAmount) and b.totalAmount > 0 and b.totalAmount or nil
+    spells.note = note
+    spells.lines = {}
+    for _, sp in ipairs(list) do
+        local amount = rate and sp.amountPerSecond or sp.totalAmount
+        local name = Plain(sp.spellID) and (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(sp.spellID)
+            or GetSpellInfo and (GetSpellInfo(sp.spellID))) or nil
+        if not (name and Plain(amount)) then spells.lines = nil break end
+        if Plain(sp.creatureName) and sp.creatureName ~= "" then name = name .. " (" .. sp.creatureName .. ")" end
+        local share = whole and Plain(sp.totalAmount) and sp.totalAmount / whole
+        table.insert(spells.lines, string.format("  %s  %s%s", name, M.Short(amount),
+            share and string.format(" (%d%%)", math.floor(share * 100 + 0.5)) or ""))
+    end
     for i = 1, spells.shown do
         local r, sp = spells.rows[i], list[spells.first + i]
         local name, icon
@@ -384,6 +419,7 @@ local function Layout()
     spells.frame:SetSize(w - lw - SPLIT, h)
     fights.height, members.height, spells.height = fh, h - fh - APART, h
     dirty = true
+    if MW.Fit then MW.Fit() end
 end
 
 local function Refresh()
@@ -393,12 +429,109 @@ local function Refresh()
     DrawFights()
     local sources = DrawMembers()
     DrawSpells(sources)
+    if MW.band then
+        local shown = chosen.metric or ns.db.meterLeft
+        for _, m in ipairs(ns.METER_METRICS) do MW.band:Set(m[1], { selected = m[1] == shown }) end
+        MW.band:Set("copy", { enabled = not InCombatLockdown() })
+    end
     MW.drawn = (MW.drawn or 0) + 1
 end
 MW.Refresh = Refresh
 
 -- ------------------------------------------------------------ the window
-local function Build(b)
+-- ------------------------------------------------------------ copying
+-- the result as plain lines: the fight, what is shown, every member; the
+-- chosen member's spells under them
+local function Result()
+    local m = Metric()
+    local _, rate = M.Asked(m)
+    local name, time = FightWords()
+    local out = { string.format("%s — %s%s", rate and m.rateName or m.name, tostring(name or ""),
+        time and (" (" .. time .. ")") or "") }
+    for _, l in ipairs(members.lines or {}) do table.insert(out, l) end
+    if chosen.name and Plain(chosen.name) and spells.lines and #spells.lines > 0 then
+        table.insert(out, "")
+        table.insert(out, chosen.name .. ((spells.note and spells.note ~= "") and (": " .. spells.note) or ""))
+        for _, l in ipairs(spells.lines) do table.insert(out, l) end
+    end
+    return table.concat(out, "\n")
+end
+MW.Result = Result
+
+-- a small iron plate over the window: the lines in a well, selected; Ctrl+C
+-- copies and closes it, Escape or a click outside closes it
+local copy
+local function Copy()
+    if InCombatLockdown() or not (members.lines or spells.lines) then return end
+    local I = ns.iron
+    if not copy then
+        local catcher = CreateFrame("Button", nil, UIParent)
+        catcher:SetAllPoints(UIParent)
+        catcher:SetFrameStrata("FULLSCREEN_DIALOG")
+        catcher:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        catcher:Hide()
+        local f = CreateFrame("Frame", "MedalUIMeterCopy", catcher)
+        f:SetFrameLevel(catcher:GetFrameLevel() + 5)
+        f:SetSize(380, 300)
+        f:EnableMouse(true)
+        f:SetClampedToScreen(true)
+        f.plate = I.Box(f)
+        f.title = I.Engrave(ns.Text(f, 13))
+        f.title:SetPoint("TOPLEFT", 16, -15)
+        f.title:SetTextColor(unpack(GOLD))
+        f.title:SetText(Tr["Copy Result"])
+        f.hint = I.Engrave(ns.PlainText(f, 10))
+        f.hint:SetPoint("TOPRIGHT", -16, -17)
+        f.hint:SetTextColor(unpack(DIM))
+        f.hint:SetText(Tr["Ctrl+C to copy, Escape to close."])
+        local page = CreateFrame("Frame", nil, f)
+        page:SetPoint("TOPLEFT", 14, -38)
+        page:SetPoint("BOTTOMRIGHT", -14, 14)
+        f.sunk = I.Sunk(f, page)
+        local scroll = CreateFrame("ScrollFrame", nil, page)
+        scroll:SetPoint("TOPLEFT", 8, -8)
+        scroll:SetPoint("BOTTOMRIGHT", -8, 8)
+        local box = CreateFrame("EditBox", nil, scroll)
+        box:SetMultiLine(true)
+        box:SetAutoFocus(false)
+        box:SetMaxLetters(0)
+        box:SetFont(ns.font, 11, "")
+        box:SetTextColor(unpack(TEXT))
+        box:SetWidth(380 - 28 - 16)
+        scroll:SetScrollChild(box)
+        scroll:EnableMouseWheel(true)
+        scroll:SetScript("OnMouseWheel", function(self, delta)
+            local max = self:GetVerticalScrollRange() or 0
+            self:SetVerticalScroll(math.max(0, math.min(max, self:GetVerticalScroll() - delta * 28)))
+        end)
+        copy = { catcher = catcher, frame = f, box = box }
+        function copy.Close()
+            box:ClearFocus()
+            catcher:Hide()
+        end
+        catcher:SetScript("OnClick", copy.Close)
+        -- read only: a key that would change it puts it back
+        box:SetScript("OnTextChanged", function(self, user)
+            if user then self:SetText(copy.text or ""); self:HighlightText() end
+        end)
+        box:SetScript("OnEscapePressed", copy.Close)
+        box:SetScript("OnKeyDown", function(_, key)
+            if key == "C" and IsControlKeyDown() then C_Timer.After(0, copy.Close) end
+        end)
+        MW.copy = copy
+    end
+    copy.text = Result()
+    local f = copy.frame
+    f:ClearAllPoints()
+    f:SetPoint("BOTTOMRIGHT", W.window, "BOTTOMRIGHT", -12, 40)
+    copy.catcher:Show()
+    copy.box:SetText(copy.text)
+    copy.box:SetFocus()
+    copy.box:HighlightText()
+end
+MW.Copy = Copy
+
+local function Build(b, _, band)
     body = b
     left = CreateFrame("Frame", nil, b)
     left:SetPoint("TOPLEFT")
@@ -455,6 +588,67 @@ local function Build(b)
         dirty = true
     end)
     for _, key in ipairs({ "meterRate", "meterStyle" }) do ns.OnSetting(key, Dirty) end
+    -- the foot: a key for each kind, Copy Result at the far end. A narrow
+    -- window takes shorter words (WORDS: Copy, then the kinds' short ones)
+    if band then
+        local function Items(tier)
+        local items = {}
+        for _, mm in ipairs(ns.METER_METRICS) do
+            local key = mm[1]
+            local def = M.METRIC[key]
+            local label = tier >= 2 and SHORT[key] or def.short or def.name
+            table.insert(items, { key = key, label = label, group = "kinds", click = function()
+                chosen.metric = key
+                members.first = 0
+                dirty = true
+                Refresh()
+            end, tip = function()
+                local _, rate = M.Asked(def)
+                return format(Tr["Show %s."], rate and def.rateName or def.name)
+            end })
+        end
+        table.insert(items, { key = "copy", label = tier >= 1 and Tr["Copy"] or Tr["Copy Result"], group = "copy",
+            click = Copy, tipTitle = Tr["Copy Result"], tip = function()
+                return InCombatLockdown() and Tr["After the fight: its numbers are hidden in it."]
+                    or Tr["The fight, every member and the chosen one's spells, as text to copy."]
+            end })
+        return items
+        end
+        local row = ns.window.Segments(band, { height = 24, iron = true, size = 12, room = 22, items = Items(0) })
+        row:SetPoint("LEFT", 4, 0)
+        row:SetPoint("RIGHT", -GRIP_ROOM, 0)
+        MW.band = row
+        -- the keys' widths against the row's: the first tier that fits
+        local tier, fitting, fitWidth = 0, false, nil
+        local function Need()
+            local need, n = 2 * KEY_GAP + BREAK, 0
+            for _, k in ipairs(row.buttons) do
+                if k:IsShown() then need, n = need + (k:GetWidth() or 0), n + 1 end
+            end
+            return need + math.max(0, n - 2) * KEY_GAP
+        end
+        local function Fit()
+            if fitting then return end
+            fitting = true
+            local w = math.floor(row:GetWidth() or 0)
+            -- (sized by its anchors, not measured yet: its edges)
+            if w <= 0 and row:GetRight() and row:GetLeft() then w = math.floor(row:GetRight() - row:GetLeft()) end
+            if w > 0 and w ~= fitWidth then
+                fitWidth = w
+                local was = tier
+                -- from the whole words: a wider window has them back
+                for t = 0, 2 do
+                    if t ~= tier then tier = t; row:Fill(Items(t)); row:Layout() end
+                    if Need() <= w then break end
+                end
+                if tier ~= was then Refresh() end
+            end
+            fitting = false
+        end
+        row:HookScript("OnSizeChanged", Fit)
+        MW.Fit = Fit
+        MW.Tier = function() return tier end
+    end
     Layout()
 end
 
@@ -472,9 +666,9 @@ local function Window()
         Lifted = function() return {} end,
     }
     page = { key = "meter", label = Tr["Meter"], heading = Tr["Meter"], glyph = "side-rate", order = 1,
-        flex = true, height = 240,
+        flex = true, height = 240, bandUsed = true,
         Available = function() return DM ~= nil and DM.GetCombatSessionFromType ~= nil end,
-        Build = function(b) Build(b) end,
+        Build = function(b, foot, band) Build(b, foot, band) end,
         Refresh = function() dirty = true end,
         Showing = function() dirty = true end,
     }
