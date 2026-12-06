@@ -747,7 +747,7 @@ local function Window()
             end)
             -- (2026-12-06, the user's pick D of /workspace/questfoot-sheet.png)
             -- keys fitted to a glyph and a word each, Abandon apart at the end
-            band = ns.window.Segments(margin, { height = 24, iron = true, size = 11, room = 22, items = {
+            band = ns.window.Segments(margin, { height = 24, iron = true, size = 12, room = 22, items = {
                 { key = "track", label = Tr["Track"], glyph = "track", group = "do", click = function()
                     local q = qp.quest
                     if not q then return end

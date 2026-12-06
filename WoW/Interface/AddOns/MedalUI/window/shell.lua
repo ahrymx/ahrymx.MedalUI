@@ -475,7 +475,7 @@ ns.window.Button = Button
 local SEG_PAD, SEG_MIN, BREAK = 20, 36, 4       -- a fit button's room past its word, its least; the gap between groups
 local ICON_PAD = 12                              -- a fit button's room past its icon
 local SLOT_GAP = 3                               -- engraved: between slots, and round them
-local IRON_GLYPH, IRON_GLYPH_GAP = 12, 5         -- iron: a key's glyph, and from it to its word
+local IRON_GLYPH, IRON_GLYPH_GAP = 14, 5         -- iron: a key's glyph, and from it to its word (pick 3 of questfoot-type-sheet.png)
 local function Paint(b)
     b.mark:SetShown(b.selected and true or false)
     if b.slot then
@@ -554,7 +554,11 @@ local function Segments(parent, spec)
         local share, k = total - icons, 0
         for i, b in ipairs(shown) do
             local inner = b.data.icon and (spec.iconSize or 24) + ICON_PAD or math.ceil(b.label:GetStringWidth()) + (spec.room or SEG_PAD)
-            if b.glyphed then inner = inner + IRON_GLYPH + IRON_GLYPH_GAP end
+            if b.glyphed then
+                b.compact = nil
+                b.label:Show()
+                inner = inner + IRON_GLYPH + IRON_GLYPH_GAP
+            end
             if fit or b.data.icon then
                 widths[i] = fit and math.max(SEG_MIN, inner) or inner
             else
@@ -563,6 +567,26 @@ local function Segments(parent, spec)
             end
         end
         local apart = spec.engraved or spec.iron
+        -- (iron) more than the row holds (a narrow window, a longer word):
+        -- the keys before the last group drop their words, from the
+        -- nearest it, their glyphs kept (their tooltips name them)
+        local room_ = math.floor(self:GetWidth() or 0)
+        if spec.iron and not spec.fit and room_ > 0 then
+            local need = 2 * SLOT_GAP + (#shown - 1) * SLOT_GAP + breaks * BREAK
+            for i = 1, #shown do need = need + widths[i] end
+            local last = shown[#shown].data.group
+            for i = #shown, 1, -1 do
+                if need <= room_ then break end
+                local b = shown[i]
+                if b.glyphed and b.data.group ~= last then
+                    local slim = IRON_GLYPH + ICON_PAD
+                    need = need - (widths[i] - slim)
+                    widths[i] = slim
+                    b.compact = true
+                    b.label:Hide()
+                end
+            end
+        end
         local x = apart and SLOT_GAP or 0
         self.gaps = {}
         for i, b in ipairs(shown) do
@@ -578,10 +602,15 @@ local function Segments(parent, spec)
             b:SetPoint("TOPLEFT", x, apart and -SLOT_GAP or 0)
             b:SetWidth(widths[i])
             if b.glyphed then
-                -- its glyph and word centred together (as its word now is)
+                -- its glyph and word centred together (as its word now is);
+                -- compact, the glyph alone
                 b.icon:ClearAllPoints()
-                b.icon:SetPoint("LEFT", b, "CENTER", -math.floor((IRON_GLYPH + IRON_GLYPH_GAP
-                    + math.ceil(b.label:GetStringWidth() or 0)) / 2), 0)
+                if b.compact then
+                    b.icon:SetPoint("CENTER")
+                else
+                    b.icon:SetPoint("LEFT", b, "CENTER", -math.floor((IRON_GLYPH + IRON_GLYPH_GAP
+                        + math.ceil(b.label:GetStringWidth() or 0)) / 2), 0)
+                end
             end
             x = x + widths[i]
         end
@@ -629,7 +658,7 @@ local function Segments(parent, spec)
                     local hl = I.Key(b, b, "HIGHLIGHT")
                     hl.SetBlendMode("ADD")
                     hl.SetAlpha(0.22)
-                    b.label = I.Engrave(ns.Text(face, spec.size or 12))
+                    b.label = I.Cut(ns.Text(face, spec.size or 12))
                     b.glow = b:CreateTexture(nil, "BACKGROUND", nil, -8)
                     -- held: a gold line along its foot, inside the key's ends
                     b.mark = CreateFrame("Frame", nil, b)
@@ -690,8 +719,8 @@ local function Segments(parent, spec)
                 b:SetScript("OnEnter", function(self)
                     local d = self.data
                     local tip = d.tip and d.tip()
-                    if d.tipTitle then
-                        ns.Tip(self, spec.tipAt or OutsideTop, { title = d.tipTitle, color = GOLD, wrap = true,
+                    if d.tipTitle or self.compact then
+                        ns.Tip(self, spec.tipAt or OutsideTop, { title = d.tipTitle or self.label:GetText(), color = GOLD, wrap = true,
                             tip and { "body", tip } or nil })
                     elseif d.icon and d.label then
                         ns.Tip(self, spec.tipAt or OutsideTop, { title = d.label, color = GOLD, wrap = true,

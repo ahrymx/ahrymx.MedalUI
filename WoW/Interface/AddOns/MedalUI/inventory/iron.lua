@@ -329,6 +329,13 @@ function I.Engrave(fs)
     fs:SetShadowOffset(0, 1)
     return fs
 end
+-- (2026-12-06, the user's pick 3 of /workspace/questfoot-type-sheet.png) a
+-- firmer cut for a key's word: a full dark drop down and right
+function I.Cut(fs)
+    fs:SetShadowColor(0, 0, 0, 1)
+    fs:SetShadowOffset(1, -1)
+    return fs
+end
 
 -- ---------------------------------------------------------------- the head
 -- the step's art: its run (stretched for a wider step) and its slant's end,

@@ -32040,6 +32040,9 @@ if questLogPass then (function()
     r.scripts.OnClick(r, "LeftButton")
     local page = _G.MedalUIQuestPage
     QP.child.w = 400
+    -- (2026-12-06) the foot's row measured by its anchors, as the game does
+    -- (its keys drop their words when they would not fit)
+    QP.band.predict = true
     QP.Refresh()
     -- Escape (the game hides UISpecialFrames' shown frames, the page's
     -- stand-in among them): the floating page closes its own way, and opens
@@ -32752,6 +32755,19 @@ if questLogPass then (function()
     -- Abandon asks once more; the confirm lapses; then twice abandons
     QP.band.byKey.abandon.scripts.OnClick(QP.band.byKey.abandon)
     print("questlog page confirm", segState(QP.band))
+    -- the keys at the window's least width: none over another; the left
+    -- ones' words dropped to make room for "Confirm: abandon"
+    do
+        local out, prev = {}, nil
+        for _, b_ in ipairs(QP.band.buttons) do
+            local r_ = resolve(b_)
+            table.insert(out, string.format("%s%s %.0f-%.0f", tostring(b_.label.text), b_.compact and " (glyph)" or "",
+                r_[1], r_[3]))
+            if prev and r_[1] < prev then table.insert(out, "OVERLAP") end
+            prev = r_[3]
+        end
+        print("questlog page confirm keys", table.concat(out, " | "))
+    end
     for _, fn in ipairs(W.timers) do fn() end
     W.timers = {}
     print("questlog page lapsed", segState(QP.band))
