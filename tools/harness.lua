@@ -37571,7 +37571,37 @@ if cdmPass then (function()
         cw:Hide()
         only("the Cooldown Manager shut")
         if had then cw:Show() end
+        -- (2026-12-06, the user's: hidden icons "have their tooltips appear
+        -- when I mouseover them") the pointer on one: the game's tooltip
+        -- shown, then ours on it: gone while it is out of sight, kept while
+        -- it cools; in combat faded by the secret, whole again on leaving
+        local function hover(tag)
+            GameTooltip:SetOwner(e1, "ANCHOR_RIGHT")
+            GameTooltip:Show()
+            GameTooltip.alpha, GameTooltip.alphaSecret = 1, nil
+            if e1.scripts.OnEnter then e1.scripts.OnEnter(e1) end
+            local shown, a = GameTooltip.shown, GameTooltip.alpha
+            if e1.scripts.OnLeave then e1.scripts.OnLeave(e1) end
+            print("cdm only cooling tooltip " .. tag, "item alpha=" .. tostring(e1.alpha), "shown=" .. tostring(shown),
+                "alpha=" .. tostring(a) .. (GameTooltip.alphaSecret and " (secret)" or ""),
+                "after leaving=" .. tostring(GameTooltip.alpha))
+            GameTooltip:Hide()
+        end
+        e1.Icon:SetDesaturated(false)
+        hover("ready, hidden")
+        e1.Icon:SetDesaturated(true)
+        hover("cooling, shown")
+        s1 = secret()
+        rawset(s1, "v", false)
+        e1.Icon:SetDesaturated(s1)
+        hover("in combat, ready")
+        s1 = secret()
+        rawset(s1, "v", true)
+        e1.Icon:SetDesaturated(s1)
+        hover("in combat, cooling")
         ns.SetOption("cdmEOnlyCooling", false)
+        e1.Icon:SetDesaturated(false)
+        hover("the option off, ready")
         only("off again")
         e1.Icon:SetDesaturated(false)
     end

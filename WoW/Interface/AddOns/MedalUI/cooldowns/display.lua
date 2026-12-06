@@ -512,7 +512,27 @@ local function DressIcon(item, key)
     if item.HookScript then
         -- its tooltip, gone again if this viewer has none
         item:HookScript("OnEnter", function(self)
-            if not Opt(key, "Tips") and GameTooltip and GameTooltip:GetOwner() == self then GameTooltip:Hide() end
+            local tip = GameTooltip
+            if not (tip and tip:GetOwner() == self) then return end
+            if not Opt(key, "Tips") then tip:Hide() return end
+            -- (2026-12-06, the user's: hidden icons "have their tooltips appear
+            -- when I mouseover them") put out of sight by Only while cooling
+            -- down: none. In combat whether it cools is a secret: the tooltip
+            -- faded by it, as the icon is (whole again on leaving)
+            if not d.only then return end
+            local cooling = d.cooling
+            if cooling == nil then cooling = false end
+            if type(cooling) == "boolean" then
+                if not cooling then tip:Hide() end
+            elseif tip.SetAlphaFromBoolean and pcall(tip.SetAlphaFromBoolean, tip, cooling, 1, 0) then
+                d.tipFaded = true
+            end
+        end)
+        item:HookScript("OnLeave", function()
+            if d.tipFaded then
+                d.tipFaded = nil
+                if GameTooltip then GameTooltip:SetAlpha(1) end
+            end
         end)
         -- a buff coming or going: the others close ranks
         local function Moved() if Opt(key, "Gaps") then Arrange(key) end end
