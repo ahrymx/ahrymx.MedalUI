@@ -104,6 +104,14 @@ end
 -- box keeps its place as its header's drag does (a point on the screen,
 -- for every profile), not as Across and Up: dragged, not slid; the popup
 -- its Reset alone. Out of combat, as the header's drag.
+-- (2026-12-06, the user's: the toasts "movable in Edit Mode") Blizzard's
+-- toasts, on their holder (window/toasts.lua): one place for every profile
+table.insert(CONSOLES, {
+    id = "toasts", name = Tr["Toasts"],
+    frame = function() return ns.toastHolder end,
+    place = function() if ns.PlaceToasts then ns.PlaceToasts() end end,
+    minY = -120, maxY = REACH_Y,
+})
 local GROUPS = {
     { "party", Tr["Party frames"], "partyBox" }, { "raid", Tr["Raid frames"], "raidBox" },
     { "boss", Tr["Boss frames"], "bossBox" }, { "arena", Tr["Arena frames"], "arenaBox" },

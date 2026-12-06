@@ -3874,3 +3874,15 @@ L["no weapon buff"] = "нет усиления оружия"
 L["Unhappy"] = "Недоволен"
 L["Content"] = "Спокоен"
 L["Happy"] = "Доволен"
+
+-- (2026-12-06) Interface > Toasts (window/toasts.lua)
+L["Toasts"] = "Всплывающие уведомления"
+L["Iron toasts"] = "Железные уведомления"
+L["Blizzard's toasts (loot, money, recipes, achievements, pets, mounts, toys, dungeons and the rest) on an iron plate: the icon in a socket, the label on a band, the name under it. Untick it for the game's own art."] =
+    "Уведомления Blizzard (добыча, деньги, рецепты, достижения, питомцы, транспорт, игрушки, подземелья и прочее) на железной пластине: значок в гнезде, надпись на полосе, название под ней. Снимите флажок, чтобы вернуть оформление игры."
+L["Also in Edit Mode: drag the Toasts mover. Above the screen's middle they stack down from it, below it up."] =
+    "Также в режиме редактирования: перетащите рамку «Всплывающие уведомления». Выше середины экрана они складываются вниз от неё, ниже — вверх."
+L["Test"] = "Проверка"
+L["Show test toasts"] = "Показать пробные уведомления"
+L["An item, money, a recipe and, where the game has achievements, an achievement, a Feat of Strength and a guild's: to see their look and place."] =
+    "Предмет, деньги, рецепт и, если в игре есть достижения, достижение, подвиг и достижение гильдии: чтобы увидеть их вид и место."

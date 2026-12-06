@@ -2058,6 +2058,24 @@ function ns.OptionPages()
             },
         },
         {
+            -- (2026-12-06, the user's: Blizzard's toasts in the iron, movable
+            -- in Edit Mode; window/toasts.lua) their look, their place, a test
+            id = "toasts", name = Tr["Toasts"], intro = Tr["Shared by every profile."],
+            groups = Concat({
+                Group(Tr["Look"],
+                    Check("toastSkin", Tr["Iron toasts"],
+                        Tr["Blizzard's toasts (loot, money, recipes, achievements, pets, mounts, toys, dungeons and "
+                        .. "the rest) on an iron plate: the icon in a socket, the label on a band, the name under "
+                        .. "it. Untick it for the game's own art."], true)),
+            }, Placed("toasts", Tr["Place"], Tr["Also in Edit Mode: drag the Toasts mover. Above the screen's middle "
+                .. "they stack down from it, below it up."]), {
+                Group(Tr["Test"],
+                    Button(Tr["Show test toasts"], function() if ns.toasts then ns.toasts.Test() end end,
+                        Tr["An item, money, a recipe and, where the game has achievements, an achievement, a Feat of "
+                        .. "Strength and a guild's: to see their look and place."])),
+            }),
+        },
+        {
             -- (2026-12-05, the user's: "move it into its own menu in /mui > Interface") the
             -- drawers and what each rests on (strips/drawer.lua, strips/infocells.lua)
             id = "strips", name = Tr["Corner strips"], intro = Tr["Shared by every profile."],
@@ -2226,7 +2244,7 @@ function ns.OptionCategories()
             items = { "units/general", "units/party", "units/raid", "units/battleground", "units/boss",
                 "units/arena" } },
         { name = Tr["Interface"], glyph = "view-full", scope = Tr["Shared by every profile"],
-            items = { "chat", "side", "strips", "quests", "tray", "windows", "tooltips" } },
+            items = { "chat", "side", "strips", "quests", "tray", "windows", "toasts", "tooltips" } },
         { name = Tr["Extensions"], glyph = "misc", note = Tr["Other addons"], items = { "questiedb", "radial" } },
     }
 end

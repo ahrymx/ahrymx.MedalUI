@@ -80,6 +80,9 @@ zonePass = args[2] == "zone" or args[3] == "zone"   -- a global: the main chunk 
 -- the spells known (Cure Poison, Cure Disease), each type's option and
 -- colour, the Highlights group's note and greyed types, and the aggro glow.
 dispelPass = args[2] == "dispel" or args[3] == "dispel"
+-- "toasts" (2026-12-06): Blizzard's toasts in the iron (window/toasts.lua):
+-- stub toasts of each kind dressed, their place and its stacking down
+toastPass = args[2] == "toasts"
 local savedNoSide = args[3] == "noside"
 local bagsPass = args[2] == "bags"
 local savedNoBags = args[3] == "nobags"
@@ -6695,7 +6698,7 @@ if barPass then
     for _, path in ipairs({ "general", "shared/visibility", "shared/auras", "shared/minimap", "shared/sounds",
         "shared/look", "console/general", "console/layout", "console/bar", "console/paging", "console/cast",
         "console/overhead", "units/general", "units/party", "units/raid", "units/battleground", "units/boss",
-        "units/arena", "chat", "side", "strips", "windows" }) do dump(path) end
+        "units/arena", "chat", "side", "strips", "windows", "toasts" }) do dump(path) end
     -- (2026-12-06, the user's: the hybrid cast bar's options in a menu of
     -- their own) Console > Cast Bars: the row's and the other cast bars'
     -- options, gone from General and Action Bars; the row's greyed with
@@ -25169,6 +25172,202 @@ fire("PLAYER_ENTERING_WORLD")
 tintState("reload in combat")
 inCombat, threatOf = false, nil
 
+-- (2026-12-06, the user's pick C3 of /workspace/toasts-headed-sheet.png)
+-- the toasts: a stub AlertFrame and a toast of each kind as its template
+-- makes it (the keys Blizzard's AlertFrameSystems.xml names), dressed as the
+-- game shows it; what is parked, what is moved onto the plate, the plate's
+-- pieces; the place and the stacking down above the middle
+function ToastPass()
+    local T = ns.toasts
+    function Region:GetObjectType() return self.kind end
+    function Region:GetTextColor() local c = self.textColor or { 1, 1, 1 } return c[1], c[2], c[3] end
+    local function F(parent, key, text, color)
+        local fs = parent:CreateFontString()
+        fs:SetText(text)
+        if color then fs:SetTextColor(unpack(color)) end
+        if key then parent[key] = fs end
+        return fs
+    end
+    local function X(parent, key, file)
+        local t = parent:CreateTexture(nil, "ARTWORK")
+        t:SetTexture(file)
+        if key then parent[key] = t end
+        return t
+    end
+    local YELLOW = { 1, 0.82, 0 }
+    local kinds = {}
+    -- an item won: the icon on its lootItem; a background, glows, a roll's icon
+    kinds.loot = function(f)
+        f:SetSize(276, 96)
+        X(f, "Background", "bg")
+        X(f, "glow", "glow")
+        X(f, "shine", "shine")
+        X(f, "RollTypeIcon", "dice")
+        F(f, "Label", "You Won", YELLOW)
+        F(f, "ItemName", "Gutgore Ripper", { 0.64, 0.21, 0.93 })
+        F(f, "RollValue", "97")
+        f.lootItem = CreateFrame("Frame", nil, f)
+        X(f.lootItem, "Icon", "icon-ripper")
+        X(f.lootItem, "IconBorder", "border")
+    end
+    kinds.money = function(f)
+        f:SetSize(276, 76)
+        X(f, "Background", "bg")
+        X(f, "Icon", "coins")
+        X(f, "IconBorder", "border")
+        F(f, "Label", "You Received", YELLOW)
+        F(f, "Amount", "12g 34s 56c")
+    end
+    kinds.recipe = function(f)
+        f:SetSize(276, 96)
+        X(f, nil, "bg")
+        X(f, "Icon", "icon-potion")
+        F(f, "Title", "Recipe Learned", YELLOW)
+        F(f, "Name", "Elixir of the Mongoose", YELLOW)
+    end
+    -- an achievement: its icon in a frame (Bling, Overlay), the shield
+    -- with its points, the guild's banner and border, the guild's name
+    local function achievement(points, guild)
+        return function(f)
+            f:SetSize(300, 88)
+            X(f, "Background", "bg")
+            X(f, "GuildBanner", "banner")
+            X(f, "GuildBorder", "gborder")
+            f.Icon = CreateFrame("Frame", nil, f)
+            X(f.Icon, "Bling", "bling")
+            X(f.Icon, "Texture", "icon-ach")
+            X(f.Icon, "Overlay", "overlay")
+            f.Shield = CreateFrame("Frame", nil, f)
+            X(f.Shield, "Icon", "shield")
+            F(f.Shield, "Points", points)
+            F(f, "Unlocked", guild and "Guild Achievement" or "Achievement Earned")
+            F(f, "Name", guild and "Guild Level 10" or "Explore Kalimdor")
+            F(f, "GuildName", guild and "The Order" or "")
+            f.GuildBanner:SetShown(guild)
+            f.GuildBorder:SetShown(guild)
+            f.Shield.Points:SetShown(points ~= "")
+        end
+    end
+    kinds.achievement = achievement("25", false)
+    kinds.feat = achievement("", false)
+    kinds.guild = achievement("10", true)
+    -- a scenario: no icon, its label unnamed, a reward button keeping its art
+    kinds.scenario = function(f)
+        f:SetSize(310, 80)
+        X(f, nil, "bg")
+        X(f, "BonusStar", "star")
+        F(f, nil, "Scenario Completed")
+        F(f, "dungeonName", "The Battle for Theramore")
+        f.RewardFrames = { CreateFrame("Button", nil, f) }
+        X(f.RewardFrames[1], "texture", "reward")
+    end
+    local order = { "loot", "money", "recipe", "achievement", "feat", "guild", "scenario" }
+    -- the container: AddAlertFrame shows a toast set up; SetPoint, UpdateAnchors
+    local shown = {}
+    AlertFrame = CreateFrame("Frame", "AlertFrame", UIParent)
+    AlertFrame:SetSize(10, 10)
+    AlertFrame:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 128)
+    function AlertFrame:UpdateAnchors()
+        local rel = self
+        for _, f in ipairs(shown) do
+            f:SetPoint("BOTTOM", rel, "TOP", 0, 10)
+            rel = f
+        end
+    end
+    function AlertFrame:AddAlertFrame(f)
+        self:UpdateAnchors()
+        f:Show()
+    end
+    local function Toast(kind)
+        local f = CreateFrame("Frame", nil, UIParent)
+        kinds[kind](f)
+        table.insert(shown, f)
+        AlertFrame:AddAlertFrame(f)
+        return f
+    end
+    T.Hook()
+    local function file(t) return t and tostring(t.texture) or "-" end
+    local function where(r)
+        local q = resolve(r)
+        return q and string.format("%.0f,%.0f %.0fx%.0f", q[1], q[2], q[3] - q[1], q[4] - q[2]) or "?"
+    end
+    local function name(r) return r.kind == "FontString" and ("'" .. tostring(r.text) .. "'") or file(r) end
+    local made = {}
+    for _, kind in ipairs(order) do
+        local f = Toast(kind)
+        made[kind] = f
+        local d = T.deco[f]
+        local parked = {}
+        local function scan(fr)
+            for _, r in ipairs({ fr:GetRegions() }) do
+                if r.parent == d.park then parked[#parked + 1] = name(r) end
+            end
+        end
+        scan(f)
+        for _, k in ipairs({ "lootItem", "Icon", "Shield" }) do
+            if type(f[k]) == "table" and f[k].kind == "Frame" then scan(f[k]) end
+        end
+        local function words(fs)
+            if not fs then return "-" end
+            local c = fs.textColor or {}
+            return string.format("'%s' %s %.2f,%.2f,%.2f a=%s", tostring(fs.text),
+                fs.parent == d.over and "over" or "not over", c[1] or -1, c[2] or -1, c[3] or -1, tostring(fs.alpha or 1))
+        end
+        local extra = {}
+        for _, fs in ipairs(d.extras) do extra[#extra + 1] = "'" .. tostring(fs.text) .. "' a=" .. tostring(fs.alpha) end
+        print("toast " .. kind, "icon=" .. (d.icon and (file(d.icon) .. (d.icon.parent == d.over and " over" or " not over")
+                .. (d.icon.shown and "" or " hidden") .. " " .. where(d.icon)) or "-") .. " glyph=" .. tostring(d.glyph.shown),
+            "plate=" .. where(d.plate) .. " slot=" .. where(d.slot) .. " socket=" .. file(d.socket),
+            "band=" .. where(d.band.mid) .. " step=" .. where(d.band.step) .. " well=" .. where(d.well.ink))
+        print("toast " .. kind .. " words", "label=" .. words(d.label), "name=" .. words(d.name),
+            "key=" .. tostring(d.key[1].alpha) .. " pts='" .. tostring(d.pts.text) .. "' " .. tostring(d.pts.shown)
+                .. " star=" .. tostring(d.star.shown) .. " guild=" .. tostring(d.guild.shown),
+            "extras " .. table.concat(extra, " "), "parked " .. table.concat(parked, ","),
+            "reward=" .. (f.RewardFrames and file(f.RewardFrames[1].texture) .. (f.RewardFrames[1].texture.parent
+                == f.RewardFrames[1] and " kept" or " moved") or "-"))
+    end
+    -- the same toast shown again (its pool's): dressed once
+    local d1 = T.deco[made.loot]
+    AlertFrame:AddAlertFrame(made.loot)
+    print("toast again", "same=" .. tostring(T.deco[made.loot] == d1))
+    -- the place: as Blizzard's, then moved above the middle (down), then back
+    local function place(tag)
+        local p = { AlertFrame:GetPoint(1) }
+        local a = { made.money:GetPoint(1) }
+        print("toast place " .. tag, "holder=" .. where(ns.toastHolder), "down=" .. tostring(T.Down()),
+            "alert=" .. tostring(p[1]) .. ">" .. tostring(p[3]), "money=" .. tostring(a[1]) .. ">" .. tostring(a[3])
+                .. " " .. tostring(a[5]), "scale=" .. tostring(made.money.scale))
+    end
+    place("default")
+    ns.SetOption("toastsY", 700)
+    place("high")
+    ns.SetOption("toastsScale", 1.2)
+    place("high scaled")
+    -- Blizzard re-anchors its container: kept on the holder
+    AlertFrame:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 128)
+    place("re-anchored")
+    ns.SetOption("toastsY", 0)
+    ns.SetOption("toastsScale", 1)
+    place("back")
+    -- the look off: a toast new to it is left as the game made it
+    ns.db.toastSkin = false
+    local plain = Toast("recipe")
+    print("toast off", "dressed=" .. tostring(T.deco[plain] ~= nil), "scale=" .. tostring(plain.scale))
+    ns.db.toastSkin = true
+    -- the test button: one of each the client has
+    local calls = {}
+    local function sys(n)
+        return { AddAlert = function(_, ...) calls[#calls + 1] = n .. "(" .. tostring((...)) .. ")" end }
+    end
+    LootAlertSystem, MoneyWonAlertSystem, NewRecipeLearnedAlertSystem, AchievementAlertSystem =
+        sys("loot"), sys("money"), sys("recipe"), sys("achievement")
+    local hadAch = GetAchievementInfo
+    GetAchievementInfo = function(id) if id ~= 4912 then return id end end
+    T.Test()
+    print("toast test", table.concat(calls, " "))
+    GetAchievementInfo = hadAch
+end
+if toastPass then ToastPass() end
 if keybindPass then KeybindPass() end
 if pagingPass then PagingPass() end
 if unboundPass then UnboundPass() end

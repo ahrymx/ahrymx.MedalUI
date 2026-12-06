@@ -44,6 +44,8 @@ local DEFAULTS = {
     -- units (a 1080-high screen), so a place survives a resolution change
     consoleScale = 1, consoleX = 0, consoleY = 0,
     overheadScale = 1, overheadX = 0, overheadY = 0,
+    -- (2026-12-06) Blizzard's toasts: in the iron (window/toasts.lua), and their place
+    toastSkin = true, toastsScale = 1, toastsX = 0, toastsY = 0,
     -- the minimap's corner (console/minimap.lua): its size and place, as
     -- the consoles' are (movers.lua)
     minimapScale = 1, minimapX = 0, minimapY = 0,
