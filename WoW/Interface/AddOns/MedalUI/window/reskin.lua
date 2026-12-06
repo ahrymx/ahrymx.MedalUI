@@ -188,12 +188,17 @@ end
 -- window's tabs, under its head and in its foot band, as engraved slots
 -- in a sunk tray: each a chamfered frame of any height (a nine-slice of
 -- strips\slot-frame, its corners 8), its lip gold_d, gold when held; held,
--- its face a gold shade and a gold underline under its words, bright at
--- the middle and fading out at both ends.
+-- its face a gold shade and a soft gold glow round its words or its
+-- glyph (2026-12-06, the user's: "Remove the underline effect from these
+-- buttons ... Replace with soft glow around the text or glyph or both";
+-- the underline it had, bright at the middle, fading out at both ends).
 --
 --   R.Slot(f)                  the slot on f; returns the hover glow.
 --                              f.slotHeld is the held face (a button's mark)
---   R.Under(f, width, cx, foot) the held underline's span
+--   R.Under(f, width, cx)      the held glow's span (its words' or glyph's
+--                              width, its middle cx right of f's)
+--   R.Glow(f)                  the held glow alone, on any button (the
+--                              iron keys', window/shell.lua): f.slotUnder
 --   R.Held(f, on)              held or not
 --   R.Recess(f)                the sunk tray behind a row of them, in a
 --                              gold edge (the panel the slots fit in)
@@ -234,57 +239,50 @@ function R.Slot(f)
     f.slotHeld = R.Inside(f, "BACKGROUND", 3)
     R.Shade(f.slotHeld, { GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.42 }, { GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.2 })
     f.slotHeld:Hide()
-    f.slotUnder = {}
-    for k = 1, 2 do
-        local half = f:CreateTexture(nil, "ARTWORK")
-        half:SetHeight(2)
-        if half.SetGradient and CreateColor then
-            half:SetColorTexture(1, 1, 1, 1)
-            local lo, hi = CreateColor(GOLD[1], GOLD[2], GOLD[3], 0), CreateColor(GOLD[1], GOLD[2], GOLD[3], 1)
-            half:SetGradient("HORIZONTAL", k == 1 and lo or hi, k == 1 and hi or lo)
-        else
-            half:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.6)
-        end
-        half:Hide()
-        f.slotUnder[k] = half
-    end
-    R.Under(f)
-    if f.HookScript then
-        f:HookScript("OnSizeChanged", function(self)
-            local span = self.slotSpan
-            if span and span[1] then R.Under(self, span[1], span[2], span[3]) end
-        end)
-    end
+    R.Glow(f)
     local glow = R.Inside(f, "HIGHLIGHT")
     glow:SetColorTexture(1, 1, 1, 0.06)
     R.Held(f, false)
     return glow
 end
 
--- the held underline: as wide as the words (width) and 14 past each end,
--- its middle cx right of f's (0), foot above f's bottom (5); no width:
--- across f but 10 at each end. (2026-11-29, the user's: too narrow a
--- button, an icon's, had it out over the chamfered corners) never nearer
--- f's sides than UNDER_IN; set again when f is sized again
-local UNDER_IN = 12
-function R.Under(f, width, cx, foot)
-    local l, r = f.slotUnder[1], f.slotUnder[2]
-    cx, foot = cx or 0, foot or 5
-    f.slotSpan = { width, cx, foot }
-    l:ClearAllPoints()
-    r:ClearAllPoints()
-    l:SetPoint("BOTTOMRIGHT", f, "BOTTOM", cx, foot)
-    r:SetPoint("BOTTOMLEFT", f, "BOTTOM", cx, foot)
-    if width then
-        local half = width / 2 + 14
-        local room = f.GetWidth and f:GetWidth() or 0
-        if room > 0 then half = math.max(4, math.min(half, room / 2 - math.abs(cx) - UNDER_IN)) end
-        l:SetWidth(half)
-        r:SetWidth(half)
-    else
-        l:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 10, foot)
-        r:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -10, foot)
+-- the held glow: a soft round light (media/character/glow) drawn out
+-- round the words or the glyph, GLOW_PAD past each end, as tall as f less
+-- GLOW_IN; its middle cx right of f's (0); no width: across f. Never
+-- nearer f's sides than GLOW_IN (2026-11-29, the user's: not out over the
+-- chamfered corners); set again when f is sized again
+local GLOW_PAD, GLOW_IN, GLOW_A = 18, 3, 0.34
+function R.Glow(f)
+    if f.slotUnder then return f.slotUnder end
+    local t = f:CreateTexture(nil, "BACKGROUND", nil, 4)
+    t:SetTexture(ns.media .. "character\\glow")
+    t:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], GLOW_A)
+    t:SetBlendMode("ADD")
+    t:Hide()
+    f.slotUnder = { t }
+    R.Under(f)
+    if f.HookScript then
+        f:HookScript("OnSizeChanged", function(self)
+            local span = self.slotSpan
+            if span then R.Under(self, span[1], span[2]) end
+        end)
     end
+    return f.slotUnder
+end
+
+function R.Under(f, width, cx)
+    local t = f.slotUnder[1]
+    cx = cx or 0
+    f.slotSpan = { width, cx }
+    local room = f.GetWidth and f:GetWidth() or 0
+    local high = f.GetHeight and f:GetHeight() or 0
+    -- (laid on its button, not measured yet: the button's)
+    if high <= 0 and f.GetParent and f:GetParent() and f:GetParent().GetHeight then high = f:GetParent():GetHeight() or 0 end
+    local w = width and width + 2 * GLOW_PAD or room
+    if room > 0 then w = math.max(8, math.min(w, room - 2 * (GLOW_IN + math.abs(cx)))) end
+    t:ClearAllPoints()
+    t:SetPoint("CENTER", f, "CENTER", cx, 0)
+    t:SetSize(math.max(w, 8), math.max(high - 2 * GLOW_IN, 8))
 end
 
 function R.Held(f, on)

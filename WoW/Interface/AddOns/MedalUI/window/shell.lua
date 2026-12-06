@@ -478,10 +478,21 @@ local SEG_PAD, SEG_MIN, BREAK = 20, 36, 4       -- a fit button's room past its 
 local ICON_PAD = 12                              -- a fit button's room past its icon
 local SLOT_GAP = 3                               -- engraved: between slots, and round them
 local IRON_GLYPH, IRON_GLYPH_GAP = 14, 5         -- iron: a key's glyph, and from it to its word (pick 3 of questfoot-type-sheet.png)
+-- (iron) the held glow round what the key shows: its glyph, its word, or both
+local function KeyGlow(b)
+    local g = b.mark.glow
+    if not g then return end
+    local word = math.ceil(b.label:GetStringWidth() or 0)
+    local w = b.glyphed and (b.compact and IRON_GLYPH or IRON_GLYPH + IRON_GLYPH_GAP + word) or word
+    ns.reskin.Under(b.mark, w)
+    g:SetShown(b.selected and true or false)
+end
+
 local function Paint(b)
     b.mark:SetShown(b.selected and true or false)
+    KeyGlow(b)
     if b.slot then
-        -- the underline as wide as the word (an icon's: the icon)
+        -- the held glow round the word (an icon's: the icon)
         ns.reskin.Under(b, b.data and b.data.icon and (b.icon:GetWidth() or 0) or b.label:GetStringWidth() or 0)
         ns.reskin.Held(b, b.selected)
     end
@@ -603,6 +614,7 @@ local function Segments(parent, spec)
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", x, apart and -SLOT_GAP or 0)
             b:SetWidth(widths[i])
+            KeyGlow(b)
             if b.glyphed then
                 -- its glyph and word centred together (as its word now is);
                 -- compact, the glyph alone
@@ -662,15 +674,11 @@ local function Segments(parent, spec)
                     hl.SetAlpha(0.22)
                     b.label = I.Cut(ns.Text(face, spec.size or 12))
                     b.glow = b:CreateTexture(nil, "BACKGROUND", nil, -8)
-                    -- held: a gold line along its foot, inside the key's ends
+                    -- held: a soft gold glow round its word and glyph (the
+                    -- slots', window/reskin.lua; once a line along its foot)
                     b.mark = CreateFrame("Frame", nil, b)
                     b.mark:SetAllPoints()
-                    local line = b.mark:CreateTexture(nil, "ARTWORK")
-                    line:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.8)
-                    line:SetHeight(1)
-                    line:SetPoint("BOTTOMLEFT", 8, 3)
-                    line:SetPoint("BOTTOMRIGHT", -8, 3)
-                    b.mark.line = line
+                    b.mark.glow = ns.reskin.Glow(b.mark)[1]
                 elseif spec.engraved then
                     b.label = ns.Text(face, spec.size or 12)
                     b.glow = ns.reskin.Slot(b)
