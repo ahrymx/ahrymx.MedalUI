@@ -2377,7 +2377,7 @@ L["This profile's options under Console but the Overhead, back to its own. The o
     .. "Chat, Side panel and Bags are left as they are."] =
     "Настройки этого профиля в «Консоли», кроме «Верхних», — к собственным значениям. Верхние рамки, рамки "
     .. "групп, чат, боковая панель и сумки остаются как есть."
-L["Cast bars"] = "Полосы заклинаний"
+L["Cast Bars"] = "Полосы заклинаний"
 L["Cast bars under the player and target"] = "Полосы заклинаний под игроком и целью"
 L["A cast bar under each frame, inside its rim, clear while nothing is cast. Bar 1's own cast bar is apart from "
     .. "these. Its height is the unit frame editor's (Player · Target > Cast bar)."] =
@@ -2486,6 +2486,9 @@ L["Hide empty buttons"] = "Скрывать пустые кнопки"
 L["Hides empty buttons and their keybind text on extra bars (action bars 2 and 3)."] =
     "Скрывает пустые кнопки и их клавиши на дополнительных панелях (панели команд 2 и 3)."
 L["Long Resource Bar"] = "Длинная полоса ресурса"
+L["Other cast bars"] = "Другие полосы заклинаний"
+L["The row under bar 1's buttons is your cast bar while you cast; the rest of the time it shows what you choose here. Its options are greyed while the Action bar is off (Action Bars)."] =
+    "Полоса под кнопками панели 1 — ваша полоса заклинаний, пока вы читаете заклинание; в остальное время она показывает то, что вы выберете здесь. Её настройки неактивны, пока панель команд выключена (Панели команд)."
 L["Shows"] = "Показывает"
 L["What the row under the buttons shows. Your cast bar covers it while you cast."] =
     "Что показывает ряд под кнопками. Пока вы колдуете, его закрывает полоса заклинания."

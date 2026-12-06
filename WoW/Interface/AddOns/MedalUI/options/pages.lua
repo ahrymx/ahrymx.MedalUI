@@ -196,6 +196,14 @@ local function Switched(switch, title, ...)
     end
     return g
 end
+-- A group whose rows are greyed while another option is off (unless they
+-- need something else of their own).
+local function GroupNeeds(key, g)
+    for _, spec in ipairs(g.items) do
+        if not spec.needs then spec.needs = key end
+    end
+    return g
+end
 -- A group with a tip under its heading.
 local function Tip(tip, g)
     g.tip = tip
@@ -1231,23 +1239,6 @@ function ns.OptionPages()
                                 if ns.OpenSetup then ns.OpenSetup() end
                             end, Tr["Closes this window and opens the setup a new character starts with: the console, "
                                 .. "Immersion Mode and where the party frames sit. Also /mdlui setup."])),
-                        -- (2026-11-29) not on Unbound's bar 1: its cast bar is
-                        -- over its buttons, its experience bar one (the last
-                        -- of the list: nil ends it)
-                        -- (2026-11-30) Unbound's player and target: a strip under each
-                        (ns.unbound or not ns.unboundStrips) and Packed(Tr["Cast bars"],
-                            ns.unbound and Check("unitCast", Tr["Cast bars under the player and target"],
-                                Tr["A cast bar under each frame, inside its rim, clear while nothing is cast. Bar 1's "
-                                .. "own cast bar is apart from these. Its height is the unit frame editor's (Player · "
-                                .. "Target > Cast bar)."]) or nil,
-                            not (ns.unbound and ns.unboundStrips) and Check("xpCast",
-                                Tr["Player casts on the experience bar"],
-                                Tr["The experience bar under your portrait becomes your cast bar while you cast, and "
-                                .. "goes back to experience when you stop."]) or nil,
-                            not (ns.unbound and ns.unboundStrips) and Check("repCast",
-                                Tr["Target casts on the reputation bar"],
-                                Tr["The reputation bar under your target becomes its cast bar while it casts, and goes "
-                                .. "back to reputation when it stops or you change target."]) or nil) or nil,
                     }), AllOn("position", ns.unbound and { Tip(Tr["Unbound has no console: open Edit Mode and "
                         .. "drag each frame and bar where you want it, and click one for its scale (a bar's also "
                         .. "for its shape). Without Edit Mode, /mdlui move."],
@@ -1343,27 +1334,6 @@ function ns.OptionPages()
                             Check("hideEmpty", Tr["Hide empty buttons"],
                                 Tr["Hides empty buttons and their keybind text on extra bars (action bars 2 and "
                                     .. "3)."]))),
-                        On("elements", Group(Tr["Long Resource Bar"],
-                            Choice("barLowRow", Tr["Shows"], LowRows(),
-                                Tr["What the row under the buttons shows. Your cast bar covers it while you cast."]))),
-                        -- (2026-12-05) what takes the row while it is free (bars/spare.lua), in this order
-                        On("elements", Tip(Tr["While the row has nothing to show (out of combat, or a class "
-                            .. "without the resource), the first of these with something to say takes it, in this "
-                            .. "order."], Group(Tr["Spare row"],
-                            Check("barSpareFood", Tr["Eating and drinking"],
-                                Tr["The food or drink's time left, filling as your health or mana comes back."]),
-                            Check("barSpareQuest", Tr["Quest timers"],
-                                Tr["A timed or escort quest's name and the time left."]),
-                            Check("barSpareFlight", Tr["Flights"],
-                                Tr["Where you are flying to, and the time left once you have flown that route "
-                                    .. "before."]),
-                            Check("barSpareWeapon", Tr["Weapon buffs"],
-                                Tr["A poison, oil, stone or imbue: its time left, amber under two minutes; out of "
-                                    .. "combat and away from towns, one that has run out."]),
-                            Check("barSparePet", Tr["Pet happiness"],
-                                Tr["Hunters: your pet when it is not happy, and Feed Pet's time left."]),
-                            Check("barSpareAmmo", Tr["Ammo"],
-                                Tr["Hunters: your ammo against the Ammo gauge's full mark (Corner strips)."])))),
                         On("elements", Group(Tr["Text"],
                             Choice("hotkeySize", Tr["Keybind text size"], TextSizes({ 0, Tr["Hidden"],
                                 Tr["No keybind text."] }),
@@ -1404,6 +1374,57 @@ function ns.OptionPages()
                     scope = Tr["Kept per profile & class"],
                     intro = Tr["Every character of a class shares it, separately for each profile."],
                     groups = paging,
+                },
+                {
+                    -- (2026-12-06, the user's: the hybrid cast bar's options
+                    -- in a menu of their own) bar 1's row (its cast bar, what
+                    -- it shows, the spare row) and the cast bars on the
+                    -- experience and reputation bars, gathered from General
+                    -- and Action Bars; kept per profile, as the console
+                    id = "cast", name = Tr["Cast Bars"], intro = Tr["Kept per profile."],
+                    more = Tr["The row under bar 1's buttons is your cast bar while you cast; the rest of the "
+                        .. "time it shows what you choose here. Its options are greyed while the Action bar is "
+                        .. "off (Action Bars)."],
+                    groups = Packed(nil,
+                        GroupNeeds("actionBar", Group(Tr["Long Resource Bar"],
+                            Choice("barLowRow", Tr["Shows"], LowRows(),
+                                Tr["What the row under the buttons shows. Your cast bar covers it while you cast."]))),
+                        -- (2026-12-05) what takes the row while it is free (bars/spare.lua), in this order
+                        Tip(Tr["While the row has nothing to show (out of combat, or a class "
+                            .. "without the resource), the first of these with something to say takes it, in this "
+                            .. "order."], GroupNeeds("actionBar", Group(Tr["Spare row"],
+                            Check("barSpareFood", Tr["Eating and drinking"],
+                                Tr["The food or drink's time left, filling as your health or mana comes back."]),
+                            Check("barSpareQuest", Tr["Quest timers"],
+                                Tr["A timed or escort quest's name and the time left."]),
+                            Check("barSpareFlight", Tr["Flights"],
+                                Tr["Where you are flying to, and the time left once you have flown that route "
+                                    .. "before."]),
+                            Check("barSpareWeapon", Tr["Weapon buffs"],
+                                Tr["A poison, oil, stone or imbue: its time left, amber under two minutes; out of "
+                                    .. "combat and away from towns, one that has run out."]),
+                            Check("barSparePet", Tr["Pet happiness"],
+                                Tr["Hunters: your pet when it is not happy, and Feed Pet's time left."]),
+                            Check("barSpareAmmo", Tr["Ammo"],
+                                Tr["Hunters: your ammo against the Ammo gauge's full mark (Corner strips)."])))),
+                        -- (2026-11-29) not on Unbound's bar 1: its cast bar is
+                        -- over its buttons, its experience bar one (the last
+                        -- of the list: nil ends it)
+                        -- (2026-11-30) Unbound's player and target: a strip under each
+                        (ns.unbound or not ns.unboundStrips) and Packed(Tr["Other cast bars"],
+                            ns.unbound and Check("unitCast", Tr["Cast bars under the player and target"],
+                                Tr["A cast bar under each frame, inside its rim, clear while nothing is cast. Bar 1's "
+                                .. "own cast bar is apart from these. Its height is the unit frame editor's (Player · "
+                                .. "Target > Cast bar)."]) or nil,
+                            not (ns.unbound and ns.unboundStrips) and Check("xpCast",
+                                Tr["Player casts on the experience bar"],
+                                Tr["The experience bar under your portrait becomes your cast bar while you cast, and "
+                                .. "goes back to experience when you stop."]) or nil,
+                            not (ns.unbound and ns.unboundStrips) and Check("repCast",
+                                Tr["Target casts on the reputation bar"],
+                                Tr["The reputation bar under your target becomes its cast bar while it casts, and goes "
+                                .. "back to reputation when it stops or you change target."]) or nil) or nil
+                    ).items,
                 },
                 {
                     id = "overhead", name = Tr["Overhead"], intro = Tr["Shared by every profile."],
@@ -2194,7 +2215,7 @@ function ns.OptionCategories()
         { name = Tr["Shared"], glyph = "channels", scope = Tr["Every part's, in one place"],
             items = { "shared/visibility", "shared/auras", "shared/minimap", "shared/sounds", "shared/look" } },
         { name = Tr["Console"], glyph = "skills", scope = Tr["Kept per profile"],
-            items = { "console/general", "console/bar", "console/paging" } },
+            items = { "console/general", "console/bar", "console/paging", "console/cast" } },
         -- shared by every profile, unlike the console (2026-11-15): its own
         -- heading, its one page opened by it (window.lua's Single)
         { name = Tr["Overhead"], glyph = "chevron-up", scope = Tr["Shared by every profile"],

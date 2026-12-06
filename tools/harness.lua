@@ -6693,9 +6693,44 @@ if barPass then
     print("window", "size=" .. win.w .. "x" .. win.h, "strata=" .. tostring(win.strata),
         "esc=" .. tostring(UISpecialFrames[1]), "title=" .. win.title.text)
     for _, path in ipairs({ "general", "shared/visibility", "shared/auras", "shared/minimap", "shared/sounds",
-        "shared/look", "console/general", "console/layout", "console/bar", "console/paging", "console/overhead",
-        "units/general", "units/party", "units/raid", "units/battleground", "units/boss",
+        "shared/look", "console/general", "console/layout", "console/bar", "console/paging", "console/cast",
+        "console/overhead", "units/general", "units/party", "units/raid", "units/battleground", "units/boss",
         "units/arena", "chat", "side", "strips", "windows" }) do dump(path) end
+    -- (2026-12-06, the user's: the hybrid cast bar's options in a menu of
+    -- their own) Console > Cast Bars: the row's and the other cast bars'
+    -- options, gone from General and Action Bars; the row's greyed with
+    -- the action bar off, the other cast bars not
+    do
+        local function keys(path)
+            local o = {}
+            for _, c in ipairs(ns.optionPages[path].controls) do
+                if c.spec and c.spec.key then
+                    o[#o + 1] = c.spec.key .. (c.spec.needs and ("<" .. c.spec.needs) or "")
+                end
+            end
+            return table.concat(o, " ")
+        end
+        ns.OpenOptions("console/cast")
+        print("options.cast page", "shown=" .. tostring(ns.optionPages["console/cast"].shown), keys("console/cast"))
+        local function has(path, key) return (" " .. keys(path) .. " "):find(" " .. key .. "[ <]") ~= nil end
+        print("options.cast moved", "general xpCast=" .. tostring(has("console/general", "xpCast")),
+            "bar barLowRow=" .. tostring(has("console/bar", "barLowRow")),
+            "bar barSpareFood=" .. tostring(has("console/bar", "barSpareFood")))
+        local was = ns.db.actionBar
+        for _, on in ipairs({ false, true }) do
+            ns.db.actionBar = on
+            ns.OpenOptions("console/cast")
+            local g = {}
+            for _, c in ipairs(ns.optionPages["console/cast"].controls) do
+                if c.spec and c.spec.key then
+                    local hit = c.spec.kind == "choice" and c.button or c.less or c.box or c
+                    g[#g + 1] = c.spec.key .. "=" .. (hit:IsEnabled() and "live" or "grey")
+                end
+            end
+            print("options.cast actionBar=" .. tostring(on), table.concat(g, " "))
+        end
+        ns.db.actionBar = was
+    end
     -- (2026-12-05, the user's pick A of /workspace/strips-page-sheet.png)
     -- Interface > Corner strips: each drawer's elements in order, the
     -- first's up and the last's down greyed; one moved, one sent across,
@@ -17705,7 +17740,8 @@ function UnboundPass()
     for _, pg in ipairs(ns.OptionPages()) do
         if pg.id == "console" then
             for _, tab in ipairs(pg.tabs) do
-                if tab.id == "bar" or tab.id == "paging" or tab.id == "minimap" or tab.id == "general" then
+                if tab.id == "bar" or tab.id == "paging" or tab.id == "minimap" or tab.id == "general"
+                    or tab.id == "cast" then
                     local groups = {}
                     for _, g in ipairs(tab.groups) do
                         local items = {}
