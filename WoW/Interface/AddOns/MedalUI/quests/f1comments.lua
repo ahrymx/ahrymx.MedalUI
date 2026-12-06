@@ -8,6 +8,11 @@
 -- (2026-12-06, the user's: "make the binding for /f1comments alt+leftclick";
 -- it was Questie's focus, which Ctrl-click's waypoint now covers).
 --
+-- F1 Forever's key finds items and creatures by the game's tooltip and the
+-- mouseover, which MedalUI's bags and frames use, so only quests need this.
+-- Its item names (F1Forever_ItemNames) are its own search's, loaded on
+-- demand: nothing of ours to do.
+--
 -- The block is a table of ours (none of our frames' fields is borrowed),
 -- set only while one of the two is loaded, and taken away when the frame
 -- stops showing a quest.
@@ -18,12 +23,23 @@ local function On()
     return loaded and (loaded("F1Comments") or loaded("F1Forever")) and QuestObjectiveTracker ~= nil
 end
 
--- F1 Comments' tip for the quest under the mouse (Alt-click, Q.Click):
--- its own slash command, which finds the quest by the block above, and
--- shows the tip or, the same quest again, closes it. False when neither
--- F1 addon is loaded.
+-- The quest under the mouse looked up (Alt-click, Q.Click), as the F1
+-- addon's own key does it, so it finds the quest by the block above:
+--   F1 Forever      its lookup key's button (ForeverDBHelpButton): the
+--                   quest's page in its window, tips and chain with it.
+--                   With it loaded, F1 Comments stands aside (and makes no
+--                   slash command), so it comes first
+--   F1 Comments     its slash command: the tip, or, the same quest again,
+--                   closed
+-- False when neither is loaded.
 function ns.QuestTip()
-    local run = On() and SlashCmdList and SlashCmdList.F1COMMENTS
+    if not On() then return false end
+    local help = _G.ForeverDBHelpButton
+    if help and help.Click then
+        pcall(help.Click, help, "LeftButton")
+        return true
+    end
+    local run = SlashCmdList and SlashCmdList.F1COMMENTS
     if not run then return false end
     pcall(run, "")
     return true

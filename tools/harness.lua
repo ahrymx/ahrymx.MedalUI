@@ -32863,6 +32863,22 @@ if questLogPass then (function()
             end
             print("questlog f1 alt-click", "ran=" .. table.concat(ran, ","), "page=" .. tostring(QP.Current()),
                 "keys=" .. table.concat(keys, ","))
+            -- F1 Forever: its lookup key's button, which finds the row's
+            -- quest as the slash did (F1 Comments stands aside, no slash)
+            SlashCmdList.F1COMMENTS = nil
+            local forever = {}
+            local was = C_AddOns.IsAddOnLoaded
+            C_AddOns.IsAddOnLoaded = function(n) return n == "F1Forever" or (loaded and loaded(n)) end
+            _G.ForeverDBHelpButton = { Click = function(_, mouse)
+                table.insert(forever, f1(GetMouseFoci()[1]) .. "/" .. tostring(mouse)) end }
+            GetMouseFoci = function() return { stew } end
+            modsDown.ALT = true
+            stew.scripts.OnClick(stew, "LeftButton")
+            modsDown.ALT = nil
+            GetMouseFoci = foci
+            print("questlog f1 forever alt-click", "clicked=" .. table.concat(forever, ","),
+                "page=" .. tostring(QP.Current()))
+            _G.ForeverDBHelpButton, C_AddOns.IsAddOnLoaded = nil, was
             SlashCmdList.F1COMMENTS = slash
         end
         C_AddOns.IsAddOnLoaded, _G.QuestObjectiveTracker = loaded, tracker
