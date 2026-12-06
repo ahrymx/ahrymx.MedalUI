@@ -428,18 +428,23 @@ local function Build()
     panel:SetHeight(top - y + 6 + K.ROW + K.PAD - 4)
 end
 
--- on with both the Cooldown Manager's window and its dress, whose options it shows
+-- on with both the Cooldown Manager's window and its dress, whose options it shows;
+-- (2026-12-06) for a tour's steps on the rows too, a sample of them
+-- (options/tutorials.lua), without the panel
+local tour = false
+local function Dressed() return ns.db and ns.db.cdmWindow and ns.db.cdmDisplay and true or false end
 local function Allowed()
-    return ns.db and ns.db.simCdm and ns.db.cdmWindow and ns.db.cdmDisplay and true or false
+    return (ns.db and ns.db.simCdm or tour) and Dressed() or false
 end
 
 local function Shown()
     local on = Allowed()
-    if on and not panel then Build() end
+    local own = on and ns.db.simCdm and true or false
+    if own and not panel then Build() end
     if on and not running then Start() end
     if not on and running then Stop() end
     if not panel then return end
-    panel:SetShown(on)
+    panel:SetShown(own)
     KIT.Paint()
 end
 
@@ -479,3 +484,12 @@ end)
 
 -- for the harness
 ns.cdmSim = { state = S, sets = sets, Draw = DrawAll, Running = function() return running end }
+-- the tour's sample: on, whether it runs for it (not when the simulation
+-- runs already, nor without the rows' dress)
+function ns.cdmSim.Preview(on)
+    if on and (running or not Dressed()) then return false end
+    tour = on and true or false
+    Shown()
+    return tour and running
+end
+function ns.cdmSim.Previewing() return tour and running end

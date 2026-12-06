@@ -289,7 +289,10 @@ end
 -- Whether the pointer asks for the rail: on it, or at the edge (which
 -- brings it to the pointer, where it is not already).
 local function Asked()
-    if #used == 0 or Blocked() then return false end
+    if #used == 0 then return false end
+    -- held out (a tour's step on it, options/tutorials.lua)
+    if tray.held then return true end
+    if Blocked() then return false end
     if rail:IsShown() and rail:IsMouseOver() then return true end
     local x, y = GetCursorPosition()
     local scale = UIParent:GetEffectiveScale()
@@ -359,6 +362,16 @@ local function Start()
     Place()
     for _, tab in ipairs(TABS) do ns.OnSetting(tab.setting, tray.Layout) end
     for _, key in ipairs({ "character", "lfgWindow", "chat" }) do ns.OnSetting(key, tray.Layout) end
+end
+
+-- (2026-12-06) held out for a tour, where it last stood (the screen's middle
+-- at first); let go, it goes as the pointer leaves. Whether it can be (on,
+-- with a tab).
+function tray.Hold(on)
+    if not rail then return false end
+    tray.held = on and true or nil
+    if on and #used == 0 then tray.held = nil end
+    return tray.held == true
 end
 
 -- at login, after the windows (this file loads after theirs)

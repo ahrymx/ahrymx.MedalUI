@@ -8,7 +8,8 @@
 -- A guide: { id, glyph, name, blurb, settings = an options path,
 --   sections = { { head, text } | { head, keys = { key parts } }
 --              | { head, rows = { { left, right } } } | { head, pages = true } },
---   tour = { { title, text, target = function, wait = "click", open = function } } }
+--   tour = { { title, text, target = function, wait = "click", open = function,
+--              show = function: readies the part; gives back its put-back, and a sample flag } } }
 local _, ns = ...
 local Tr = ns.L
 
@@ -46,6 +47,123 @@ local function Slash(cmd, game)
         if fn then return fn("") end
         local g = game and _G[game]
         if type(g) == "function" then g() end
+    end
+end
+
+-- ------------------------------------------------------------ readying a step's part
+-- (2026-12-06, the user's: "Ensure elements are either simulated or visible
+-- when the try it mode is active") A step's show readies its part before
+-- the tour points at it, and gives back what puts it as it was (run when
+-- the tour ends), and whether it is a sample (options/tour.lua).
+
+-- several readied together: their put-backs as one, a sample if any is
+local function All(...)
+    local list = { ... }
+    return function()
+        local backs, sample = {}, false
+        for _, show in ipairs(list) do
+            local back, s = show()
+            if back then table.insert(backs, back) end
+            sample = sample or s or false
+        end
+        local function back()
+            for i = #backs, 1, -1 do pcall(backs[i]) end
+        end
+        return #backs > 0 and back or nil, sample
+    end
+end
+
+-- the side panel open on a tab (nil: the one it has)
+local function Panel(key)
+    return function()
+        local was = ns.side and ns.side.Show and ns.side.Show(key)
+        if was then return function() ns.side.Put(was) end end
+    end
+end
+
+-- a setting changed for the tour, back after it
+local function Setting(key, value)
+    return function()
+        if not ns.db or ns.db[key] == value then return end
+        local was = ns.db[key]
+        ns.SetOption(key, value)
+        return function() ns.SetOption(key, was) end
+    end
+end
+
+-- a window opened (by open), closed after where the tour opened it
+local function Window(name, open, close)
+    local function Shown() local f = _G[name]; return f ~= nil and f.IsShown ~= nil and f:IsShown() end
+    return function()
+        if Shown() then return end
+        pcall(open)
+        return function()
+            if not Shown() then return end
+            if close then return close() end
+            local f = _G[name]
+            if HideUIPanel then HideUIPanel(f) end
+            if f:IsShown() then f:Hide() end
+        end
+    end
+end
+
+-- a sample target, while you have none
+local function Target()
+    return function()
+        if ns.PreviewTarget and ns.PreviewTarget(true) then
+            return function() ns.PreviewTarget(false) end, true
+        end
+    end
+end
+-- the overhead's samples: the units of these that have no real one
+local function Overhead(...)
+    local units = { ... }
+    return function()
+        if ns.PreviewOverhead and ns.PreviewOverhead(units, true) then
+            return function() ns.PreviewOverhead(units, false) end, true
+        end
+    end
+end
+-- the Cooldown Manager's rows as a sample, while a row has nothing to show
+local VIEWERS = { "EssentialCooldownViewer", "UtilityCooldownViewer", "BuffIconCooldownViewer",
+    "BuffBarCooldownViewer" }
+local function Holds(f)
+    if not (f and f:IsVisible()) then return false end
+    local ok, items = pcall(function() return f.GetItemFrames and f:GetItemFrames() end)
+    if not (ok and type(items) == "table") then return (f:GetWidth() or 0) > 0 end
+    for _, item in ipairs(items) do
+        if item.IsShown and item:IsShown() then return true end
+    end
+    return false
+end
+local function Rows()
+    return function()
+        local sim = ns.cdmSim
+        -- (none on a client without the Cooldown Manager: nothing to show a sample of)
+        if not sim or not sim.Preview or not _G[VIEWERS[1]] then return end
+        if sim.Previewing() then return nil, true end      -- (an earlier step's)
+        if sim.Running() then return end
+        local empty = false
+        for _, name in ipairs(VIEWERS) do
+            if not Holds(_G[name]) then empty = true end
+        end
+        if empty and sim.Preview(true) then return function() sim.Preview(false) end, true end
+    end
+end
+-- a row: the game's viewer, or under a simulation our holder its icons stand on
+local function Row(viewer, key)
+    return function()
+        local sim = ns.cdmSim
+        if sim and sim.Running() then return _G["MedalUICooldowns_" .. key] end
+        return _G[viewer]
+    end
+end
+-- the Edge Draw held out
+local function Rail()
+    return function()
+        if ns.tray and ns.tray.Hold and ns.tray.Hold(true) then
+            return function() ns.tray.Hold(false) end
+        end
     end
 end
 
@@ -96,7 +214,7 @@ local GUIDES = {
         },
         tour = {
             { title = Tr["The side panel"], text = Tr["The right strip's panel: a tab shows one view at a time."],
-                target = Named("MedalUISide") },
+                target = Named("MedalUISide"), show = Panel() },
             { title = Tr["Zone"], text = Tr["The zone's map beside its quests, and the Guide."],
                 target = SideView("zone") },
             { title = Tr["Auras"], text = Tr["Your buffs and debuffs, the time each has left."],
@@ -133,13 +251,15 @@ local GUIDES = {
         tour = {
             { title = Tr["The Zone tab"], text = Tr["Click it to show the zone."], target = SideView("zone"),
                 wait = "click" },
-            { title = Tr["The map"], text = Tr["Your quests' stops, and you."], target = SideView("zone", "map") },
+            { title = Tr["The map"], text = Tr["Your quests' stops, and you."], target = SideView("zone", "map"),
+                show = Panel("zone") },
             { title = Tr["The quest list"], text = Tr["This zone's quests. Hover one for its clicks."],
-                target = SideView("zone", "list") },
+                target = SideView("zone", "list"), show = Panel("zone") },
             { title = Tr["Widen the map"], text = Tr["This button widens the map over the list. Click it."],
-                target = Route("widen"), wait = "click" },
+                target = Route("widen"), wait = "click", show = Panel("zone") },
             { title = Tr["The foot plate"], text = Tr["The route's steps: the lit icon is where you are, the "
-                .. "time at the right how long the rest should take."], target = Route("row") },
+                .. "time at the right how long the rest should take."], target = Route("row"),
+                show = All(Panel("zone"), Setting("zoneRoute", "wide"), Setting("zoneSort", "guide")) },
             { title = Tr["Step on"], text = Tr["Click the arrow to go to the next step."], target = Route("next"),
                 wait = "click" },
         },
@@ -163,9 +283,10 @@ local GUIDES = {
             { title = Tr["The Meter tab"], text = Tr["Click it to show the meter."], target = SideView("meter"),
                 wait = "click" },
             { title = Tr["The lists"], text = Tr["Click a list's heading to change what it shows."],
-                target = SideView("meter", "body") },
+                target = SideView("meter", "body"), show = Panel("meter") },
             { title = Tr["Details"], text = Tr["Every fight, and each member's spells. Click a fight, then a member."],
-                open = function() if ns.meterWindow then ns.meterWindow.Open() end end,
+                show = Window("MedalUIMeterDetail", function() if ns.meterWindow then ns.meterWindow.Open() end end,
+                    function() if ns.meterWindow then ns.meterWindow.Close() end end),
                 target = Named("MedalUIMeterDetail") },
         },
     },
@@ -181,11 +302,15 @@ local GUIDES = {
         },
         tour = {
             { title = Tr["Cooldown Manager"], text = Tr["Its window: drag spells between the rows."],
-                open = Slash("/cdm"), target = Named("CooldownViewerSettings") },
-            { title = Tr["Essential"], text = Tr["Your main cooldowns."], target = Named("EssentialCooldownViewer") },
-            { title = Tr["Utility"], text = Tr["The rest of your cooldowns."], target = Named("UtilityCooldownViewer") },
-            { title = Tr["Buffs"], text = Tr["The buffs you track, as icons."], target = Named("BuffIconCooldownViewer") },
-            { title = Tr["Bars"], text = Tr["The buffs you track, as bars."], target = Named("BuffBarCooldownViewer") },
+                show = Window("CooldownViewerSettings", Slash("/cdm")), target = Named("CooldownViewerSettings") },
+            { title = Tr["Essential"], text = Tr["Your main cooldowns."], show = Rows(),
+                target = Row("EssentialCooldownViewer", "essential") },
+            { title = Tr["Utility"], text = Tr["The rest of your cooldowns."], show = Rows(),
+                target = Row("UtilityCooldownViewer", "utility") },
+            { title = Tr["Buffs"], text = Tr["The buffs you track, as icons."], show = Rows(),
+                target = Row("BuffIconCooldownViewer", "buffs") },
+            { title = Tr["Bars"], text = Tr["The buffs you track, as bars."], show = Rows(),
+                target = Row("BuffBarCooldownViewer", "bars") },
         },
     },
     {
@@ -198,7 +323,8 @@ local GUIDES = {
         },
         tour = {
             { title = Tr["Click Casting"], text = Tr["Each binding, with its keys."],
-                open = Slash("/cc", "ToggleClickBindingFrame"), target = Named("ClickBindingFrame") },
+                show = Window("ClickBindingFrame", Slash("/cc", "ToggleClickBindingFrame")),
+                target = Named("ClickBindingFrame") },
         },
     },
     {
@@ -219,7 +345,8 @@ local GUIDES = {
             { title = Tr["Action bar 1"], text = Tr["Its page follows your stance or form."],
                 target = Named("ActionButton1") },
             { title = Tr["Your frame"], text = Tr["Right-click it for its menu."], target = Named("MedalUIUnit_player") },
-            { title = Tr["Your target's"], text = Tr["Right-click it for its menu."], target = Named("MedalUIUnit_target") },
+            { title = Tr["Your target's"], text = Tr["Right-click it for its menu."], target = Named("MedalUIUnit_target"),
+                show = Target() },
         },
     },
     {
@@ -233,11 +360,11 @@ local GUIDES = {
         },
         tour = {
             { title = Tr["Overhead"], text = Tr["Pet, focus and target of target, and bars."],
-                target = Named("MedalUIOverhead") },
-            { title = Tr["Focus"], text = Tr["Alt+drag it off to detach it."], target = Named("MedalUIUnit_focus") },
+                target = Named("MedalUIOverhead"), show = Overhead("focus", "targettarget", "pet") },
+            { title = Tr["Focus"], text = Tr["Alt+drag it off to detach it."], target = Named("MedalUIUnit_focus"), show = Overhead("focus") },
             { title = Tr["Target of target"], text = Tr["Alt+drag it off to detach it."],
-                target = Named("MedalUIUnit_targettarget") },
-            { title = Tr["Pet"], text = Tr["Alt+drag it off: its bar goes with it."], target = Named("MedalUIUnit_pet") },
+                target = Named("MedalUIUnit_targettarget"), show = Overhead("targettarget") },
+            { title = Tr["Pet"], text = Tr["Alt+drag it off: its bar goes with it."], target = Named("MedalUIUnit_pet"), show = Overhead("pet") },
         },
     },
     {
@@ -253,7 +380,8 @@ local GUIDES = {
         tour = {
             { title = Tr["Your frame"], text = Tr["Click: target. Right-click: its menu."],
                 target = Named("MedalUIUnit_player") },
-            { title = Tr["Your target's"], text = Tr["Its health, power and casts."], target = Named("MedalUIUnit_target") },
+            { title = Tr["Your target's"], text = Tr["Its health, power and casts."], target = Named("MedalUIUnit_target"),
+                show = Target() },
         },
     },
     {
@@ -271,7 +399,7 @@ local GUIDES = {
         tour = {
             { title = Tr["Chat"], text = Tr["The game's chat, in a box."], target = Named("MedalUIChat") },
             { title = Tr["The Edge Draw"], text = Tr["A tab for each window standing on the left edge."],
-                target = Named("MedalUITray") },
+                target = Named("MedalUITray"), show = Rail() },
         },
     },
     {

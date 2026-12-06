@@ -637,6 +637,11 @@ local function Spawn(unit, forBox)
     end
     b:SetScript("OnEvent", function(self, event)
         if forBox and not self.inBox then return end
+        -- a real target come: the tour's sample gives way (ns.PreviewTarget)
+        if self.preview and UnitExists(self.unit) then
+            self.preview, self.stub = nil, nil
+            ns.OutOfCombat(function() Watched(self, true) end)
+        end
         local fn = unitEvents[event]
         if fn then
             fn(self)
@@ -676,6 +681,31 @@ for _, unit in ipairs({ "player", "target", "party1", "party2", "party3", "party
     ns.units[unit] = Spawn(unit)
 end
 ns.partyPlayer = Spawn("player", true)
+
+-- (2026-12-06) a sample target for a tour's step on your target's frame
+-- (options/tutorials.lua), while you have none: a stub as the party's,
+-- shown out of the unit watch's hands; a real target puts it away. On:
+-- whether one was put out.
+local TARGET_STUB = { name = Tr["Training Dummy"], class = "WARRIOR", powerType = 1, health = 70, maxHealth = 100,
+    power = 40, maxPower = 100 }
+function ns.PreviewTarget(on)
+    local b = ns.units.target
+    if not b or (InCombatLockdown and InCombatLockdown()) then return false end
+    if on then
+        if UnitExists("target") then return false end
+        b.preview, b.stub = true, TARGET_STUB
+        Watched(b, false)
+        b:Show()
+        UpdateAll(b)
+        return true
+    end
+    if not b.preview then return false end
+    b.preview, b.stub = nil, nil
+    Watched(b, true)
+    if not UnitExists("target") then b:Hide() end
+    UpdateAll(b)
+    return false
+end
 
 function ns.RelayoutUnits()
     L = ns.layout

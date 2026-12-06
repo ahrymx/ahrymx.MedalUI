@@ -432,6 +432,30 @@ end
 -- closed to its tab row (the bags stand over the row instead)
 function ns.side.Closed() return closed end
 
+-- (2026-12-06, the tours': options/tour.lua) the panel open on view key (nil:
+-- on the one it has), woken from its fade; what it was, to put back with
+-- Put, or nil when it was so already. A view not there (its option off):
+-- nothing done.
+function ns.side.Show(key)
+    local view = current
+    if key then
+        view = nil
+        for _, v in ipairs(views) do if v.key == key and v.available then view = v end end
+        if not view then return end
+    end
+    if ns.side.Wake then ns.side.Wake() end
+    if Holds() or (not closed and view == current) then return end
+    local was = { view = current, closed = closed }
+    current = view
+    if closed then Close(false) else Select(view) end
+    return was
+end
+function ns.side.Put(was)
+    if not was or Holds() then return end
+    current = was.view
+    if was.closed ~= closed then Close(was.closed) else Select(current) end
+end
+
 -- The backpack's corner in minimal mode (strips/corners.lua): the tabs'
 -- boxes and the well over the medallion at box, the tabs' glyphs at
 -- strength of their own.

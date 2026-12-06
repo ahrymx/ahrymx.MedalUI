@@ -936,6 +936,10 @@ local OVERHEAD_STUBS = {
     targettarget = { name = Tr["Main Tank"], health = 88, maxHealth = 100, power = 40, class = "WARRIOR" },
 }
 
+-- (2026-12-06) a tour's samples (options/tutorials.lua): a unit's stub
+-- while it has none, simulating or not (ns.PreviewOverhead, below)
+local samples = {}
+
 -- Which cells show: a real unit, or a stub while simulating.
 local function Present(b, key)
     if ns.db and ns.db[key] == false then
@@ -943,9 +947,10 @@ local function Present(b, key)
         return false
     end
     local sim = ns.db and ns.db.simParty
-    local stub = sim and OVERHEAD_STUBS[b.unit]
+    local tour = samples[b.unit]
+    local stub = (sim or tour) and OVERHEAD_STUBS[b.unit]
     if stub then
-        if ns.sim.overhead[b.unit] then ns.SimApply(stub, "overhead", 1, 1) else stub = nil end
+        if ns.sim.overhead[b.unit] or tour then ns.SimApply(stub, "overhead", 1, 1) else stub = nil end
     end
     if not Exists(b.unit) and stub then
         Watch(b, stub)
@@ -1748,6 +1753,23 @@ function UpdateOverhead()
     Guarded()
 end
 ns.UpdateOverhead = UpdateOverhead
+
+-- (2026-12-06) the tour's samples: each of units (pet, focus,
+-- targettarget) that has no real one, shown as the simulation shows it;
+-- on, whether any was put out. Not in combat.
+function ns.PreviewOverhead(units, on)
+    if InCombatLockdown() then return false end
+    local any = false
+    for _, u in ipairs(units) do
+        if on then
+            if not Exists(u) and OVERHEAD_STUBS[u] then samples[u], any = true, true end
+        else
+            samples[u] = nil
+        end
+    end
+    UpdateOverhead()
+    return any
+end
 ns.UpdateOverheadCell = UpdateUnitStatus    -- the editor redraws its words (editor.lua)
 
 -- ------------------------------------------------------------ events

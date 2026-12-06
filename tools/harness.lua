@@ -7764,6 +7764,72 @@ if barPass then
             for _, f in ipairs(events.PLAYER_REGEN_DISABLED or {}) do f.scripts.OnEvent(f, "PLAYER_REGEN_DISABLED") end
             if tour.Going() then tour.End() print("tutorials tour combat", "NOT ended") else
                 print("tutorials tour combat", "started=" .. tostring(was), "ended=true") end
+            -- (2026-12-06, the user's) every guide's tour: each part readied
+            -- (the panel opened on its tab, a window opened, the Edge Draw
+            -- held out) or a sample put out (target, overhead, cooldown rows);
+            -- all as it was after
+            local function state()
+                local side = ns.side
+                local tb = ns.units and ns.units.target
+                local o = {}
+                for _, u in ipairs({ "focus", "targettarget", "pet" }) do
+                    local b = _G["MedalUIUnit_" .. u]
+                    table.insert(o, u .. "=" .. tostring(b and b.shown and b.stub ~= nil))
+                end
+                return table.concat({ "sideClosed=" .. tostring(side and side.Closed()),
+                    "tab=" .. tostring(ns.db.sideTab), "zoneRoute=" .. tostring(ns.db.zoneRoute),
+                    "zoneSort=" .. tostring(ns.db.zoneSort),
+                    "target=" .. tostring(tb and tb.shown) .. "/" .. tostring(tb and tb.stub and tb.stub.name),
+                    table.concat(o, ","), "cdmSim=" .. tostring(ns.cdmSim and ns.cdmSim.Running()),
+                    "tray=" .. tostring(ns.tray and ns.tray.held) }, " ")
+            end
+            -- the panel closed first: the tours open it, and close it again
+            if ns.side and not ns.side.Closed() then
+                for _, v in ipairs(ns.side.views) do
+                    if v.tab and v.tab.Pick and ns.side.IsCurrent(v) and not ns.side.Closed() then v.tab:Pick() end
+                end
+            end
+            local hadTarget = hasTarget
+            hasTarget = false
+            for _, f in ipairs(events.PLAYER_TARGET_CHANGED or {}) do f.scripts.OnEvent(f, "PLAYER_TARGET_CHANGED") end
+            -- a step's part: its global name, else the side view's or route's field it is
+            local function part(f)
+                local n = f and f.GetName and f:GetName()
+                if type(n) == "string" then return n end
+                for _, v in ipairs(ns.side.views) do
+                    for k, x in pairs(v) do if x == f then return v.key .. "." .. k end end
+                end
+                for k, x in pairs(ns.zoneRoute or {}) do if x == f then return "route." .. k end end
+                return f and "?" or "-"
+            end
+            -- a client with the Cooldown Manager, its rows empty: they are sampled
+            local viewerStub
+            if modern and not _G.EssentialCooldownViewer then
+                viewerStub = new("Frame", UIParent, "EssentialCooldownViewer")
+                viewerStub:Hide()
+            end
+            print("tutorials tour before", state())
+            for _, tg in ipairs(T.guides) do
+                if tg.tour then
+                    tour.Start(tg)
+                    local steps = {}
+                    for _ = 1, #tg.tour + 1 do
+                        local going, at2, tgt = tour.Going()
+                        if not going then break end
+                        table.insert(steps, at2 .. ":" .. part(tgt) .. (tg.tour[at2].sample and "(sample)" or "")
+                            .. (card.note.shown and not tg.tour[at2].sample and "(passed)" or ""))
+                        if at2 == 1 or tg.tour[at2].sample then
+                            print("tutorials tour " .. tg.id .. " at " .. at2, state())
+                        end
+                        card.next.scripts.OnClick(card.next)
+                    end
+                    print("tutorials tour " .. tg.id, table.concat(steps, " "), "ended=" .. tostring(not tour.Going()))
+                    print("tutorials tour " .. tg.id .. " after", state())
+                end
+            end
+            if viewerStub then _G.EssentialCooldownViewer = nil end
+            hasTarget = hadTarget
+            for _, f in ipairs(events.PLAYER_TARGET_CHANGED or {}) do f.scripts.OnEvent(f, "PLAYER_TARGET_CHANGED") end
             T.Back()
             C_Timer = timer
         end)()

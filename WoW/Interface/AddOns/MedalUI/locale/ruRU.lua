@@ -3473,8 +3473,9 @@ L["Hear the three, the smallest first."] = "Прослушать все три, 
 
 -- ------------------------------------------------------------ the tutorials
 -- (options/tutorials.lua, options/tour.lua)
-L["%d step(s) passed by: their part is not on the screen now."] = "Пропущено шагов: %d — их части сейчас "
-    .. "нет на экране."
+L["%d step(s) passed by: their part is switched off, or not on this client."] = "Пропущено шагов: %d — их "
+    .. "часть отключена или её нет в этом клиенте."
+L["A sample, for the tour: it goes when the tour ends."] = "Образец для обзора: он исчезнет, когда обзор закончится."
 L["/cc opens the game's Click Casting window, in MedalUI's look: each binding with its keycaps. While "
     .. "it is open, clicking a spell in the spellbook binds it; the spellbook marks the spells that have "
     .. "a binding."] =
@@ -3903,3 +3904,6 @@ L["neither"] = "ни один"
 L["Copying"] = "Копирование"
 L["Alt+drag to copy"] = "Alt+перетаскивание для копирования"
 L["Hold Alt over a chat window: its messages turn to plain text you can drag across to select, and Ctrl+C copies it. Let go of Alt, press Escape or click elsewhere to go back. The chat log has every line too."] = "Удерживайте Alt над окном чата: его сообщения становятся простым текстом, который можно выделить перетаскиванием, а Ctrl+C копирует его. Отпустите Alt, нажмите Escape или щёлкните в другом месте, чтобы вернуться. Все строки есть и в журнале чата."
+
+-- the tours' samples (options/tutorials.lua)
+L["Training Dummy"] = "Тренировочный манекен"

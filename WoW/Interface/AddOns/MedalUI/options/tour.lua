@@ -8,7 +8,16 @@
 --
 -- Nothing of it touches the parts: the outline and the shade are anchored
 -- to them, never the reverse, and a click is heard by HookScript, which a
--- protected frame allows. Over everything (FULLSCREEN_DIALOG), its alpha
+-- protected frame allows.
+--
+-- (2026-12-06, the user's: "Ensure elements are either simulated or visible
+-- when the try it mode is active") A step may ready its part first (its
+-- show, options/tutorials.lua): the side panel opened on its tab, a window
+-- opened, the Edge Draw held out, or a sample put out where there is none
+-- (a target, the overhead's pet, focus and target of target, the Cooldown
+-- Manager's rows). It gives back what puts it as it was, run when the tour
+-- ends, the last first; a sample says so on its card. Only a part switched
+-- off (its module, its option) or that the client lacks is passed by now. Over everything (FULLSCREEN_DIALOG), its alpha
 -- its own (the side panel's fades do not hide it).
 local _, ns = ...
 local Tr = ns.L
@@ -27,6 +36,7 @@ local shade, ring, card
 local guide, steps, at
 local target                -- the frame the shown step points at
 local passed = 0            -- steps passed by before the shown one
+local undo = {}             -- what the steps put out for the tour, put back at its end
 local going = false
 local hooked = setmetatable({}, { __mode = "k" })
 
@@ -187,8 +197,13 @@ local function Fill(i)
     local y = 40 + math.ceil(card.text:GetStringHeight() or 0) + 10
     card.note:ClearAllPoints()
     card.note:SetPoint("TOPLEFT", 14, -y)
+    local notes = {}
+    if step.sample then table.insert(notes, Tr["A sample, for the tour: it goes when the tour ends."]) end
     if passed > 0 then
-        card.note:SetText(string.format(Tr["%d step(s) passed by: their part is not on the screen now."], passed))
+        table.insert(notes, string.format(Tr["%d step(s) passed by: their part is switched off, or not on this client."], passed))
+    end
+    if #notes > 0 then
+        card.note:SetText(table.concat(notes, "\n"))
         card.note:Show()
         y = y + math.ceil(card.note:GetStringHeight() or 0) + 8
     else
@@ -226,9 +241,15 @@ function Show(i, dir)
     dir = dir or 1
     while steps[i] do
         local step = steps[i]
-        if step.open and not step.opened then
+        if (step.open or step.show) and not step.opened then
             step.opened = true
-            pcall(step.open)
+            if step.open then pcall(step.open) end
+            -- readied: what puts it back kept, and whether it is a sample
+            if step.show then
+                local ok, back, sample = pcall(step.show)
+                if ok and type(back) == "function" then table.insert(undo, back) end
+                step.sample = ok and sample or nil
+            end
             -- a window it opens is placed a moment later
             if C_Timer and C_Timer.After then
                 C_Timer.After(0.2, function() if going then Show(i, dir) end end)
@@ -236,6 +257,12 @@ function Show(i, dir)
             end
         end
         local f = Resolve(step)
+        -- readied but not laid out yet (a size set the next frame): once more
+        if not f and step.show and not step.again and C_Timer and C_Timer.After then
+            step.again = true
+            C_Timer.After(0.3, function() if going then Show(i, dir) end end)
+            return
+        end
         if f then
             at, target = i, f
             ring:ClearAllPoints()
@@ -277,7 +304,8 @@ function T.Start(g)
     end
     if not shade then Build() end
     guide, steps, at, passed = g, g.tour, 0, 0
-    for _, step in ipairs(steps) do step.opened = nil end
+    for _, step in ipairs(steps) do step.opened, step.sample, step.again = nil, nil, nil end
+    undo = {}
     if ns.CloseOptions then ns.CloseOptions() end
     going = true
     shade:Show()
@@ -292,6 +320,9 @@ function T.End()
     target = nil
     if ring and ring.pulse then ring.pulse:Stop() end
     if shade then shade:Hide() end
+    -- what the steps put out, put back: the last first
+    for k = #undo, 1, -1 do pcall(undo[k]) end
+    undo = {}
     local g = guide
     guide, steps = nil, nil
     -- the window back, on the guide
