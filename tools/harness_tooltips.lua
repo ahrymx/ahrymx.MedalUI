@@ -236,6 +236,7 @@ local function texts(panel)
     end
     return out
 end
+local function trimmed(t) return (tostring(t or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
 local function plain(text) return (tostring(text):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "<m>")) end
 
 -- ------------------------------------------------------------ Questie's map icons
@@ -540,6 +541,61 @@ do
         if t.text and (t.text:find("Shadowshard") or t.text:find("/10")) then seen[#seen + 1] = plain(t.text) .. "@" .. (t.x or -1) end
     end
     print("tooltips unit quests drawn", table.concat(seen, " | "))
+end
+
+-- (2026-12-06, the user's screenshot of a quest object: "the progress and
+-- names are split into two seperate sections") a party's progress on a
+-- quest object: each member's name a quest line, not an extra; drawn as a
+-- unit's, the objective once and the members under it
+do
+    local obj = byKey.object
+    local read = obj and ns.TooltipTypes[obj.dataType].read
+    if read then
+        -- (the line types are read once at load, before the harness has them)
+        local function find(fn, depth)
+            for k = 1, 80 do
+                local nm, v = debug.getupvalue(fn, k)
+                if not nm then return end
+                if nm == "LINE" then return v end
+                if type(v) == "function" and depth > 0 then
+                    local got = find(v, depth - 1)
+                    if got then return got end
+                end
+            end
+        end
+        local LINE = assert(find(read, 2), "LINE")
+        local was = { LINE.QuestTitle, LINE.QuestObjective, LINE.QuestPlayer }
+        LINE.QuestTitle, LINE.QuestObjective, LINE.QuestPlayer = 17, 8, 18
+        local tip = { GetName = function() end, NumLines = function() return 0 end, GetUnit = function() end }
+        local data = { lines = {
+            { lineIndex = 1, type = 0, leftText = "Large Termite Mound", rightText = "" },
+            { lineIndex = 2, type = 17, leftText = "A Plague Upon Thee", rightText = "" },
+            { lineIndex = 3, type = 18, leftText = "Ahry Medalluin", rightText = "" },
+            { lineIndex = 4, type = 8, leftText = " 98/100 Plagueland Termites", rightText = "", completed = false },
+            { lineIndex = 5, type = 18, leftText = "Donny Dayman", rightText = "" },
+            { lineIndex = 6, type = 8, leftText = " 0/100 Plagueland Termites", rightText = "", completed = false } } }
+        local ok, m = pcall(read, tip, data, ns.Game)
+        local q, x = {}, {}
+        for _, r in ipairs(ok and m and m.quests or {}) do q[#q + 1] = (r.player and "@" or "") .. trimmed(r.left) end
+        for _, r in ipairs(ok and m and m.extras or {}) do x[#x + 1] = trimmed(r.left) end
+        print("tooltips object party read", ok and "ok" or tostring(m), "quests=" .. table.concat(q, " | "),
+            "extras=" .. table.concat(x, " | "))
+        if ok and m then
+            local panel = ui.getPanel(GameTooltip)
+            ns.TooltipTypes[obj.dataType].render(panel, GameTooltip, m)
+            local seen = {}
+            for _, t in ipairs(texts(panel)) do
+                local w = plain(t.text or "")
+                if w:find("Termite") or w:find("Plague") or w:find("Ahry") or w:find("Donny") or w:find("/100") then
+                    seen[#seen + 1] = w .. "@" .. (t.x or -1)
+                end
+            end
+            print("tooltips object party drawn", table.concat(seen, " | "))
+        end
+        LINE.QuestTitle, LINE.QuestObjective, LINE.QuestPlayer = was[1], was[2], was[3]
+    else
+        print("tooltips object party", "no object type")
+    end
 end
 
 -- the editor's preview going from a unit to a quest: the sample's words go

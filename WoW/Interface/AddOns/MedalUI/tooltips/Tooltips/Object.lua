@@ -204,8 +204,14 @@ local function readObject(tooltip, data, game)
                 elseif LINE.QuestTitle and line.type == LINE.QuestTitle then
                     tooltipData.add(model.quests, left, right)
                     model.quests[#model.quests].title = true
-                elseif LINE.QuestObjective and line.type == LINE.QuestObjective then
+                elseif (LINE.QuestObjective and line.type == LINE.QuestObjective)
+                    or (LINE.QuestPlayer and line.type == LINE.QuestPlayer) then
+                    -- (2026-12-06, the user's: a quest object's party
+                    -- members' names and progress were "split into two
+                    -- seperate sections") a member's name (QuestPlayer) with
+                    -- the quest's lines, as a unit's are: not an extra
                     tooltipData.add(model.quests, left, right)
+                    model.quests[#model.quests].player = LINE.QuestPlayer and line.type == LINE.QuestPlayer or nil
                     if not isSecret(line.completed) then
                         model.quests[#model.quests].completed = line.completed == true
                     end
@@ -275,11 +281,17 @@ local function objectView(panel, model)
             kind = "rows", rows = rows, style = styles.objectLoot, color = DETAIL_COLOR, gap = 2 }
     end
     if #model.quests > 0 then
+        -- as a unit's (Tooltips/Unit.lua): each objective once under its
+        -- quest, a party's members under it, in their class's colours
         local quests = {}
-        for index, row in ipairs(model.quests) do
-            quests[index] = row.title and { left = row.left, right = row.right, color = QUEST_GOLD }
-                or { left = row.left, right = row.right, color = row.completed and colors.done or colors.objective,
-                    indent = 8 }
+        if ns.unitQuestRows then
+            quests = ns.unitQuestRows(model.quests)
+        else
+            for index, row in ipairs(model.quests) do
+                quests[index] = row.title and { left = row.left, right = row.right, color = QUEST_GOLD }
+                    or { left = row.left, right = row.right, color = row.completed and colors.done or colors.objective,
+                        indent = 8 }
+            end
         end
         sections[#sections + 1] = { separator = { divider = ui.GOLD_RULE },
             kind = "rows", rows = quests, style = styles.objectQuests, gap = 2 }
