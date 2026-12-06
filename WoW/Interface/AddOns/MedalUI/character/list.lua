@@ -554,6 +554,7 @@ end
 -- first, last, under, top, h, count }
 local function Paint(r, d, list, meta)
     r.data = d
+    if ns.QuestHover then ns.QuestHover(r, d.questID) end
     local plain = list.plain and true or false
     local plated = d.header and not plain
     local entry = not d.header and not plain

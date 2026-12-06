@@ -262,14 +262,6 @@ function Q.Show(quest)
     end
 end
 
--- Questie's focus on the quest and its arrow to it; false when it cannot
-function Q.Focus(quest)
-    local m = Questie()
-    if not (m and pcall(m.utils.FocusQuest, m.utils, quest.id)) then return false end
-    Try(m.utils.SetQuestTomTomTarget, quest.id)
-    return true
-end
-
 -- Questie's own page for any quest, in its log or not: its Journey's
 -- search, at the quest, as Questie's own quest links open it. Started,
 -- not ready: the Journey needs only Questie loaded.
@@ -663,7 +655,9 @@ end
 --   click          its page (quests/page.lua; the game's log while ours is off)
 --   Shift-click    a link to it in chat
 --   Ctrl-click     the waypoint to it, or cleared (while there is one to set)
---   Alt-click      focused, with Questie's arrow (with Questie)
+--   Alt-click      its F1 Comments tip (quests/f1comments.lua; with
+--                  F1 Comments or F1 Forever loaded). It was Questie's
+--                  focus until 2026-12-06: Ctrl-click's waypoint does that
 --   Ctrl-right     tracked, or no longer (2026-12-02, the user's: "never
 --                  just right click by itself"); a plain right click does
 --                  nothing
@@ -705,7 +699,7 @@ function Q.Click(quest, mouse)
         Q.LinkInChat(GetQuestLink(quest.id))
     elseif IsControlKeyDown() and WP and WP.Has() then
         WP.Toggle(quest)
-    elseif IsAltKeyDown() and Q.Focus(quest) then
+    elseif IsAltKeyDown() and ns.QuestTip and ns.QuestTip() then
         return
     else
         Q.Page(quest)
@@ -740,7 +734,7 @@ function Q.Keys(quest, objective)
         { "key", "left", nil, Tr["Page"] },
         { "key", "left", "Shift", objective and Tr["Objective"] or Tr["Link"] },
         WP and WP.Has() and { "key", "left", "Ctrl", Tr["Waypoint"] } or none,
-        Questie() and { "key", "left", "Alt", Tr["Focus"] } or none,
+        ns.QuestTipOn and ns.QuestTipOn() and { "key", "left", "Alt", Tr["Tip"] } or none,
         { "key", "right", "Ctrl", IsTracked(quest) and Tr["Untrack"] or Tr["Track"] },
         Q.CanMap(quest) and { "key", "middle", nil, Tr["Map"] } or none,
     }

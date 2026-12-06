@@ -123,7 +123,7 @@ local GUIDES = {
                 .. "objective is struck through; the gold edge marks the Guide's step."] },
             { Tr["A quest's clicks"], keys = {
                 { "key", "left", nil, Tr["Page"] }, { "key", "left", "Shift", Tr["Link"] },
-                { "key", "left", "Ctrl", Tr["Waypoint"] }, { "key", "left", "Alt", Tr["Focus"] },
+                { "key", "left", "Ctrl", Tr["Waypoint"] }, { "key", "left", "Alt", Tr["Tip"] },
                 { "key", "right", "Ctrl", Tr["Track"] }, { "key", "middle", nil, Tr["Map"] } } },
             { Tr["The Guide's pickups"], Tr["With Guide lists quests to take, quests you can pick up here are "
                 .. "listed too: click one for a waypoint to its giver, Ctrl+right-click to ignore it. It leaves "

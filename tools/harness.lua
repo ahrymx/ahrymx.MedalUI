@@ -32794,6 +32794,62 @@ if questLogPass then (function()
     r = row("Westfall Stew")
     r.scripts.OnClick(r, "LeftButton")
     pageText("questlog page failed quest")
+    -- F1 Comments' key over our frames (quests/f1comments.lua): its walk up
+    -- from the frame under the mouse finds a tracker block, and its quest;
+    -- nothing while neither F1 addon is loaded
+    do
+        local function f1(f)
+            for _ = 1, 24 do
+                if not f or f == UIParent then return "-" end
+                local b = f.parentBlock or f
+                if b.parentModule ~= nil and b.parentModule == _G.QuestObjectiveTracker then return tostring(b.id) end
+                f = f:GetParent()
+            end
+            return "-"
+        end
+        local function sweep(tag)
+            local zone, quest
+            for _, r_ in ipairs(QL.rows) do
+                if r_.shown and r_.data then
+                    if r_.data.zone and not zone then zone = r_ end
+                    if r_.data.quest and r_.data.quest.title == "Westfall Stew" then quest = r_ end
+                end
+            end
+            print(tag, "row=" .. f1(quest and quest.title), "zone=" .. f1(zone),
+                "page=" .. f1(QP.band.byKey.track), "stew=" .. tostring(quest and quest.data.quest.id))
+        end
+        local loaded, tracker = C_AddOns.IsAddOnLoaded, _G.QuestObjectiveTracker
+        sweep("questlog f1 none")
+        _G.QuestObjectiveTracker = tracker or {}
+        C_AddOns.IsAddOnLoaded = function(n) return n == "F1Comments" or (loaded and loaded(n)) end
+        QL.Refresh()
+        QP.Refresh()
+        sweep("questlog f1 loaded")
+        -- Alt-click: F1 Comments' slash command, which finds the row's quest;
+        -- the key lines say so
+        do
+            local slash, ran = SlashCmdList.F1COMMENTS, {}
+            SlashCmdList.F1COMMENTS = function() table.insert(ran, f1(GetMouseFoci and GetMouseFoci()[1] or nil)) end
+            local stew = row("Westfall Stew")
+            local foci = GetMouseFoci
+            GetMouseFoci = function() return { stew } end
+            modsDown.ALT = true
+            stew.scripts.OnClick(stew, "LeftButton")
+            modsDown.ALT = nil
+            GetMouseFoci = foci
+            local keys = {}
+            for _, k in ipairs(ns.questSource.Keys(stew.data.quest)) do
+                if k[3] == "Alt" then table.insert(keys, k[3] .. "=" .. k[4]) end
+            end
+            print("questlog f1 alt-click", "ran=" .. table.concat(ran, ","), "page=" .. tostring(QP.Current()),
+                "keys=" .. table.concat(keys, ","))
+            SlashCmdList.F1COMMENTS = slash
+        end
+        C_AddOns.IsAddOnLoaded, _G.QuestObjectiveTracker = loaded, tracker
+        QL.Refresh()
+        QP.Refresh()
+        sweep("questlog f1 gone")
+    end
     -- Abandon asks once more; the confirm lapses; then twice abandons
     QP.band.byKey.abandon.scripts.OnClick(QP.band.byKey.abandon)
     print("questlog page confirm", segState(QP.band))

@@ -639,6 +639,7 @@ function qp.Refresh()
     end
     page.label = q.title
     qp.quest = q
+    ns.QuestHover(W.window, q.id)
     W.Head()
     -- (a selection stands: drawn once it is left)
     if Selecting() then pending = true else Draw(q) end
@@ -840,7 +841,7 @@ end
 
 function qp.Close()
     armed = nil
-    if W then W.SetShown(false) end
+    if W then W.SetShown(false) ns.QuestHover(W.window, nil) end
     current = nil
     if ns.questLog and ns.questLog.IsShown() then ns.questLog.Refresh() end
 end

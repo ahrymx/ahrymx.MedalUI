@@ -57,7 +57,7 @@
 -- page (quests/page.lua; Blizzard's quest log while MedalUI's is off),
 -- Shift links it, Ctrl sets the waypoint to it or clears it
 -- (quests/waypoint.lua: its rows washed blue, its distance after its
--- title), Alt focuses it with Questie's arrow, a Ctrl+right click stops tracking
+-- title), Alt opens its F1 Comments tip, a Ctrl+right click stops tracking
 -- it, a middle click opens the world map at it.
 --
 -- A quest's usable item is a secure button in a column on the right, in a
@@ -348,7 +348,7 @@ local function Rows()
                 local label = format("[%d] %s", q.level, q.title) .. state
                 table.insert(rows, { label = label .. (wash and WP.Tag(q.id) or ""), depth = 1,
                     far = wash and label, wash = wash,
-                    color = Colour(q), quest = q, item = q.item,
+                    color = Colour(q), quest = q, questID = q.id, item = q.item,
                     inset = COLUMN, font = title, badge = Mark(q), group = q.id,
                     click = click, middle = middle, enter = enter })
                 local objectives = Objectives(q)
@@ -360,7 +360,7 @@ local function Rows()
                     local text = ns.questDrops and ns.questDrops.Tag(q.id, o) or o.text
                     for j, line in ipairs(Wrap(text)) do
                         table.insert(rows, { label = line, depth = 1, pad = pad, lead = Lead(j, i == #objectives),
-                            leadWidth = LEAD, dim = o.done, font = objective, group = q.id, wash = wash,
+                            leadWidth = LEAD, dim = o.done, font = objective, group = q.id, questID = q.id, wash = wash,
                             objective = o, click = oclick, middle = middle, enter = oenter })
                     end
                 end

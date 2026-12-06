@@ -28,7 +28,7 @@
 -- quests/source.lua), its tooltip's key lines saying them: a click opens its
 -- page, Shift links it, Ctrl sets the waypoint to it or clears it
 -- (quests/waypoint.lua: its row washed blue, its distance after its title),
--- Alt focuses it with Questie's arrow, a Ctrl+right click tracks it or stops, a
+-- Alt opens its F1 Comments tip, a Ctrl+right click tracks it or stops, a
 -- middle click opens the world map at it. The search keeps the quests whose title has
 -- the words, folded zones too. Track all stops at the game's limit.
 -- (2026-11-28, the user's: "Make track/Untrack all one button") One button:
@@ -572,6 +572,7 @@ end
 -- foot's fades out (and is only the gap after a folded zone).
 local function Kind(r, kind, height, glass)
     r:SetHeight(height)
+    ns.QuestHover(r, nil)
     r.kind = kind
     r.card:ClearAllPoints()
     if kind == "zone" then
@@ -625,6 +626,7 @@ end
 
 local function FillQuest(r, q)
     Kind(r, "quest", ROW, true)
+    ns.QuestHover(r, q.id)
     local open = ns.questPage and ns.questPage.Current() == q.id
     r.mark:SetShown(open)
     r.edge:SetShown(open)

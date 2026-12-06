@@ -201,6 +201,7 @@ These addons are by other authors and pair well with MedalUI. They are not part 
 | **[Shadowflare](https://www.curseforge.com/wow/addons/shadowflare)** | On-screen alerts for spell procs: when your next spell is instant, faster, free or usable. | Forever |
 | **[MF Nameplates](https://www.curseforge.com/wow/addons/mf-nameplates)** | Customizable nameplates with a live visual designer. | Forever · Retail |
 | **[LootOptimizer Forever](https://www.curseforge.com/wow/addons/lootoptimizer-forever)** | Frees bag space for new loot when your bags are full, and compares gear upgrades for you and your alts. | Forever |
+| **[F1 Comments](https://www.curseforge.com/wow/addons/f1-comments-wowhead-style-quest-tips-for-questie)** | Reviewed tips for quests, such as where a cave entrance is or what a quest needs first. Press F1 over a quest, or Alt+click one, in MedalUI's quest log, quest pages, tracker or Zone tab. | Forever |
 | **[Keep or Toss: Forever](https://www.curseforge.com/wow/addons/keep-or-toss-forever)** | A tooltip section saying whether an item is useful to your character, and why. | Forever |
 
 ---

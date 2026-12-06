@@ -21,7 +21,7 @@
 -- an initial ("D. Reclaimer"). A quest clicks as in the quest log and the
 -- tracker (Q.Click, quests/source.lua; its tooltip's key lines say how):
 -- its page, Shift a link, Ctrl the waypoint (its lines washed blue, its
--- distance after its title), Alt Questie's focus, Ctrl+right click tracked or
+-- distance after its title), Alt its F1 Comments tip, Ctrl+right click tracked or
 -- not, middle click the map; an objective's row the same, but Shift puts
 -- its line in the chat box. Its + or - on the left, a button of its own,
 -- opens its objectives under it or closes them. The waypoint's quest has
@@ -648,6 +648,7 @@ end
 
 local function Fill(r, line, odd, top)
     r.line = line
+    ns.QuestHover(r, line.quest and line.quest.id)
     Sized(r)
     local badge = not (line.objective or line.item) and ns.zoneRoute.Label(line.quest)
     r.badge:SetShown(badge and true or false)
@@ -919,6 +920,7 @@ function Refresh()
     for i = n + 1, #rows do
         rows[i]:Hide()
         rows[i].line = nil
+        ns.QuestHover(rows[i], nil)
     end
     empty:SetShown(#lines == 0)
     if #lines == 0 then
