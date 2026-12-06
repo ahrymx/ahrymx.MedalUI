@@ -3887,3 +3887,14 @@ L["Test"] = "Проверка"
 L["Show test toasts"] = "Показать пробные уведомления"
 L["An item, money, a recipe and, where the game has achievements, an achievement, a Feat of Strength and a guild's: to see their look and place."] =
     "Предмет, деньги, рецепт и, если в игре есть достижения, достижение, подвиг и достижение гильдии: чтобы увидеть их вид и место."
+
+-- dual gathering (strips/gather.lua)
+L["Dual gathering"] = "Двойной поиск"
+L["%d yards"] = "%d ярдов"
+L["Switch every"] = "Менять каждые"
+L["Needs Find Herbs and Find Minerals (Herbalism and Mining): switches between them as you go."] = "Нужны «Поиск трав» и «Поиск минералов» (травничество и горное дело): переключается между ними по пути."
+L["On: the other one every %d yards (%s so far). Now: %s. Click: off."] = "Вкл.: другой поиск каждые %d ярдов (пройдено %s). Сейчас: %s. Щелчок: выкл."
+L["Switch between Find Herbs and Find Minerals every %d yards. Now: %s."] = "Менять «Поиск трав» и «Поиск минералов» каждые %d ярдов. Сейчас: %s."
+L["With the tab's dual gathering button on, Find Herbs and Find Minerals take turns on the minimap: the other one each time you have gone this far. Never in combat, while casting or in a form that cannot cast it."] = "Когда кнопка двойного поиска на вкладке включена, «Поиск трав» и «Поиск минералов» сменяют друг друга на миникарте: другой каждый раз, как вы пройдёте столько. Никогда в бою, во время заклинания или в облике, где его нельзя применить."
+L["dual gathering needs Find Herbs and Find Minerals."] = "для двойного поиска нужны «Поиск трав» и «Поиск минералов»."
+L["neither"] = "ни один"

@@ -77,6 +77,7 @@ strips\rolls_sim.lua
 strips\meter.lua
 strips\meterwindow.lua
 strips\auras.lua
+strips\gather.lua
 strips\zone.lua
 strips\zonecontrols.lua
 strips\zoneroute.lua

@@ -9291,6 +9291,138 @@ if sidePass then
             print("zone tracking menu", table.concat(made.rows, " "), "at=" .. tostring(pt) .. ">"
                 .. tostring(mp[1] == side.panel and "panel" or "?") .. "." .. tostring(mp[2]) .. " " .. tostring(mp[3]),
                 "level=" .. tostring(math.abs(mp[4] - (trackB:GetTop() - side.panel:GetTop()) * k) < 0.01))
+            -- (2026-12-06) dual gathering (strips/gather.lua): the column's
+            -- button; Find Herbs and Find Minerals in turn, one at a time,
+            -- every gatherYards yards walked; none in combat
+            do
+                local GA = ns.gather
+                local types = { { name = "Find Herbs", spellID = 2383 }, { name = "Find Treasure", spellID = 2481 },
+                    { name = "Banker" } }
+                local set = {}
+                local form, refuse, slow = 0, false, nil
+                local spellShape = SPELL_FAILED_NOT_SHAPESHIFT
+                SPELL_FAILED_NOT_SHAPESHIFT = "You are in shapeshift form"
+                local shape = GetShapeshiftForm
+                GetShapeshiftForm = function() return form end
+                C_Minimap = { GetNumTrackingTypes = function() return #types end,
+                    GetTrackingInfo = function(i)
+                        if slow and now >= slow.at then
+                            for _, t in ipairs(types) do if t.spellID then t.active = false end end
+                            types[slow.i].active, slow = true, nil
+                        end
+                        local t = types[i]
+                        return t and { name = t.name, spellID = t.spellID, active = t.active or false }
+                    end,
+                    SetTracking = function(i, on)
+                        set[#set + 1] = types[i].name
+                        if refuse and form > 0 then
+                            GA.Error("UI_ERROR_MESSAGE", 50, SPELL_FAILED_NOT_SHAPESHIFT)
+                            return
+                        end
+                        if form > 0 and on then
+                            slow = { i = i, at = now + 1.2 }
+                            return
+                        end
+                        -- the finds: one at a time
+                        if on and types[i].spellID then
+                            for _, t in ipairs(types) do if t.spellID then t.active = false end end
+                        end
+                        types[i].active = on
+                    end }
+                types[1].active = true
+                local gb
+                for _, b in ipairs(z.paint) do
+                    if b.spec and b.spec.glyph and b.spec.glyph() == "side-gather" then gb = b end
+                end
+                local function state(tag)
+                    local now = {}
+                    for _, t in ipairs(types) do if t.active then now[#now + 1] = t.name end end
+                    local _, line = gb.spec.tip()
+                    print("zone gather " .. tag, "on=" .. tostring(GA.On()), "lit=" .. tostring(gb.spec.lit()),
+                        "tint=" .. table.concat({ gb.spec.tint() }, ","), "now=" .. table.concat(now, "+"),
+                        "set=" .. table.concat(set, ","), line)
+                    set = {}
+                end
+                state("herbs only")
+                gb.scripts.OnClick(gb, "LeftButton")
+                state("herbs only, clicked")
+                -- Mining learnt: Find Minerals among the types
+                table.insert(types, 3, { name = "Find Minerals", spellID = 2580 })
+                local me, at, timer = ns.questGuide.Me, { 1, 0, 0 }, C_Timer
+                local ticking = 0
+                C_Timer = { After = function() end, NewTicker = function()
+                    ticking = ticking + 1
+                    return { Cancel = function() ticking = ticking - 1 end }
+                end }
+                ns.questGuide.Me = function() return at[1], at[2], at[3] end
+                state("both")
+                gb.scripts.OnClick(gb, "LeftButton")
+                state("on: the first switch at once")
+                local function walk(tag, x)
+                    at = { 1, x, 0 }
+                    GA.Tick()
+                    state(tag)
+                end
+                walk("50 yards", 50)
+                walk("110 yards", 110)
+                local lock = InCombatLockdown
+                InCombatLockdown = function() return true end
+                walk("in combat, 120 more", 230)
+                InCombatLockdown = lock
+                walk("out of combat", 231)
+                ns.db.gatherYards = 200
+                walk("200 a switch, 150 on", 381)
+                walk("210 on", 441)
+                -- (2026-12-06, the user's report: held "form" all the way) in a
+                -- form that allows it, it switches; in one that refuses it, the
+                -- switch tried once, not again until the form changes
+                GA.Report("log")
+                form = 3
+                walk("travel form, 210 on: tried", 651)
+                now = now + 0.5
+                walk("half a second: not on yet, waited for", 652)
+                now = now + 1
+                walk("on after the cast", 653)
+                -- one that is never on: tried again 3s on, not every tick
+                local setTracking = C_Minimap.SetTracking
+                C_Minimap.SetTracking = function(i) set[#set + 1] = types[i].name end
+                walk("never on: tried", 870)
+                now = now + 1
+                walk("1s", 871)
+                now = now + 2.5
+                walk("3.5s: given up, resting", 872)
+                now = now + 3.1
+                walk("rested: tried again", 873)
+                C_Minimap.SetTracking = setTracking
+                now = now + 3.5
+                walk("given up again", 874)
+                now = now + 3.1
+                walk("tried, slow", 875)
+                now = now + 1.5
+                walk("on", 876)
+                refuse = true
+                walk("a refusing form, 210 on", 1090)
+                walk("refused: not tried again", 1100)
+                now = now + 10
+                walk("still not, 10s on", 1110)
+                form = 1
+                refuse = false
+                walk("another form, tried", 1111)
+                now = now + 1.5
+                walk("on", 1112)
+                form = 0
+                walk("out of form, 210 on", 1330)
+                GA.Report("log")
+                refuse = false
+                ns.db.gatherYards = 100
+                -- /mui gather: what it sees
+                GA.Report()
+                gb.scripts.OnClick(gb, "LeftButton")
+                walk("off", 1700)
+                print("zone gather saved", "char=" .. tostring(MedalUICharDB.gatherDual), "tickers=" .. ticking)
+                ns.questGuide.Me, C_Timer, GetShapeshiftForm = me, timer, shape
+                SPELL_FAILED_NOT_SHAPESHIFT = spellShape
+            end
             C_Minimap, MenuUtil = mm, mu
             rows("sort by log")
             for k in pairs(zoneDist) do zoneDist[k] = nil end

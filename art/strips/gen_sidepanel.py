@@ -22,6 +22,7 @@ stands. Two ways out are drawn:
     python3 art/strips/gen_sidepanel.py parts   -> assets/strips/side-*.png
     python3 art/strips/gen_sidepanel.py auras   -> render/sidepanel-auras.png (the third tab)
     python3 art/strips/gen_sidepanel.py pin     -> assets/strips/side-pin.png, media/strips/side-pin.tga
+    python3 art/strips/gen_sidepanel.py gather  -> assets/strips/side-gather.png, media/strips/side-gather.tga
 
 The user chose the mirror, the Meter | Loot tabs (Loot outermost) and the
 column buttons as drawn, and the bag drawer went instead (2026-11-01: the
@@ -267,6 +268,44 @@ def g_pin(cx, cy):            # a tab kept out of the global fade (2026-12-02): 
             f'stroke-opacity="0.55" stroke-width="0.9"/>'
             f'</g>')
     return body
+
+
+def g_gather(cx, cy):         # zone: dual gathering (2026-12-06, the user's pick A), a leaf and ore in turning arrows
+    import math
+
+    def arc(a0, a1, r=8.4):
+        x0, y0 = cx + r * math.cos(math.radians(a0)), cy + r * math.sin(math.radians(a0))
+        x1, y1 = cx + r * math.cos(math.radians(a1)), cy + r * math.sin(math.radians(a1))
+        path = f'M{x0:.2f},{y0:.2f} A{r},{r} 0 0,1 {x1:.2f},{y1:.2f}'
+        t = math.radians(a1 + 90)
+        hx, hy = math.cos(t), math.sin(t)
+        nx, ny = -hy, hx
+        tip = (x1 + hx * 2.6, y1 + hy * 2.6)
+        b1, b2 = (x1 + nx * 2.2, y1 + ny * 2.2), (x1 - nx * 2.2, y1 - ny * 2.2)
+        return (f'<path d="{path}" fill="none" stroke="#2a1e08" stroke-width="3" stroke-linecap="round"/>'
+                f'<path d="{path}" fill="none" stroke="url(#gold)" stroke-width="1.5" stroke-linecap="round"/>'
+                f'<polygon points="{tip[0]:.2f},{tip[1]:.2f} {b1[0]:.2f},{b1[1]:.2f} {b2[0]:.2f},{b2[1]:.2f}" '
+                f'fill="url(#gold)" stroke="#2a1e08" stroke-width="0.6"/>')
+    leaf = (f'<g transform="translate({cx - 3.4},{cy + 2.6}) rotate(-35) scale(0.62)">'
+            f'<path d="M0,-7 C4.6,-4 4.6,3 0,7 C-4.6,3 -4.6,-4 0,-7 Z" fill="url(#gold)" stroke="#2a1e08" '
+            f'stroke-width="0.8"/><path d="M0,-5 L0,6.4" stroke="#2a1e08" stroke-width="0.8"/></g>')
+    ore = (f'<g transform="translate({cx + 3.4},{cy - 2.6}) scale(0.6)">'
+           f'<path d="M-6,2 L-3.6,-4.4 L1.6,-6 L6,-1.6 L4.4,4.6 L-2,6 Z" fill="url(#gold)" stroke="#2a1e08" '
+           f'stroke-width="0.8" stroke-linejoin="round"/>'
+           f'<path d="M-3.6,-4.4 L-0.6,-0.6 L1.6,-6 M-0.6,-0.6 L4.4,4.6 M-0.6,-0.6 L-6,2" stroke="#2a1e08" '
+           f'stroke-width="0.6" fill="none"/></g>')
+    return arc(200, 300) + arc(20, 120) + leaf + ore
+
+
+def gather_part():
+    """assets/strips/side-gather.png and media/strips/side-gather.tga: the glyph alone"""
+    out = os.path.join(S.ROOT, "assets", "strips")
+    png = os.path.join(out, "side-gather.png")
+    doc = S.svg(g_gather(16, 16)).replace(f'width="{W}" height="{H}"', 'width="32" height="32"')
+    subprocess.run(["rsvg-convert", "-o", png], input=doc.encode(), check=True)
+    media = os.path.join(S.ROOT, "WoW", "Interface", "AddOns", "MedalUI", "media", "strips", "side-gather.tga")
+    subprocess.run(["magick", png, "-define", "tga:compression=none", media], check=True)
+    print(png, media)
 
 
 def pin_part():
@@ -652,6 +691,7 @@ def parts():
         "side-sort": g_sort(c, c),
         "side-route": g_route(c, c),
         "side-pin": g_pin(c, c),
+        "side-gather": g_gather(c, c),
     }
     for name, inner in pieces.items():
         doc = S.svg(inner).replace(f'width="{W}" height="{H}"', 'width="32" height="32"')
@@ -669,6 +709,8 @@ if __name__ == "__main__":
         parts()
     elif sys.argv[1:] == ["pin"]:
         pin_part()
+    elif sys.argv[1:] == ["gather"]:
+        gather_part()
     elif sys.argv[1:] == ["auras"]:
         auras_sheet()
     else:

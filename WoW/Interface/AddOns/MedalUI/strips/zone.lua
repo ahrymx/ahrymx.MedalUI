@@ -1387,6 +1387,18 @@ view.buttons = {
         end,
         tip = function() return "Tracking", Tr["What the minimap shows: herbs, ores, vendors and the like."] end,
     },
+    -- (2026-12-06, the user's) dual gathering: Find Herbs and Find Minerals
+    -- in turn as you go (strips/gather.lua); dim without both spells
+    {
+        glyph = function() return "side-gather" end,
+        lit = function() return ns.gather.On() and ns.gather.Can() end,
+        tint = function()
+            if ns.gather.Can() then return 1, 1, 1 end
+            return 0.45, 0.45, 0.45
+        end,
+        click = function() ns.gather.Toggle() end,
+        tip = function() return ns.gather.Tip() end,
+    },
     {
         glyph = function() return "side-worldmap" end,
         lit = function() return false end,

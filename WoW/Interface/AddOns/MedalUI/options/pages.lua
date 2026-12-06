@@ -1685,6 +1685,13 @@ function ns.OptionPages()
                                 .. "it too."]),
                             Slider("zoneFontSize", Tr["Text size"], 9, 14, 1,
                                 Tr["The list's text, in points; its rows follow. The tab's controls step it too."])),
+                        -- (2026-12-06, the user's) the column's dual gathering button
+                        Group(Tr["Dual gathering"],
+                            Slider("gatherYards", Tr["Switch every"], 25, 400, 25,
+                                Tr["With the tab's dual gathering button on, Find Herbs and Find Minerals take turns "
+                                .. "on the minimap: the other one each time you have gone this far. Never in combat, "
+                                .. "while casting or in a form that cannot cast it."],
+                                function(v) return format(Tr["%d yards"], v) end)),
                     }),
                 Part("side/auras", Tr["Auras tab"], false,
                     Needs("side", Check("sideAuras", Tr["Auras tab"],

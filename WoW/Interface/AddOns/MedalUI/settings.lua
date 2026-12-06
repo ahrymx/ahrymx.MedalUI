@@ -98,6 +98,8 @@ local DEFAULTS = {
     zoneWidePriority = 10,  -- the Guide's wide work: quests with at most this many counts left go first (0: off)
     zoneGuidePicks = true,  -- the Guide lists quests to take near you, not only the log's (its control too)
     zoneRouteScale = 1,     -- the route map's icons (its stops, your arrow), 0.6 to 1.8 of their size
+    gatherYards = 100,      -- dual gathering: Find Herbs and Find Minerals switched every this many yards
+                            -- (strips/gather.lua; on or off is the character's, MedalUICharDB.gatherDual)
     zoneRoute = "well",     -- the zone's map: in the tab's well, or "wide" over the list ("off" was the minimap)
     zoneRouteMarks = true,  -- the Guide's route on it: its stops and line (the list's badges stay)
                             -- (over the list too; strips/zoneroute.lua, its buttons)
@@ -1137,9 +1139,15 @@ local PAGES = {
 }
 
 local function OpenSettings(arg)
+    local raw = arg
     arg = tostring(arg or ""):lower():match("^%s*(%S*)")
     if (arg == "taint" or arg == "debug") and ns.TaintReport then
         ns.TaintReport()
+        return
+    end
+    -- /mdlui gather: what dual gathering sees (strips/gather.lua)
+    if arg == "gather" and ns.gather then
+        ns.gather.Report(tostring(raw or ""):lower():match("^%s*%S+%s+(%S+)"))
         return
     end
     -- /mdlui mouse: what holds a frame's clicks (diag.lua)
