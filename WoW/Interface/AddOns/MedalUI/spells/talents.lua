@@ -234,6 +234,22 @@ local function NodeInfo(config, id, r)
     return n
 end
 
+-- (2026-12-06, the user's: "sometimes talent tooltips do not have enough
+-- information until I click on them at least once") A spell's description
+-- is the game's to load, the first time it is asked for: until then a
+-- talent's tooltip has no description line ("Passive" alone). Each
+-- talent's spell is asked for as its tree is drawn (Want), and when one
+-- comes (SPELL_DATA_LOAD_RESULT) the tooltip under the pointer and the
+-- window are drawn again (Loaded, below the tooltip).
+local asked, pending = {}, {}
+local function Want(spell)
+    if not spell or asked[spell] or not (C_Spell and C_Spell.RequestLoadSpellData) then return end
+    asked[spell] = true
+    if C_Spell.IsSpellDataCached and C_Spell.IsSpellDataCached(spell) then return end
+    pending[spell] = true
+    C_Spell.RequestLoadSpellData(spell)
+end
+
 -- a talent's entry, spell, name and icon
 local function Entry(config, node)
     local entry = node.activeEntry and node.activeEntry.entryID or (node.entryIDs and node.entryIDs[1])
@@ -243,6 +259,7 @@ local function Entry(config, node)
     local name = def and def.overrideName ~= "" and def.overrideName or (spell and C_Spell.GetSpellName(spell)) or "?"
     local icon = def and def.overrideIcon and def.overrideIcon ~= 0 and def.overrideIcon
         or (spell and C_Spell.GetSpellTexture(spell))
+    Want(spell)
     return { entry = entry, spell = spell, name = name, icon = icon }
 end
 
@@ -552,6 +569,13 @@ end
 -- What a talent gives at a rank: the description its tooltip writes for
 -- that rank, before the next rank's. Nil when the game cannot say.
 local NUMBER = "%d+%.?%d*"
+local function Words(text)
+    local n = 0
+    for w in text:gmatch("%S+") do
+        if w:find("%a") then n = n + 1 end
+    end
+    return n
+end
 local function AtRank(entry, rank)
     local data = entry and C_TooltipInfo and C_TooltipInfo.GetTraitEntry
         and C_TooltipInfo.GetTraitEntry(entry, rank)
@@ -563,7 +587,10 @@ local function AtRank(entry, rank)
         if (next1 and next1 ~= "" and text:find(next1, 1, true))
             or (NEXT_RANK_COLON and text == NEXT_RANK_COLON) then break end
         if i > 1 and DESCRIPTION and line.type == DESCRIPTION then return text end
-        if i > 1 and (not best or #text > #best) then best = text end
+        -- a label is no description: "Passive", "Rank 1/3", "Instant cast"
+        -- (two words at most), the longest lines left while the description
+        -- is not loaded
+        if i > 1 and Words(text) >= 3 and (not best or #text > #best) then best = text end
     end
     return best ~= "" and best or nil
 end
@@ -623,7 +650,9 @@ end
 -- --------------------------------------------------------------- talents
 -- The talent's own name over its rank and every rank's description: the
 -- game's own tooltip for a talent heads it with "Passive".
+local tipOwner                          -- the talent whose tooltip shows (drawn again on a load)
 local function Tooltip(owner, n)
+    tipOwner = owner
     local text, lock = Describe(n), Lock(n.node)
     local plan = planning and not n.readonly and n.planned
     ns.Tip(owner, ns.window.Outside, { title = n.talent.name, color = GOLD,
@@ -633,6 +662,23 @@ local function Tooltip(owner, n)
         plan and n.refusal and { "warn", n.refusal } or not plan and not n.readonly and lock and { "warn", lock }
             or false })
 end
+
+-- a talent's spell come (Want, above): the tooltip still under the pointer
+-- and the window drawn again, once for every spell that comes together
+local again = false
+local function Loaded()
+    again = false
+    local o = tipOwner
+    if o and o.talent and o:IsVisible() and o:IsMouseOver() then Tooltip(o, o) end
+    if W.window and W.window:IsShown() then W.Refresh() end
+end
+ns.On("SPELL_DATA_LOAD_RESULT", function(_, spell)
+    if not pending[spell] then return end
+    pending[spell] = nil
+    if again then return end
+    again = true
+    if C_Timer and C_Timer.After then C_Timer.After(0.05, Loaded) else Loaded() end
+end)
 
 local function Click(p, b, button)
     if ns.Linking(button) then

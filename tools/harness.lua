@@ -28638,6 +28638,52 @@ if talentPass then
     tip("talents.tip", "Concussion")
     tip("talents.tip words", "Convection")
     tip("talents.tip spell", "Elemental Mastery")
+    -- (2026-12-06, the user's) a description not loaded yet: the game's
+    -- tooltip has no description line ("Passive" alone) and the spell's own
+    -- is empty; each talent's spell asked for as the tree is drawn, and the
+    -- tooltip under the pointer drawn again when it comes
+    do
+        local ctt, cs, timer = C_TooltipInfo.GetTraitEntry, C_Spell, C_Timer
+        local loaded, asked = {}, {}
+        C_Spell = setmetatable({
+            RequestLoadSpellData = function(id) table.insert(asked, id) end,
+            IsSpellDataCached = function(id) return loaded[id] or false end,
+            GetSpellDescription = function(id) return loaded[id] and cs.GetSpellDescription(id) or "" end,
+        }, { __index = cs })
+        C_TooltipInfo.GetTraitEntry = function(entry, rank)
+            local d = ctt(entry, rank)
+            if not d then return d end
+            if not loaded[entry] then
+                return { lines = { d.lines[1], d.lines[2], { leftText = "Passive" } } }
+            end
+            return d
+        end
+        C_Timer = { After = function(_, fn) fn() end }
+        W.Refresh()
+        frame()
+        table.sort(asked)
+        print("talents.tip asked", "spells=" .. #asked)
+        local b = node("Concussion")
+        local wasOver = mouseOver
+        mouseOver = b
+        tip("talents.tip not loaded", "Concussion")
+        local lines = {}
+        local set, add = GameTooltip.SetText, GameTooltip.AddLine
+        GameTooltip.SetText = function(_, t) lines = { t } end
+        GameTooltip.AddLine = function(_, t) table.insert(lines, t) end
+        for _, id in ipairs(asked) do
+            loaded[id] = true
+            fire("SPELL_DATA_LOAD_RESULT", id, true)
+        end
+        GameTooltip.SetText, GameTooltip.AddLine = set, add
+        print("talents.tip loaded", "redrawn=" .. table.concat(lines, " | "))
+        -- once asked, not again
+        asked = {}
+        W.Refresh()
+        print("talents.tip asked again", "spells=" .. #asked)
+        mouseOver = wasOver
+        C_TooltipInfo.GetTraitEntry, C_Spell, C_Timer = ctt, cs, timer
+    end
     -- a right-click takes it back; a locked talent stages nothing
     click("Concussion", "RightButton")
     sounds("talents.sounds refund")
