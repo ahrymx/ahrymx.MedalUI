@@ -68,6 +68,10 @@ local ROUND = ns.media .. "strips\\round"
 local LOOKS = {
     gilded = { floor = 12, gap = 3, font = 0.55 },
     steps = { floor = 22, gap = 2, font = 0.42 },
+    -- (2026-12-06, the user's pick B of /workspace/meterwin-iron-sheet.png)
+    -- the breakdown window's, in the iron: steps' shape, the icon in a
+    -- socket, the bar a groove cut in the ink (strips/meterwindow.lua)
+    iron = { floor = 24, gap = 3, font = 0.42 },
 }
 -- the rows' least and most height, for the look
 local function Heights(L)
@@ -185,7 +189,10 @@ local function Shape(r, look, h)
     r.label:ClearAllPoints()
     r.amount:ClearAllPoints()
     r.share:ClearAllPoints()
-    if look == "steps" then
+    -- the iron's: what steps lay out, then its socket and its groove
+    if r.socket then r.socket:SetShown(look == "iron") end
+    if r.lip then r.lip:SetShown(look == "iron") end
+    if look == "steps" or look == "iron" then
         local icon = math.min(h - 2, 22)
         r.edge:SetSize(icon, icon)
         r.edge:SetPoint("LEFT", 1, 0)
@@ -202,7 +209,30 @@ local function Shape(r, look, h)
         r.hair:Hide()
         r.shade:Hide()
         r.cap:Hide()
+        if look == "iron" then
+            -- the icon sunk in bar 1's socket, not the gold square; the bar a
+            -- groove: dark, a faint lit lip under it
+            local I = ns.iron
+            r.edge:SetColorTexture(0, 0, 0, 0.85)
+            r.icon:SetSize(icon - 1, icon - 1)
+            if not r.socket then r.socket = I.Socket(r.over, r.edge, "ARTWORK", 0) end
+            r.socket:Show()
+            r.bar:SetHeight(4)
+            r.track:SetColorTexture(0, 0, 0, 0.8)
+            if not r.lip then
+                r.lip = r.bar:CreateTexture(nil, "BACKGROUND", nil, 1)
+                r.lip:SetHeight(1)
+                r.lip:SetPoint("TOPLEFT", r.bar, "BOTTOMLEFT")
+                r.lip:SetPoint("TOPRIGHT", r.bar, "BOTTOMRIGHT")
+                r.lip:SetColorTexture(1, 0.92, 0.75, 0.07)
+            end
+            r.lip:Show()
+            for _, fs in ipairs({ r.label, r.amount, r.share }) do ns.iron.Engrave(fs) end
+        else
+            r.edge:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
+        end
     else
+        r.edge:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
         r.edge:SetSize(h, h)
         r.edge:SetPoint("LEFT")
         r.icon:SetSize(h - 2, h - 2)
@@ -225,7 +255,7 @@ local function Fill(r, src, rate, share)
     local cr, cg, cb = DIM[1], DIM[2], DIM[3]
     if c then cr, cg, cb = c.r, c.g, c.b end
     local m = ns.mute
-    if r.look == "steps" then
+    if r.look == "steps" or r.look == "iron" then
         r.bar:SetStatusBarColor(cr * 0.75 * m, cg * 0.75 * m, cb * 0.75 * m, 0.95)
         r.top:SetColorTexture(cr * m, cg * m, cb * m, 0.8)
         -- the name in its class's colour, softened toward the text's
@@ -263,7 +293,7 @@ local function Fill(r, src, rate, share)
         r.share:SetText("")
     end
     -- the gilded amount: before the share's column, or at the right without one
-    if r.look ~= "steps" then
+    if r.look == "gilded" then
         r.amount:ClearAllPoints()
         r.amount:SetPoint("RIGHT", r, "RIGHT", share and -(SHARE + 4) or -4, 0)
     end

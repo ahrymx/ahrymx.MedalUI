@@ -19,6 +19,14 @@
 -- totem's with its name after the spell's. The rows are the Meter tab's
 -- (ns.meter: gilded or steps), the owner's class colour on the spells.
 --
+-- (2026-12-06, the user's pick B of /workspace/meterwin-iron-sheet.png:
+-- "restyle the meter breakdown window into the new metallic style") the
+-- iron window (the shell's spec.iron), its plate bare (ironBare): each list
+-- a well of ink cut in it (I.Sunk), its heading engraved on the iron over
+-- it; the fight chosen a raised key; the members' and spells' rows the
+-- meter's iron look (strips/meter.lua): the icon in a socket, the name
+-- over a groove its bar fills, in the class's colour.
+--
 -- In combat the numbers and names are secret: they go to the bars and the
 -- font strings as they come, never compared or added up. The shares and
 -- the clocks are out of combat only; a member is lit by their GUID only
@@ -34,9 +42,10 @@ local GOLD = ns.gold.light
 local GOLD_D = ns.gold.dark
 local DIM = { 0.70, 0.66, 0.55 }
 local TEXT = ns.colors.text
-local LIT = { 0.204, 0.165, 0.086 }
 
 local HEAD, FIGHT, GAP, SPLIT = 20, 20, 3, 14
+local INSET = 7                 -- a list's rows in from its well's edge
+local APART = 14                -- the fights' well to the members' heading
 local LEFT = 0.4                -- the left column's share of the width
 
 local W, page, body
@@ -109,11 +118,9 @@ local function Heading(parent, words, click)
     h.note:SetPoint("RIGHT", -2, 1)
     h.note:SetTextColor(unpack(DIM))
     h.note:SetJustifyH("RIGHT")
-    local line = h:CreateTexture(nil, "ARTWORK")
-    line:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.8)
-    line:SetHeight(1)
-    line:SetPoint("BOTTOMLEFT", 0, 1)
-    line:SetPoint("BOTTOMRIGHT", 0, 1)
+    -- engraved on the iron, over the list's well: no rule under it
+    ns.iron.Engrave(h.title)
+    ns.iron.Engrave(h.note)
     if click then
         h:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         h:SetScript("OnClick", click)
@@ -128,11 +135,16 @@ local function List(parent, words, click)
     local l = { rows = {}, first = 0, total = 0, shown = 0 }
     l.frame = CreateFrame("Frame", nil, parent)
     l.head = Heading(l.frame, words, click)
-    l.head:SetPoint("TOPLEFT")
-    l.head:SetPoint("TOPRIGHT")
+    l.head:SetPoint("TOPLEFT", 4, 0)
+    l.head:SetPoint("TOPRIGHT", -4, 0)
+    -- its well, under the heading to the list's foot
+    l.page = CreateFrame("Frame", nil, l.frame)
+    l.page:SetPoint("TOPLEFT", 0, -(HEAD + 2))
+    l.page:SetPoint("BOTTOMRIGHT")
+    l.sunk = ns.iron.Sunk(l.frame, l.page)
     l.empty = ns.Text(l.frame, 10)
-    l.empty:SetPoint("TOPLEFT", 4, -(HEAD + 6))
-    l.empty:SetPoint("RIGHT", -4, 0)
+    l.empty:SetPoint("TOPLEFT", INSET + 4, -(HEAD + 2 + INSET + 4))
+    l.empty:SetPoint("RIGHT", -(INSET + 4), 0)
     l.empty:SetJustifyH("LEFT")
     l.empty:SetTextColor(unpack(DIM))
     l.frame:EnableMouseWheel(true)
@@ -143,15 +155,14 @@ local function List(parent, words, click)
     return l
 end
 
--- how many rows of h fit under the heading
+-- how many rows of h fit in the well under the heading
 local function Room(l, h)
-    return math.max(1, math.floor(((l.height or 0) - HEAD - 2 + GAP) / (h + GAP)))
+    return math.max(1, math.floor(((l.height or 0) - HEAD - 2 - 2 * INSET + GAP) / (h + GAP)))
 end
 
--- the meter's rows (its look), h tall
+-- the meter's rows, in the iron's look, h tall
 local function RowHeight()
-    local look = M.Look()
-    return look == "steps" and 26 or 18, look
+    return 26, "iron"
 end
 local function MeterRows(l, n)
     local h, look = RowHeight()
@@ -166,8 +177,8 @@ local function MeterRows(l, n)
             r.h = h
         end
         r:ClearAllPoints()
-        r:SetPoint("TOPLEFT", 0, -(HEAD + 2) - (i - 1) * (h + GAP))
-        r:SetPoint("TOPRIGHT", 0, -(HEAD + 2) - (i - 1) * (h + GAP))
+        r:SetPoint("TOPLEFT", INSET, -(HEAD + 2 + INSET) - (i - 1) * (h + GAP))
+        r:SetPoint("TOPRIGHT", -INSET, -(HEAD + 2 + INSET) - (i - 1) * (h + GAP))
     end
     for i = n + 1, #l.rows do l.rows[i]:Hide() end
 end
@@ -178,25 +189,20 @@ local function FightRow(i)
     if b then return b end
     b = CreateFrame("Button", nil, fights.frame)
     b:SetHeight(FIGHT)
-    b.lit = b:CreateTexture(nil, "BACKGROUND")
-    b.lit:SetAllPoints()
-    b.lit:SetColorTexture(LIT[1], LIT[2], LIT[3], 1)
-    b.bar = b:CreateTexture(nil, "ARTWORK")
-    b.bar:SetColorTexture(ns.gold.bright[1], ns.gold.bright[2], ns.gold.bright[3], 1)
-    b.bar:SetPoint("TOPLEFT")
-    b.bar:SetPoint("BOTTOMLEFT")
-    b.bar:SetWidth(2)
+    -- the chosen one a raised iron key (the bags' and the heads')
+    b.key = ns.iron.Key(b, b, "BACKGROUND", 0)
+    function b.Lit(on) for _, t in ipairs(b.key) do t:SetShown(on) end end
     b.hover = b:CreateTexture(nil, "BACKGROUND", nil, 1)
     b.hover:SetAllPoints()
     b.hover:SetColorTexture(1, 0.92, 0.8, 0.05)
     b.hover:Hide()
-    b.name = ns.Text(b, 11)
+    b.name = ns.iron.Engrave(ns.Text(b, 11))
     b.name:SetPoint("LEFT", 10, 0)
     b.name:SetPoint("RIGHT", -44, 0)
     b.name:SetJustifyH("LEFT")
     b.name:SetWordWrap(false)
-    b.time = ns.PlainText(b, 10)
-    b.time:SetPoint("RIGHT", -6, 0)
+    b.time = ns.iron.Engrave(ns.PlainText(b, 10))
+    b.time:SetPoint("RIGHT", -10, 0)
     b.time:SetTextColor(unpack(DIM))
     b:SetScript("OnClick", function(self) MW.Choose(self.fight) end)
     b:SetScript("OnEnter", function(self) self.hover:Show() end)
@@ -226,9 +232,9 @@ local function DrawFights()
         if f then
             b.fight = f
             b:ClearAllPoints()
-            local y = -(HEAD + 2) - (i - 1) * FIGHT - ((fights.first + i) > 2 and 4 or 0)
-            b:SetPoint("TOPLEFT", 0, y)
-            b:SetPoint("TOPRIGHT", 0, y)
+            local y = -(HEAD + 2 + INSET) - (i - 1) * FIGHT - ((fights.first + i) > 2 and 4 or 0)
+            b:SetPoint("TOPLEFT", INSET - 1, y)
+            b:SetPoint("TOPRIGHT", -(INSET - 1), y)
             b.name:SetText(f.name or "")
             local ticked = f.id ~= nil and Plain(f.seconds) and f.seconds > 0
             local d = f.id == nil and DM and DM.GetSessionDurationSeconds and DM.GetSessionDurationSeconds(f.session)
@@ -240,10 +246,10 @@ local function DrawFights()
             else
                 on = chosen.id ~= nil and Plain(f.id) and Plain(chosen.id) and f.id == chosen.id
             end
-            b.lit:SetShown(on)
-            b.bar:SetShown(on)
-            local c = on and TEXT or (f.id == nil and GOLD or DIM)
+            b.Lit(on)
+            local c = on and GOLD or (f.id == nil and TEXT or DIM)
             b.name:SetTextColor(c[1], c[2], c[3])
+            b.time:SetTextColor(unpack(on and GOLD or DIM))
             b:Show()
         elseif b then
             b:Hide()
@@ -251,8 +257,8 @@ local function DrawFights()
     end
     -- the rule under Current
     fights.rule:ClearAllPoints()
-    fights.rule:SetPoint("TOPLEFT", 6, -(HEAD + 2) - (2 - fights.first) * FIGHT - 1)
-    fights.rule:SetPoint("RIGHT", -6, 0)
+    fights.rule:SetPoint("TOPLEFT", INSET + 8, -(HEAD + 2 + INSET) - (2 - fights.first) * FIGHT - 1)
+    fights.rule:SetPoint("RIGHT", -(INSET + 8), 0)
     fights.rule:SetShown(fights.first < 2 and fights.shown > 2)
 end
 
@@ -372,11 +378,11 @@ local function Layout()
     right:SetSize(w - lw - SPLIT, h)
     -- fights: Overall, Current and five more; the members below. Each
     -- list's size set, not left to its anchors (Room reads it)
-    local fh = math.min(math.floor(h * 0.45), HEAD + 2 + 4 + 7 * FIGHT)
+    local fh = math.min(math.floor(h * 0.45), HEAD + 2 + 2 * INSET + 4 + 7 * FIGHT)
     fights.frame:SetSize(lw, fh)
-    members.frame:SetSize(lw, h - fh - 10)
+    members.frame:SetSize(lw, h - fh - APART)
     spells.frame:SetSize(w - lw - SPLIT, h)
-    fights.height, members.height, spells.height = fh, h - fh - 10, h
+    fights.height, members.height, spells.height = fh, h - fh - APART, h
     dirty = true
 end
 
@@ -397,18 +403,14 @@ local function Build(b)
     left = CreateFrame("Frame", nil, b)
     left:SetPoint("TOPLEFT")
     right = CreateFrame("Frame", nil, b)
-    local sep = b:CreateTexture(nil, "ARTWORK")
-    sep:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.5)
-    sep:SetWidth(1)
-    sep:SetPoint("TOPLEFT", left, "TOPRIGHT", SPLIT / 2, 0)
-    sep:SetPoint("BOTTOMLEFT", left, "BOTTOMRIGHT", SPLIT / 2, 0)
+    -- (the columns parted by the bare iron between their wells)
     fights = List(left, Tr["Fights"])
     fights.frame:SetPoint("TOPLEFT")
     fights.rule = fights.frame:CreateTexture(nil, "ARTWORK")
     fights.rule:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.5)
     fights.rule:SetHeight(1)
     members = List(left, "", function(_, mouse) MW.Step(mouse == "RightButton" and -1 or 1) end)
-    members.frame:SetPoint("TOPLEFT", fights.frame, "BOTTOMLEFT", 0, -10)
+    members.frame:SetPoint("TOPLEFT", fights.frame, "BOTTOMLEFT", 0, -APART)
     members.head:SetScript("OnEnter", function(self)
         ns.Tip(self, W.Beside, { title = Metric().name,
             { "body", Tr["Click for the next thing to show; right click for the one before."] } })
@@ -465,7 +467,7 @@ local function Window()
     end
     W = ns.Window{
         name = "MedalUIMeterDetail", named = Tr["Meter"], side = 1, place = "meterWindowPlace",
-        detachedOnly = true, closeTip = Tr["Close."],
+        detachedOnly = true, closeTip = Tr["Close."], iron = true, ironBare = true,
         Close = function() MW.Close() end,
         Lifted = function() return {} end,
     }

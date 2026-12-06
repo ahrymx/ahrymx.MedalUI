@@ -17,6 +17,9 @@
 --                                or 12): its ends at the art's scale, its
 --                                middle stretched; .Show / .Hide / .SetShown
 --   I.Socket(owner, region)      a button's recess round a slot (bar 1's)
+--   I.Sunk(owner, region)        ink sunk in the plate over region, as an iron
+--                                window's page (window/shell.lua): the well
+--                                round it, the ink's wash, its cut edges
 --   I.Well(owner, region)        the same recess round a box of any shape: its
 --                                corners at the art's scale, its sides stretched
 --   I.Key(owner, region, layer, sub)  a raised iron key over region (its art
@@ -278,6 +281,47 @@ function I.Well(owner, region, layer, sub)
     w[5]:SetPoint("TOPLEFT", tl, "BOTTOMRIGHT")
     w[5]:SetPoint("BOTTOMRIGHT", br, "TOPLEFT")
     return w
+end
+
+-- (2026-12-06, the meter's breakdown, the user's pick B of
+-- /workspace/meterwin-iron-sheet.png) ink sunk in the plate over region:
+-- the well round it (its floor the iron), the ink a wash over it (the
+-- grain through), a dark line and a shade from its top and near side, a
+-- faint lit lip along its foot and far side; the shell's page, made here
+local SUNK_INK = 0.62
+function I.Sunk(owner, region)
+    local s = {}
+    s.well = I.Well(owner, region, "BACKGROUND", -5)
+    s.well[5]:Hide()
+    local ink = ns.colors.ink
+    s.ink = Tex(owner, "BACKGROUND", -4)
+    s.ink:SetPoint("TOPLEFT", region, "TOPLEFT", 3, -3)
+    s.ink:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", -3, 3)
+    s.ink:SetColorTexture(ink[1], ink[2], ink[3], SUNK_INK)
+    local function Line(sub, a, b, w, h, c)
+        local t = Tex(owner, "BACKGROUND", sub)
+        t:SetPoint(a, s.ink, a)
+        t:SetPoint(b, s.ink, b)
+        if w then t:SetWidth(w) else t:SetHeight(h) end
+        t:SetColorTexture(c[1], c[2], c[3], c[4])
+        return t
+    end
+    local function Shade(a, b, w, h, dir, back)
+        local t = Line(-3, a, b, w, h, { 0, 0, 0, 0.3 })
+        if t.SetGradient and CreateColor then
+            t:SetColorTexture(1, 1, 1, 1)
+            local dark, clear = CreateColor(0, 0, 0, 0.3), CreateColor(0, 0, 0, 0)
+            if back then t:SetGradient(dir, dark, clear) else t:SetGradient(dir, clear, dark) end
+        end
+        return t
+    end
+    local DARK, LIT = { 0, 0, 0, 0.6 }, { 1, 0.95, 0.85, 0.08 }
+    s.cut = {
+        Line(-2, "TOPLEFT", "TOPRIGHT", nil, 1, DARK), Line(-2, "TOPLEFT", "BOTTOMLEFT", 1, nil, DARK),
+        Line(-2, "BOTTOMLEFT", "BOTTOMRIGHT", nil, 1, LIT), Line(-2, "TOPRIGHT", "BOTTOMRIGHT", 1, nil, LIT),
+        Shade("TOPLEFT", "TOPRIGHT", nil, 6, "VERTICAL"), Shade("TOPLEFT", "BOTTOMLEFT", 4, nil, "HORIZONTAL", true),
+    }
+    return s
 end
 
 function I.Socket(owner, region, layer, sub)

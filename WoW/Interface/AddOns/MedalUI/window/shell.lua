@@ -45,6 +45,8 @@
 --                        the margin; its pages on ink sunk in the plate),
 --                        ironShelf (iron: the plate bare over the ink, that
 --                        tall, for a row of the page's own),
+--                        ironBare (iron: no ink page, the plate bare under
+--                        the pages: they cut their own wells, I.Sunk),
 --                        exclusive (docked, it closes the other docked
 --                        windows on its strip as it opens, and they close
 --                        it as they open: Close() each) }
@@ -2513,6 +2515,12 @@ function ns.Window(spec)
             iron.page:SetPoint("BOTTOMRIGHT", -(IRON_IN - 3), IRON_FOOT.up + IRON_FOOT.h + 3)
         end
         iron.Page(pageTop)
+        -- (spec.ironBare, the meter's breakdown) the plate bare: the pages' own wells
+        if spec.ironBare then
+            for _, t in ipairs(iron.well) do t:Hide() end
+            iron.ink:Hide()
+            for _, t in pairs(iron.cut) do t:Hide() end
+        end
         iron.foot = I.Plate(window)
         iron.foot:SetHeight(IRON_FOOT.h)
         iron.foot:SetPoint("BOTTOMLEFT", IRON_FOOT.side, IRON_FOOT.up)

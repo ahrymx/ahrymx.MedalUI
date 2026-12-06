@@ -12830,7 +12830,7 @@ if sidePass then
                 local f = {}
                 for _, b in ipairs(F.rows) do
                     if b.shown then
-                        table.insert(f, (b.lit.shown and "*" or "") .. tostring(b.name.text) .. " " .. tostring(b.time.text))
+                        table.insert(f, (b.key[1].shown and "*" or "") .. tostring(b.name.text) .. " " .. tostring(b.time.text))
                     end
                 end
                 local m = {}
@@ -12867,6 +12867,26 @@ if sidePass then
                     .. tostring(F.frame.parent.parent.h))
             end
             print("meter details button open", "lit=" .. tostring(first.lit()))
+            -- (2026-12-06, the user's pick B) the iron: the plate bare (no
+            -- ink page), a well under each list's heading, the chosen fight a
+            -- key, the rows the meter's iron look (a socket, a groove)
+            do
+                local F, Mb, Sp = MW.Lists()
+                local iron = MW.window.chrome and MW.window.chrome.iron
+                local function sunk(l)
+                    local tl = l.sunk.well[1]
+                    local wr, pr = resolve(tl), resolve(l.page)
+                    return string.format("well out=%.1f ink=%s", pr[1] - wr[1], tostring(l.sunk.ink.shown ~= false))
+                end
+                local r = Mb.rows[1]
+                local keyed = 0
+                for _, b in ipairs(F.rows) do if b.shown and b.key[1].shown then keyed = keyed + 1 end end
+                print("meter window iron", "plate ink=" .. tostring(iron and iron.ink.shown),
+                    "fights " .. sunk(F), "members " .. sunk(Mb), "spells " .. sunk(Sp),
+                    "keys lit=" .. keyed, "row look=" .. tostring(r and r.look) .. " h=" .. tostring(r and r.h)
+                    .. " socket=" .. tostring(r and r.socket and r.socket.shown) .. " groove=" .. tostring(r and r.bar.h)
+                    .. " lip=" .. tostring(r and r.lip and r.lip.shown))
+            end
             -- a fight chosen, then you
             local F, Mb = MW.Lists()
             for _, b in ipairs(F.rows) do
