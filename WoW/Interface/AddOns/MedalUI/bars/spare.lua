@@ -18,7 +18,10 @@
 --            been flown (MedalUIDB.flightTimes, by its two ends), else the
 --            time so far
 --   weapon   a weapon's temporary enchant (a poison, an oil, a stone, an
---            imbue) under WEAPON_LOW seconds; or gone, out of combat and
+--            imbue): its time left, amber under WEAPON_LOW seconds and red
+--            under the last half minute (2026-12-06, the user's: Windfury
+--            Weapon did not show; it did only under two minutes); or gone,
+--            out of combat and
 --            away from a town, from a hand that had one this session
 --   pet      a hunter's pet not happy, or eating (Feed Pet's time left)
 --   ammo     a hunter's quiver (an ammo slot: the old world's) against the
@@ -39,7 +42,7 @@ local COLORS = {
     quest = { 0.85, 0.70, 0.36 }, flight = { 0.40, 0.66, 0.86 }, weapon = { 0.62, 0.42, 0.78 },
     ammo = { 0.78, 0.58, 0.26 }, red = { 0.72, 0.20, 0.16 }, amber = { 0.85, 0.62, 0.20 }, green = HEALTH,
 }
-local WEAPON_LOW = 120                  -- a weapon's enchant shown under two minutes left
+local WEAPON_LOW, WEAPON_LAST = 120, 30   -- a weapon's enchant amber under two minutes left, red under half of one
 local AMMO_LOW = 200                    -- a quiver low (the corner strips' gauge's red)
 local AMMO_FULL = 2000                  -- stripAmmoFull's default
 local TICK = 0.2                        -- the shown thing's time and fill, this often
@@ -252,10 +255,11 @@ function Things.weapon()
             local left = ms / 1000
             local key = id or slot
             weaponWhole[key] = math.max(weaponWhole[key] or 0, left)
-            if left < WEAPON_LOW and (not best or best.left and left < best.left) then
+            -- the hand with the least left (a gone one's note before any)
+            if not best or best.left and left < best.left then
                 best = { left = left, label = EnchantName(slot, id) or word, extra = word, right = Clock(left),
-                    value = left / math.max(1, weaponWhole[key]), color = left < 30 and COLORS.red or COLORS.weapon,
-                    tick = true }
+                    value = left / math.max(1, weaponWhole[key]), tick = true,
+                    color = left < WEAPON_LAST and COLORS.red or left < WEAPON_LOW and COLORS.amber or COLORS.weapon }
                 if best.label == word then best.extra = nil end
             end
         elseif not has and weaponHad[slot] and not best and not Fighting() and not (IsResting and IsResting())

@@ -1358,8 +1358,8 @@ function ns.OptionPages()
                                 Tr["Where you are flying to, and the time left once you have flown that route "
                                     .. "before."]),
                             Check("barSpareWeapon", Tr["Weapon buffs"],
-                                Tr["A poison, oil, stone or imbue under two minutes left; out of combat and away "
-                                    .. "from towns, one that has run out."]),
+                                Tr["A poison, oil, stone or imbue: its time left, amber under two minutes; out of "
+                                    .. "combat and away from towns, one that has run out."]),
                             Check("barSparePet", Tr["Pet happiness"],
                                 Tr["Hunters: your pet when it is not happy, and Feed Pet's time left."]),
                             Check("barSpareAmmo", Tr["Ammo"],

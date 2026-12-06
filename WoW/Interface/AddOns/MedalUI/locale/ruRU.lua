@@ -3838,8 +3838,8 @@ L["Scrolls to the newest line."] = "Прокручивает к самой но�
 L["Empties the log of %s. The chat keeps its lines."] = "Очищает журнал окна «%s». В самом чате строки остаются."
 L["%d%% health"] = "%d%% здоровья"
 L["%d%% mana"] = "%d%% маны"
-L["A poison, oil, stone or imbue under two minutes left; out of combat and away from towns, one that has run out."] =
-    "Яд, масло, камень или чары оружия, которым осталось меньше двух минут; вне боя и вне городов — закончившиеся."
+L["A poison, oil, stone or imbue: its time left, amber under two minutes; out of combat and away from towns, one that has run out."] =
+    "Яд, масло, камень или чары оружия: оставшееся время, янтарным — меньше двух минут; вне боя и вне городов — закончившиеся."
 L["A timed or escort quest's name and the time left."] = "Название задания на время или сопровождение и оставшееся время."
 L["Drinking"] = "Питьё"
 L["Eating"] = "Еда"

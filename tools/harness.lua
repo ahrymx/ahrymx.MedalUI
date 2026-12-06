@@ -8264,6 +8264,14 @@ if barPass then
             GetWeaponEnchantInfo = function() return true, 1500000, 0, 3021, false end
             sp.Draw()
             spare("a weapon's enchant, 25 min")
+            -- (2026-12-06, the user's: Windfury Weapon did not show) a fresh
+            -- imbue's whole five minutes; red in its last half minute
+            GetWeaponEnchantInfo = function() return true, 300000, 0, 283, false end
+            sp.Draw()
+            spare("a weapon's imbue, 5 min")
+            GetWeaponEnchantInfo = function() return true, 20000, 0, 283, false end
+            sp.Draw()
+            spare("a weapon's imbue, 20 s")
             GetWeaponEnchantInfo = function() return false end
             IsResting = function() return false end
             sp.Draw()
