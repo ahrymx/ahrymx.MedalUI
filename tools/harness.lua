@@ -33440,6 +33440,19 @@ if questLogPass then (function()
     local dropFrame = _G.MedalUIQuestDrop
     QD.list.h = 20 * 14
     QD.Refresh()
+    -- (2026-12-06, the user's pick B) the iron: the picks and the foot iron
+    -- keys, the intro and picks on the bare plate over the ink
+    do
+        local chrome = QD.window.window.chrome
+        local iron = chrome and chrome.iron
+        local ir, pr, br = resolve(QD.picks), resolve(QD.list), iron and resolve(iron.page)
+        print("questdrop iron", "iron=" .. tostring(iron ~= nil), "ink=" .. tostring(iron and iron.ink.shown),
+            "picks keys=" .. tostring(QD.picks.byKey.all.key ~= nil), "foot keys=" .. tostring(QD.band.byKey.cancel.key ~= nil),
+            string.format("picks above the ink=%s list inside=%s", tostring(br and ir[4] <= br[2]),
+                tostring(br and pr[2] >= br[2] and pr[4] <= br[4])),
+            "tick socket=" .. tostring(QD.rows[1] and QD.rows[1].tick.socket ~= nil),
+            string.format("picks %.0f-%.0f ink %.0f-%.0f", ir[2], ir[4], br and br[2] or -1, br and br[4] or -1))
+    end
     local function picked()
         local ids = {}
         for id in pairs(QD.picked) do table.insert(ids, id) end
@@ -33451,8 +33464,10 @@ if questLogPass then (function()
         for _, rr in ipairs(QD.rows) do
             if rr.shown then
                 local d = rr.data
-                table.insert(out, (d.zone and (rr.zone.text .. " " .. rr.count.text) or rr.label.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
-                    .. "<" .. rr.tick.state .. ">" .. (rr.wash.shown and "red" or ""))
+                -- (2026-12-06, the user's pick B) a zone a raised key, lit while any is ticked
+                table.insert(out, (d.zone and ((rr.key[1].shown and "[key" .. (rr.lit[1].shown and "*" or "") .. "] " or "")
+                    .. rr.zone.text .. " " .. rr.count.text) or rr.label.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+                    .. "<" .. rr.tick.state .. ">" .. (rr.wash.shown and "red" or "") .. (not d.zone and rr.key[1].shown and "KEY" or ""))
             end
         end
         print(tag, "shown=" .. tostring(dropFrame and dropFrame.shown), "picked=" .. picked(), table.concat(out, " | "))
@@ -33518,6 +33533,12 @@ if questLogPass then (function()
         return acc
     end
     print("questshare open", "mode=" .. QD.Mode(), table.concat(words(dropFrame), " / "))
+    do
+        local k = QD.band.byKey.share
+        local kr = resolve(k)
+        print("questshare key fits at open", tostring(k.label.text), string.format("key=%.0f words=%.0f", kr[3] - kr[1],
+            k.label:GetStringWidth()), "fits=" .. tostring(kr[3] - kr[1] >= k.label:GetStringWidth() + 10))
+    end
     drows("questshare open")
     print("questshare picks", segState(QD.picks))
     QD.picks.byKey.all.scripts.OnClick(QD.picks.byKey.all)
@@ -33526,6 +33547,14 @@ if questLogPass then (function()
     W.group = true
     QD.Refresh()
     print("questshare grouped band", segState(QD.band))
+    -- (2026-12-06, the user's: "Fix share quest text") the key as wide as
+    -- its words now, not as "Share" was
+    do
+        local k = QD.band.byKey.share
+        local kr = resolve(k)
+        print("questshare key fits", tostring(k.label.text), string.format("key=%.0f words=%.0f", kr[3] - kr[1],
+            k.label:GetStringWidth()), "fits=" .. tostring(kr[3] - kr[1] >= k.label:GetStringWidth() + 10))
+    end
     W.calls = {}
     QD.band.byKey.share.scripts.OnClick(QD.band.byKey.share)
     for _, fn in ipairs(W.timers) do fn() end

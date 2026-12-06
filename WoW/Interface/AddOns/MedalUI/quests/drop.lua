@@ -24,16 +24,27 @@
 -- a quest that cannot be shared is dimmed and takes no tick. Share pushes
 -- the ticked ones to your group, one each SPACING seconds (a member gets
 -- one offer at a time), and closes; out of a group it is greyed.
+--
+-- (2026-12-06, the user's pick B of /workspace/questdrop-iron-sheet.png:
+-- "Give these windows the new metallic look") the iron window (the
+-- shell's spec.iron): the intro and the picks (iron keys) on the bare
+-- plate over the ink (ironShelf); each zone a raised iron key across the
+-- ink, its tick, name and count cut in it, lit while any of its quests is
+-- ticked; every tick sunk in a socket; Cancel and Abandon (or Share) iron
+-- keys on the foot plate.
 local _, ns = ...
 local Tr = ns.L
 
 local Q = ns.questSource
 local GOLD = ns.gold.light
-local GOLD_D = ns.gold.dark
 local DIM = { 0.55, 0.52, 0.45 }
 local RED = { 0.86, 0.27, 0.22 }
 local GREEN = { 0.42, 0.78, 0.36 }
 local ROW, ZONE, TICK, PICKS = 20, 24, 14, 24
+local SHELF = 16 + PICKS + 10           -- the bare plate over the ink: the intro, the picks
+local INSET = 4                         -- the list in from the ink's edges
+local GRIP_ROOM = 28                    -- the foot's keys clear of the size grip (the quest page's)
+local ZONE_TEXT = { 0.84, 0.78, 0.63 }  -- a zone's name on its key, none ticked
 local CONFIRM = 4                       -- seconds the confirm stands
 local SPACING = 0.5                     -- seconds between two shares
 local mode = "drop"                     -- or "share"
@@ -91,7 +102,12 @@ end
 local function Tick(parent)
     local t = CreateFrame("Frame", nil, parent)
     t:SetSize(TICK, TICK)
-    ns.window.Face(t)
+    -- sunk in a socket, its floor dark
+    t.floor = t:CreateTexture(nil, "BACKGROUND", nil, -7)
+    t.floor:SetPoint("TOPLEFT", 1, -1)
+    t.floor:SetPoint("BOTTOMRIGHT", -1, 1)
+    t.floor:SetColorTexture(0, 0, 0, 0.75)
+    t.socket = ns.iron.Socket(t, t, "BACKGROUND", -6)
     t.check = ns.PlainText(t, 11)
     t.check:SetPoint("CENTER", 0, 0)
     t.check:SetTextColor(unpack(GOLD))
@@ -121,27 +137,27 @@ local function Row()
     r.wash = r:CreateTexture(nil, "BACKGROUND", nil, 2)
     r.wash:SetAllPoints()
     r.wash:SetColorTexture(unpack(MODES.drop.wash))
-    r.band = r:CreateTexture(nil, "BACKGROUND", nil, 1)
-    r.band:SetPoint("TOPLEFT", 0, -2)
-    r.band:SetPoint("BOTTOMRIGHT", 0, 2)
-    if r.band.SetGradient and CreateColor then
-        r.band:SetColorTexture(1, 1, 1, 1)
-        -- (from the right, the screen's edge, as the windows there fade)
-        r.band:SetGradient("HORIZONTAL", CreateColor(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.045),
-            CreateColor(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.45))
-    else
-        r.band:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.25)
+    -- a zone's: a raised iron key across the ink (laid at a zone's height),
+    -- a second over it, added, while any of its quests is ticked
+    r:SetHeight(ZONE)
+    r.key = ns.iron.Key(r, r, "BACKGROUND", 0)
+    r.lit = ns.iron.Key(r, r, "BACKGROUND", 1)
+    r.lit.SetBlendMode("ADD")
+    r.lit.SetAlpha(0.22)
+    function r.Key(on, lit)
+        for _, t in ipairs(r.key) do t:SetShown(on) end
+        for _, t in ipairs(r.lit) do t:SetShown(on and lit) end
     end
     r.tick = Tick(r)
-    r.label = ns.PlainText(r, 11)
+    r.label = ns.iron.Engrave(ns.PlainText(r, 11))
     r.label:SetJustifyH("LEFT")
     r.label:SetWordWrap(false)
     r.label:SetPoint("RIGHT", -60, 0)
-    r.zone = ns.Text(r, 13)
-    r.zone:SetPoint("LEFT", TICK + 12, 0)
+    r.zone = ns.iron.Cut(ns.Text(r, 13))
+    r.zone:SetPoint("LEFT", 6 + TICK + 8, 0)
     r.zone:SetTextColor(unpack(GOLD))
-    r.count = ns.Text(r, 11)
-    r.count:SetPoint("RIGHT", -6, 0)
+    r.count = ns.iron.Cut(ns.Text(r, 11))
+    r.count:SetPoint("RIGHT", -10, 0)
     r.count:SetTextColor(unpack(DIM))
     r:SetScript("OnClick", function(self)
         local d = self.data
@@ -160,7 +176,6 @@ end
 local function Fill(r, l)
     if l.zone then
         r:SetHeight(ZONE)
-        r.band:Show()
         r.wash:Hide()
         r.zone:Show()
         r.count:Show()
@@ -174,12 +189,14 @@ local function Fill(r, l)
         r.tick:SetPoint("LEFT", 6, 0)
         r.tick:SetAlpha(can > 0 and 1 or 0.35)
         r.tick.Set(n > 0 and n == can and "all" or n > 0 and "some" or "none")
+        r.Key(true, n > 0)
+        r.zone:SetTextColor(unpack(n > 0 and GOLD or ZONE_TEXT))
         r.zone:SetText(l.zone.name)
         r.count:SetText(n .. " / " .. can)
     else
         local q = l.quest
         r:SetHeight(ROW)
-        r.band:Hide()
+        r.Key(false)
         r.zone:Hide()
         r.count:Hide()
         r.label:Show()
@@ -241,11 +258,19 @@ function drop.Refresh()
     intro:SetText(MODES[mode].intro)
     picks:Set("grey", { shown = not sharing })
     picks:Set("failed", { shown = not sharing })
+    -- (2026-12-06, the user's: "Fix share quest text") the words first, then
+    -- the keys laid out again: fitted to the words they now say, not to
+    -- the ones they were made with (Share's ran off its key, and the key
+    -- fitted to "Share" was lost under them)
+    local abandon = armed and format(Tr["Confirm: abandon %d"], n)
+        or ns.Plural(n, format(Tr["Abandon %d |4quest:quests;"], n))
+    local share = ns.Plural(n, format(Tr["Share %d |4quest:quests;"], n))
+    local relaid = band.byKey.abandon.label:GetText() ~= abandon or band.byKey.share.label:GetText() ~= share
+    band.byKey.abandon.label:SetText(abandon)
+    band.byKey.share.label:SetText(share)
     band:Set("abandon", { shown = not sharing, enabled = n > 0, color = RED, selected = armed ~= nil })
     band:Set("share", { shown = sharing, enabled = n > 0 and IsInGroup ~= nil and IsInGroup() or false, color = GREEN })
-    band.byKey.abandon.label:SetText(armed and format(Tr["Confirm: abandon %d"], n)
-        or ns.Plural(n, format(Tr["Abandon %d |4quest:quests;"], n)))
-    band.byKey.share.label:SetText(ns.Plural(n, format(Tr["Share %d |4quest:quests;"], n)))
+    if relaid then band:Layout() end
 end
 
 function drop.Scroll(by)
@@ -302,7 +327,7 @@ local function Window()
     if W then return W end
     W = ns.Window{
         name = "MedalUIQuestDrop", named = Tr["Quest Drop"], side = 1, place = "questDropPlace", detachedOnly = true,
-        closeTip = Tr["Close."],
+        closeTip = Tr["Close."], iron = true, ironShelf = SHELF,
         Close = function() drop.Close() end,
         Lifted = function() return {} end,
     }
@@ -311,11 +336,12 @@ local function Window()
         Available = function() return true end,
         Build = function(b, _, margin)
             body = b
-            intro = ns.Text(b, 11)
-            intro:SetPoint("TOPLEFT", 4, -2)
+            -- on the bare plate over the ink (the shelf): the intro, the picks
+            intro = ns.iron.Engrave(ns.Text(b, 11))
+            intro:SetPoint("TOPLEFT", b, "TOPLEFT", 6, SHELF - 1)
             intro:SetTextColor(unpack(DIM))
             intro:SetText(MODES[mode].intro)
-            picks = ns.window.Segments(b, { height = PICKS, items = {
+            picks = ns.window.Segments(b, { height = PICKS, iron = true, size = 12, room = 22, items = {
                 { key = "all", label = Tr["All"], group = "set",
                     click = function() Pick(function() return true end) end,
                     tip = function() return Tr["Every quest."] end },
@@ -328,11 +354,11 @@ local function Window()
                     click = function() Pick(function(q) return q.state == -1 end) end,
                     tip = function() return Tr["The quests you have failed."] end },
             } })
-            picks:SetPoint("TOPLEFT", 0, -20)
-            picks:SetPoint("TOPRIGHT", 0, -20)
+            picks:SetPoint("TOPLEFT", b, "TOPLEFT", 0, SHELF - 16)
+            picks:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, SHELF - 16)
             list = CreateFrame("Frame", nil, b)
-            list:SetPoint("TOPLEFT", 0, -(20 + PICKS + 8))
-            list:SetPoint("BOTTOMRIGHT")
+            list:SetPoint("TOPLEFT", INSET, -INSET)
+            list:SetPoint("BOTTOMRIGHT", -INSET, INSET)
             list:EnableMouseWheel(true)
             list:SetScript("OnMouseWheel", function(_, delta) Wheel(delta) end)
             list:SetScript("OnSizeChanged", function() drop.Refresh() end)
@@ -341,8 +367,7 @@ local function Window()
             empty:SetTextColor(unpack(DIM))
             empty:SetText(Tr["Your quest log is empty."])
             rows = {}
-            band = ns.window.Segments(margin, { height = margin:GetHeight() > 0 and margin:GetHeight() - 8 or 28,
-                engraved = true, items = {
+            band = ns.window.Segments(margin, { height = 24, iron = true, size = 12, room = 22, items = {
                     { key = "cancel", label = Tr["Cancel"], group = "cancel", click = function() drop.Close() end,
                         tip = function() return mode == "share" and Tr["Close, sharing nothing."]
                             or Tr["Close, abandoning nothing."] end },
@@ -358,7 +383,7 @@ local function Window()
                         end },
                 } })
             band:SetPoint("LEFT", 4, 0)
-            band:SetPoint("RIGHT", -4, 0)
+            band:SetPoint("RIGHT", -GRIP_ROOM, 0)
             drop.picks, drop.band, drop.list, drop.rows = picks, band, list, rows
         end,
         Refresh = function() drop.Refresh() end,
