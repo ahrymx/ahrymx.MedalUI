@@ -10729,6 +10729,17 @@ if sidePass then
                 -- (the harness sizes no anchored frame: the route's, as the well's inside)
                 R.frame.w, R.frame.h = well.w - 2, well.h - 2
                 Minimap:SetZoom(2)
+                -- (2026-12-06, the user's) the minimap's own arrow to the
+                -- waypoint: its two textures, cleared under the route's marks
+                local arrowTex = {}
+                function Minimap:SetStaticPOIArrowTexture(t) arrowTex.static = t end
+                function Minimap:SetPOIArrowTexture(t) arrowTex.poi = t end
+                local function arrowSay(tag)
+                    local function short(t) return t and (t:match("[^\\]+$")) or "unset" end
+                    print("zone route minimap arrow " .. tag, "marks=" .. tostring(R.Marks()), "closed=" .. tostring(R.Closed()),
+                        "static=" .. short(arrowTex.static), "poi=" .. short(arrowTex.poi))
+                end
+                arrowSay("not closed")
                 print("zone route close, the minimap's widest at", string.format("zoom %.2f", R.Match() or -1))
                 local n = 0
                 while not R.Closed() and n < 12 do
@@ -10742,6 +10753,11 @@ if sidePass then
                 close("0.1s on")
                 R.frame.scripts.OnUpdate(R.frame, 0.2)
                 close("faded")
+                arrowSay("closed in")
+                R.Toggle()
+                arrowSay("marks off")
+                R.Toggle()
+                arrowSay("marks on again")
                 legs("close in, on the minimap")
                 -- (2026-12-01, the user's: "much larger than the zone tab")
                 -- wider than tall, and taller than wide: a band cut to it
@@ -10765,6 +10781,7 @@ if sidePass then
                 close("out past it")
                 R.frame.scripts.OnUpdate(R.frame, 0.3)
                 close("faded back")
+                arrowSay("out again")
                 -- (2026-12-01, the user's) the wide button only under the pointer
                 local wellOf = R.widen:GetParent()
                 local overMap = wellOf.IsMouseOver

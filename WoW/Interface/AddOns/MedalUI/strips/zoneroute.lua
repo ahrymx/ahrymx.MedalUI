@@ -910,6 +910,9 @@ function R.Groups() return groups end
 local function Paint()
     local v = View()
     RowPlace()
+    -- the minimap's own arrow to the waypoint gone while the marks are
+    -- drawn over it (console/minimap.lua)
+    if ns.RouteMinimapArrow then ns.RouteMinimapArrow(R.Marks() and v ~= nil and art ~= nil) end
     if not (v and art) then
         for _, t in ipairs(tiles) do t:Hide() end
         for _, t in ipairs(explored) do t:Hide() end

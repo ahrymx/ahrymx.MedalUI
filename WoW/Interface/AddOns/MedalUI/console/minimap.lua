@@ -615,7 +615,34 @@ ns.On("PLAYER_LOGIN", function()
         lent, lentAs = to, opts
         Locate()
         Veiled()
+        ns.RouteMinimapArrow()
     end
+    -- (2026-12-06, the user's: "The arrow should be removed with route
+    -- markers enabled") the minimap's own arrow to the waypoint, at the
+    -- edge of its view, cleared while it is lent under the route's map
+    -- (cover) and the route's marks are drawn, whose line already leads
+    -- there; the game's arrow back otherwise. Its texture setters are the
+    -- minimap's own, undocumented: asked for by name, and through pcall.
+    local GUIDE = "Interface\\Minimap\\ROTATING-MINIMAPGUIDEARROW"
+    local BLANK = ns.media .. "blank"                    -- media/blank.tga: clear
+    local marks, cleared = false, false
+    function ns.RouteMinimapArrow(on)
+        if on ~= nil then marks = on and true or false end
+        local clear = marks and lent ~= nil and lentAs ~= nil and lentAs.cover == true
+        if clear == cleared then return end
+        cleared = clear
+        for _, set in ipairs({ "SetStaticPOIArrowTexture", "SetPOIArrowTexture" }) do
+            local fn = Minimap[set]
+            if type(fn) == "function" then
+                if clear then
+                    pcall(fn, Minimap, BLANK)
+                else
+                    pcall(fn, Minimap, GUIDE)
+                end
+            end
+        end
+    end
+    function ns.RouteMinimapArrowCleared() return cleared end
     -- (2026-12-01) the well it is lent to resized (the side panel's height
     -- dragged): fitted to it again
     function ns.RefitMinimap()
