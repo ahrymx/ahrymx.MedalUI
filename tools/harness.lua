@@ -6719,6 +6719,28 @@ if barPass then
         print("options.cast moved", "general xpCast=" .. tostring(has("console/general", "xpCast")),
             "bar barLowRow=" .. tostring(has("console/bar", "barLowRow")),
             "bar barSpareFood=" .. tostring(has("console/bar", "barSpareFood")))
+        -- (2026-12-07, the user's) Long Resource Bar's Class Resource
+        -- sub-section: its rows greyed while the row shows something else,
+        -- the tints while the cast covers it
+        ;(function()
+            local subs = {}
+            for _, c in ipairs(ns.optionPages["console/cast"].controls or {}) do
+                if c.spec and c.spec.kind == "sub" then subs[#subs + 1] = c.spec.title end
+            end
+            local was = { ns.db.barLowRow, ns.db.barCastOver }
+            local function can(key)
+                local spec = ns.optionControls[key] and ns.optionControls[key].spec
+                return spec and tostring(not spec.can or spec.can()) or "missing"
+            end
+            local o = {}
+            for _, st in ipairs({ { "resource", "cover" }, { "resource", "both" }, { "mana", "both" } }) do
+                ns.db.barLowRow, ns.db.barCastOver = st[1], st[2]
+                o[#o + 1] = st[1] .. "/" .. st[2] .. ": stacks=" .. can("barPowerStacks") .. " over=" .. can("barCastOver")
+                    .. " tint=" .. can("barCastTint") .. " spent=" .. can("barCastSpent")
+            end
+            ns.db.barLowRow, ns.db.barCastOver = was[1], was[2]
+            print("options.cast class resource", "subs=" .. table.concat(subs, ","), table.concat(o, " | "))
+        end)()
         local was = ns.db.actionBar
         for _, on in ipairs({ false, true }) do
             ns.db.actionBar = on
@@ -18138,6 +18160,181 @@ function UnboundPass()
     ns.SetOption("bar1Rows", 2)
     UnboundStrips(" 8 in 2 rows")
     print("unbound strips power 8 in 2 rows", segs())
+    -- (2026-12-07, the user's pick D1) a shaman's Maelstrom Weapon as the
+    -- class resource, and with barCastOver "both" its segments over the
+    -- cast, tinted by it where its fill has reached
+    ;(function()
+        local real, uc, ua, gs = ns.barPower, UnitClass, C_UnitAuras, GetSpecialization
+        local stacks = 3
+        UnitClass = function() return "Shaman", "SHAMAN" end
+        GetSpecialization = function() return 2 end
+        C_UnitAuras = setmetatable({ GetPlayerAuraBySpellID = function(id)
+            if id == 344179 and stacks > 0 then return { applications = stacks } end
+        end }, { __index = ua })
+        ns.BuildPower(real:GetParent())
+        local t = ns.barPower
+        t.BindCast(ns.barCast)
+        local function col(c) return string.format("%.2f,%.2f,%.2f", c[1], c[2], c[3]) end
+        local function rgb(sb) return col(sb.barColor or { 0, 0, 0 }) end
+        local function state(tag)
+            local n, vals = 0, {}
+            for i, sg in ipairs(t.segments) do
+                if sg:IsShown() then n = n + 1; vals[#vals + 1] = tostring(sg.value) end
+            end
+            local fill = ns.barCast:GetStatusBarTexture()
+            print("power stacks " .. tag, "segments=" .. n, "value=" .. tostring(vals[1]),
+                "tinted=" .. tostring(t.tinted[1].value), "over=" .. tostring(t.over:GetAlpha()),
+                "cast fill=" .. tostring(fill:GetAlpha()), "ink=" .. tostring(ns.barCast.ink:IsShown()))
+        end
+        state("3 of 5")
+        stacks = 7
+        t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+        state("7: grown to 10")
+        ns.SetOption("barCastOver", "both")
+        ns.barCast:SetStatusBarColor(1, 0.66, 0.16)
+        ns.barCast:SetAlpha(1)
+        state("both, casting")
+        local p = t.over.points or {}
+        print("power stacks over the cast", "right on the fill=" .. tostring(p.RIGHT and (p.RIGHT[1] == ns.barCast:GetStatusBarTexture() or p.RIGHT[2] == ns.barCast:GetStatusBarTexture())),
+            "clips=" .. tostring(t.over.clipsChildren), "over above segments=" .. tostring(t.over:GetFrameLevel() > t.segments[1]:GetFrameLevel()),
+            "under the words=" .. tostring(t.over:GetFrameLevel() < ns.barCast.words:GetFrameLevel()),
+            "words on them=" .. tostring(ns.barCast.name:GetParent() == ns.barCast.words))
+        print("power stacks tint", "lit=" .. rgb(t.segments[1]) .. " -> " .. rgb(t.tinted[1]),
+            "spent=" .. col(t.tinted[1].back.color or {0,0,0}))
+        ns.barCast:SetAlpha(0)
+        state("both, idle")
+        ns.barCast:SetAlpha(1)
+        ns.SetOption("barCastOver", "cover")
+        state("cover, casting")
+        ns.SetOption("barCastOver", "both")
+        t:SetAlpha(0)
+        state("both, the spare row over it")
+        t:SetAlpha(1)
+        stacks = 0
+        t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+        state("none left")
+        -- (2026-12-07, the user's) a sound as a point is gained, another as
+        -- it is full: off until chosen; none on a fall, nor on a first look
+        ;(function()
+            local heard, play = {}, ns.PlaySound
+            ns.PlaySound = function(which) heard[#heard + 1] = which end
+            local function to(n) stacks = n; t:GetScript("OnEvent")(t, "UNIT_AURA", "player") end
+            to(1)
+            local off = #heard
+            ns.SetOption("resourceSound", true)
+            for _, n in ipairs({ 2, 4, 3, 9, 10, 10, 6 }) do to(n) end
+            local all = table.concat(heard, ",")
+            heard = {}
+            ns.SetOption("resourceSoundGain", false)
+            to(7); to(10)
+            local onlyMax = table.concat(heard, ",")
+            heard = {}
+            to(0)
+            t:Hide(); to(10); t:Show()
+            print("power stacks sounds", "while off=" .. off, "2,4,3,9,10,10,6: " .. all,
+                "gains off, 7,10: " .. onlyMax, "hidden=" .. #heard)
+            ns.SetOption("resourceSoundGain", true)
+            ns.SetOption("resourceSound", false)
+            ns.PlaySound = play
+        end)()
+        -- (2026-12-07, in game: Forever's buff none of the ids known, its 5
+        -- stacks not read) found among the buffs by its talent's name
+        ;(function()
+            local byId, names = C_UnitAuras.GetPlayerAuraBySpellID, C_Spell and C_Spell.GetSpellName
+            local cs = C_Spell
+            C_UnitAuras.GetPlayerAuraBySpellID = function() return nil end
+            C_Spell = setmetatable({ GetSpellName = function(id)
+                if id == 51530 then return "Maelstrom Weapon" end
+            end }, { __index = cs })
+            local list = { { spellId = 25587, name = "Windfury Totem III", applications = 0 },
+                { spellId = 999001, name = "Maelstrom Weapon", applications = 5 } }
+            C_UnitAuras.GetAuraDataByIndex = function(_, i) return list[i] end
+            t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+            state("by name, 5")
+            list[2].applications = 0
+            t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+            state("by name, one stack saying none")
+            table.remove(list, 2)
+            t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+            state("by name, gone")
+            C_UnitAuras.GetPlayerAuraBySpellID, C_UnitAuras.GetAuraDataByIndex, C_Spell = byId, nil, cs
+            stacks = 3
+            t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+        end)()
+        -- (2026-12-07, in game: "protected by combat") in combat the buff
+        -- is hidden: the stacks from Lightning Bolt's cost and cast time, 20%
+        -- off each a stack, their base read out of combat
+        ;(function()
+            local cs, sec, byId = C_Spell, C_Secrets, C_UnitAuras.GetPlayerAuraBySpellID
+            local cost, cast, hidden = 100, 2500, false
+            C_Spell = setmetatable({
+                GetSpellPowerCost = function(id) if id == 403 then return { { type = 0, name = "MANA", cost = cost } } end end,
+                GetSpellInfo = function(id) if id == 403 then return { castTime = cast } end end,
+            }, { __index = cs })
+            C_Secrets = { ShouldAurasBeSecret = function() return hidden end }
+            C_UnitAuras.GetPlayerAuraBySpellID = function(id)
+                if hidden then return nil end
+                return byId(id)
+            end
+            local function look(tag, c, ct)
+                cost, cast = c, ct
+                t.poll:GetScript("OnUpdate")(t.poll, 0.2)
+                state(tag)
+            end
+            stacks = 0
+            t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+            state("out of combat, none: base read")
+            hidden = true
+            look("in combat, 2 stacks", 60, 1500)
+            look("in combat, Clearcasting only", 60, 2500)
+            look("in combat, haste only", 100, 1500)
+            look("in combat, 5 stacks", 0, 0)
+            look("in combat, spent", 100, 2500)
+            hidden = false
+            stacks = 3
+            cost, cast = 40, 1000
+            t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+            state("out of combat, 3 read, base again")
+            hidden = true
+            look("in combat, base from 3: 1 stack", 80, 2000)
+            hidden = false
+            C_Spell, C_Secrets, C_UnitAuras.GetPlayerAuraBySpellID = cs, sec, byId
+            stacks = 3
+            t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+        end)()
+        -- (2026-12-07, the user's) the swing timer under it: unseen, its
+        -- fill's edge tinting the segments; a cast over them takes the row
+        stacks = 3
+        t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+        local sw = ns.barSwing
+        local function swing(tag)
+            local p = t.under.points or {}
+            local fill = sw:GetStatusBarTexture()
+            print("power swing under " .. tag, "available=" .. tostring(ns.SwingTimerAvailable()),
+                "swing shown=" .. tostring(sw:IsShown()), "under=" .. tostring(t.under:GetAlpha()),
+                "cast tint=" .. tostring(t.over:GetAlpha()), "swing fill=" .. tostring(fill:GetAlpha()),
+                "ink=" .. tostring(sw.ink:IsShown()), "clock=" .. tostring(sw.clock:IsShown()),
+                "on its edge=" .. tostring(p.RIGHT ~= nil and p.RIGHT[1] == fill),
+                "tint=" .. rgb(t.swung[1]), "value=" .. tostring(t.swung[1].value))
+        end
+        ns.barCast:SetAlpha(0)
+        ns.SetOption("barSwingUnder", true)
+        swing("on")
+        ns.barCast:SetAlpha(1)
+        swing("casting")
+        ns.barCast:SetAlpha(0)
+        ns.SetOption("barLowRow", "mana")
+        swing("row shows mana")
+        ns.SetOption("barLowRow", "resource")
+        ns.SetOption("barSwingUnder", false)
+        swing("off")
+        ns.SetOption("barCastOver", "cover")
+        ns.barCast:SetAlpha(0)
+        t:Hide()
+        ns.barPower = real
+        if ns.barPower.BindSwing then ns.barPower.BindSwing(ns.barSwing) end
+        UnitClass, C_UnitAuras, GetSpecialization = uc, ua, gs
+    end)()
     ns.SetOption("bar1Slots", 12)
     ns.SetOption("bar1Rows", 1)
     UnboundStrips(" back")

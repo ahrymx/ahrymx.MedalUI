@@ -1872,9 +1872,9 @@ L["%s (not loaded)"] = "%s (не загружен)"
 L["%d pt"] = "%d пт"
 L["At once"] = "Сразу"
 L["Class resource"] = "Ресурс класса"
-L["Combo points, holy power, chi, soul shards, arcane charges, essence or runes; vigor while skyriding. Empty for a "
-    .. "class without one."] =
-    "Приёмы серии, энергия Света, ци, осколки души, чародейские заряды, сущность или руны; бодрость в полёте. Пусто "
+L["Combo points, holy power, chi, soul shards, arcane charges, essence, runes or Maelstrom Weapon; vigor while "
+    .. "skyriding. Empty for a class without one."] =
+    "Приёмы серии, энергия Света, ци, осколки души, чародейские заряды, сущность, руны или Оружие водоворота; бодрость в полёте. Пусто "
     .. "для класса без ресурса."
 L["Fills until your next main-hand swing or ranged shot, the seconds left at its right."] =
     "Заполняется до следующего удара основной рукой или выстрела, справа — оставшиеся секунды."
@@ -3942,3 +3942,42 @@ L["A map pin there, and the route to it (when no other addon has /way)."] =
     "Метка на карте и маршрут к ней (если /way нет у другого аддона)."
 L["The /way pin away."] = "Убрать метку /way."
 L["Way to %s %.1f, %.1f."] = "Путь к %s %.1f, %.1f."
+
+-- the cast and the class resource both (bars/power.lua)
+L["The cast covers it"] = "Заклинание закрывает его"
+L["Your cast bar takes the whole row while you cast."] = "Полоса заклинания занимает весь ряд, пока вы произносите заклинание."
+L["Both"] = "Оба"
+L["The class resource stays over the cast, in its own colour, tinted by the cast where it has passed; the spell's name and time on top."] =
+    "Ресурс класса остаётся поверх заклинания, своим цветом, подкрашенный заклинанием там, где оно прошло; название и время сверху."
+L["What the row shows while you cast, when it shows your class resource."] =
+    "Что показывает ряд, пока вы произносите заклинание, если в нём ресурс класса."
+L["Class Resource"] = "Ресурс класса"
+L["While the row shows your class resource (Shows above)."] = "Пока ряд показывает ресурс класса (Показывает, выше)."
+L["Buff stacks"] = "Стаки баффов"
+L["Count a buff's stacks as the class resource: an Enhancement shaman's Maelstrom Weapon."] =
+    "Считать стаки баффа ресурсом класса: Оружие водоворота у шамана «Совершенствования»."
+L["How far the cast's colour (or the swing timer's) tints the lit points where it has passed. At 0 they keep their own colour."] =
+    "Насколько цвет заклинания (или таймера удара) подкрашивает заполненные деления там, где он прошёл. При 0 они сохраняют свой цвет."
+L["Empty points"] = "Пустые деления"
+L["How much of the cast's colour (or the swing timer's) the empty points take where it has passed, so it reads across the row. At 0 they stay dark."] =
+    "Сколько цвета заклинания (или таймера удара) берут пустые деления там, где он прошёл, чтобы он читался по всему ряду. При 0 они остаются тёмными."
+L["Swing timer under it"] = "Таймер удара под ним"
+L["Your swing timer runs under the class resource and tints it up to the next swing, in the swing timer's colour. A cast over it takes its place while you cast."] =
+    "Таймер удара идёт под ресурсом класса и подкрашивает его до следующего удара цветом таймера. Пока вы произносите заклинание, его место занимает заклинание."
+-- the class resource's sounds (bars/power.lua, sounds.lua)
+L["Sounds"] = "Звуки"
+L["A sound as the class resource fills up: a short one as a point is gained, a fuller one as it is full."] =
+    "Звук по мере заполнения ресурса класса: короткий за каждое деление, полнее — когда он полон."
+L["Also as a point is gained"] = "Также за каждое деление"
+L["The short sound for each point. Off: only the sound as it is full."] =
+    "Короткий звук за каждое деление. Выкл.: только звук, когда ресурс полон."
+L["Point gained"] = "Деление получено"
+L["Glass"] = "Стекло"
+L["Click"] = "Щелчок"
+L["Small bell"] = "Колокольчик"
+L["Surge"] = "Всплеск"
+L["Which of the game's volume sliders the class resource's sounds follow. Master: only the master volume, however low the others are."] =
+    "За каким из ползунков громкости игры следуют звуки ресурса класса. Общая: только общая громкость, как бы низко ни стояли остальные."
+L["Hear two points gained, then full."] = "Прослушать: два деления, затем полный."
+L["The class resource's sounds, the same options as on Cast Bars > Long Resource Bar."] =
+    "Звуки ресурса класса, те же настройки, что в разделе Полосы заклинаний > Длинная полоса ресурса."

@@ -25,6 +25,14 @@ local DEFAULTS = {
     -- the bar's lower row, under the cast bar (bars/lowrow.lua): "resource"
     -- (the class's), "swing" (the swing timer, Forever only) or "mana"
     barLowRow = "resource",
+    -- (2026-12-07) while you cast: "cover" (the cast over the class resource)
+    -- or "both" (its segments over the cast, tinted by it: bars/power.lua)
+    barCastOver = "cover",
+    -- (2026-12-07) its tints in percent: the lit points toward the cast's
+    -- colour, the empty ones; and buff stacks counted (Maelstrom Weapon)
+    barCastTint = 25, barCastSpent = 55, barPowerStacks = true,
+    -- (2026-12-07) the swing timer under the class resource (Forever: bars/lowrow.lua)
+    barSwingUnder = false,
     -- (2026-12-05) what the row shows while it is free (bars/spare.lua), each
     -- on its own: eating or drinking, a timed quest, a flight, a weapon's
     -- enchant running out, a hunter's pet and quiver
@@ -190,6 +198,10 @@ local DEFAULTS = {
     questSoundChannel = "Master",
     questSoundProgressFile = "quest-progress", questSoundObjectiveFile = "quest-objective",
     questSoundCompleteFile = "quest-complete",
+    -- (2026-12-07, the user's) the class resource's sounds (bars/power.lua):
+    -- off until chosen; as a point is gained, and as it is full
+    resourceSound = false, resourceSoundGain = true, resourceSoundChannel = "Master",
+    resourceSoundGainFile = "resource-gain", resourceSoundMaxFile = "resource-max",
     character = true,       -- MedalUI's character window instead of Blizzard's
     inspect = true,         -- MedalUI's inspect window instead of Blizzard's
     spellbook = true,       -- MedalUI's spellbook instead of Blizzard's (Forever)
@@ -539,7 +551,8 @@ local OVERHEAD_KEYS = {
 }
 ns.OVERHEAD_KEYS = OVERHEAD_KEYS
 for _, key in ipairs({
-    "actionBar", "rows", "bareIcons", "artColor", "hideEmpty", "barLowRow", "barSpareFood", "barSpareQuest",
+    "actionBar", "rows", "bareIcons", "artColor", "hideEmpty", "barLowRow", "barCastOver", "barCastTint", "barCastSpent",
+    "barPowerStacks", "barSwingUnder", "barSpareFood", "barSpareQuest",
     "barSpareFlight", "barSpareWeapon", "barSparePet", "barSpareAmmo", "visibility", "extraVisibility", "drawer",
     "hotkeySize", "cooldownText", "cooldownTextSize", "cooldownSwipe", "cooldownEdge", "cooldownBling",
     "consoleScale", "consoleX", "consoleY",

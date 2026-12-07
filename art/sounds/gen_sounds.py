@@ -34,6 +34,19 @@ three sets, the bells and chimes the others to choose):
   quest-*-bells     the same three on the skill up's small bell (0.45, 1.1, 2.1 s)
   quest-*-chimes    and on glass chimes, sparkles at the end    (0.4, 1.05, 2.2 s)
 
+The class resource (2026-12-07, the user's: "a sound effect for resource
+segment gained and another for maxed"): a point gained is heard often in a
+fight, so it is short and quiet; full is the step up. Glass the default,
+then a soft click and a small bell; their own random source, so the
+sounds above keep their bytes:
+
+  resource-gain         a point gained: one small glass ping       (~0.15 s)
+  resource-gain-click   a soft metal click                         (~0.06 s)
+  resource-gain-bell    a tiny high bell                           (~0.25 s)
+  resource-max          full: two glass notes together, a shimmer  (~0.7 s)
+  resource-max-surge    a quick rise into a bright ping            (~0.5 s)
+  resource-max-bell     two small bells struck together            (~0.8 s)
+
 Run: python3 art/sounds/gen_sounds.py   (needs numpy, soundfile, oggenc)
 """
 import os
@@ -304,6 +317,58 @@ def chimes_complete():
     return quest_done(buf, -5.0, 0.4)
 
 
+# ------------------------------------------------------ class resource
+B6 = 1975.5
+res_rng = np.random.default_rng(1207)
+
+
+def resource_gain():
+    buf = np.zeros(int(RATE * 0.15))
+    place(buf, chime(E7 / 2 * 1.0, 0.14, 1.0, 0.035), 0.0)     # E6, glass, gone quickly
+    return quest_done(buf, -15.0, 0.04)
+
+
+def resource_gain_click():
+    buf = np.zeros(int(RATE * 0.06))
+    n = int(RATE * 0.002)
+    place(buf, res_rng.normal(0, 1, n) * np.exp(-np.arange(n) / (RATE * 0.0004)) * 0.5, 0.0)
+    place(buf, ring(2400, 0.007, 0.05) * 0.7 + ring(3700, 0.004, 0.05) * 0.35, 0.0003)
+    return fade_edges(normalise(buf, -14.0), ms=1)
+
+
+def resource_gain_bell():
+    buf = np.zeros(int(RATE * 0.25))
+    place(buf, bell(G6, 0.24, 1.0), 0.0)
+    return quest_done(buf, -16.0, 0.06)
+
+
+def resource_max():
+    buf = np.zeros(int(RATE * 0.7))
+    place(buf, chime(E6, 0.68, 0.9, 0.2), 0.0)
+    place(buf, chime(B6, 0.68, 1.0, 0.22), 0.0)
+    x = t(0.5)
+    shimmer = np.sin(2 * np.pi * E7 * x) * np.minimum(1, x / 0.05) * np.exp(-x / 0.15)
+    place(buf, shimmer * 0.15, 0.04)
+    return quest_done(buf, -9.0, 0.15)
+
+
+def resource_max_surge():
+    buf = np.zeros(int(RATE * 0.5))
+    x = t(0.16)
+    f = 380 + (1100 - 380) * (x / 0.16) ** 1.5             # a quick rise
+    sweep = np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.minimum(1, x / 0.03) * 0.35
+    place(buf, lowpass(sweep, 5000), 0.0)
+    place(buf, chime(A6, 0.34, 1.0, 0.1), 0.15)
+    return quest_done(buf, -9.0, 0.1)
+
+
+def resource_max_bell():
+    buf = np.zeros(int(RATE * 0.8))
+    place(buf, bell(E6, 0.78, 0.85), 0.0)
+    place(buf, bell(B6, 0.78, 1.0), 0.0)
+    return quest_done(buf, -9.0, 0.2)
+
+
 def write(name, data):
     os.makedirs(OUT, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -334,3 +399,9 @@ if __name__ == "__main__":
     write("quest-progress-chimes", chimes_progress())
     write("quest-objective-chimes", chimes_objective())
     write("quest-complete-chimes", chimes_complete())
+    write("resource-gain", resource_gain())
+    write("resource-gain-click", resource_gain_click())
+    write("resource-gain-bell", resource_gain_bell())
+    write("resource-max", resource_max())
+    write("resource-max-surge", resource_max_surge())
+    write("resource-max-bell", resource_max_bell())

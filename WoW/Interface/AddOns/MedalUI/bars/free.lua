@@ -445,6 +445,8 @@ local function Dress(shape)
             power.ink:SetVertexColor(VIAL.empty[1], VIAL.empty[2], VIAL.empty[3], 1)
         end
         for _, seg in ipairs(power.segments or {}) do seg:SetStatusBarTexture(LIQUID) end
+        for _, seg in ipairs(power.tinted or {}) do seg:SetStatusBarTexture(LIQUID) end
+        for _, seg in ipairs(power.swung or {}) do seg:SetStatusBarTexture(LIQUID) end
     end
     local cast = ns.barCast
     if cast and not cast.vialFill then

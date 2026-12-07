@@ -51,6 +51,7 @@ local function Strip(tray, color)
     ink:SetAllPoints()
     ink:SetColorTexture(unpack(ns.colors.ink))
     bar.ink = ink               -- (Unbound's vial: bars/free.lua)
+    bar.color = { color[1] * ns.mute, color[2] * ns.mute, color[3] * ns.mute }   -- (bars/power.lua's tint)
     bar.clock = ns.Text(bar, 10)
     bar.clock:SetPoint("RIGHT", -8, 0)
     bar.clock:SetJustifyH("RIGHT")
@@ -125,18 +126,40 @@ local function Mana(tray)
     return bar
 end
 
+-- (2026-12-07, the user's) the swing timer under the class resource
+-- (barSwingUnder, Forever): it runs, unseen (its fill, ink and seconds
+-- put away), and the class resource is tinted up to its fill's edge
+-- (bars/power.lua)
+function ns.SwingUnder()
+    return ns.db.barSwingUnder == true and ns.SwingTimerAvailable() and ns.LowRow() == "resource"
+end
+
 -- Built with the action bar (bars/bar.lua), after the class resource.
 function ns.BuildLowRow(tray)
     local rows = { swing = Swing(tray), mana = Mana(tray) }
     ns.barSwing, ns.barMana = rows.swing, rows.mana
     local function Apply()
         local row = ns.LowRow()
+        local under = ns.SwingUnder()
         if ns.barPower then ns.barPower:SetShown(row == "resource") end
         for key, bar in pairs(rows) do
-            bar.Listen(row == key)
-            bar:SetShown(row == key)
+            local use = row == key or key == "swing" and under
+            bar.Listen(use)
+            bar:SetShown(use)
+        end
+        local sw = rows.swing
+        sw.under = under
+        local fill = sw:GetStatusBarTexture()
+        if fill then fill:SetAlpha(under and 0 or 1) end
+        sw.ink:SetShown(not under)
+        sw.clock:SetShown(not under)
+        local power = ns.barPower
+        if power and power.BindSwing then
+            power.BindSwing(sw)
+            power.Sync()
         end
     end
     ns.OnSetting("barLowRow", Apply)
+    ns.OnSetting("barSwingUnder", Apply)
     Apply()
 end

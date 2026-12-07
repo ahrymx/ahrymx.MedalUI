@@ -239,8 +239,8 @@ end
 -- (bars/lowrow.lua)
 local function LowRows()
     local out = {
-        { "resource", Tr["Class resource"], Tr["Combo points, holy power, chi, soul shards, arcane charges, essence or "
-            .. "runes; vigor while skyriding. Empty for a class without one."] },
+        { "resource", Tr["Class resource"], Tr["Combo points, holy power, chi, soul shards, arcane charges, essence, "
+            .. "runes or Maelstrom Weapon; vigor while skyriding. Empty for a class without one."] },
     }
     if ns.SwingTimerAvailable and ns.SwingTimerAvailable() then
         table.insert(out, { "swing", Tr["Swing timer"], Tr["Fills until your next main-hand swing or ranged shot, the "
@@ -391,6 +391,64 @@ local function StripOrder(side)
 end
 local function Slider(key, label, min, max, step, tip, text)
     return { kind = "slider", key = key, label = label, min = min, max = max, step = step, tip = tip, text = text }
+end
+
+-- (2026-12-07, the user's: "options for it in ... Long Resource Bar
+-- (sub-section: Class Resource)") the class resource's: buff stacks counted,
+-- and the cast over it or both (pick D1), the tints; greyed while the row
+-- shows something else, the tints while the cast covers it
+local function ClassResource()
+    local function Resource() return (ns.db.barLowRow or "resource") == "resource" end
+    local function Swing() return Resource() and ns.db.barSwingUnder == true end
+    local function Both() return Resource() and ns.db.barCastOver == "both" or Swing() end
+    local pct = function(v) return string.format("%d%%", v) end
+    local items = {
+        { kind = "sub", title = Tr["Class Resource"],
+            tip = Tr["While the row shows your class resource (Shows above)."] },
+        Check("barPowerStacks", Tr["Buff stacks"], Tr["Count a buff's stacks as the class resource: an "
+            .. "Enhancement shaman's Maelstrom Weapon."]),
+        Choice("barCastOver", Tr["While casting"], {
+            { "cover", Tr["The cast covers it"], Tr["Your cast bar takes the whole row while you cast."] },
+            { "both", Tr["Both"], Tr["The class resource stays over the cast, in its own colour, "
+                .. "tinted by the cast where it has passed; the spell's name and time on top."] },
+        }, Tr["What the row shows while you cast, when it shows your class resource."]),
+        Slider("barCastTint", Tr["Tint"], 0, 60, 5, Tr["How far the cast's colour (or the swing timer's) tints "
+            .. "the lit points where it has passed. At 0 they keep their own colour."], pct),
+        Slider("barCastSpent", Tr["Empty points"], 0, 100, 5, Tr["How much of the cast's colour (or the swing "
+            .. "timer's) the empty points take where it has passed, so it reads across the row. At 0 they stay "
+            .. "dark."], pct),
+        -- (2026-12-07, the user's) its sounds (sounds.lua)
+        Check("resourceSound", Tr["Sounds"], Tr["A sound as the class resource fills up: a short one as a point "
+            .. "is gained, a fuller one as it is full."]),
+        Needs("resourceSound", Check("resourceSoundGain", Tr["Also as a point is gained"],
+            Tr["The short sound for each point. Off: only the sound as it is full."])),
+        Needs("resourceSound", SoundChoice("resourceGain", Tr["Point gained"], SOUND_TIP)),
+        Needs("resourceSound", SoundChoice("resourceMax", Tr["Full"], SOUND_TIP)),
+        Needs("resourceSound", Channel("resourceSoundChannel",
+            Tr["Which of the game's volume sliders the class resource's sounds follow. Master: only the "
+                .. "master volume, however low the others are."])),
+        Button(Tr["Play them"], function()
+            ns.PlaySound("resourceGain")
+            if C_Timer and C_Timer.After then
+                C_Timer.After(0.5, function() ns.PlaySound("resourceGain") end)
+                C_Timer.After(1.1, function() ns.PlaySound("resourceMax") end)
+            end
+        end, Tr["Hear two points gained, then full."]),
+    }
+    -- (Forever: the swing timer is its) after While casting
+    if ns.SwingTimerAvailable and ns.SwingTimerAvailable() then
+        table.insert(items, 4, Check("barSwingUnder", Tr["Swing timer under it"],
+            Tr["Your swing timer runs under the class resource and tints it up to the next swing, in the swing "
+                .. "timer's colour. A cast over it takes its place while you cast."]))
+    end
+    local out = {}
+    for _, it in ipairs(items) do
+        if it.kind ~= "sub" then
+            it.can = (it.key == "barCastTint" or it.key == "barCastSpent") and Both or Resource
+        end
+        out[#out + 1] = it
+    end
+    return out
 end
 local cdmLook = {}               -- by viewer letter: CooldownTab's look specs
 function ns.CdmLookSpecs(letter) return cdmLook[letter] end
@@ -1015,6 +1073,9 @@ local function Shared(list)
                                 C_Timer.After(2.0, function() ns.PlaySound("questComplete") end)
                             end
                         end, Tr["Hear the three, the smallest first."])),
+                    Mirror(Tr["Class resource"], { "resourceSound", "resourceSoundGain", "resourceSoundGainFile",
+                        "resourceSoundMaxFile", "resourceSoundChannel" },
+                        Tr["The class resource's sounds, the same options as on Cast Bars > Long Resource Bar."]),
                     Mirror(Tr["Roll window"], { "rollsSoundOpen", "rollsSoundOpenFile", "rollsSoundLate",
                         "rollsSoundLateFile", "rollsSoundChannel" },
                         Tr["The Roll window's sounds, the same options as on its own page."]),
@@ -1388,7 +1449,9 @@ function ns.OptionPages()
                     groups = Packed(nil,
                         GroupNeeds("actionBar", Group(Tr["Long Resource Bar"],
                             Choice("barLowRow", Tr["Shows"], LowRows(),
-                                Tr["What the row under the buttons shows. Your cast bar covers it while you cast."]))),
+                                Tr["What the row under the buttons shows. Your cast bar covers it while you cast."]),
+                            -- (2026-12-07, the user's) the class resource's own (bars/power.lua)
+                            unpack(ClassResource()))),
                         -- (2026-12-05) what takes the row while it is free (bars/spare.lua), in this order
                         Tip(Tr["While the row has nothing to show (out of combat, or a class "
                             .. "without the resource), the first of these with something to say takes it, in this "

@@ -21,20 +21,29 @@ function ns.BuildCast(tray)
     ns.barCast = bar
     bar.ink = ink               -- (Unbound's vial: bars/free.lua)
 
+    -- (2026-12-07) the words and the edge on a layer of their own, above
+    -- the class resource's tint while it shows over the cast (bars/power.lua)
+    local words = CreateFrame("Frame", nil, bar)
+    words:SetAllPoints()
+    words:SetFrameLevel(bar:GetFrameLevel() + 1)
+    bar.words = words
+
     -- the spark rides the fill's leading edge, wherever the value came from
-    local spark = bar:CreateTexture(nil, "OVERLAY")
+    local spark = words:CreateTexture(nil, "OVERLAY")
     spark:SetColorTexture(1, 1, 1, 0.8)
     spark:SetSize(2, w[3] - w[4])
     spark:SetPoint("CENTER", bar:GetStatusBarTexture(), "RIGHT")
     bar.spark = spark
 
-    local name, clock = ns.Text(bar, 10), ns.Text(bar, 10)
+    local name, clock = ns.Text(words, 10), ns.Text(words, 10)
     -- clear of the window's gold edge
     name:SetPoint("LEFT", 8, 0)
     clock:SetPoint("RIGHT", -8, 0)
     clock:SetJustifyH("RIGHT")
     bar.name, bar.clock = name, clock
     ns.CastBar(bar, "player", { spark = spark, name = name, clock = clock })
+    -- (bars/power.lua) the class resource over the cast, while barCastOver is "both"
+    if ns.barPower and ns.barPower.BindCast then ns.barPower.BindCast(bar) end
 
     -- Blizzard's player cast bar: PlayerCastingBarFrame on the Edit Mode
     -- clients, CastingBarFrame before them

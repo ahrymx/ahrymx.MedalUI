@@ -37,6 +37,16 @@ local SOUNDS = {
         { "quest-complete", Tr["Harp"] },
         { "quest-complete-bells", Tr["Bells"] },
         { "quest-complete-chimes", Tr["Chimes"] } } },
+    -- (2026-12-07, the user's) the class resource: a point gained (short
+    -- and quiet: heard often in a fight), and full (bars/power.lua)
+    resourceGain = { key = "resourceSoundGainFile", channel = "resourceSoundChannel", own = {
+        { "resource-gain", Tr["Glass"] },
+        { "resource-gain-click", Tr["Click"] },
+        { "resource-gain-bell", Tr["Small bell"] } } },
+    resourceMax = { key = "resourceSoundMaxFile", channel = "resourceSoundChannel", own = {
+        { "resource-max", Tr["Glass"] },
+        { "resource-max-surge", Tr["Surge"] },
+        { "resource-max-bell", Tr["Bells"] } } },
 }
 ns.SOUNDS = SOUNDS
 
