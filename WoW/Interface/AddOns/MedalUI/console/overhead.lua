@@ -770,12 +770,103 @@ local function Flip(tex)
     if ulx then tex:SetTexCoord(ulx, urx, lly, uly) end
 end
 
+-- (2026-12-07, the user's) the calls' list (Call of the Elements, of the
+-- Ancestors, of the Spirits): beside each, in a row to its right, the four
+-- totems it puts down, its page's actions in the bar's order. Pictures
+-- only: no mouse, nothing secure; kept here by the call's button, never as
+-- a field on Blizzard's frame.
+local callRows = setmetatable({}, { __mode = "k" })
+local CALL_GAP = 2
+
+local function PageTexture(page, k)
+    local per = NUM_MULTI_CAST_BUTTONS_PER_PAGE or 4
+    local btn = _G["MultiCastActionButton" .. ((page - 1) * per + k)]
+    if not (btn and btn:IsShown()) then return nil, false end
+    local tex = btn.action and GetActionTexture and GetActionTexture(btn.action)
+    if not tex and btn.icon and btn.icon.GetTexture then tex = btn.icon:GetTexture() end
+    return tex, true
+end
+
+local function CallRow(b, page)
+    local row = callRows[b]
+    if not row then
+        row = CreateFrame("Frame", nil, b)
+        row:EnableMouse(false)
+        row.cells = {}
+        callRows[b] = row
+    end
+    local size = b:GetHeight() or 24
+    if size <= 0 then size = 24 end
+    local per = NUM_MULTI_CAST_BUTTONS_PER_PAGE or 4
+    local prev, n = nil, 0
+    for k = 1, per do
+        local cell = row.cells[k]
+        if not cell then
+            cell = CreateFrame("Frame", nil, row)
+            cell.back = cell:CreateTexture(nil, "BACKGROUND")
+            cell.back:SetAllPoints()
+            cell.back:SetColorTexture(0, 0, 0, 0.75)
+            cell.icon = cell:CreateTexture(nil, "ARTWORK")
+            cell.icon:SetPoint("TOPLEFT", 1, -1)
+            cell.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+            cell.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            row.cells[k] = cell
+        end
+        local tex, slot = PageTexture(page, k)
+        if slot then
+            cell:SetSize(size, size)
+            cell:ClearAllPoints()
+            if prev then cell:SetPoint("LEFT", prev, "RIGHT", CALL_GAP, 0) else cell:SetPoint("LEFT", row, "LEFT", 0, 0) end
+            cell.icon:SetTexture(tex)
+            cell.icon:SetShown(tex ~= nil)
+            cell:Show()
+            prev, n = cell, n + 1
+        else
+            cell:Hide()
+        end
+    end
+    row:ClearAllPoints()
+    row:SetPoint("LEFT", b, "RIGHT", CALL_GAP * 2, 0)
+    row:SetSize(math.max(1, n * size + math.max(0, n - 1) * CALL_GAP), size)
+    row:SetShown(n > 0)
+end
+
+local function CallRows(flyout)
+    for b, row in pairs(callRows) do row:Hide() end
+    if flyout.type ~= "page" then return end
+    -- (2026-12-07, the user's) the call on the bar now has its totems there:
+    -- no row of its own
+    local bar = MultiCastActionBarFrame
+    local current = bar and bar.currentPage
+    for _, b in ipairs(flyout.buttons or {}) do
+        if b:IsShown() and b.page and b.page ~= current then CallRow(b, b.page) end
+    end
+end
+
+-- (2026-12-07, the user's) the calls' list leaves out the call on the bar
+-- now, when it has another to show (the flyout's height is laid below,
+-- from the buttons shown).
+-- Blizzard's list shows every known call afresh each time it opens.
+local function DropCurrentCall(flyout)
+    if flyout.type ~= "page" then return end
+    local bar = MultiCastActionBarFrame
+    local current = bar and bar.currentPage
+    local drop, others = nil, 0
+    for _, b in ipairs(flyout.buttons or {}) do
+        if b:IsShown() and b.page then
+            if b.page == current then drop = b else others = others + 1 end
+        end
+    end
+    if drop and others > 0 then drop:Hide() end
+end
+
 local function FlyoutDown(flyout)
     local parent = flyout.parent
     if not (flyout:IsShown() and totems[parent]) then return end
+    DropCurrentCall(flyout)
     flyout:ClearAllPoints()
     flyout:SetPoint("TOP", parent, "BOTTOM", 0, 0)
-    local prev
+    local prev, used = nil, 0
     for _, b in ipairs(flyout.buttons or {}) do
         if b:IsShown() then
             -- a spell's icon cut past its own square border, as the bar's are;
@@ -784,6 +875,7 @@ local function FlyoutDown(flyout)
             b:ClearAllPoints()
             if prev then b:SetPoint("TOP", prev, "BOTTOM", 0, -2) else b:SetPoint("TOP", flyout, "TOP", 0, -4) end
             prev = b
+            used = used + (used > 0 and 2 or 4) + (b:GetHeight() or 0)
         end
     end
     -- the cap and the close arrow at the foot now, both turned over
@@ -793,6 +885,10 @@ local function FlyoutDown(flyout)
         close:SetPoint("BOTTOM", flyout, "BOTTOM", 0, 0)
         if close.normalTexture then Flip(close.normalTexture) end
     end
+    -- (2026-12-07) as tall as the buttons shown, Blizzard's spacing (4 above
+    -- the first, 2 between, 2 and the close arrow below): a call left out
+    -- leaves no gap
+    if used > 0 then flyout:SetHeight(used + 2 + (close and close:GetHeight() or 0)) end
     if flyout.top and flyout.middle then
         flyout.top:ClearAllPoints()
         flyout.top:SetPoint("BOTTOM", flyout, "BOTTOM", 0, 10)
@@ -802,6 +898,7 @@ local function FlyoutDown(flyout)
         flyout.middle:SetPoint("BOTTOM", flyout.top, "TOP", 0, 0)
         Flip(flyout.middle)
     end
+    CallRows(flyout)
 end
 
 local function ArrowDown(arrow, _, parent)
@@ -1780,7 +1877,12 @@ ns.On("PLAYER_LOGIN", AdoptCommandButtons)
 ns.On("PLAYER_LOGIN", function()
     ns.window.Mark(overhead, "down")
     if MultiCastFlyoutFrame then
-        ns.window.Mark(MultiCastFlyoutFrame, function() return ns.db.overheadFlyoutTips == "left" and 1 or -1 end)
+        -- (2026-12-07) the calls' list: its tooltips on the left always, its
+        -- right is the calls' totems
+        ns.window.Mark(MultiCastFlyoutFrame, function()
+            if MultiCastFlyoutFrame.type == "page" then return 1 end
+            return ns.db.overheadFlyoutTips == "left" and 1 or -1
+        end)
     end
 end)
 ns.On("PLAYER_LOGIN", UpdateOverhead)

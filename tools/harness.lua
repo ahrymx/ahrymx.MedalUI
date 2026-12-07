@@ -1258,18 +1258,27 @@ MultiCastFlyoutFrameCloseButton.normalTexture = new("Texture", MultiCastFlyoutFr
 MultiCastFlyoutFrameOpenButton = new("Button", MultiCastActionBarFrame, "MultiCastFlyoutFrameOpenButton")
 MultiCastFlyoutFrameOpenButton.shown = false
 MultiCastFlyoutFrameOpenButton.normalTexture = new("Texture", MultiCastFlyoutFrameOpenButton, nil)
-function MultiCastFlyoutFrame_ToggleFlyout(self, _, parent)
+function MultiCastFlyoutFrame_ToggleFlyout(self, type, parent)
     if self:IsShown() and self.parent == parent then self:Hide(); return end
+    self.type = type
     self.parent = parent
     self:SetPoint("BOTTOM", parent, "TOP", 0, 0)
+    self.h = 4 + 3 * 24 + 2 * 2 + 2 + 16
     self:Show()
     self.top:SetTexCoord(0, 1, 0.1, 0.2)
     self.middle:SetTexCoord(0, 1, 0.3, 0.4)
     MultiCastFlyoutFrameCloseButton.normalTexture:SetTexCoord(0, 1, 0.5, 0.6)
     -- an element's: the first clears the slot (a piece of the totem bar), the rest are totems, whole
+    -- the calls' list (type "page"): a call per button, its page on it
     for i, b in ipairs(self.buttons) do
-        b.spellId = i == 1 and 0 or 8070 + i
-        if i == 1 then b.icon:SetTexCoord(0.1, 0.3, 0.5, 0.7) else b.icon:SetTexCoord(0, 1, 0, 1) end
+        b:Show()
+        if type == "page" then
+            b.spellId, b.page = 66841 + i, i
+            b.icon:SetTexCoord(0, 1, 0, 1)
+        else
+            b.spellId, b.page = i == 1 and 0 or 8070 + i, nil
+            if i == 1 then b.icon:SetTexCoord(0.1, 0.3, 0.5, 0.7) else b.icon:SetTexCoord(0, 1, 0, 1) end
+        end
     end
 end
 function MultiCastFlyoutFrameOpenButton_Show(self, _, parent)
@@ -23109,6 +23118,46 @@ if savedSimParty then
         -- a flyout's tooltips: beside the totem hovered (under the overhead
         -- they covered the flyout), right, or left as its option says
         tip("overhead.tip.flyout", fly.buttons[2])
+        -- (2026-12-07, the user's) the calls' list: beside each call, in a
+        -- row to its right, its page's totems; an element's list has none
+        ;(function()
+            MultiCastFlyoutFrame_ToggleFlyout(fly, "slot", el)
+            local oldTex = GetActionTexture
+            GetActionTexture = function(a) return "tex" .. a end
+            local hidden = MultiCastActionButton8
+            hidden:Hide()
+            MultiCastFlyoutFrame_ToggleFlyout(fly, "page", MultiCastSummonSpellButton)
+            local said = {}
+            for _, b in ipairs(fly.buttons) do
+                local row, cells = nil, {}
+                for _, kid in ipairs({ b:GetChildren() }) do if kid.cells then row = kid end end
+                if row then
+                    for _, c in ipairs(row.cells) do
+                        if c.shown then cells[#cells + 1] = tostring(c.icon.texture):gsub("^tex", "") end
+                    end
+                end
+                local pt = row and row.points.LEFT
+                said[#said + 1] = b.page .. ":" .. table.concat(cells, ",")
+                    .. (pt and (" " .. (pt[1] == b and "beside" or "?") .. "." .. pt[2]) or " none")
+                    .. (row and (" shown=" .. tostring(row.shown) .. " mouse=" .. tostring(row.mouse)) or "")
+            end
+            print("overhead.shaman.calls", table.concat(said, " | "))
+            local shown = {}
+            for _, b in ipairs(fly.buttons) do if b.shown then shown[#shown + 1] = b.page end end
+            print("overhead.shaman.calls list", "shown=" .. table.concat(shown, ",") .. " h=" .. tostring(fly.h)
+                .. " first=" .. tostring(fly.buttons[2].points.TOP and fly.buttons[2].points.TOP[2]))
+            tip("overhead.tip.calls", fly.buttons[2])
+            MultiCastFlyoutFrame_ToggleFlyout(fly, "page", MultiCastSummonSpellButton)
+            MultiCastFlyoutFrame_ToggleFlyout(fly, "slot", el)
+            local left = 0
+            for _, b in ipairs(fly.buttons) do
+                for _, kid in ipairs({ b:GetChildren() }) do if kid.cells and kid.shown then left = left + 1 end end
+            end
+            print("overhead.shaman.calls slot", "rows=" .. left)
+            MultiCastFlyoutFrame_ToggleFlyout(fly, "slot", el)
+            hidden:Show()
+            GetActionTexture = oldTex
+        end)()
         page.settings.overheadFlyoutTips:Set("left")
         tip("overhead.tip.flyout left", fly.buttons[2])
         page.settings.overheadFlyoutTips:Set("right")
