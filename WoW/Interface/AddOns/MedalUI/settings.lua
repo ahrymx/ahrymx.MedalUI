@@ -38,6 +38,10 @@ local DEFAULTS = {
     barStackBuffs = false, barStackCustom = "", barStackCustomMax = 5,
     -- (2026-12-07) the swing timer under the class resource (Forever: bars/lowrow.lua)
     barSwingUnder = false,
+    -- (2026-12-07, the user's: "keep resource in instances (on by default)")
+    -- in a dungeon, raid, battleground or arena the class resource keeps the
+    -- row out of combat too, the spare row's things not taking it
+    barKeepInInstance = true,
     -- (2026-12-05) what the row shows while it is free (bars/spare.lua), each
     -- on its own: eating or drinking, a timed quest, a flight, a weapon's
     -- enchant running out, a hunter's pet and quiver
@@ -560,7 +564,7 @@ local OVERHEAD_KEYS = {
 ns.OVERHEAD_KEYS = OVERHEAD_KEYS
 for _, key in ipairs({
     "actionBar", "rows", "bareIcons", "artColor", "hideEmpty", "barLowRow", "barCastOver", "barCastTint", "barCastSpent",
-    "barStackBuffs", "barStackCustom", "barStackCustomMax", "barSwingUnder", "barSpareFood", "barSpareQuest",
+    "barStackBuffs", "barStackCustom", "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barSpareFood", "barSpareQuest",
     "barSpareFlight", "barSpareWeapon", "barSparePet", "barSpareAmmo", "visibility", "barFade", "barFadeAlpha", "extraVisibility", "drawer",
     "hotkeySize", "cooldownText", "cooldownTextSize", "cooldownSwipe", "cooldownEdge", "cooldownBling",
     "consoleScale", "consoleX", "consoleY",

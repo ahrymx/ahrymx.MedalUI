@@ -71,6 +71,10 @@ local EMPTY = 0.18
 --                some clients: harmful looked at too)
 --   serendipity  each stack 20% off Greater Heal's and Prayer of Healing's
 --                cast time
+--   waterShield  (2026-12-07, the user's: "add water shield ... as a
+--                alternative to maelstrom") a Restoration shaman's orbs; no
+--                signal (nothing it changes is seen), so in combat only
+--                where the game shows your buffs
 -- And the player's own (custom: barStackCustom, a name or a spell id;
 -- barStackCustomMax): no signal, so in combat only where the game shows it.
 local STACKS = {
@@ -86,19 +90,14 @@ local STACKS = {
         buffs = { 413247 }, known = { 413248 }, english = { "Serendipity" },
         max = 3, color = { 0.98, 0.92, 0.62 },
         signal = { spells = { 2060, 596 }, per = 0.2, cast = true } },
+    { id = "waterShield", class = "SHAMAN", label = "Water Shield",
+        buffs = { 52127, 24398, 33736, 52129, 52131, 52134, 52136, 52138, 57960 },
+        known = { 52127, 24398, 33736, 52129, 52131, 52134, 52136, 52138, 57960 },
+        english = { "Water Shield" }, max = 3, color = { 0.30, 0.80, 0.95 }, spec = 3 },
 }
 ns.RESOURCE_STACKS = STACKS
 local CUSTOM_COLOR = { 0.90, 0.75, 0.35 }
 
--- whether a buff's stacks are counted (barStackBuffs: its picks; unset, the
--- built-in ones are, the player's own not)
-function ns.StackBuffOn(id)
-    local t = ns.db and ns.db.barStackBuffs
-    local v
-    if type(t) == "table" then v = t[id] end
-    if v == nil then return id ~= "custom" end
-    return v == true
-end
 
 -- the tints' defaults (barCastTint, barCastSpent: percents)
 local TINT_LIT, TINT_SPENT = 25, 55
@@ -155,6 +154,68 @@ local function Names(a)
     return names
 end
 local function Plain(v) return v ~= nil and not ns.IsSecret(v) end
+
+-- ------------------------------------------- which buffs count, and when
+-- (2026-12-07, the user's pick B of /workspace/stackbuffs-ledger-B.png:
+-- "primary/secondary checkboxes for spells (only per spec per character)")
+-- a buff is counted on a talent group (Primary, Secondary) or, on a client
+-- whose class has specs to choose (GetNumSpecializations two or more), on
+-- a spec: the character's own (MedalUICharDB.stackBuffs[id][slot]). One
+-- not set there follows the profile's older picks (barStackBuffs; unset,
+-- the built-in ones on, the player's own not).
+local function Number(fn, ...)
+    if not fn then return end
+    local ok, v = pcall(fn, ...)
+    if ok and Plain(v) and type(v) == "number" then return v end
+end
+local function SpecInfo() return C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo or GetSpecializationInfo end
+-- the slots (each { label }), and the one the character is on now
+function ns.StackSlots()
+    local n = Number(GetNumSpecializations) or 0
+    if n >= 2 and SpecInfo() then
+        local out = {}
+        for i = 1, n do
+            local ok, _, name = pcall(SpecInfo(), i)
+            out[i] = { label = ok and Plain(name) and name or tostring(i) }
+        end
+        local now = Number(C_SpecializationInfo and C_SpecializationInfo.GetSpecialization)
+            or Number(GetSpecialization) or 1
+        return out, now, "spec"
+    end
+    local L = ns.L
+    local now = Number(C_SpecializationInfo and C_SpecializationInfo.GetActiveSpecGroup)
+        or Number(GetActiveSpecGroup) or Number(GetActiveTalentGroup) or 1
+    return { { label = L["Primary"] }, { label = L["Secondary"] } }, now, "group"
+end
+local function Picked(id)
+    local t = ns.db and ns.db.barStackBuffs
+    local v
+    if type(t) == "table" then v = t[id] end
+    if v == nil then return id ~= "custom" end
+    return v == true
+end
+local function Mine()
+    local db = type(MedalUICharDB) == "table" and MedalUICharDB.stackBuffs
+    return type(db) == "table" and db or nil
+end
+-- whether a buff's stacks are counted on a slot (the one now, unless named)
+function ns.StackBuffOn(id, slot)
+    slot = slot or select(2, ns.StackSlots())
+    local mine = Mine()
+    local c = mine and mine[id]
+    if type(c) == "table" and c[slot] ~= nil then return c[slot] == true end
+    return Picked(id)
+end
+local stackHeard = {}
+function ns.OnStackBuffs(fn) stackHeard[#stackHeard + 1] = fn end
+function ns.SetStackBuffOn(id, slot, on)
+    MedalUICharDB = type(MedalUICharDB) == "table" and MedalUICharDB or {}
+    local t = type(MedalUICharDB.stackBuffs) == "table" and MedalUICharDB.stackBuffs or {}
+    MedalUICharDB.stackBuffs = t
+    t[id] = type(t[id]) == "table" and t[id] or {}
+    t[id][slot] = on and true or false
+    for _, fn in ipairs(stackHeard) do fn(id, slot, on) end
+end
 -- a buff of one stack may say none
 local function OneAtLeast(n)
     if n == nil then return 1 end
@@ -301,21 +362,215 @@ local function FromSignal(a)
     end
     return best
 end
--- the stacks: the buff's own while it can be read, the signal's in combat
-local function Read(a)
-    if not Restricted() then
-        local n, on = Stacks(a)
-        if Plain(n) then Calibrate(a, on and n or 0) end
-        return n, on
+-- ------------------------------------------- the stacks from the CDM
+-- (2026-12-07, the user's: "Wouldn't it be possible to use the CDM as the
+-- API for the long resource bar?") Water Shield moves nothing an addon can
+-- see in combat, but the game's Cooldown Manager reads your buffs there
+-- itself. A buff tracked in its Tracked Buffs (or Tracked Bars) is found
+-- among its items by its spells (out of combat, the item kept), and in
+-- combat read off it: its icon shown, a stack at least; its aura data's
+-- applications (CdmData) the number, else its count's text (empty under
+-- two; secret in combat) through tonumber. The first segment lit by the icon alone, the
+-- rest by the number (Set's floor), so a secret is never compared.
+local CDM_VIEWERS = { "BuffIconCooldownViewer", "BuffBarCooldownViewer" }
+local function CdmItems(v)
+    if v.GetItemFrames then
+        local ok, frames = pcall(v.GetItemFrames, v)
+        if ok and type(frames) == "table" then return frames end
     end
-    local n = FromSignal(a)
-    if n then return n, n > 0 end
-    return Stacks(a)
+    local out = {}
+    if v.itemFramePool and v.itemFramePool.EnumerateActive then
+        for item in v.itemFramePool:EnumerateActive() do out[#out + 1] = item end
+    end
+    return out
+end
+local function CdmMatches(a, item)
+    local names = Names(a)
+    for _, method in ipairs({ "GetSpellID", "GetBaseSpellID", "GetAuraSpellID" }) do
+        local fn = item[method]
+        local ok, id = false, nil
+        if fn then ok, id = pcall(fn, item) end
+        if ok and Plain(id) and type(id) == "number" then
+            if id == a.found then return id end
+            for _, list in ipairs({ a.buffs, a.known }) do
+                for _, b in ipairs(list) do if b == id then return id end end
+            end
+            local n = SpellName(id)
+            if Plain(n) and names[n] then return id end
+        end
+    end
+    return false
+end
+local function CdmItem(a)
+    if a.cdm and Restricted() then return a.cdm end
+    a.cdm = nil
+    for _, name in ipairs(CDM_VIEWERS) do
+        local v = _G[name]
+        if v then
+            for _, item in ipairs(CdmItems(v)) do
+                local hit = CdmMatches(a, item)
+                if hit then
+                    a.cdm = item
+                    a.cdmSpell = type(hit) == "number" and hit or a.cdmSpell
+                    return item
+                end
+            end
+        end
+    end
+end
+ns.StackCdmItem = CdmItem       -- (the harness's)
+
+-- (2026-12-07, the user's: "build the assisted version") whether the
+-- Cooldown Manager reads a buff for the row in combat: "tracked" (one of
+-- its Tracked Buffs or Bars shows it), "untracked" (it could: its spell
+-- among those the game offers it), "unavailable" (it cannot), or nil where
+-- it does not matter (a client that never hides your buffs) or there is no
+-- Cooldown Manager. MedalUI only asks: the player adds it there themselves
+-- (ns.OpenCooldownManager), the Cooldown Manager's own data left untouched.
+local CDM_CATEGORIES = { "TrackedBuff", "TrackedBar", "SpecAgnosticTracked" }
+local function Offered(a)
+    local V = C_CooldownViewer
+    if not (V and V.GetCooldownViewerCategorySet and V.GetCooldownViewerCooldownInfo) then return nil end
+    local E = Enum and Enum.CooldownViewerCategory or {}
+    local names = Names(a)
+    local function Ours(id)
+        if not (Plain(id) and type(id) == "number") then return false end
+        if id == a.found then return true end
+        for _, list in ipairs({ a.buffs, a.known }) do
+            for _, b in ipairs(list) do if b == id then return true end end
+        end
+        local n = SpellName(id)
+        return Plain(n) and names[n] == true
+    end
+    for i, key in ipairs(CDM_CATEGORIES) do
+        local cat = E[key] or (i == 1 and 2 or i == 2 and 3 or 6)
+        local ok, ids = pcall(V.GetCooldownViewerCategorySet, cat, true)
+        if ok and type(ids) == "table" then
+            for _, cid in ipairs(ids) do
+                local fine, info = pcall(V.GetCooldownViewerCooldownInfo, cid)
+                if fine and type(info) == "table" then
+                    if Ours(info.spellID) or Ours(info.overrideSpellID) or Ours(info.overrideTooltipSpellID) then
+                        return true
+                    end
+                    for _, id in ipairs(type(info.linkedSpellIDs) == "table" and info.linkedSpellIDs or {}) do
+                        if Ours(id) then return true end
+                    end
+                end
+            end
+        end
+    end
+    return false
+end
+local function HidesBuffs()
+    local S = C_Secrets
+    if not (S and S.HasSecretRestrictions) then return false end
+    local ok, v = pcall(S.HasSecretRestrictions)
+    return ok and v == true
+end
+function ns.StackCdmState(id)
+    if not HidesBuffs() then return nil end
+    local V = C_CooldownViewer
+    if not V then return nil end
+    if V.IsCooldownViewerAvailable then
+        local ok, on = pcall(V.IsCooldownViewerAvailable)
+        if ok and on == false then return nil end
+    end
+    local a = ns.StackEntry(id)
+    if not a then return nil end
+    if CdmItem(a) then return "tracked" end
+    local offered = Offered(a)
+    if offered == nil then return "untracked" end
+    return offered and "untracked" or "unavailable"
+end
+-- the Cooldown Manager's settings, opened (loaded first where it waits)
+function ns.OpenCooldownManager()
+    if not _G.CooldownViewerSettings and C_AddOns and C_AddOns.LoadAddOn then
+        pcall(C_AddOns.LoadAddOn, "Blizzard_CooldownViewer")
+    end
+    local f = _G.CooldownViewerSettings
+    if not f then return end
+    if not f:IsShown() then
+        if ShowUIPanel then ShowUIPanel(f) else f:Show() end
+    end
+    return f
+end
+local function CountOf(text) return tonumber("0" .. text) end
+-- (2026-12-07, in game: one segment lit for Water Shield's two, the text's
+-- secret not made a number) the item's own aura data (Blizzard_
+-- CooldownViewer's GetAuraDataCached: the AuraData it read itself), its
+-- applications a number, secret in combat, handed to the segments as it is
+local function CdmData(item)
+    local d
+    if item.GetAuraDataCached then
+        local ok, got = pcall(item.GetAuraDataCached, item)
+        if ok then d = got end
+    end
+    if d == nil then d = rawget(item, "auraDataCached") end
+    if type(d) ~= "table" then return end
+    local ok, n = pcall(function() return d.applications end)
+    if ok then return n end
+end
+-- n (may be secret) and whether the buff is up; nil where the CDM has none
+local function FromCdm(a)
+    local item = CdmItem(a)
+    if not item then return end
+    local ok, up = pcall(item.IsShown, item)
+    if not (ok and Plain(up)) then return end
+    if not up then return 0, false end
+    local n = CdmData(item)
+    if ns.IsSecret(n) then return n, true end
+    if Plain(n) and type(n) == "number" then return math.max(1, n), true end
+    local fs = item.Applications and item.Applications.Applications or item.Icon and item.Icon.Applications
+    if not (fs and fs.GetText) then return 1, true end
+    local got, text = pcall(fs.GetText, fs)
+    if not got then return end
+    if Plain(text) then
+        if text == "" then return 1, true end
+        local n = tonumber(text)
+        return n and math.max(1, n) or 1, true
+    end
+    local fine, n = pcall(CountOf, text)
+    if not fine then return end
+    return n, true
 end
 
+-- the stacks: the buff's own while it can be read; in combat the CDM's
+-- where it tracks the buff, else the signal's; and whether its first
+-- segment is lit regardless (a secret number from the CDM)
+-- (and how it was read: "aura", "cdm" or "signal", for its sounds; and,
+-- the CDM's a secret, a plain count for them: the signal's estimate)
+-- (2026-12-07, the user's: "the sound effects have stopped working
+-- entirely") a secret count cannot be compared, so no gain nor full was
+-- heard while the CDM's was shown: the signal still read beside it
+local function Read(a)
+    if not Restricted() then
+        CdmItem(a)                      -- (kept for the fight)
+        local n, on = Stacks(a)
+        if Plain(n) then Calibrate(a, on and n or 0) end
+        return n, on, nil, "aura"
+    end
+    local cn, con = FromCdm(a)
+    if con ~= nil then
+        if Plain(cn) then return cn, con, false, "cdm" end
+        local guess = FromSignal(a)
+        return cn, con, con, "cdm", guess
+    end
+    local n = FromSignal(a)
+    if n then return n, n > 0, nil, "signal" end
+    local sn, son = Stacks(a)
+    return sn, son, nil, "aura"
+end
+
+-- (Forever: one "spec", the class, every tree open) the spec not asked
+-- where the class has fewer than two; its spells known then say
+local function BySpec()
+    if not GetSpecialization then return false end
+    local n = GetNumSpecializations and GetNumSpecializations()
+    return not (Plain(n) and type(n) == "number" and n < 2)
+end
 local function AuraActive(a)
     if a.custom or a.seen then return true end
-    if a.spec and GetSpecialization then
+    if a.spec and BySpec() then
         local spec = GetSpecialization()
         if not ns.IsSecret(spec) and spec ~= a.spec then return false end
         if not ns.IsSecret(spec) then return true end
@@ -344,6 +599,44 @@ local function Custom()
         customKey = key
     end
     return custom
+end
+
+-- a buff's entry by its id (the player's own: while it is named)
+function ns.StackEntry(id)
+    if id == "custom" then return Custom() end
+    for _, e in ipairs(STACKS) do if e.id == id then return e end end
+end
+
+-- (2026-12-07, in game: Water Shield's icon a question mark, none of its
+-- ids this client's) a buff's icon: from the spell it was found by (its
+-- buff seen, the Cooldown Manager's item for it), else its ids, else its
+-- names (a spell the character knows answers by its name too)
+local function Texture(spell)
+    if spell == nil then return end
+    local ok, t
+    if C_Spell and C_Spell.GetSpellTexture then
+        ok, t = pcall(C_Spell.GetSpellTexture, spell)
+    elseif GetSpellTexture then
+        ok, t = pcall(GetSpellTexture, spell)
+    end
+    if ok and Plain(t) and t then return t end
+end
+function ns.StackIcon(id)
+    local a = ns.StackEntry(id)
+    if not a then return end
+    if not Restricted() then CdmItem(a) end
+    local t = Texture(a.found) or Texture(a.cdmSpell)
+    if t then return t end
+    for _, list in ipairs({ a.buffs, a.known }) do
+        for _, s in ipairs(list) do
+            t = Texture(s)
+            if t then return t end
+        end
+    end
+    for n in pairs(Names(a)) do
+        t = Texture(n)
+        if t then return t end
+    end
 end
 
 local function VigorCharges()
@@ -415,13 +708,22 @@ function ns.BuildPower(tray)
     for _, e in ipairs(STACKS) do if e.class == class then mine[#mine + 1] = e end end
     local a
     -- the player's own first (chosen by hand), else the first of the
-    -- class's picked that the character has
-    local function Pick()
+    -- class's picked that the character has: (Water Shield the alternative
+    -- to Maelstrom Weapon) one whose buff is on now first, while buffs can
+    -- be read, else the current one, else the first in the list
+    local function Pick(current)
         local own = Custom()
         if own then return own end
+        local has = {}
         for _, e in ipairs(mine) do
-            if ns.StackBuffOn(e.id) and AuraActive(e) then return e end
+            if ns.StackBuffOn(e.id) and AuraActive(e) then has[#has + 1] = e end
         end
+        if #has > 1 and not Restricted() then
+            if current and select(2, Stacks(current)) then return current end
+            for _, e in ipairs(has) do if select(2, Stacks(e)) then return e end end
+        end
+        for _, e in ipairs(has) do if e == current then return e end end
+        return has[1]
     end
     local segments, tinted, swung = {}, {}, {}
     strip.segments, strip.tinted, strip.swung = segments, tinted, swung
@@ -490,13 +792,45 @@ function ns.BuildPower(tray)
     -- value, while the row shows it. Not on the first look, nor when what
     -- it counts changes (a form, a spec), nor while the count is secret.
     local last
-    local function Heard(v)
-        if type(v) ~= "number" or ns.IsSecret(v) then
+    -- (2026-12-07, the user's: "full resource sound is playing at the end of
+    -- combat when the resource is not full") a count read another way than
+    -- the last (the buff itself, the Cooldown Manager's, the signal's
+    -- estimate) is no gain: heard afresh, silently; and for a moment as a
+    -- fight ends (the reading handed back, an estimate's spell changing)
+    -- only kept
+    local how, quietUntil = nil, 0
+    local QUIET = 1.5
+    function strip.Quiet() quietUntil = GetTime() + QUIET end
+    -- a buff of the row's cast (its spell plain, one of its own)
+    function strip.Cast(e, spell)
+        if not (Plain(spell) and type(spell) == "number") then return false end
+        if spell == e.found then return true end
+        for _, list in ipairs({ e.buffs, e.known }) do
+            for _, b in ipairs(list) do if b == spell then return true end end
+        end
+        local n = SpellName(spell)
+        return Plain(n) and Names(e)[n] == true
+    end
+    -- full, heard (the sounds on, the row shown, not in the quiet)
+    function strip.Full()
+        if ns.db.resourceSound and strip:IsShown() and GetTime() >= quietUntil then ns.PlaySound("resourceMax") end
+    end
+    -- (2026-12-07, the user's: "sound effect plays at full resource, but not
+    -- on segment increase") a secret count says nothing either way: the
+    -- last plain one kept, and its way, so the estimate's next is heard
+    -- against it (a secret between two of them had cleared it: no gain)
+    local function Heard(v, way)
+        if type(v) ~= "number" or ns.IsSecret(v) then return end
+        if way ~= how then
+            how = way
             last = nil
-            return
         end
         v = math.floor(v)
         local n = strip.Count and strip.Count() or 0
+        if GetTime() < quietUntil then
+            last = v
+            return
+        end
         if last and v > last and n > 0 and ns.db.resourceSound and strip:IsShown() then
             if v >= n then
                 ns.PlaySound("resourceMax")
@@ -523,11 +857,14 @@ function ns.BuildPower(tray)
             end
         end
     end
-    local function Set(v)
+    -- floor: the first segment full whatever v is (a buff up whose count
+    -- is a secret, its text empty under two)
+    local function Set(v, floor)
         for i = 1, shown or 0 do
-            segments[i]:SetValue(v)
-            tinted[i]:SetValue(v)
-            swung[i]:SetValue(v)
+            local x = (i == 1 and floor) and 1 or v
+            segments[i]:SetValue(x)
+            tinted[i]:SetValue(x)
+            swung[i]:SetValue(x)
         end
     end
 
@@ -556,18 +893,19 @@ function ns.BuildPower(tray)
         else
             strip:SetScript("OnUpdate", nil)
             if source == "aura" then
-                local v = Read(a)
+                local v, _, floor, way, guess = Read(a)
+                if not ns.IsSecret(v) and v == nil then v = floor and 1 or 0 end
                 -- more than the usual maximum: the row grows to hold them
                 if not ns.IsSecret(v) and v > (a.n or a.max) and (a.n or a.max) < MAX_SEGMENTS then
                     a.n = MAX_SEGMENTS
                     return strip.Refresh()
                 end
-                Set(v)
-                Heard(v)
+                Set(v, floor)
+                if guess ~= nil then Heard(guess, "signal") else Heard(v, way) end
             elseif p then
                 local v = UnitPower("player", p[1])
                 Set(v)
-                Heard(v)
+                Heard(v, "power")
             end
         end
     end
@@ -575,6 +913,7 @@ function ns.BuildPower(tray)
     local function Refresh()
         local vCur, vMax = VigorState()
         local n, color
+        local was = a                       -- (Pick keeps it while no other buff is on)
         source, a = nil, nil
         if vCur ~= nil then
             n = ns.IsSecret(vMax) and 6 or math.min(MAX_SEGMENTS, vMax or 6)
@@ -582,8 +921,8 @@ function ns.BuildPower(tray)
         elseif p and Active(p) then
             n = Count(p)
             color, source = p[3], "power"
-        elseif Pick() then
-            a = Pick()
+        elseif Pick(was) then
+            a = Pick(was)
             n = a.n or a.max
             color, source = a.color, "aura"
         else
@@ -676,6 +1015,7 @@ function ns.BuildPower(tray)
     for _, key in ipairs({ "barStackBuffs", "barStackCustom", "barStackCustomMax" }) do
         ns.OnSetting(key, function() Refresh() end)
     end
+    ns.OnStackBuffs(function() Refresh() end)
 
     -- in combat no event says the signal moved: looked at ten times a second
     -- while the stacks come from it
@@ -685,16 +1025,28 @@ function ns.BuildPower(tray)
         since = since + elapsed
         if since < 0.1 then return end
         since = 0
-        if source == "aura" and a and a.signal and Restricted() then Value() end
+        if source == "aura" and a and (a.signal or a.cdm) and Restricted() then Value() end
     end)
     strip.poll = poll
 
-    strip:SetScript("OnEvent", function(_, event, unit)
-        if event == "UNIT_POWER_FREQUENT" or event == "RUNE_POWER_UPDATE" then
+    strip:SetScript("OnEvent", function(_, event, unit, ...)
+        if event == "PLAYER_REGEN_ENABLED" then
+            strip.Quiet()
+            Value()
+        elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+            -- (Water Shield) a buff cast in combat, its count unseen: full
+            if unit ~= "player" or source ~= "aura" or not a or a.signal or not Restricted() then return end
+            local spell = select(2, ...)       -- (its castGUID, then its spell)
+            if strip.Cast(a, spell) then strip.Full() end
+        elseif event == "UNIT_POWER_FREQUENT" or event == "RUNE_POWER_UPDATE" then
             Value()
         elseif event == "UNIT_AURA" then
             if unit ~= "player" then return end
-            if source == "aura" then return Value() end
+            if source == "aura" then
+                -- another picked buff put on while this one is off: it takes the row
+                if not a.custom and #mine > 1 and not Restricted() and Pick(a) ~= a then return Refresh() end
+                return Value()
+            end
             -- a picked buff seen: the character has it, whatever the spells say
             for _, e in ipairs(mine) do
                 if ns.StackBuffOn(e.id) and select(2, Read(e)) then
@@ -708,12 +1060,13 @@ function ns.BuildPower(tray)
     end)
     local unitEvents = { "UNIT_POWER_FREQUENT", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER" }
     table.insert(unitEvents, "UNIT_AURA")    -- (the player's own buff: any class)
+    table.insert(unitEvents, "UNIT_SPELLCAST_SUCCEEDED")   -- (a buff recast in combat: full)
     for _, e in ipairs(unitEvents) do
         ns.RegisterUnitEvent(strip, e, "player")
     end
     for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_SPECIALIZATION_CHANGED", "UPDATE_SHAPESHIFT_FORM",
         "RUNE_POWER_UPDATE", "SPELL_UPDATE_CHARGES", "PLAYER_MOUNT_DISPLAY_CHANGED", "PLAYER_CAN_GLIDE_CHANGED",
-        "SPELLS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED" }) do
+        "SPELLS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_REGEN_ENABLED" }) do
         pcall(strip.RegisterEvent, strip, e)
     end
     Refresh()

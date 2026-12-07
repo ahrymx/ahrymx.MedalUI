@@ -188,6 +188,8 @@ local function Control(parent, spec, width, row, label)
         c = UI.Sub(parent, spec, width)
     elseif spec.kind == "grid" then
         c = UI.Grid(parent, spec, width)
+    elseif spec.kind == "ledger" then
+        c = UI.Ledger(parent, spec, width)
     elseif spec.kind == "order" then
         c = UI.Order(parent, spec, width)
     elseif spec.kind == "text" then

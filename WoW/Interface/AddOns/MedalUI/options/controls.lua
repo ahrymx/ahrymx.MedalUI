@@ -945,6 +945,175 @@ function UI.Grid(parent, spec, width)
     return f
 end
 
+-- ------------------------------------------------------------ ledger
+-- (2026-12-07, the user's pick B of /workspace/stackbuffs-ledger-B.png) a
+-- list of things, a check each per column: its label and line over the
+-- columns' heads (the column the character is on now marked with a gold
+-- dot), a hairline, then a row each, every other striped: its icon, its
+-- name and line under it, a box per column. The last row may be the
+-- player's own (row.own): a name typed in (spec.own.key) and how many
+-- segments it has (spec.own.most, 1 to 10) under its name.
+-- spec: label, tip, line (under the label), head (the first column's),
+-- cols() { { label } } and the one now, rows { { id, label, line, icon()
+-- (a texture), own, note() } }, on(id, col), set(id, col, on). A row's
+-- note (text, and { label, click, tip } for a button left of the boxes)
+-- takes its line's place in gold, or sits beside the own row's name.
+UI.LEDGER_ROW, UI.LEDGER_COL = 34, 96
+local LEDGER_OWN = 50
+function UI.Ledger(parent, spec, width)
+    local f = CreateFrame("Frame", nil, parent)
+    f.spec = spec
+    f.label = UI.Plain(f, 12, C.text)
+    f.label:SetPoint("TOPLEFT", 0, -5)
+    f.label:SetText(spec.label)
+    f.line = UI.Plain(f, UI.LINE_SIZE, C.dim)
+    f.line:SetPoint("TOPLEFT", f.label, "BOTTOMLEFT", 0, -2)
+    f.line:SetWidth(width)
+    f.line:SetJustifyH("LEFT")
+    f.line:SetWordWrap(false)
+    f.line:SetText(spec.line or UI.Line(spec) or "")
+    local cols = spec.cols()
+    local colW = UI.LEDGER_COL
+    local function X(i) return width - (#cols - i + 0.5) * colW end
+    local y = -42
+    f.heads, f.rows = {}, {}
+    local first = UI.Plain(f, 10, C.goldDark)
+    first:SetPoint("LEFT", f, "TOPLEFT", 12, y - 6)
+    first:SetText(spec.head or "")
+    for i, col in ipairs(cols) do
+        local h = UI.Plain(f, 10, C.goldDark)
+        h:SetPoint("CENTER", f, "TOPLEFT", X(i), y - 6)
+        h:SetText(col.label)
+        h.dot = Fill(f, "ARTWORK", C.gold)
+        h.dot:SetSize(5, 5)
+        h.dot:SetPoint("LEFT", h, "RIGHT", 5, 0)
+        f.heads[i] = h
+    end
+    y = y - 16
+    local hair = Fill(f, "BORDER", C.lineStrong)
+    hair:SetHeight(1)
+    hair:SetPoint("TOPLEFT", f, "TOPLEFT", 0, y)
+    hair:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, y)
+    y = y - 2
+    for r, row in ipairs(spec.rows) do
+        local tall = row.own and LEDGER_OWN or UI.LEDGER_ROW
+        local fr = CreateFrame("Frame", nil, f)
+        fr:SetPoint("TOPLEFT", f, "TOPLEFT", 0, y)
+        fr:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, y)
+        fr:SetHeight(tall)
+        fr.row = row
+        if r % 2 == 0 then Fill(fr, "BACKGROUND", C.lift):SetAllPoints() end
+        fr.icon = fr:CreateTexture(nil, "ARTWORK")
+        fr.icon:SetSize(20, 20)
+        fr.icon:SetPoint("TOPLEFT", 12, -7)
+        fr.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        fr.name = UI.Plain(fr, 12, C.text)
+        fr.name:SetPoint("TOPLEFT", 40, -4)
+        fr.name:SetText(row.label)
+        local room = X(1) - colW / 2 - 48
+        if row.own and spec.own then
+            local own = spec.own
+            local box = UI.Text(fr, { kind = "text", key = own.key, label = row.label, hint = own.hint,
+                tip = own.tip }, math.min(240, room - 110) + 40, false)
+            box.label:SetText("")
+            box:SetPoint("TOPLEFT", 40, -21)
+            fr.box = box
+            fr.most = UI.Plain(fr, 11, C.dim)
+            fr.most:SetPoint("LEFT", box.box, "RIGHT", 10, 0)
+            local function Step(d)
+                local v = math.max(1, math.min(10, (tonumber(ns.db[own.most]) or 5) + d))
+                ns.SetOption(own.most, v)
+                f:Refresh(f.enabled)
+            end
+            fr.less = UI.Button(fr, "<", 18, 18, function() Step(-1) end, own.mostTip, "quiet")
+            fr.less:SetPoint("LEFT", fr.most, "RIGHT", 4, 0)
+            fr.more = UI.Button(fr, ">", 18, 18, function() Step(1) end, own.mostTip, "quiet")
+            fr.more:SetPoint("LEFT", fr.less, "RIGHT", 0, 0)
+        else
+            fr.sub = UI.Plain(fr, UI.LINE_SIZE, C.dim)
+            fr.sub:SetPoint("TOPLEFT", fr.name, "BOTTOMLEFT", 0, -2)
+            fr.sub:SetWidth(room)
+            fr.sub:SetJustifyH("LEFT")
+            fr.sub:SetWordWrap(false)
+            fr.sub:SetText(row.line or "")
+        end
+        if row.note then
+            fr.fix = UI.Button(fr, "", 10, 20, function()
+                if fr.act and fr.act.click then fr.act.click(function() f:Refresh(f.enabled) end) end
+            end, nil, "secondary")
+            fr.fix:SetPoint("RIGHT", fr, "TOPLEFT", X(1) - colW / 2 - 4, -tall / 2)
+            fr.fix:HookScript("OnEnter", function(self)
+                if fr.act and fr.act.tip then UI.Tip(self, fr.act.label, fr.act.tip) end
+            end)
+            fr.fix:Hide()
+            if row.own then
+                fr.note = UI.Plain(fr, UI.LINE_SIZE, C.gold)
+                fr.note:SetPoint("LEFT", fr.name, "RIGHT", 10, 0)
+                fr.note:SetJustifyH("LEFT")
+                fr.note:SetWordWrap(false)
+            end
+        end
+        fr.cells = {}
+        for i, col in ipairs(cols) do
+            local cell = UI.Check(fr, { kind = "check", label = row.label .. ": " .. col.label, tip = row.tip or spec.tip,
+                get = function() return spec.on(row.id, i) end,
+                set = function(v)
+                    spec.set(row.id, i, v)
+                    f:Refresh(f.enabled)
+                end }, CHECK, false)
+            cell.label:SetText("")
+            cell:SetPoint("CENTER", fr, "TOPLEFT", X(i), -tall / 2)
+            fr.cells[i] = cell
+        end
+        f.rows[r] = fr
+        y = y - tall
+    end
+    f:SetSize(width, -y + 2)
+    function f:Refresh(enabled)
+        self.enabled = enabled
+        local _, now = spec.cols()
+        for i, h in ipairs(self.heads) do h.dot:SetShown(i == now) end
+        local c = enabled and C.text or C.dim
+        self.label:SetTextColor(c[1], c[2], c[3])
+        for _, fr in ipairs(self.rows) do
+            local tex = fr.row.icon and fr.row.icon()
+            fr.icon:SetTexture(tex or 134400)
+            fr.icon:SetDesaturated(not enabled)
+            fr.name:SetTextColor(c[1], c[2], c[3])
+            for _, cell in ipairs(fr.cells) do cell:Refresh(enabled) end
+            if fr.row.note then
+                local text, act = fr.row.note()
+                fr.act = act
+                local line = fr.note or fr.sub
+                local room = X(1) - colW / 2 - 48
+                if act then
+                    fr.fix.text:SetText(act.label)
+                    fr.fix:SetWidth(math.ceil(fr.fix.text:GetStringWidth() or 0) + 20)
+                    room = room - fr.fix:GetWidth() - 8
+                end
+                fr.fix:SetShown(act ~= nil)
+                fr.fix:SetEnabled(enabled and true or false)
+                if fr.note then
+                    fr.note:SetWidth(math.max(20, room - math.ceil(fr.name:GetStringWidth() or 0) - 10))
+                    fr.note:SetText(text or "")
+                elseif line then
+                    line:SetWidth(math.max(20, room))
+                    line:SetText(text or fr.row.line or "")
+                    local lc = text and C.gold or C.dim
+                    line:SetTextColor(lc[1], lc[2], lc[3])
+                end
+            end
+            if fr.box then
+                fr.box:Refresh(enabled)
+                fr.most:SetText(format(Tr["Segments: %d"], tonumber(ns.db[spec.own.most]) or 5))
+                fr.less:SetEnabled(enabled and true or false)
+                fr.more:SetEnabled(enabled and true or false)
+            end
+        end
+    end
+    return f
+end
+
 -- ------------------------------------------------------------ order
 -- (2026-12-05, the user's pick A of /workspace/strips-page-sheet.png) a
 -- list in order, one of two (a corner strip's drawers): each row its icon

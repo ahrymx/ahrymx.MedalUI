@@ -398,41 +398,98 @@ end
 -- and the cast over it or both (pick D1), the tints; greyed while the row
 -- shows something else, the tints while the cast covers it
 -- (2026-12-07, the user's) the buffs whose stacks count as the class
--- resource (bars/power.lua's STACKS), several picked; the last, the
--- player's own, named in the field under it
+-- resource (bars/power.lua's STACKS); (the user's pick B of
+-- /workspace/stackbuffs-ledger-B.png) a ledger of this character's class's
+-- and the player's own (its name and segments in its row), a box each per
+-- talent group (or spec, where the class has them), the character's own
 local function StackBuffs()
-    local CLASS = { SHAMAN = Tr["Shaman"], MAGE = Tr["Mage"], PRIEST = Tr["Priest"] }
     local NAME = { maelstrom = Tr["Maelstrom Weapon"], arcaneBlast = Tr["Arcane Blast"],
-        serendipity = Tr["Serendipity"] }
-    local function Kept() return type(ns.db.barStackBuffs) == "table" and ns.db.barStackBuffs or {} end
-    local function List()
-        local out = {}
-        for _, e in ipairs(ns.RESOURCE_STACKS or {}) do
-            table.insert(out, { e.id, format("%s (%s)", NAME[e.id] or e.label, CLASS[e.class] or e.class) })
-        end
-        table.insert(out, { "custom", Tr["Your own buff"] })
-        return out
+        serendipity = Tr["Serendipity"], waterShield = Tr["Water Shield"] }
+    local ABOUT = {
+        maelstrom = Tr["Each stack 20% off Lightning Bolt's cost and cast time."],
+        arcaneBlast = Tr["Each stack raises Arcane Blast's cost."],
+        serendipity = Tr["Each stack 20% off Greater Heal's and Prayer of Healing's cast time."],
+        waterShield = Tr["Its orbs. In combat only where the game shows your buffs."],
+    }
+    local function Texture(id)
+        if not id then return end
+        if C_Spell and C_Spell.GetSpellTexture then return C_Spell.GetSpellTexture(id) end
+        return GetSpellTexture and GetSpellTexture(id) or nil
     end
-    return { kind = "choice", key = "barStackBuffs", label = Tr["Buff stacks"], multi = true,
-        tip = Tr["The buffs whose stacks count as your class resource, each on its class. Your own buff (named "
-            .. "below) comes first when picked."],
-        choices = List(), list = List,
-        on = function(v) return ns.StackBuffOn(v) end,
-        set = function(v)
-            local t = {}
-            for _, c in ipairs(List()) do t[c[1]] = ns.StackBuffOn(c[1]) end
-            for k, on in pairs(Kept()) do t[k] = on end
-            t[v] = not ns.StackBuffOn(v)
-            ns.SetOption("barStackBuffs", t)
+    -- (2026-12-07, the user's: "build the assisted version") a buff ticked
+    -- that the Cooldown Manager does not track says so, and a button opens
+    -- it to be added there (bars/power.lua's StackCdmState); the ledger
+    -- looked at again as its window closes
+    local pending, hooked
+    local function Track(done)
+        local f = ns.OpenCooldownManager and ns.OpenCooldownManager()
+        if not f then return end
+        pending = done
+        if not hooked then
+            hooked = true
+            f:HookScript("OnHide", function()
+                local fn = pending
+                pending = nil
+                if fn then fn() end
+            end)
+        end
+    end
+    local slots = #(ns.StackSlots())
+    local function Note(id)
+        local any = false
+        for slot = 1, slots do if ns.StackBuffOn(id, slot) then any = true end end
+        if not any or not ns.StackCdmState then return end
+        local state = ns.StackCdmState(id)
+        local e = ns.StackEntry and ns.StackEntry(id)
+        local guessed = e and e.signal ~= nil
+        if state == "untracked" then
+            return guessed and Tr["Not in the Cooldown Manager: in combat only estimated."]
+                    or Tr["Not in the Cooldown Manager: shown only out of combat."],
+                { label = Tr["Track it"], click = Track,
+                  tip = Tr["Opens the Cooldown Manager. Drag the buff into Tracked Buffs (or Tracked Bars) and "
+                      .. "the row reads its stacks there in combat, where the game hides your buffs."] }
+        elseif state == "unavailable" then
+            return guessed and Tr["The Cooldown Manager cannot track it: in combat only estimated."]
+                or Tr["The Cooldown Manager cannot track it: shown only out of combat."]
+        end
+    end
+    local className, class = UnitClass("player")
+    local rows = {}
+    for _, e in ipairs(ns.RESOURCE_STACKS or {}) do
+        if e.class == class then
+            table.insert(rows, { id = e.id, label = NAME[e.id] or e.label, line = ABOUT[e.id],
+                note = function() return Note(e.id) end,
+                icon = function() return ns.StackIcon(e.id) end })
+        end
+    end
+    table.insert(rows, { id = "custom", label = Tr["Your own buff"], own = true,
+        note = function() return Note("custom") end,
+        icon = function()
+            local text = type(ns.db.barStackCustom) == "string" and ns.db.barStackCustom or ""
+            text = text:gsub("^%s+", ""):gsub("%s+$", "")
+            if text == "" then return end
+            return ns.StackIcon("custom") or Texture(tonumber(text) or text)
+        end })
+    local function ByGroup() return select(3, ns.StackSlots()) == "group" end
+    return { kind = "ledger", key = "barStackBuffs", label = Tr["Buff stacks"], head = Tr["Buff"],
+        line = format("%s  \194\183  %s", className or "",
+            ByGroup() and Tr["Counted as your class resource on each talent group. Kept for this character."]
+                or Tr["Counted as your class resource on each spec. Kept for this character."]),
+        tip = Tr["The buffs whose stacks count as your class resource, ticked for each talent group (or spec). "
+            .. "Your own buff comes first when ticked. Kept for this character."],
+        rows = rows,
+        cols = function()
+            local list, now = ns.StackSlots()
+            return list, now
         end,
-        get = function()
-            local names = {}
-            for _, c in ipairs(List()) do
-                if ns.StackBuffOn(c[1]) then table.insert(names, c[1] == "custom" and c[2] or c[2]:match("^(.-) %(") or c[2]) end
-            end
-            return #names > 0 and table.concat(names, ", ") or Tr["None"]
-        end }
+        on = function(id, slot) return ns.StackBuffOn(id, slot) end,
+        set = function(id, slot, on) ns.SetStackBuffOn(id, slot, on) end,
+        own = { key = "barStackCustom", most = "barStackCustomMax", hint = Tr["Name or spell ID"],
+            tip = Tr["The buff (or debuff on you) whose stacks to count, by its name or its spell ID. Forever hides "
+                .. "your buffs in combat, so one of your own counts only out of it."],
+            mostTip = Tr["How many segments your own buff has."] } }
 end
+ns.StackLedgerSpec = StackBuffs          -- (the harness's: a class's own)
 
 local function ClassResource()
     local function Resource() return (ns.db.barLowRow or "resource") == "resource" end
@@ -442,11 +499,11 @@ local function ClassResource()
     local items = {
         { kind = "sub", title = Tr["Class Resource"],
             tip = Tr["While the row shows your class resource (Shows above)."] },
+        -- (2026-12-07, the user's) bars/spare.lua's Instanced
+        Check("barKeepInInstance", Tr["Keep it in instances"],
+            Tr["In a dungeon, raid, battleground or arena your class resource stays on the row out of combat "
+                .. "too, instead of the spare row's food, flights and the rest."]),
         StackBuffs(),
-        { kind = "text", key = "barStackCustom", label = Tr["Your own buff"], hint = Tr["Name or spell ID"],
-            tip = Tr["The buff (or debuff on you) whose stacks to count, by its name or its spell ID. Forever hides "
-                .. "your buffs in combat, so one of your own counts only out of it."] },
-        Slider("barStackCustomMax", Tr["Its most stacks"], 1, 10, 1, Tr["How many segments your own buff has."]),
         Choice("barCastOver", Tr["While casting"], {
             { "cover", Tr["The cast covers it"], Tr["Your cast bar takes the whole row while you cast."] },
             { "both", Tr["Both"], Tr["The class resource stays over the cast, in its own colour, "
@@ -483,12 +540,11 @@ local function ClassResource()
             Tr["Your swing timer runs under the class resource and tints it up to the next swing, in the swing "
                 .. "timer's colour. A cast over it takes its place while you cast."]))
     end
-    local function Own() return Resource() and ns.StackBuffOn and ns.StackBuffOn("custom") end
     local out = {}
     for _, it in ipairs(items) do
         if it.kind ~= "sub" then
             it.can = (it.key == "barCastTint" or it.key == "barCastSpent") and Both
-                or (it.key == "barStackCustom" or it.key == "barStackCustomMax") and Own or Resource
+                or Resource
         end
         out[#out + 1] = it
     end

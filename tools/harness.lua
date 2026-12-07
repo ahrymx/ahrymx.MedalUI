@@ -6760,17 +6760,101 @@ if barPass then
             end
             ns.db.barLowRow, ns.db.barCastOver = was[1], was[2]
             print("options.cast class resource", "subs=" .. table.concat(subs, ","), table.concat(o, " | "))
-            -- the buffs' list: several picked, the player's own last; its field
-            -- and its most greyed until it is picked
-            local spec = ns.optionControls.barStackBuffs.spec
-            local function names() local o2 = {} for _, c in ipairs(spec.list()) do o2[#o2 + 1] = c[2] end return table.concat(o2, "; ") end
-            local wasPicks = ns.db.barStackBuffs
-            local before = "custom field=" .. can("barStackCustom") .. " most=" .. can("barStackCustomMax")
-            spec.set("custom")
-            spec.set("serendipity")
-            print("options.cast stack buffs", "multi=" .. tostring(spec.multi), names(), "says=" .. spec.get(),
-                before, "picked: field=" .. can("barStackCustom") .. " most=" .. can("barStackCustomMax"),
-                "kind=" .. tostring(ns.optionControls.barStackCustom and ns.optionControls.barStackCustom.spec.kind))
+            -- (2026-12-07, the user's pick B of stackbuffs-ledger-B.png) the
+            -- buffs' ledger: this character's class's and the player's own,
+            -- a box each per talent group, the character's own; the one now
+            -- dotted; the own row's name and segments in it
+            local wasPicks, wasChar = ns.db.barStackBuffs, MedalUICharDB and MedalUICharDB.stackBuffs
+            local paladin = ns.optionControls.barStackBuffs
+            print("options.cast ledger a paladin", "rows=" .. #paladin.rows, "own=" .. tostring(paladin.rows[1].row.own))
+            local uc = UnitClass
+            UnitClass = function() return "Shaman", "SHAMAN" end
+            local lc = ns.OptionsUI.Ledger(paladin:GetParent(), ns.StackLedgerSpec(), 629)
+            UnitClass = uc
+            local function ledger(tag)
+                lc:Refresh(true)
+                local heads, rows = {}, {}
+                for _, h in ipairs(lc.heads) do heads[#heads + 1] = h.text .. (h.dot.shown ~= false and "*" or "") end
+                for _, fr in ipairs(lc.rows) do
+                    local ticks = {}
+                    for _, cell in ipairs(fr.cells) do ticks[#ticks + 1] = cell.tick.shown ~= false and "x" or "-" end
+                    rows[#rows + 1] = fr.name.text .. (fr.sub and (" (" .. tostring(fr.sub.text) .. ")") or "")
+                        .. (fr.note and fr.note.text and fr.note.text ~= "" and (" (" .. fr.note.text .. ")") or "")
+                        .. (fr.fix and fr.fix.shown ~= false and (" {" .. tostring(fr.fix.text.text) .. "}") or "")
+                        .. (fr.most and (" [" .. fr.most.text .. "]") or "") .. " " .. table.concat(ticks)
+                end
+                print("options.cast ledger " .. tag, "kind=" .. lc.spec.kind, "line=" .. tostring(lc.line.text),
+                    table.concat(heads, ","), table.concat(rows, " | "), string.format("h=%d", lc:GetHeight()))
+            end
+            ledger("as it comes")
+            lc.rows[1].cells[2].scripts.OnClick(lc.rows[1].cells[2])
+            local custom = lc.rows[#lc.rows]
+            custom.cells[2].scripts.OnClick(custom.cells[2])
+            custom.more.scripts.OnClick(custom.more)
+            ledger("first off on secondary, own on, a segment more")
+            local saved = {}
+            for id, t in pairs(MedalUICharDB.stackBuffs) do
+                saved[#saved + 1] = id .. "=" .. tostring(t[1]) .. "/" .. tostring(t[2])
+            end
+            table.sort(saved)
+            local ag = C_SpecializationInfo
+            C_SpecializationInfo = setmetatable({ GetActiveSpecGroup = function() return 2 end }, { __index = ag })
+            ledger("on the secondary group")
+            print("options.cast ledger kept", table.concat(saved, " "), "profile=" .. tostring(ns.db.barStackBuffs),
+                "on now: first=" .. tostring(ns.StackBuffOn(lc.rows[1].row.id)) .. " own=" .. tostring(ns.StackBuffOn("custom")))
+            C_SpecializationInfo = ag
+            -- (2026-12-07, the user's: "build the assisted version") a buff
+            -- ticked that the Cooldown Manager does not track: said, and a
+            -- button opening it; tracked, the line its own again; one the
+            -- Cooldown Manager cannot track: said, no button
+            ;(function()
+                local sec, cv, viewer, settings = C_Secrets, C_CooldownViewer, _G.BuffIconCooldownViewer,
+                    _G.CooldownViewerSettings
+                C_Secrets = { HasSecretRestrictions = function() return true end }
+                local offered = { [1] = 344179, [2] = 52127 }
+                C_CooldownViewer = {
+                    GetCooldownViewerCategorySet = function(cat) return cat == 2 and { 1, 2 } or {} end,
+                    GetCooldownViewerCooldownInfo = function(id)
+                        return offered[id] and { cooldownID = id, spellID = offered[id], linkedSpellIDs = {} } or nil
+                    end }
+                local items = {}
+                _G.BuffIconCooldownViewer = { GetItemFrames = function() return items end }
+                local win = CreateFrame("Frame", "CooldownViewerSettings", UIParent)
+                win:Hide()
+                _G.CooldownViewerSettings = win
+                ledger("cdm, none tracked")
+                local ws = lc.rows[2]
+                ws.fix.scripts.OnClick(ws.fix)
+                print("options.cast ledger track it", "window shown=" .. tostring(win:IsShown()))
+                local item = {}
+                function item:GetSpellID() return 52127 end
+                items[1] = item
+                win:Hide()
+                ledger("cdm, water shield added, its window closed")
+                -- (in game: none of Water Shield's ids this client's) its icon
+                -- from the Cooldown Manager's spell, else by its name
+                local cs = C_Spell
+                local function icons(tag, tex)
+                    C_Spell = setmetatable({ GetSpellTexture = tex,
+                        GetSpellName = function(id) if id == 999052 then return "Water Shield" end return cs and cs.GetSpellName and cs.GetSpellName(id) end },
+                        { __index = cs })
+                    lc:Refresh(true)
+                    print("options.cast ledger icons " .. tag, tostring(lc.rows[2].icon.texture or lc.rows[2].icon.tex))
+                end
+                function item:GetSpellID() return 999052 end
+                ns.RESOURCE_STACKS[4].cdm = nil
+                icons("by the cdm's spell", function(id) return id == 999052 and 4001 or nil end)
+                icons("by its name", function(id) return id == "Water Shield" and 4002 or nil end)
+                icons("none", function() return nil end)
+                C_Spell = cs
+                function item:GetSpellID() return 52127 end
+                offered[1] = nil
+                ledger("cdm, maelstrom not offered")
+                C_Secrets, C_CooldownViewer, _G.BuffIconCooldownViewer, _G.CooldownViewerSettings = sec, cv, viewer, settings
+                for _, e in ipairs(ns.RESOURCE_STACKS) do e.cdm = nil end
+            end)()
+            ns.SetOption("barStackCustomMax", 5)
+            MedalUICharDB.stackBuffs = wasChar
             ns.SetOption("barStackBuffs", wasPicks)
         end)()
         local was = ns.db.actionBar
@@ -6780,7 +6864,8 @@ if barPass then
             local g = {}
             for _, c in ipairs(ns.optionPages["console/cast"].controls) do
                 if c.spec and c.spec.key then
-                    local hit = c.spec.kind == "choice" and c.button or c.less or c.box or c
+                    local hit = c.spec.kind == "choice" and c.button or c.less or c.box
+                        or c.rows and c.rows[1] and c.rows[1].cells[1] or c
                     g[#g + 1] = c.spec.key .. "=" .. (hit:IsEnabled() and "live" or "grey")
                 end
             end
@@ -8320,6 +8405,36 @@ if barPass then
             end
             only(nil)
             spare("nothing to say")
+            -- (2026-12-07, the user's) in an instance the class resource
+            -- keeps the row out of combat (barKeepInInstance, on by default)
+            ;(function()
+                local inst, pw = IsInInstance, ns.barPower
+                local count = pw.Count
+                local kind = "none"
+                IsInInstance = function() return kind ~= "none", kind end
+                pw.Count = function() return 5 end
+                local thing = function() return { label = "A quest", right = "1:00", value = 0.5, color = { 1, 1, 1 } } end
+                only("quest", thing)
+                spare("instance: outside")
+                kind = "party"
+                only("quest", thing)
+                spare("instance: in a dungeon")
+                kind = "raid"
+                page.settings.barKeepInInstance:Set(false)
+                only("quest", thing)
+                spare("instance: in a raid, kept off")
+                page.settings.barKeepInInstance:Set(true)
+                pw.Count = function() return 0 end
+                only("quest", thing)
+                spare("instance: in a raid, no resource")
+                page.settings.barLowRow:Set("mana")
+                pw.Count = function() return 5 end
+                only("quest", thing)
+                spare("instance: in a raid, row shows mana")
+                page.settings.barLowRow:Set("resource")
+                IsInInstance, pw.Count = inst, count
+                only(nil)
+            end)()
             -- each thing as the row draws it (the real ones, from stubs)
             local was = { UnitBuff = UnitBuff, C_UnitAuras = C_UnitAuras, GetQuestTimers = GetQuestTimers,
                 GetQuestIndexForTimer = GetQuestIndexForTimer, GetQuestLogTitle = GetQuestLogTitle,
@@ -18398,6 +18513,35 @@ function UnboundPass()
             t:Hide(); to(10); t:Show()
             print("power stacks sounds", "while off=" .. off, "2,4,3,9,10,10,6: " .. all,
                 "gains off, 7,10: " .. onlyMax, "hidden=" .. #heard)
+            -- (2026-12-07, the user's: "full resource sound is playing at the
+            -- end of combat") as a fight ends, the count only kept a moment;
+            -- read another way than the last (the CDM's, then the buff's),
+            -- heard afresh, silently
+            heard = {}
+            ns.SetOption("resourceSoundGain", true)
+            to(2)
+            t:GetScript("OnEvent")(t, "PLAYER_REGEN_ENABLED")
+            to(10)
+            local ended = table.concat(heard, ",")
+            local nowWas = now
+            now = now + 2
+            to(3); to(4)
+            local after = table.concat(heard, ",")
+            heard = {}
+            local sec, viewer = C_Secrets, _G.BuffIconCooldownViewer
+            C_Secrets = { ShouldAurasBeSecret = function() return true end }
+            local item = { auraDataCached = { applications = 2 } }
+            function item:GetSpellID() return 344179 end
+            function item:IsShown() return true end
+            _G.BuffIconCooldownViewer = { GetItemFrames = function() return { item } end }
+            to(2)
+            C_Secrets = nil
+            to(10)
+            print("power stacks sounds, fights", "ended, 10 at once: " .. ended, "a moment on, 3,4: " .. after,
+                "the cdm's 2, then the buff's 10: " .. table.concat(heard, ","))
+            C_Secrets, _G.BuffIconCooldownViewer = sec, viewer
+            ns.RESOURCE_STACKS[1].cdm = nil
+            now = nowWas
             ns.SetOption("resourceSoundGain", true)
             ns.SetOption("resourceSound", false)
             ns.PlaySound = play
@@ -18462,6 +18606,36 @@ function UnboundPass()
             state("out of combat, 3 read, base again")
             hidden = true
             look("in combat, base from 3: 1 stack", 80, 2000)
+            -- (2026-12-07, the user's: "the sound effects have stopped
+            -- working entirely") tracked in the CDM, its count a secret: shown,
+            -- and heard by the estimate beside it
+            ;(function()
+                local heard, play, isv, viewer = {}, ns.PlaySound, issecretvalue, _G.BuffIconCooldownViewer
+                ns.PlaySound = function(which) heard[#heard + 1] = which end
+                issecretvalue = isSecret
+                local item = { auraDataCached = { applications = secret() } }
+                function item:GetSpellID() return 344179 end
+                function item:IsShown() return true end
+                _G.BuffIconCooldownViewer = { GetItemFrames = function() return { item } end }
+                ns.RESOURCE_STACKS[1].cdm = item
+                ns.SetOption("resourceSound", true)
+                now = now + 5
+                look("in combat, the cdm's secret; 1 by the estimate", 80, 2000)
+                look("in combat, the cdm's secret; 2 by the estimate", 60, 1500)
+                look("in combat, the cdm's secret; 5 by the estimate", 0, 0)
+                print("power stacks sounds, the cdm's secret", "segment 2=" .. tostring(t.segments[2].value),
+                    "heard=" .. table.concat(heard, ","))
+                -- (in game: full heard, no gains) a look with no estimate, the
+                -- CDM's secret alone, between two: the next still a gain
+                heard = {}
+                look("in combat, the cdm's secret; 1 by the estimate, again", 80, 2000)
+                look("in combat, the cdm's secret alone", nil, nil)
+                look("in combat, the cdm's secret; 2 by the estimate, again", 60, 1500)
+                print("power stacks sounds, the estimate gone a moment", "heard=" .. table.concat(heard, ","))
+                ns.SetOption("resourceSound", false)
+                ns.PlaySound, issecretvalue, _G.BuffIconCooldownViewer = play, isv, viewer
+                ns.RESOURCE_STACKS[1].cdm = nil
+            end)()
             hidden = false
             C_Spell, C_Secrets, C_UnitAuras.GetPlayerAuraBySpellID = cs, sec, byId
             stacks = 3
@@ -18529,6 +18703,121 @@ function UnboundPass()
             picks("own by spell id, 4")
             ns.SetOption("barStackCustom", "")
             picks("own unnamed: the class's again")
+            -- (2026-12-07, the user's) Water Shield, the alternative to
+            -- Maelstrom Weapon: by spec where there are specs; on Forever
+            -- (one "spec") by the spells known, the one whose buff is on
+            ;(function()
+                local nspecs, ips = GetNumSpecializations, IsPlayerSpell
+                local orbs = 3
+                C_UnitAuras.GetPlayerAuraBySpellID = function(id)
+                    if id == 52127 and orbs > 0 then return { applications = orbs } end
+                    if id == 344179 and stacks > 0 then return { applications = stacks } end
+                end
+                stacks = 0
+                GetSpecialization = function() return 3 end
+                t.Refresh()
+                picks("water shield, restoration")
+                orbs = 2
+                t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+                picks("water shield, an orb spent")
+                GetSpecialization = function() return 2 end
+                t.Refresh()
+                picks("water shield on, enhancement")
+                GetSpecialization = function() return 1 end
+                GetNumSpecializations = function() return 1 end
+                IsPlayerSpell = function() return true end
+                t.Refresh()
+                picks("forever, both known, water shield on")
+                stacks = 4
+                t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+                picks("forever, maelstrom too: kept")
+                orbs = 0
+                t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+                picks("forever, water shield gone")
+                ns.SetOption("barStackBuffs", { waterShield = false })
+                orbs = 3
+                t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+                picks("forever, water shield unpicked")
+                ns.SetOption("barStackBuffs", false)
+                GetNumSpecializations, IsPlayerSpell = nspecs, ips
+                -- (2026-12-07, the user's: "use the CDM as the API") in
+                -- combat Water Shield read off the Cooldown Manager's item
+                -- for it: its icon shown, its count's text
+                local sec, viewer = C_Secrets, _G.BuffIconCooldownViewer
+                local hidden = false
+                C_Secrets = { ShouldAurasBeSecret = function() return hidden end }
+                local count = { text = "3" }
+                function count:GetText() return self.text end
+                local item = { up = true, Applications = { Applications = count } }
+                function item:GetSpellID() return 52127 end
+                function item:IsShown() return self.up end
+                _G.BuffIconCooldownViewer = { GetItemFrames = function() return { item } end }
+                stacks, orbs = 0, 3
+                GetSpecialization = function() return 3 end
+                t.Refresh()
+                picks("cdm, out of combat: kept " .. tostring(ns.StackCdmItem(ns.RESOURCE_STACKS[4]) == item))
+                hidden = true
+                orbs = 0                        -- (the buff itself unread in combat)
+                count.text = "2"
+                t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+                picks("cdm, in combat: 2")
+                count.text = ""
+                t.poll.scripts.OnUpdate(t.poll, 0.2)
+                picks("cdm, in combat: 1 (no count under two)")
+                item.up = false
+                t.poll.scripts.OnUpdate(t.poll, 0.2)
+                picks("cdm, in combat: gone")
+                -- recast in combat, its count unseen: full heard (not for
+                -- another spell, nor out of combat: the buff read then)
+                ;(function()
+                    local heard, play = {}, ns.PlaySound
+                    ns.PlaySound = function(which) heard[#heard + 1] = which end
+                    ns.SetOption("resourceSound", true)
+                    now = now + 5
+                    t:GetScript("OnEvent")(t, "UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", 403)
+                    t:GetScript("OnEvent")(t, "UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-2", 52127)
+                    hidden = false
+                    t:GetScript("OnEvent")(t, "UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3", 52127)
+                    hidden = true
+                    print("power list cdm, water shield recast", "heard=" .. table.concat(heard, ","))
+                    ns.SetOption("resourceSound", false)
+                    ns.PlaySound = play
+                end)()
+                -- a secret count, where the client lets one through .. and
+                -- tonumber: the first segment by the icon, the rest the secret
+                item.up = true
+                count.text = secret()
+                local isv = issecretvalue
+                issecretvalue = isSecret
+                -- (in game: the text's secret not made a number) the item's
+                -- own aura data first: its applications handed on, secret
+                item.auraDataCached = { applications = secret() }
+                t.poll.scripts.OnUpdate(t.poll, 0.2)
+                local ad = {}
+                for i = 1, 3 do ad[i] = tostring(t.segments[i].value) end
+                print("power list cdm, its aura data's secret", "segments=" .. table.concat(ad, ","))
+                item.auraDataCached = { applications = 2 }
+                t.poll.scripts.OnUpdate(t.poll, 0.2)
+                picks("cdm, its aura data's plain 2")
+                item.auraDataCached = nil
+                t.poll.scripts.OnUpdate(t.poll, 0.2)
+                picks("cdm, a secret refused: falls back")
+                local Sm, tn = getmetatable(count.text), tonumber
+                local concat = Sm.__concat
+                Sm.__concat = function() return secret() end
+                tonumber = function(v, ...) if isSecret(v) then return secret() end return tn(v, ...) end
+                t.poll.scripts.OnUpdate(t.poll, 0.2)
+                local segs = {}
+                for i = 1, 3 do segs[i] = tostring(t.segments[i].value) end
+                print("power list cdm, a secret let through", "segments=" .. table.concat(segs, ","))
+                Sm.__concat, tonumber = concat, tn
+                issecretvalue = isv
+                hidden = false
+                C_Secrets, _G.BuffIconCooldownViewer = sec, viewer
+                ns.RESOURCE_STACKS[4].cdm = nil
+                GetSpecialization = function() return 2 end
+                stacks = 3
+            end)()
             ns.SetOption("barStackBuffs", false)
             ns.SetOption("barStackCustomMax", 5)
             C_UnitAuras.GetPlayerAuraBySpellID, C_UnitAuras.GetAuraDataByIndex = byId, byIndex

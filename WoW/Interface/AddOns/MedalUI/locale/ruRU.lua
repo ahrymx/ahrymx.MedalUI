@@ -3986,17 +3986,44 @@ L["The class resource's sounds, the same options as on Cast Bars > Long Resource
 L["Maelstrom Weapon"] = "Оружие водоворота"
 L["Arcane Blast"] = "Чародейская вспышка"
 L["Serendipity"] = "Прозорливость"
-L["Shaman"] = "Шаман"
-L["Mage"] = "Маг"
-L["Priest"] = "Жрец"
+L["Water Shield"] = "Водный щит"
+L["Buff"] = "Бафф"
+L["Not in the Cooldown Manager: in combat only estimated."] = "Нет в менеджере восстановления: в бою только оценка."
+L["Not in the Cooldown Manager: shown only out of combat."] = "Нет в менеджере восстановления: виден только вне боя."
+L["The Cooldown Manager cannot track it: in combat only estimated."] =
+    "Менеджер восстановления не может его отслеживать: в бою только оценка."
+L["The Cooldown Manager cannot track it: shown only out of combat."] =
+    "Менеджер восстановления не может его отслеживать: виден только вне боя."
+L["Track it"] = "Отслеживать"
+L["Opens the Cooldown Manager. Drag the buff into Tracked Buffs (or Tracked Bars) and "
+    .. "the row reads its stacks there in combat, where the game hides your buffs."] =
+    "Открывает менеджер восстановления. Перетащите бафф в «Отслеживаемые баффы» (или «Отслеживаемые полосы»), "
+    .. "и полоса будет брать его стаки оттуда в бою, где игра скрывает ваши баффы."
+L["Segments: %d"] = "Сегментов: %d"
+L["Each stack 20% off Lightning Bolt's cost and cast time."] =
+    "Каждый стак — на 20% меньше цена и время произнесения Молнии."
+L["Each stack raises Arcane Blast's cost."] = "Каждый стак повышает цену Чародейской вспышки."
+L["Each stack 20% off Greater Heal's and Prayer of Healing's cast time."] =
+    "Каждый стак — на 20% быстрее Великое исцеление и Молитва исцеления."
+L["Its orbs. In combat only where the game shows your buffs."] =
+    "Его сферы. В бою — только там, где игра показывает ваши баффы."
+L["Counted as your class resource on each talent group. Kept for this character."] =
+    "Считается ресурсом класса в каждом наборе талантов. Хранится для этого персонажа."
+L["Counted as your class resource on each spec. Kept for this character."] =
+    "Считается ресурсом класса в каждой специализации. Хранится для этого персонажа."
+L["The buffs whose stacks count as your class resource, ticked for each talent group (or spec). "
+    .. "Your own buff comes first when ticked. Kept for this character."] =
+    "Баффы, чьи стаки считаются ресурсом класса, отмеченные для каждого набора талантов (или "
+    .. "специализации). Свой бафф, если отмечен, идёт первым. Хранится для этого персонажа."
+L["Keep it in instances"] = "Оставлять в подземельях"
+L["In a dungeon, raid, battleground or arena your class resource stays on the row out of combat "
+    .. "too, instead of the spare row's food, flights and the rest."] = "В подземелье, рейде, на поле боя или "
+    .. "арене ресурс класса остаётся на полосе и вне боя, а не уступает её еде, полётам и прочему с запасной полосы."
 L["Your own buff"] = "Свой бафф"
 L["Name or spell ID"] = "Название или ID заклинания"
 L["The buff (or debuff on you) whose stacks to count, by its name or its spell ID. Forever hides your buffs in combat, so one of your own counts only out of it."] =
     "Бафф (или дебафф на вас), чьи стаки считать, по названию или ID заклинания. Forever скрывает ваши баффы в бою, поэтому свой считается только вне боя."
-L["Its most stacks"] = "Наибольшее число стаков"
 L["How many segments your own buff has."] = "Сколько делений у вашего баффа."
-L["The buffs whose stacks count as your class resource, each on its class. Your own buff (named below) comes first when picked."] =
-    "Баффы, чьи стаки считаются ресурсом класса, каждый для своего класса. Свой бафф (назван ниже), если выбран, идёт первым."
 -- bar 1 faded part way (bars/bar.lua)
 L["Fade"] = "Затухание"
 L["Fade bar 1 to the opacity below rather than all the way out, whenever its visibility above fades it."] =

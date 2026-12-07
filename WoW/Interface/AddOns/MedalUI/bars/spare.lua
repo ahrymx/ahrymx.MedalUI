@@ -313,13 +313,23 @@ end
 ns.spareThings = Things
 
 -- ------------------------------------------------------------- the row
--- whether the row's own has something to say (then it keeps the row)
+-- (2026-12-07, the user's) in a dungeon, raid, battleground, arena or
+-- scenario (barKeepInInstance, on unless turned off)
+local function Instanced()
+    if not IsInInstance or ns.db.barKeepInInstance == false then return false end
+    local inside, kind = IsInInstance()
+    if not Plain(inside) then return false end
+    return inside == true and kind ~= "none"
+end
+-- whether the row's own has something to say (then it keeps the row): the
+-- class resource out of combat too while Instanced
 local function Busy()
     local power = ns.barPower
     if power and power.vigor then return true end
-    if not Fighting() then return false end
     local row = ns.LowRow and ns.LowRow() or "resource"
-    if row == "resource" then return power ~= nil and power.Count ~= nil and power.Count() > 0 end
+    local resource = row == "resource" and power ~= nil and power.Count ~= nil and power.Count() > 0
+    if not Fighting() then return resource and Instanced() end
+    if row == "resource" then return resource end
     if row == "swing" then return true end
     local max = UnitPowerMax("player", MANA)
     return not Plain(max) or max > 0
@@ -431,6 +441,7 @@ function ns.BuildSpare(tray)
     ns.On("UNIT_POWER_FREQUENT", function(_, unit) if unit == "player" and bar.thing then Draw() end end)
     for _, k in ipairs(ORDER) do ns.OnSetting(KEYS[k], Draw) end
     ns.OnSetting("barLowRow", Draw)
+    ns.OnSetting("barKeepInInstance", Draw)
     ns.OnSetting("stripAmmoFull", Draw)
     Draw()
 end
