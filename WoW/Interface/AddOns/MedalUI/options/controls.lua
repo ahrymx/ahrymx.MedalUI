@@ -1133,6 +1133,70 @@ function UI.Sub(parent, spec, width)
     return f
 end
 
+-- ------------------------------------------------------------ text
+-- (2026-12-07) A line of text the player types (a buff's name or spell
+-- id): its label at the left, the box at the right, kept as typed on
+-- Enter or as the box loses focus; Escape puts back what was kept.
+-- spec.hint shows, faint, while it is empty; spec.letters caps it.
+UI.TEXT_W = 170
+function UI.Text(parent, spec, width, row)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(width, UI.CHECK_H)
+    f.spec = spec
+    local box = CreateFrame("EditBox", nil, f)
+    box:SetSize(math.min(UI.TEXT_W, width - 40), 22)
+    box:SetPoint(row and "RIGHT" or "LEFT", 0, 0)
+    box:SetAutoFocus(false)
+    box:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 12, "")
+    box:SetTextColor(C.text[1], C.text[2], C.text[3])
+    box:SetTextInsets(7, 7, 0, 0)
+    box:SetMaxLetters(spec.letters or 60)
+    Fill(box, "BACKGROUND", C.well, 1):SetAllPoints()
+    box.edge = Outline(box, "BORDER", C.lineStrong, 0)
+    box.hint = UI.Plain(box, 12, C.faint)
+    box.hint:SetPoint("LEFT", 7, 0)
+    box.hint:SetText(spec.hint or "")
+    f.box = box
+    f.label = UI.Plain(f, 12)
+    if row then
+        f.label:SetPoint("LEFT", 0, 0)
+        f.label:SetText(spec.label)
+        Fit(f, f.label, width - box:GetWidth() - 12, spec)
+    else
+        f.label:SetPoint("LEFT", box, "RIGHT", 7, 0)
+        f.label:SetText(spec.label)
+    end
+    local function Kept() local v = Get(spec) return type(v) == "string" and v or "" end
+    local function Keep(self)
+        local v = (self:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        if v ~= Kept() then Set(spec, v) end
+    end
+    box:SetScript("OnTextChanged", function(self) self.hint:SetShown((self:GetText() or "") == "") end)
+    box:SetScript("OnEnterPressed", function(self) Keep(self) self:ClearFocus() end)
+    box:SetScript("OnEscapePressed", function(self)
+        self:SetText(Kept())
+        self:ClearFocus()
+    end)
+    box:SetScript("OnEditFocusGained", function(self) Paint(self.edge, C.gold) end)
+    box:SetScript("OnEditFocusLost", function(self)
+        Paint(self.edge, C.lineStrong)
+        Keep(self)
+    end)
+    Tipped(box, spec.label, spec.tip)
+    Tipped(f, spec.label, spec.tip)
+    function f:Refresh(enabled)
+        if not box:HasFocus() then box:SetText(Kept()) end
+        box.hint:SetShown((box:GetText() or "") == "")
+        if box.SetEnabled then box:SetEnabled(enabled and true or false) end
+        box:EnableMouse(enabled and true or false)
+        if not enabled and box:HasFocus() then box:ClearFocus() end
+        local c = enabled and C.text or C.dim
+        self.label:SetTextColor(c[1], c[2], c[3])
+        self:SetAlpha(enabled and 1 or 0.55)
+    end
+    return f
+end
+
 -- ------------------------------------------------------------ colour
 -- A swatch opening the game's colour picker; the option is "ffRRGGBB".
 local function Hex(r, g, b)

@@ -190,6 +190,8 @@ local function Control(parent, spec, width, row, label)
         c = UI.Grid(parent, spec, width)
     elseif spec.kind == "order" then
         c = UI.Order(parent, spec, width)
+    elseif spec.kind == "text" then
+        c = UI.Text(parent, spec, width, row)
     else
         c = UI.Button(parent, spec.label, math.min(width, 200), 24, spec.click, spec.tip)
     end

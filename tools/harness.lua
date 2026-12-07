@@ -6735,11 +6735,23 @@ if barPass then
             local o = {}
             for _, st in ipairs({ { "resource", "cover" }, { "resource", "both" }, { "mana", "both" } }) do
                 ns.db.barLowRow, ns.db.barCastOver = st[1], st[2]
-                o[#o + 1] = st[1] .. "/" .. st[2] .. ": stacks=" .. can("barPowerStacks") .. " over=" .. can("barCastOver")
+                o[#o + 1] = st[1] .. "/" .. st[2] .. ": stacks=" .. can("barStackBuffs") .. " over=" .. can("barCastOver")
                     .. " tint=" .. can("barCastTint") .. " spent=" .. can("barCastSpent")
             end
             ns.db.barLowRow, ns.db.barCastOver = was[1], was[2]
             print("options.cast class resource", "subs=" .. table.concat(subs, ","), table.concat(o, " | "))
+            -- the buffs' list: several picked, the player's own last; its field
+            -- and its most greyed until it is picked
+            local spec = ns.optionControls.barStackBuffs.spec
+            local function names() local o2 = {} for _, c in ipairs(spec.list()) do o2[#o2 + 1] = c[2] end return table.concat(o2, "; ") end
+            local wasPicks = ns.db.barStackBuffs
+            local before = "custom field=" .. can("barStackCustom") .. " most=" .. can("barStackCustomMax")
+            spec.set("custom")
+            spec.set("serendipity")
+            print("options.cast stack buffs", "multi=" .. tostring(spec.multi), names(), "says=" .. spec.get(),
+                before, "picked: field=" .. can("barStackCustom") .. " most=" .. can("barStackCustomMax"),
+                "kind=" .. tostring(ns.optionControls.barStackCustom and ns.optionControls.barStackCustom.spec.kind))
+            ns.SetOption("barStackBuffs", wasPicks)
         end)()
         local was = ns.db.actionBar
         for _, on in ipairs({ false, true }) do
@@ -18328,11 +18340,94 @@ function UnboundPass()
         ns.SetOption("barLowRow", "resource")
         ns.SetOption("barSwingUnder", false)
         swing("off")
+        -- (2026-12-07, the user's) the list: each buff picked or not, and
+        -- the player's own, by name or spell id, before the class's
+        ;(function()
+            local byId, byIndex = C_UnitAuras.GetPlayerAuraBySpellID, C_UnitAuras.GetAuraDataByIndex
+            local own = {}
+            C_UnitAuras.GetAuraDataByIndex = function(_, i, filter)
+                if filter == "HELPFUL" then return own[i] end
+            end
+            local function picks(tag)
+                local p = {}
+                for _, e in ipairs(ns.RESOURCE_STACKS) do p[#p + 1] = e.id .. "=" .. tostring(ns.StackBuffOn(e.id)) end
+                p[#p + 1] = "custom=" .. tostring(ns.StackBuffOn("custom"))
+                local n = 0
+                for _, sg in ipairs(t.segments) do if sg:IsShown() then n = n + 1 end end
+                print("power list " .. tag, table.concat(p, " "), "segments=" .. n, "value=" .. tostring(t.segments[1].value),
+                    "colour=" .. rgb(t.segments[1]))
+            end
+            stacks = 3
+            picks("as it comes")
+            local spec = ns.optionControls and ns.optionControls.barStackBuffs and ns.optionControls.barStackBuffs.spec
+            if spec then spec.set("maelstrom") else ns.SetOption("barStackBuffs", { maelstrom = false }) end
+            picks("maelstrom unpicked")
+            if spec then spec.set("maelstrom") else ns.SetOption("barStackBuffs", { maelstrom = true }) end
+            ns.SetOption("barStackCustom", "Lightning Shield")
+            ns.SetOption("barStackCustomMax", 9)
+            picks("named, not picked")
+            if spec then spec.set("custom") else ns.SetOption("barStackBuffs", { custom = true }) end
+            own[1] = { spellId = 324, name = "Lightning Shield", applications = 6 }
+            t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+            picks("own picked: by name, 6 of 9")
+            own[1] = nil
+            C_UnitAuras.GetPlayerAuraBySpellID = function(id) if id == 324 then return { applications = 4 } end end
+            ns.SetOption("barStackCustom", " 324 ")
+            picks("own by spell id, 4")
+            ns.SetOption("barStackCustom", "")
+            picks("own unnamed: the class's again")
+            ns.SetOption("barStackBuffs", false)
+            ns.SetOption("barStackCustomMax", 5)
+            C_UnitAuras.GetPlayerAuraBySpellID, C_UnitAuras.GetAuraDataByIndex = byId, byIndex
+            print("power list spec", "multi=" .. tostring(spec and spec.multi), "choices=" .. (spec and #spec.list() or -1),
+                "says=" .. tostring(spec and spec.get()))
+        end)()
         ns.SetOption("barCastOver", "cover")
         ns.barCast:SetAlpha(0)
         t:Hide()
         ns.barPower = real
         if ns.barPower.BindSwing then ns.barPower.BindSwing(ns.barSwing) end
+        -- (2026-12-07, the user's) a mage's Arcane Blast: each stack raises
+        -- its cost, how much learnt out of combat (here 100% a stack, not
+        -- the first guess's 175%)
+        ;(function()
+            local uc2, cs, sec, ips = UnitClass, C_Spell, C_Secrets, IsPlayerSpell
+            local blast, cost, hidden = 0, 100, false
+            UnitClass = function() return "Mage", "MAGE" end
+            IsPlayerSpell = function(id) return id == 400574 end
+            C_Spell = setmetatable({
+                GetSpellPowerCost = function(id) if id == 400574 then return { { type = 0, cost = cost } } end end,
+                GetSpellName = function(id) if id == 400574 then return "Arcane Blast" end end,
+            }, { __index = cs })
+            C_Secrets = { ShouldAurasBeSecret = function() return hidden end }
+            local byId, byIndex = C_UnitAuras.GetPlayerAuraBySpellID, C_UnitAuras.GetAuraDataByIndex
+            C_UnitAuras.GetPlayerAuraBySpellID = function() return nil end
+            C_UnitAuras.GetAuraDataByIndex = function(_, i, filter)
+                if hidden or filter ~= "HARMFUL" or i > 1 or blast == 0 then return nil end
+                return { spellId = 999002, name = "Arcane Blast", applications = blast }
+            end
+            ns.BuildPower(real:GetParent())
+            local m = ns.barPower
+            local function seen(tag)
+                m:GetScript("OnEvent")(m, "UNIT_AURA", "player")
+                if hidden then m.poll:GetScript("OnUpdate")(m.poll, 0.2) end
+                local n = 0
+                for _, sg in ipairs(m.segments) do if sg:IsShown() then n = n + 1 end end
+                print("power arcane blast " .. tag, "segments=" .. n, "value=" .. tostring(m.segments[1].value))
+            end
+            seen("none, out of combat: the base")
+            blast, cost = 1, 200
+            seen("1 stack out of combat: 100% a stack learnt")
+            hidden, blast = true, 0
+            cost = 400
+            seen("in combat, cost 400: 3")
+            cost = 100
+            seen("in combat, spent")
+            m:Hide()
+            ns.barPower = real
+            UnitClass, C_Spell, C_Secrets, IsPlayerSpell = uc2, cs, sec, ips
+            C_UnitAuras.GetPlayerAuraBySpellID, C_UnitAuras.GetAuraDataByIndex = byId, byIndex
+        end)()
         UnitClass, C_UnitAuras, GetSpecialization = uc, ua, gs
     end)()
     ns.SetOption("bar1Slots", 12)

@@ -397,6 +397,43 @@ end
 -- (sub-section: Class Resource)") the class resource's: buff stacks counted,
 -- and the cast over it or both (pick D1), the tints; greyed while the row
 -- shows something else, the tints while the cast covers it
+-- (2026-12-07, the user's) the buffs whose stacks count as the class
+-- resource (bars/power.lua's STACKS), several picked; the last, the
+-- player's own, named in the field under it
+local function StackBuffs()
+    local CLASS = { SHAMAN = Tr["Shaman"], MAGE = Tr["Mage"], PRIEST = Tr["Priest"] }
+    local NAME = { maelstrom = Tr["Maelstrom Weapon"], arcaneBlast = Tr["Arcane Blast"],
+        serendipity = Tr["Serendipity"] }
+    local function Kept() return type(ns.db.barStackBuffs) == "table" and ns.db.barStackBuffs or {} end
+    local function List()
+        local out = {}
+        for _, e in ipairs(ns.RESOURCE_STACKS or {}) do
+            table.insert(out, { e.id, format("%s (%s)", NAME[e.id] or e.label, CLASS[e.class] or e.class) })
+        end
+        table.insert(out, { "custom", Tr["Your own buff"] })
+        return out
+    end
+    return { kind = "choice", key = "barStackBuffs", label = Tr["Buff stacks"], multi = true,
+        tip = Tr["The buffs whose stacks count as your class resource, each on its class. Your own buff (named "
+            .. "below) comes first when picked."],
+        choices = List(), list = List,
+        on = function(v) return ns.StackBuffOn(v) end,
+        set = function(v)
+            local t = {}
+            for _, c in ipairs(List()) do t[c[1]] = ns.StackBuffOn(c[1]) end
+            for k, on in pairs(Kept()) do t[k] = on end
+            t[v] = not ns.StackBuffOn(v)
+            ns.SetOption("barStackBuffs", t)
+        end,
+        get = function()
+            local names = {}
+            for _, c in ipairs(List()) do
+                if ns.StackBuffOn(c[1]) then table.insert(names, c[1] == "custom" and c[2] or c[2]:match("^(.-) %(") or c[2]) end
+            end
+            return #names > 0 and table.concat(names, ", ") or Tr["None"]
+        end }
+end
+
 local function ClassResource()
     local function Resource() return (ns.db.barLowRow or "resource") == "resource" end
     local function Swing() return Resource() and ns.db.barSwingUnder == true end
@@ -405,8 +442,11 @@ local function ClassResource()
     local items = {
         { kind = "sub", title = Tr["Class Resource"],
             tip = Tr["While the row shows your class resource (Shows above)."] },
-        Check("barPowerStacks", Tr["Buff stacks"], Tr["Count a buff's stacks as the class resource: an "
-            .. "Enhancement shaman's Maelstrom Weapon."]),
+        StackBuffs(),
+        { kind = "text", key = "barStackCustom", label = Tr["Your own buff"], hint = Tr["Name or spell ID"],
+            tip = Tr["The buff (or debuff on you) whose stacks to count, by its name or its spell ID. Forever hides "
+                .. "your buffs in combat, so one of your own counts only out of it."] },
+        Slider("barStackCustomMax", Tr["Its most stacks"], 1, 10, 1, Tr["How many segments your own buff has."]),
         Choice("barCastOver", Tr["While casting"], {
             { "cover", Tr["The cast covers it"], Tr["Your cast bar takes the whole row while you cast."] },
             { "both", Tr["Both"], Tr["The class resource stays over the cast, in its own colour, "
@@ -437,14 +477,18 @@ local function ClassResource()
     }
     -- (Forever: the swing timer is its) after While casting
     if ns.SwingTimerAvailable and ns.SwingTimerAvailable() then
-        table.insert(items, 4, Check("barSwingUnder", Tr["Swing timer under it"],
+        local at = #items + 1
+        for i, it in ipairs(items) do if it.key == "barCastOver" then at = i + 1 end end
+        table.insert(items, at, Check("barSwingUnder", Tr["Swing timer under it"],
             Tr["Your swing timer runs under the class resource and tints it up to the next swing, in the swing "
                 .. "timer's colour. A cast over it takes its place while you cast."]))
     end
+    local function Own() return Resource() and ns.StackBuffOn and ns.StackBuffOn("custom") end
     local out = {}
     for _, it in ipairs(items) do
         if it.kind ~= "sub" then
-            it.can = (it.key == "barCastTint" or it.key == "barCastSpent") and Both or Resource
+            it.can = (it.key == "barCastTint" or it.key == "barCastSpent") and Both
+                or (it.key == "barStackCustom" or it.key == "barStackCustomMax") and Own or Resource
         end
         out[#out + 1] = it
     end

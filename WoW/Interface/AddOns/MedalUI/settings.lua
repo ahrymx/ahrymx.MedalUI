@@ -29,8 +29,13 @@ local DEFAULTS = {
     -- or "both" (its segments over the cast, tinted by it: bars/power.lua)
     barCastOver = "cover",
     -- (2026-12-07) its tints in percent: the lit points toward the cast's
-    -- colour, the empty ones; and buff stacks counted (Maelstrom Weapon)
-    barCastTint = 25, barCastSpent = 55, barPowerStacks = true,
+    -- colour, the empty ones
+    barCastTint = 25, barCastSpent = 55,
+    -- (2026-12-07) the buffs whose stacks count as the class resource
+    -- (bars/power.lua's STACKS): false, the built-in ones; else a table of
+    -- each one's pick; the player's own (custom), its name or spell id and
+    -- its most stacks
+    barStackBuffs = false, barStackCustom = "", barStackCustomMax = 5,
     -- (2026-12-07) the swing timer under the class resource (Forever: bars/lowrow.lua)
     barSwingUnder = false,
     -- (2026-12-05) what the row shows while it is free (bars/spare.lua), each
@@ -552,7 +557,7 @@ local OVERHEAD_KEYS = {
 ns.OVERHEAD_KEYS = OVERHEAD_KEYS
 for _, key in ipairs({
     "actionBar", "rows", "bareIcons", "artColor", "hideEmpty", "barLowRow", "barCastOver", "barCastTint", "barCastSpent",
-    "barPowerStacks", "barSwingUnder", "barSpareFood", "barSpareQuest",
+    "barStackBuffs", "barStackCustom", "barStackCustomMax", "barSwingUnder", "barSpareFood", "barSpareQuest",
     "barSpareFlight", "barSpareWeapon", "barSparePet", "barSpareAmmo", "visibility", "extraVisibility", "drawer",
     "hotkeySize", "cooldownText", "cooldownTextSize", "cooldownSwipe", "cooldownEdge", "cooldownBling",
     "consoleScale", "consoleX", "consoleY",

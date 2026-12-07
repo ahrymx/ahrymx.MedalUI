@@ -50,15 +50,51 @@ local POWERS = {
     EVOKER = { P.Essence or 19, 5, { 0.40, 0.80, 0.76 } },
     DEATHKNIGHT = { P.Runes or 5, 6, { 0.80, 0.22, 0.26 } },
 }
--- a buff's stacks: its spells (the buff, by client), the spells that give
--- it (talents, runes), its usual maximum, its colour, the spec it needs
-local AURAS = {
-    -- (2026-12-07, in game: Forever hides the buff in combat) its signal: each
-    -- stack takes per of Lightning Bolt's mana cost and cast time off, and
-    -- those stay readable in combat (as ProcDoc reads it)
-    SHAMAN = { buffs = { 344179, 53817, 408505 }, known = { 187880, 51528, 51529, 51530, 51531, 51532, 408498 },
-        max = 5, color = { 0.30, 0.62, 1.00 }, spec = 2, signal = { spell = 403, per = 0.2 } },
+-- (2026-12-07, the user's: "Implement the main stackable buffs, and ... a
+-- list in long resource bar options the player can choose from. Also add
+-- the general option as a field in the list") the buffs whose stacks the
+-- row can count, each picked on Cast Bars > Long Resource Bar > Class
+-- Resource (barStackBuffs; ns.StackBuffOn): its class, its spells (the
+-- buff, by client), the spells that give it (talents, runes), its English
+-- name (a last way to find it), its usual maximum, its colour, the spec it
+-- needs, and its signal in combat. Each found by its id or its name; the
+-- signal learns its own numbers out of combat (Calibrate), so the per
+-- stack here is only its first guess.
+--   maelstrom    each stack 20% off Lightning Bolt's cost and cast time
+--                (ProcDoc reads it so)
+--   arcaneBlast  each stack raises Arcane Blast's cost (a debuff on you in
+--                some clients: harmful looked at too)
+--   serendipity  each stack 20% off Greater Heal's and Prayer of Healing's
+--                cast time
+-- And the player's own (custom: barStackCustom, a name or a spell id;
+-- barStackCustomMax): no signal, so in combat only where the game shows it.
+local STACKS = {
+    { id = "maelstrom", class = "SHAMAN", label = "Maelstrom Weapon",
+        buffs = { 344179, 53817, 408505 }, known = { 187880, 51528, 51529, 51530, 51531, 51532, 408498 },
+        english = { "Maelstrom Weapon" }, max = 5, color = { 0.30, 0.62, 1.00 }, spec = 2,
+        signal = { spells = { 403 }, per = 0.2, cost = true, cast = true } },
+    { id = "arcaneBlast", class = "MAGE", label = "Arcane Blast", harmful = true,
+        buffs = { 36032, 400573 }, known = { 400574 }, english = { "Arcane Blast" },
+        max = 4, color = { 0.78, 0.52, 1.00 },
+        signal = { spells = { 400574, 30451 }, per = -1.75, cost = true } },
+    { id = "serendipity", class = "PRIEST", label = "Serendipity",
+        buffs = { 413247 }, known = { 413248 }, english = { "Serendipity" },
+        max = 3, color = { 0.98, 0.92, 0.62 },
+        signal = { spells = { 2060, 596 }, per = 0.2, cast = true } },
 }
+ns.RESOURCE_STACKS = STACKS
+local CUSTOM_COLOR = { 0.90, 0.75, 0.35 }
+
+-- whether a buff's stacks are counted (barStackBuffs: its picks; unset, the
+-- built-in ones are, the player's own not)
+function ns.StackBuffOn(id)
+    local t = ns.db and ns.db.barStackBuffs
+    local v
+    if type(t) == "table" then v = t[id] end
+    if v == nil then return id ~= "custom" end
+    return v == true
+end
+
 -- the tints' defaults (barCastTint, barCastSpent: percents)
 local TINT_LIT, TINT_SPENT = 25, 55
 local function Pct(key, default)
@@ -94,8 +130,8 @@ end
 -- (2026-12-07, in game: Forever's Maelstrom Weapon is none of the ids
 -- known here, its five stacks not read) by its id where one is known,
 -- else found among your buffs by its name (the names of the buff's and
--- the talent's or rune's spells, as this client has them); its id then
--- kept for the next look
+-- the talent's or rune's spells, as this client has them, and its English
+-- one); its id then kept for the next look
 local function SpellName(id)
     if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end
     return GetSpellInfo and (GetSpellInfo(id)) or nil
@@ -109,6 +145,7 @@ local function Names(a)
             if type(n) == "string" and not ns.IsSecret(n) then names[n], any = true, true end
         end
     end
+    for _, n in ipairs(a.english or {}) do names[n] = true end
     if any then a.names = names end         -- (none yet: the spells' data not loaded; asked again)
     return names
 end
@@ -140,22 +177,25 @@ local function Stacks(a)
         end
         return Plain(name) and names[name] == true
     end
-    if U and U.GetAuraDataByIndex then
-        for i = 1, 40 do
-            local ok, d = pcall(U.GetAuraDataByIndex, "player", i, "HELPFUL")
-            if not ok or not d then break end
-            if Ours(d.spellId, d.name) then
-                if Plain(d.spellId) then a.found = d.spellId end
-                return OneAtLeast(d.applications), true
+    for _, filter in ipairs(a.harmful and { "HELPFUL", "HARMFUL" } or { "HELPFUL" }) do
+        if U and U.GetAuraDataByIndex then
+            for i = 1, 40 do
+                local ok, d = pcall(U.GetAuraDataByIndex, "player", i, filter)
+                if not ok or not d then break end
+                if Ours(d.spellId, d.name) then
+                    if Plain(d.spellId) then a.found = d.spellId end
+                    return OneAtLeast(d.applications), true
+                end
             end
-        end
-    elseif UnitBuff then
-        for i = 1, 40 do
-            local name, _, count, _, _, _, _, _, _, id = UnitBuff("player", i)
-            if not name then break end
-            if Ours(id, name) then
-                if Plain(id) then a.found = id end
-                return OneAtLeast(count), true
+        else
+            local get = filter == "HELPFUL" and UnitBuff or UnitDebuff
+            for i = 1, get and 40 or 0 do
+                local name, _, count, _, _, _, _, _, _, id = get("player", i)
+                if not name then break end
+                if Ours(id, name) then
+                    if Plain(id) then a.found = id end
+                    return OneAtLeast(count), true
+                end
             end
         end
     end
@@ -165,10 +205,12 @@ end
 -- ------------------------------------------------- the stacks in combat
 -- (2026-12-07, in game: "it seems to be protected by combat") Forever keeps
 -- your buffs from addons in combat. Out of it the buff is read as it is,
--- and Lightning Bolt's cost and cast time with no stacks are worked out
--- from what they are now (base); in it, the stacks are how much of each
--- has gone, per stack's worth: the fewer of the two, so a Clearcasting
--- (cheaper only) or a haste (faster only) is not taken for stacks.
+-- and what its signal's spell costs and takes to cast with none on is
+-- worked out from what they are now (base), and, once a base is known,
+-- how much one stack moves them (per, each its own); in it, the stacks
+-- are how far each has moved, per stack: the fewer of the two, so a
+-- Clearcasting (cheaper only) or a haste (faster only) is not taken for
+-- stacks.
 local MANA_TYPE = P.Mana or 0
 local function Restricted()
     local S = C_Secrets
@@ -197,28 +239,62 @@ local function CastTime(id)
     end
     if Plain(t) and type(t) == "number" then return t end
 end
--- n stacks read as they are: the signal's base worked out from it
+-- the signal's spell: the first of its spells the character has
+local function SignalSpell(sg)
+    for _, id in ipairs(sg.spells) do
+        if (not IsPlayerSpell or IsPlayerSpell(id)) and (sg.cost and ManaCost(id) or sg.cast and CastTime(id)) then
+            return id
+        end
+    end
+end
+-- each of its readings: { now, its learnt numbers }
+local function Readings(sg, spell)
+    sg.costL = sg.costL or { per = sg.per }
+    sg.castL = sg.castL or { per = sg.per }
+    local out = {}
+    if sg.cost then out[#out + 1] = { ManaCost(spell), sg.costL } end
+    if sg.cast then out[#out + 1] = { CastTime(spell), sg.castL } end
+    return out
+end
+-- n stacks read as they are: none, the base; some, with a base, the per
+-- stack (the same way as the guess, and no more than ten times it); some
+-- and no base yet, the base from the guess
 local function Calibrate(a, n)
     local sg = a.signal
     if not (sg and Plain(n)) then return end
-    local left = 1 - sg.per * n
-    if left <= 0 then return end
-    local c, t = ManaCost(sg.spell), CastTime(sg.spell)
-    if c and c > 0 then sg.cost = c / left end
-    if t and t > 0 then sg.cast = t / left end
+    local spell = SignalSpell(sg)
+    if not spell then return end
+    if sg.spell ~= spell then sg.spell, sg.costL, sg.castL = spell, nil, nil end
+    for _, r in ipairs(Readings(sg, spell)) do
+        local now, l = r[1], r[2]
+        if now then
+            if n == 0 then
+                if now > 0 then l.base = now end
+            elseif l.base and l.base > 0 then
+                local per = (1 - now / l.base) / n
+                if per * sg.per > 0 and math.abs(per) <= math.abs(sg.per) * 10 then l.per = per end
+            else
+                local left = 1 - l.per * n
+                if left > 0 and now > 0 then l.base = now / left end
+            end
+        end
+    end
 end
 local function FromSignal(a)
     local sg = a.signal
-    if not (sg and (sg.cost or sg.cast)) then return end
+    local spell = sg and sg.spell
+    if not spell then return end
     local most = a.n or a.max
-    local function Steps(now, base)
-        if not (now and base and base > 0) then return nil end
-        local n = math.floor((1 - now / base) / sg.per + 0.5)
-        return math.max(0, math.min(most, n))
+    local best
+    for _, r in ipairs(Readings(sg, spell)) do
+        local now, l = r[1], r[2]
+        if now and l.base and l.base > 0 and l.per ~= 0 then
+            local n = math.floor((1 - now / l.base) / l.per + 0.5)
+            n = math.max(0, math.min(most, n))
+            best = best and math.min(best, n) or n
+        end
     end
-    local nc, nt = Steps(ManaCost(sg.spell), sg.cost), Steps(CastTime(sg.spell), sg.cast)
-    if nc and nt then return math.min(nc, nt) end
-    return nc or nt
+    return best
 end
 -- the stacks: the buff's own while it can be read, the signal's in combat
 local function Read(a)
@@ -233,7 +309,7 @@ local function Read(a)
 end
 
 local function AuraActive(a)
-    if a.seen then return true end
+    if a.custom or a.seen then return true end
     if a.spec and GetSpecialization then
         local spec = GetSpecialization()
         if not ns.IsSecret(spec) and spec ~= a.spec then return false end
@@ -243,6 +319,26 @@ local function AuraActive(a)
         for _, id in ipairs(a.known) do if IsPlayerSpell(id) then return true end end
     end
     return false
+end
+
+-- the player's own buff (barStackCustom: a name or a spell id), as an entry;
+-- nil while it is not picked or not named
+local custom, customKey
+local function Custom()
+    if not ns.StackBuffOn("custom") then return nil end
+    local text = ns.db.barStackCustom
+    if type(text) ~= "string" then return nil end
+    text = text:gsub("^%s+", ""):gsub("%s+$", "")
+    if text == "" then return nil end
+    local most = math.max(1, math.min(MAX_SEGMENTS, tonumber(ns.db.barStackCustomMax) or 5))
+    local key = text .. "/" .. most
+    if customKey ~= key then
+        local id = tonumber(text)
+        custom = { id = "custom", custom = true, harmful = true, label = text, buffs = { id }, known = {},
+            english = not id and { text } or nil, max = most, color = CUSTOM_COLOR }
+        customKey = key
+    end
+    return custom
 end
 
 local function VigorCharges()
@@ -309,7 +405,19 @@ function ns.BuildPower(tray)
 
     local _, class = UnitClass("player")
     local p = POWERS[class]
-    local a = AURAS[class]
+    -- the class's buffs that stack, and the one counted now (Pick)
+    local mine = {}
+    for _, e in ipairs(STACKS) do if e.class == class then mine[#mine + 1] = e end end
+    local a
+    -- the player's own first (chosen by hand), else the first of the
+    -- class's picked that the character has
+    local function Pick()
+        local own = Custom()
+        if own then return own end
+        for _, e in ipairs(mine) do
+            if ns.StackBuffOn(e.id) and AuraActive(e) then return e end
+        end
+    end
     local segments, tinted, swung = {}, {}, {}
     strip.segments, strip.tinted, strip.swung = segments, tinted, swung
     local source                    -- what the segments show: "vigor", "power", "aura" or nil
@@ -326,7 +434,7 @@ function ns.BuildPower(tray)
     under:SetAlpha(0)
     strip.under = under
 
-    local c = p and p[3] or a and a.color or VIGOR_COLOR
+    local c = p and p[3] or mine[1] and mine[1].color or VIGOR_COLOR
     local function Segment(parent)
         local bar = CreateFrame("StatusBar", nil, parent)
         bar:SetStatusBarTexture(ns.bar)
@@ -462,14 +570,15 @@ function ns.BuildPower(tray)
     local function Refresh()
         local vCur, vMax = VigorState()
         local n, color
-        source = nil
+        source, a = nil, nil
         if vCur ~= nil then
             n = ns.IsSecret(vMax) and 6 or math.min(MAX_SEGMENTS, vMax or 6)
             color, source = VIGOR_COLOR, "vigor"
         elseif p and Active(p) then
             n = Count(p)
             color, source = p[3], "power"
-        elseif a and ns.db.barPowerStacks ~= false and AuraActive(a) then
+        elseif Pick() then
+            a = Pick()
             n = a.n or a.max
             color, source = a.color, "aura"
         else
@@ -478,9 +587,9 @@ function ns.BuildPower(tray)
         ApplyColor(color)
         -- (bars/spare.lua) vigor keeps the row even out of combat
         strip.vigor = vCur ~= nil
-        if n ~= shown or source ~= strip.source then
+        if n ~= shown or source ~= strip.source or a ~= strip.entry then
             last = nil
-            strip.source = source
+            strip.source, strip.entry = source, a
         end
         if n ~= shown then Layout(n) end
         Value()
@@ -559,7 +668,9 @@ function ns.BuildPower(tray)
     ns.OnSetting("barCastOver", Sync)
     ns.OnSetting("barCastTint", Paint)
     ns.OnSetting("barCastSpent", Paint)
-    ns.OnSetting("barPowerStacks", function() Refresh() end)
+    for _, key in ipairs({ "barStackBuffs", "barStackCustom", "barStackCustomMax" }) do
+        ns.OnSetting(key, function() Refresh() end)
+    end
 
     -- in combat no event says the signal moved: looked at ten times a second
     -- while the stacks come from it
@@ -577,19 +688,21 @@ function ns.BuildPower(tray)
         if event == "UNIT_POWER_FREQUENT" or event == "RUNE_POWER_UPDATE" then
             Value()
         elseif event == "UNIT_AURA" then
-            if not a or unit ~= "player" then return end
+            if unit ~= "player" then return end
             if source == "aura" then return Value() end
-            -- the buff seen: the character has it, whatever the spells say
-            if select(2, Read(a)) then
-                a.seen = true
-                Refresh()
+            -- a picked buff seen: the character has it, whatever the spells say
+            for _, e in ipairs(mine) do
+                if ns.StackBuffOn(e.id) and select(2, Read(e)) then
+                    e.seen = true
+                    return Refresh()
+                end
             end
         else
             Refresh()
         end
     end)
     local unitEvents = { "UNIT_POWER_FREQUENT", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER" }
-    if a then table.insert(unitEvents, "UNIT_AURA") end
+    table.insert(unitEvents, "UNIT_AURA")    -- (the player's own buff: any class)
     for _, e in ipairs(unitEvents) do
         ns.RegisterUnitEvent(strip, e, "player")
     end

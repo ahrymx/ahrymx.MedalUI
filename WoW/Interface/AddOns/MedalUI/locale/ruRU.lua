@@ -3954,8 +3954,6 @@ L["What the row shows while you cast, when it shows your class resource."] =
 L["Class Resource"] = "Ресурс класса"
 L["While the row shows your class resource (Shows above)."] = "Пока ряд показывает ресурс класса (Показывает, выше)."
 L["Buff stacks"] = "Стаки баффов"
-L["Count a buff's stacks as the class resource: an Enhancement shaman's Maelstrom Weapon."] =
-    "Считать стаки баффа ресурсом класса: Оружие водоворота у шамана «Совершенствования»."
 L["How far the cast's colour (or the swing timer's) tints the lit points where it has passed. At 0 they keep their own colour."] =
     "Насколько цвет заклинания (или таймера удара) подкрашивает заполненные деления там, где он прошёл. При 0 они сохраняют свой цвет."
 L["Empty points"] = "Пустые деления"
@@ -3981,3 +3979,18 @@ L["Which of the game's volume sliders the class resource's sounds follow. Master
 L["Hear two points gained, then full."] = "Прослушать: два деления, затем полный."
 L["The class resource's sounds, the same options as on Cast Bars > Long Resource Bar."] =
     "Звуки ресурса класса, те же настройки, что в разделе Полосы заклинаний > Длинная полоса ресурса."
+-- the stacking buffs (bars/power.lua's STACKS)
+L["Maelstrom Weapon"] = "Оружие водоворота"
+L["Arcane Blast"] = "Чародейская вспышка"
+L["Serendipity"] = "Прозорливость"
+L["Shaman"] = "Шаман"
+L["Mage"] = "Маг"
+L["Priest"] = "Жрец"
+L["Your own buff"] = "Свой бафф"
+L["Name or spell ID"] = "Название или ID заклинания"
+L["The buff (or debuff on you) whose stacks to count, by its name or its spell ID. Forever hides your buffs in combat, so one of your own counts only out of it."] =
+    "Бафф (или дебафф на вас), чьи стаки считать, по названию или ID заклинания. Forever скрывает ваши баффы в бою, поэтому свой считается только вне боя."
+L["Its most stacks"] = "Наибольшее число стаков"
+L["How many segments your own buff has."] = "Сколько делений у вашего баффа."
+L["The buffs whose stacks count as your class resource, each on its class. Your own buff (named below) comes first when picked."] =
+    "Баффы, чьи стаки считаются ресурсом класса, каждый для своего класса. Свой бафф (назван ниже), если выбран, идёт первым."
