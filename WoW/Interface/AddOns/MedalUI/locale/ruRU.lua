@@ -3967,8 +3967,16 @@ L["Your swing timer runs under the class resource and tints it up to the next sw
     "Таймер удара идёт под ресурсом класса и подкрашивает его до следующего удара цветом таймера. Пока вы произносите заклинание, его место занимает заклинание."
 -- the class resource's sounds (bars/power.lua, sounds.lua)
 L["Sounds"] = "Звуки"
-L["A sound as the class resource fills up: a short one as a point is gained, a fuller one as it is full."] =
-    "Звук по мере заполнения ресурса класса: короткий за каждое деление, полнее — когда он полон."
+L["A sound as the class resource fills up: a short one as a point is gained, a fuller one as it is full, "
+    .. "a falling one as it empties."] =
+    "Звук по мере заполнения ресурса класса: короткий за каждое деление, полнее — когда он полон, "
+    .. "нисходящий — когда он иссякает."
+L["Also as it empties"] = "Также когда иссякает"
+L["A falling sound as the last point is spent or the buff runs out."] =
+    "Нисходящий звук, когда потрачено последнее деление или бафф закончился."
+L["Empty"] = "Пусто"
+L["Fall"] = "Спад"
+L["Low bell"] = "Низкий колокольчик"
 L["Also as a point is gained"] = "Также за каждое деление"
 L["The short sound for each point. Off: only the sound as it is full."] =
     "Короткий звук за каждое деление. Выкл.: только звук, когда ресурс полон."
@@ -3979,7 +3987,7 @@ L["Small bell"] = "Колокольчик"
 L["Surge"] = "Всплеск"
 L["Which of the game's volume sliders the class resource's sounds follow. Master: only the master volume, however low the others are."] =
     "За каким из ползунков громкости игры следуют звуки ресурса класса. Общая: только общая громкость, как бы низко ни стояли остальные."
-L["Hear two points gained, then full."] = "Прослушать: два деления, затем полный."
+L["Hear two points gained, then full, then empty."] = "Прослушать: два деления, затем полный, затем пусто."
 L["The class resource's sounds, the same options as on Cast Bars > Long Resource Bar."] =
     "Звуки ресурса класса, те же настройки, что в разделе Полосы заклинаний > Длинная полоса ресурса."
 -- the stacking buffs (bars/power.lua's STACKS)

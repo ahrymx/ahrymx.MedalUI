@@ -47,6 +47,11 @@ local SOUNDS = {
         { "resource-max", Tr["Glass"] },
         { "resource-max-surge", Tr["Surge"] },
         { "resource-max-bell", Tr["Bells"] } } },
+    -- (2026-12-07, the user's) and empty: full's notes falling
+    resourceEmpty = { key = "resourceSoundEmptyFile", channel = "resourceSoundChannel", own = {
+        { "resource-empty", Tr["Glass"] },
+        { "resource-empty-fall", Tr["Fall"] },
+        { "resource-empty-bell", Tr["Low bell"] } } },
 }
 ns.SOUNDS = SOUNDS
 

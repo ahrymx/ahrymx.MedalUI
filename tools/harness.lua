@@ -18510,9 +18510,21 @@ function UnboundPass()
             local onlyMax = table.concat(heard, ",")
             heard = {}
             to(0)
+            -- (2026-12-07, the user's: "add a sound effect for resource
+            -- deplete as well") empty heard as the last goes; not twice, nor
+            -- with its own switch off
+            to(0)
+            local emptied = table.concat(heard, ",")
+            heard = {}
+            ns.SetOption("resourceSoundEmpty", false)
+            to(3); to(0)
+            local emptyOff = table.concat(heard, ",")
+            ns.SetOption("resourceSoundEmpty", true)
+            heard = {}
             t:Hide(); to(10); t:Show()
             print("power stacks sounds", "while off=" .. off, "2,4,3,9,10,10,6: " .. all,
                 "gains off, 7,10: " .. onlyMax, "hidden=" .. #heard)
+            print("power stacks sounds, empty", "10 to 0, 0: " .. emptied, "its switch off, 3, 0: " .. emptyOff)
             -- (2026-12-07, the user's: "full resource sound is playing at the
             -- end of combat") as a fight ends, the count only kept a moment;
             -- read another way than the last (the CDM's, then the buff's),

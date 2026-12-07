@@ -516,11 +516,15 @@ local function ClassResource()
             .. "dark."], pct),
         -- (2026-12-07, the user's) its sounds (sounds.lua)
         Check("resourceSound", Tr["Sounds"], Tr["A sound as the class resource fills up: a short one as a point "
-            .. "is gained, a fuller one as it is full."]),
+            .. "is gained, a fuller one as it is full, a falling one as it empties."]),
         Needs("resourceSound", Check("resourceSoundGain", Tr["Also as a point is gained"],
             Tr["The short sound for each point. Off: only the sound as it is full."])),
         Needs("resourceSound", SoundChoice("resourceGain", Tr["Point gained"], SOUND_TIP)),
         Needs("resourceSound", SoundChoice("resourceMax", Tr["Full"], SOUND_TIP)),
+        -- (2026-12-07, the user's) as it empties
+        Needs("resourceSound", Check("resourceSoundEmpty", Tr["Also as it empties"],
+            Tr["A falling sound as the last point is spent or the buff runs out."])),
+        Needs("resourceSound", SoundChoice("resourceEmpty", Tr["Empty"], SOUND_TIP)),
         Needs("resourceSound", Channel("resourceSoundChannel",
             Tr["Which of the game's volume sliders the class resource's sounds follow. Master: only the "
                 .. "master volume, however low the others are."])),
@@ -529,8 +533,9 @@ local function ClassResource()
             if C_Timer and C_Timer.After then
                 C_Timer.After(0.5, function() ns.PlaySound("resourceGain") end)
                 C_Timer.After(1.1, function() ns.PlaySound("resourceMax") end)
+                C_Timer.After(2.1, function() ns.PlaySound("resourceEmpty") end)
             end
-        end, Tr["Hear two points gained, then full."]),
+        end, Tr["Hear two points gained, then full, then empty."]),
     }
     -- (Forever: the swing timer is its) after While casting
     if ns.SwingTimerAvailable and ns.SwingTimerAvailable() then
@@ -1174,7 +1179,8 @@ local function Shared(list)
                             end
                         end, Tr["Hear the three, the smallest first."])),
                     Mirror(Tr["Class resource"], { "resourceSound", "resourceSoundGain", "resourceSoundGainFile",
-                        "resourceSoundMaxFile", "resourceSoundChannel" },
+                        "resourceSoundMaxFile", "resourceSoundEmpty", "resourceSoundEmptyFile",
+                        "resourceSoundChannel" },
                         Tr["The class resource's sounds, the same options as on Cast Bars > Long Resource Bar."]),
                     Mirror(Tr["Roll window"], { "rollsSoundOpen", "rollsSoundOpenFile", "rollsSoundLate",
                         "rollsSoundLateFile", "rollsSoundChannel" },

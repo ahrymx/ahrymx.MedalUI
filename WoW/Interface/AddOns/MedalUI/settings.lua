@@ -214,6 +214,9 @@ local DEFAULTS = {
     -- off until chosen; as a point is gained, and as it is full
     resourceSound = false, resourceSoundGain = true, resourceSoundChannel = "Master",
     resourceSoundGainFile = "resource-gain", resourceSoundMaxFile = "resource-max",
+    -- (2026-12-07, the user's: "add a sound effect for resource deplete as
+    -- well") and as it empties
+    resourceSoundEmpty = true, resourceSoundEmptyFile = "resource-empty",
     character = true,       -- MedalUI's character window instead of Blizzard's
     inspect = true,         -- MedalUI's inspect window instead of Blizzard's
     spellbook = true,       -- MedalUI's spellbook instead of Blizzard's (Forever)

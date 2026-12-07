@@ -47,6 +47,14 @@ sounds above keep their bytes:
   resource-max-surge    a quick rise into a bright ping            (~0.5 s)
   resource-max-bell     two small bells struck together            (~0.8 s)
 
+And empty (2026-12-07, the user's: "add a sound effect for resource
+deplete as well"): the full one's notes the other way, falling, softer;
+their own random source too:
+
+  resource-empty        the glass's two notes falling, B6 to E6    (~0.55 s)
+  resource-empty-fall   a quick fall into a low, muted ping        (~0.45 s)
+  resource-empty-bell   one low small bell, damped                 (~0.6 s)
+
 Run: python3 art/sounds/gen_sounds.py   (needs numpy, soundfile, oggenc)
 """
 import os
@@ -369,6 +377,37 @@ def resource_max_bell():
     return quest_done(buf, -9.0, 0.2)
 
 
+# ------------------------------------------------------ resource empty
+empty_rng = np.random.default_rng(1208)
+
+
+def resource_empty():
+    buf = np.zeros(int(RATE * 0.55))
+    place(buf, chime(B6, 0.3, 0.8, 0.08), 0.0)
+    place(buf, chime(E6, 0.45, 1.0, 0.14), 0.11)
+    return quest_done(buf, -12.0, 0.12)
+
+
+def resource_empty_fall():
+    buf = np.zeros(int(RATE * 0.45))
+    x = t(0.16)
+    f = 1100 - (1100 - 360) * (x / 0.16) ** 0.7              # a quick fall
+    sweep = np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.minimum(1, x / 0.01) * np.exp(-x / 0.12) * 0.35
+    place(buf, lowpass(sweep, 4000), 0.0)
+    ping = chime(E6 / 2, 0.28, 1.0, 0.07)                    # E5: low, quickly gone
+    place(buf, lowpass(ping, 3000), 0.14)
+    return quest_done(buf, -12.0, 0.1)
+
+
+def resource_empty_bell():
+    buf = np.zeros(int(RATE * 0.6))
+    s = bell(E6 / 2, 0.58, 1.0)
+    n = int(RATE * 0.002)
+    s[:n] += empty_rng.normal(0, 1, n) * 0.1                # a duller strike
+    place(buf, lowpass(s, 3500), 0.0)
+    return quest_done(buf, -13.0, 0.15)
+
+
 def write(name, data):
     os.makedirs(OUT, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -405,3 +444,6 @@ if __name__ == "__main__":
     write("resource-max", resource_max())
     write("resource-max-surge", resource_max_surge())
     write("resource-max-bell", resource_max_bell())
+    write("resource-empty", resource_empty())
+    write("resource-empty-fall", resource_empty_fall())
+    write("resource-empty-bell", resource_empty_bell())

@@ -837,6 +837,11 @@ function ns.BuildPower(tray)
             elseif ns.db.resourceSoundGain ~= false then
                 ns.PlaySound("resourceGain")
             end
+        -- (2026-12-07, the user's: "add a sound effect for resource deplete
+        -- as well") the last point spent, the buff gone
+        elseif last and last > 0 and v <= 0 and n > 0 and ns.db.resourceSound and ns.db.resourceSoundEmpty ~= false
+            and strip:IsShown() then
+            ns.PlaySound("resourceEmpty")
         end
         last = v
     end
