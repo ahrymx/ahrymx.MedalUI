@@ -16,6 +16,10 @@
 --         { badges = { { "Buff", BLUE } }, style = styles.auraBadges, before = 1, gap = 4 },
 --         { rows = { { left, right } }, style, color, gap = 3 },
 --     },
+--     corner = { text, style, color,     (2026-12-07) a word at the head's top right, on
+--         fallback = function(view) },   the title's line (the quest's "Hold Shift"); where
+--                                        the title leaves no room, fallback(view) puts it
+--                                        elsewhere (its footer) and there is none
 --     tag = "EQUIPPED",                  the comparison's label above the panel
 --     sections = {                       in order, below the header
 --         { separator = { divider = GOLD } | { rule = color } | { space = 4 }  before = 8 sets the space
@@ -176,10 +180,26 @@ local function indentOf(view)
     return view.icon and view.iconSize + 10 or 0
 end
 
+-- The corner's word beside the title: the room it takes (its width and the
+-- gap before it), or nil where the title would have to wrap for it (the
+-- view's fallback then has it)
+local CORNER_GAP = 12
+local function cornerRoom(panel, view)
+    local corner, title = view.corner, view.header[1]
+    if not (corner and corner.text and corner.text ~= "" and title and title.text) then return nil end
+    local room = ui.measureStyled(panel, corner.text, corner.style) + CORNER_GAP
+    local need = ui.measureStyled(panel, title.text, title.style) + room + indentOf(view) + 2 * pad()
+    if need > ui.MAX_WIDTH then return nil end
+    return room
+end
+
 -- The widest thing the view holds, plus the panel's padding, within the limits.
 local function fitWidth(panel, view)
     local indent, need = indentOf(view), 0
     local function consider(width) if width > need then need = width end end
+    if view.cornerRoom then
+        consider(ui.measureStyled(panel, view.header[1].text, view.header[1].style) + view.cornerRoom + indent)
+    end
     for _, item in ipairs(view.header) do
         if item.text then
             consider(ui.measureStyled(panel, item.text, item.style) + indent)
@@ -271,6 +291,11 @@ local function renderView(panel, tooltip, view)
     panel:Show()
     ui.clearPool(panel)
     live[panel] = nil
+    -- the corner's word, by the title where it fits, else where the view says
+    view.cornerRoom = cornerRoom(panel, view)
+    if view.corner and not view.cornerRoom then
+        if view.corner.fallback then view.corner.fallback(view) end
+    end
     -- Whole pixels, so the edges away from the aligned corner are on pixels too.
     panel.width = ui.snap(panel, fitWidth(panel, view))
     panel:SetWidth(panel.width)
@@ -294,9 +319,18 @@ local function renderView(panel, tooltip, view)
     local inner = panel.width - 2 * pad()
     local compact = view.compact
     local y = compact and COMPACT_TOP or ui.titleTop()
-    for _, item in ipairs(view.header) do
+    for index, item in ipairs(view.header) do
         if item.text then
-            y = y + ui.styledAt(panel, item.text, pad() + leftIndent, y, inner - indent, item.style, item.color)
+            local room = index == 1 and view.cornerRoom or 0
+            if room > 0 then
+                -- the corner's word at the right, its middle on the title's
+                local c = view.corner
+                local ts = type(item.style) == "table" and item.style.size or item.style or 0
+                local cs = type(c.style) == "table" and c.style.size or c.style or 0
+                ui.styledAt(panel, c.text, pad() + leftIndent, y + math.floor((ts - cs) / 2 + .5), inner - indent,
+                    c.style, c.color, "RIGHT")
+            end
+            y = y + ui.styledAt(panel, item.text, pad() + leftIndent, y, inner - indent - room, item.style, item.color)
                 + item.gap
         elseif item.badges and #item.badges > 0 then
             y = drawBadges(panel, item.badges, pad() + leftIndent, y + (item.before or 0), item.style) + item.gap

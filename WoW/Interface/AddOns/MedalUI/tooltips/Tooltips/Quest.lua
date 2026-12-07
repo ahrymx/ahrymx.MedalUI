@@ -748,9 +748,17 @@ local function pageKey()
     return "|TInterface\\AddOns\\MedalUI\\media\\strips\\mouse-right:16:16:0:0:32:32:5:27:5:27|t " .. L["Page"]
 end
 
+-- (2026-12-07, the user's: "add the glyph binding for link") a Shift-click
+-- on the marker links the quest in chat (quests/available.lua's
+-- HookGamePins), in the key band's own words: "Shift + (mouse) Link"
+local function linkKey()
+    if medal.KeyCell then return medal.KeyCell({ "key", "left", "Shift", medal.L["Link"] }) end
+end
+
 -- details: the rest of the quest shows (the key held, or always); without it,
 -- the hint to hold the key in its place. page: a right click opens its page.
-local function questView(model, details, page)
+-- pin: on the world map's marker (its Shift-click links it)
+local function questView(model, details, page, pin)
     local styles = {}
     for _, key in ipairs(PARTS) do styles[key] = ui.styleOf(key) end
     local header = { { text = model.name, style = styles.questTitle, color = colors.title, gap = 3 } }
@@ -824,7 +832,48 @@ local function questView(model, details, page)
     local foot = {}
     local hint = held > 0 and holdHint()
     -- (loose: not in the clicks' grid below it, the key at the right edge)
-    if hint or page then foot[1] = { left = hint or "", right = page and pageKey() or "", loose = true } end
+    -- (not where MedalUI's own clicks are listed: theirs says it)
+    local link = pin and not (model.keys and #model.keys > 0) and linkKey()
+    -- (2026-12-07, the user's: "could 'hold shift' be moved out of the footer
+    -- row? Perhaps to the top right corner of the tooltip (if the spot is
+    -- free)") the hint by the title, at the right; the footer has it only
+    -- where the title leaves no room (fallback)
+    local corner
+    if hint then
+        local hintWas = hint
+        corner = { text = hint, style = ui.styleOf("objectPrices"), color = colors.caption }
+        hint = nil
+        corner.fallback = function(view)
+            view.corner = nil
+            local rows = view.footer and view.footer.rows
+            if not rows then
+                view.footer = { rows = {}, style = ui.styleOf("objectPrices"), color = colors.caption, gap = 3 }
+                rows = view.footer.rows
+            end
+            local first = rows[1]
+            if first and first.loose and (first.left or "") == "" then
+                first.left = hintWas
+            else
+                table.insert(rows, 1, { left = hintWas, right = "", loose = true })
+            end
+        end
+    end
+    if link then
+        -- (2026-12-07, the user's: "should be two bindings per row", then
+        -- "still two rows?") one line: the hint at the left, the clicks
+        -- together at the right, Page then Shift + Link; with no hint, the
+        -- two in the key grid's columns
+        local keys = page and (pageKey() .. "    " .. link) or link
+        if hint then
+            foot[#foot + 1] = { left = hint, right = keys, loose = true }
+        elseif page then
+            foot[#foot + 1] = { left = pageKey(), right = link }
+        else
+            foot[#foot + 1] = { left = link, right = "" }
+        end
+    elseif hint or page then
+        foot[1] = { left = hint or "", right = page and pageKey() or "", loose = true }
+    end
     for _, row in ipairs(model.keys or {}) do foot[#foot + 1] = row end
     local footer = #foot > 0 and { rows = foot, style = ui.styleOf("objectPrices"), color = colors.caption,
         gap = 3 } or nil
@@ -836,6 +885,7 @@ local function questView(model, details, page)
         icon = ns.option("iconQuests") and model.icon or nil,
         iconSize = ICON_SIZE,
         header = header,
+        corner = corner,
         sections = sections,
         footer = footer,
     }
@@ -844,12 +894,15 @@ end
 local function renderQuest(panel, tooltip, model)
     local details = panel.isPreview or panel.allDetails or ns.detailsKeyDown()
     -- (on the world map's marker, when MedalUI opens the quest's page from it)
-    local page = false
-    if not panel.isPreview and ns.Game and ns.Game.mapPage then
-        local id = mapPinQuest(util.call(tooltip.GetOwner, tooltip))
-        page = id ~= nil and ns.Game.mapPage(id)
+    local page, pin = false, false
+    if not panel.isPreview then
+        local owner = util.call(tooltip.GetOwner, tooltip)
+        local id = mapPinQuest(owner)
+        -- (the game's own pin: OpenMap's marker has its own clicks)
+        pin = id ~= nil and not openMapQuest(owner)
+        page = id ~= nil and ns.Game and ns.Game.mapPage and ns.Game.mapPage(id) or false
     end
-    ui.renderView(panel, tooltip, questView(model, details and true or false, page))
+    ui.renderView(panel, tooltip, questView(model, details and true or false, page, pin))
 end
 
 ui.questModel = function(fields, questID)

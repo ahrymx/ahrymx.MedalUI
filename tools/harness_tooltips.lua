@@ -1428,6 +1428,9 @@ do
                         at = at .. " page@" .. math.floor(t.x + .5) .. "+" .. math.floor((t.w or 0) + .5)
                     elseif t.text and plain(t.text) == "Hold Shift" then
                         at = at .. " hint@" .. math.floor(t.x + .5)
+                    elseif t.text and t.text:find("mouse-left", 1, true) and t.text:find("Link", 1, true) then
+                        -- (2026-12-07) the Shift-click that links it
+                        at = at .. " link@" .. math.floor(t.x + .5) .. "+" .. math.floor((t.w or 0) + .5)
                     end
                 end
                 print("tooltips quest page asked " .. label, table.concat(asked, ","), "right=" .. right,
@@ -1438,6 +1441,27 @@ do
             local bare = ui.questModel({ name = "Bride of the Embalmer", zone = "Duskwood",
                 objectives = { { left = "Embalmer's Heart", right = "0/1" } } }, 253)
             foot("pin, no clicks", pin, bare)
+            -- (2026-12-07, the user's) "Hold Shift" by the title at the top
+            -- right; a title too long for it beside: back in the footer
+            do
+                local function corner(label, m)
+                    anchor.GetOwner = function() return pin end
+                    game(label, m)
+                    local p, title, hint = anchor.prettyTooltipPreview, nil, nil
+                    for _, t in ipairs(texts(p)) do
+                        if t.text and plain(t.text) == "Hold Shift" then hint = t end
+                        if t.text and not title and plain(t.text):upper() == plain(t.text) and #plain(t.text) > 8 then title = t end
+                    end
+                    print("tooltips quest corner " .. label, "hint=" .. (hint and string.format("x%d y%d w%d %s",
+                        hint.x, hint.y, hint.w or 0, tostring(hint.align or hint.justify)) or "none"),
+                        "title=" .. (title and string.format("y%d w%d", title.y, title.w or 0) or "?"),
+                        "width=" .. math.floor(p.width + .5))
+                end
+                corner("short title", ui.questModel({ name = "Bride of the Embalmer", zone = "Duskwood",
+                    objectives = { { left = "Embalmer's Heart", right = "0/1" } } }, 253))
+                corner("long title", ui.questModel({ name = "The Very Long Quest Name That Fills The Whole Width Here",
+                    zone = "Duskwood", objectives = { { left = "Embalmer's Heart", right = "0/1" } } }, 253))
+            end
             foot("pin, nothing held", pin, ui.questModel({ name = "Plain Quest", objectives = { { left = "A thing", right = "0/1" } } }))
             IsShiftKeyDown = function() return true end
             foot("pin, shift", pin)

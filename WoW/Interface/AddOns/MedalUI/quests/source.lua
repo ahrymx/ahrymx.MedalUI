@@ -683,6 +683,32 @@ end
 -- a quest linked in chat (core.lua)
 function Q.LinkInChat(link) ns.LinkInChat(link) end
 
+-- (2026-12-07) a quest's link by its id, in the log or not (a quest to
+-- take): the game's, else made from its title (given, or the game's) and
+-- level; nil while neither is known
+function Q.QuestLink(id, title, level)
+    if type(id) ~= "number" then return nil end
+    if GetQuestLink then
+        local ok, link = pcall(GetQuestLink, id)
+        if ok and type(link) == "string" and link ~= "" and not ns.IsSecret(link) then return link end
+    end
+    if not title and C_QuestLog and C_QuestLog.GetTitleForQuestID then
+        local ok, t = pcall(C_QuestLog.GetTitleForQuestID, id)
+        if ok and type(t) == "string" and t ~= "" then title = t end
+    end
+    if not title then return nil end
+    return ("|cffffff00|Hquest:%d:%d|h[%s]|h|r"):format(id, tonumber(level) or -1, title)
+end
+
+-- whether chat being typed holds a link to this quest already (the game's
+-- own pin put it there on the same click)
+function Q.InChat(id)
+    local get = ChatEdit_GetActiveWindow or (ChatFrameUtil and ChatFrameUtil.GetActiveWindow)
+    local box = get and get()
+    local text = box and box.GetText and box:GetText()
+    return type(text) == "string" and text:find("|Hquest:" .. id .. ":", 1, true) ~= nil
+end
+
 -- tracked: the field the log's quests carry, or asked (the tracker's, from Read)
 local function IsTracked(quest)
     if quest.tracked ~= nil then return quest.tracked end

@@ -17790,6 +17790,48 @@ function AvailablePass()
     pins[1].scripts.OnEnter(pins[1])
     GameTooltip.AddLine, GameTooltip.SetText = add, text
     print("available click", "waypoint=" .. tostring(said), "tip=" .. table.concat(tip, " / "))
+    -- (2026-12-07, the user's) Shift-click: its quests linked in chat, no
+    -- waypoint; the game's quest pins (objectives, hand-ins) link too, once
+    ;(function()
+        local links, said2 = {}, nil
+        local lic, imc, gql, chat = ns.LinkInChat, IsModifiedClick, GetQuestLink, ChatEdit_GetActiveWindow
+        ns.LinkInChat = function(l) links[#links + 1] = l end
+        IsModifiedClick = function(k) return k == "CHATLINK" end
+        GetQuestLink = function(id) if id == 404 then return "|Hquest:404:30|h[In the log]|h" end end
+        W.Point = function(m, x, y) said2 = m .. " " .. x .. "," .. y return true end
+        pins[1].scripts.OnClick(pins[1], "LeftButton")
+        print("available shift-click", "waypoint=" .. tostring(said2), "links=" .. table.concat(links, " "))
+        -- the game's pins: one made before the hook, one after (from the mixin)
+        links = {}
+        local game = {}
+        QuestPinMixin = { OnMouseClickAction = function(self, b) game[#game + 1] = "game:" .. self.questID .. ":" .. b end }
+        local early = CreateFromMixins(QuestPinMixin)
+        early.questID = 404
+        map.EnumeratePinsByTemplate = function(_, t)
+            local list = t == "QuestPinTemplate" and { early } or {}
+            local i = 0
+            return function() i = i + 1 return list[i] end
+        end
+        A.HookGamePins()
+        A.HookGamePins()        -- (twice: hooked once)
+        local late = CreateFromMixins(QuestPinMixin)
+        late.questID = 404
+        early:OnMouseClickAction("LeftButton")
+        late:OnMouseClickAction("LeftButton")
+        IsModifiedClick = function() return false end
+        late:OnMouseClickAction("LeftButton")
+        print("available game pins", table.concat(game, " "), "links=" .. table.concat(links, " | "))
+        -- the game's own click linked it already (chat open): not twice
+        links = {}
+        IsModifiedClick = function(k) return k == "CHATLINK" end
+        local box = { GetText = function() return "see |Hquest:404:30|h[In the log]|h" end }
+        ChatEdit_GetActiveWindow = function() return box end
+        late:OnMouseClickAction("LeftButton")
+        print("available game pin, already in chat", "links=" .. #links)
+        ns.LinkInChat, IsModifiedClick, GetQuestLink, ChatEdit_GetActiveWindow = lic, imc, gql, chat
+        W.Point = point
+        QuestPinMixin, map.EnumeratePinsByTemplate = nil, nil
+    end)()
     -- (2026-11-29) /mdlui maptrace: a redraw, another addon hiding a marker,
     -- a hover; printed and off
     do

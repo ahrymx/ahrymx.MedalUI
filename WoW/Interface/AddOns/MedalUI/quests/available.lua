@@ -498,6 +498,7 @@ local function Tip(pin)
     if high then spec[#spec + 1] = { "hint", Tr["Above your level: yours to take now, for a group or a few "
         .. "levels on."] } end
     spec[#spec + 1] = { "key", "left", nil, Tr["Waypoint"] }
+    spec[#spec + 1] = { "key", "left", "Shift", Tr["Link"] }
     ns.Tip(pin, "ANCHOR_RIGHT", spec)
 end
 
@@ -610,9 +611,19 @@ local function Pin(canvas)
         pin.letter:SetPoint("CENTER", pin.ring, "CENTER", 0.5, 0)
         pin:SetScript("OnEnter", Tip)
         pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        pin:SetScript("OnClick", function(self)
+        pin:SetScript("OnClick", function(self, button)
             local at = self.at
-            if at and ns.waypoint.Point then ns.waypoint.Point(at.map, at.x, at.y) end
+            if not at then return end
+            -- (2026-12-07, the user's) Shift-click: its quests linked in chat
+            if ns.Linking(button) then
+                local Q = ns.questSource
+                for _, q in ipairs(at.quests) do
+                    local link = Q and Q.QuestLink(q.id, q.title, q.level)
+                    if link then Q.LinkInChat(link) end
+                end
+                return
+            end
+            if ns.waypoint.Point then ns.waypoint.Point(at.map, at.x, at.y) end
         end)
         pins[used] = pin
         Watch(pin)
@@ -765,9 +776,44 @@ local function Attach()
     provider.RemoveAllData = function() Clear() end
     provider.OnCanvasScaleChanged = function() Lay() end
     frame:AddDataProvider(provider)
+    A.HookGamePins()
     return true
 end
 A.Attach = Attach
+
+-- (2026-12-07, the user's: "allow shift-lftclick map objective, complete,
+-- pickup markers to link to chat") the game's own quest pins, its
+-- objectives and hand-ins: a Shift-click links the quest in chat too.
+-- After the game's own click (hooksecurefunc: nothing of the game's
+-- replaced), and not twice where it linked it itself. Each pin is made
+-- from QuestPinMixin: hooked there for the pins to come, and on each pin
+-- already made.
+local hookedPins = setmetatable({}, { __mode = "k" })
+local function GamePinClick(pin, button)
+    if not ns.Linking(button) then return end
+    local Q = ns.questSource
+    local id = pin.questID or (pin.GetQuestID and pin:GetQuestID())
+    if not (Q and type(id) == "number") or Q.InChat(id) then return end
+    local link = Q.QuestLink(id)
+    if link then Q.LinkInChat(link) end
+end
+function A.HookGamePins()
+    local mixin = _G.QuestPinMixin
+    if mixin and not hookedPins[mixin] and mixin.OnMouseClickAction then
+        hookedPins[mixin] = true
+        hooksecurefunc(mixin, "OnMouseClickAction", GamePinClick)
+    end
+    local frame = _G.WorldMapFrame
+    if not (frame and frame.EnumeratePinsByTemplate) then return end
+    for pin in frame:EnumeratePinsByTemplate("QuestPinTemplate") do
+        -- (a pin made from the hooked mixin has the hook already)
+        if not hookedPins[pin] and pin.OnMouseClickAction ~= (mixin and mixin.OnMouseClickAction) then
+            hookedPins[pin] = true
+            hooksecurefunc(pin, "OnMouseClickAction", GamePinClick)
+        end
+        hookedPins[pin] = true
+    end
+end
 
 -- again while the map is open: the log, a level, a quest handed in; once
 -- for a burst (the log's update comes many at a time)
