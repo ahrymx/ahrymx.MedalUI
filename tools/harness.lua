@@ -10690,6 +10690,70 @@ if sidePass then
                     z.Refresh()
                     headIs("stepped " .. step[1])
                 end
+                -- (2026-12-07, the user's) /way: a pin that leads the route,
+                -- ahead of the Guide, till you reach it
+                ;(function()
+                    local Y = ns.way
+                    local kids = C_Map.GetMapChildrenInfo
+                    C_Map.GetMapChildrenInfo = function()
+                        return { { mapID = 47, name = "Duskwood", mapType = 3 },
+                            { mapID = 48, name = "Deadwind Pass", mapType = 3 } }
+                    end
+                    for _, text in ipairs({ "40 50", "40.5, 50.2 Goldshire", "40,50", "deadwind pass 10 20 The Tower",
+                        "#1429 1 2", "Nowhere 1 2", "abc", "140 5" }) do
+                        local m, x, y, t = Y.Parse(text)
+                        print("way parse", text, "->", tostring(m), tostring(x), tostring(y), tostring(t))
+                    end
+                    C_Map.GetMapChildrenInfo = kids
+                    local said = {}
+                    local pr = print
+                    local function quiet(fn) print = function(...) said[#said + 1] = table.concat({ ... }, " ") end
+                        fn() print = pr end
+                    local function state(tag)
+                        settle()
+                        z.Refresh()
+                        local h = R.HeadEntry()
+                        local stops, labels = {}, {}
+                        for _, st in ipairs(R.Stops()) do stops[#stops + 1] = st.label .. ":" .. tostring(st.entry.id) end
+                        local m, x, y = ns.waypoint.PointAt()
+                        print("way " .. tag, "target=" .. tostring(Y.Target() ~= nil),
+                            "head=" .. tostring(h and h.id), "pin=" .. (m and string.format("%d %.1f,%.1f", m, x, y) or "none"),
+                            "quest=" .. tostring(ns.waypoint.Quest()), "first=" .. tostring(stops[1]),
+                            "clock=" .. tostring(R.Clock()), "said=" .. table.concat(said, " / "))
+                        said = {}
+                    end
+                    quiet(function() Y.Command("80 44.1 Calor's tent") end)
+                    state("set")
+                    -- the Guide's step does not take it
+                    local G = ns.questGuide
+                    G.Next(G.Head())
+                    G.Steer(G.Head())
+                    state("guide stepped")
+                    -- far yet: it stays; there: it goes, the Guide's again
+                    quiet(Y.Tick)
+                    state("far")
+                    local was = { me[1], me[2] }
+                    me[1] = 0.799
+                    quiet(Y.Tick)
+                    state("arrived")
+                    me[1], me[2] = was[1], was[2]
+                    -- a quest focused: the /way gives way
+                    quiet(function() Y.Command("#47 80 44.1") end)
+                    state("set again")
+                    C_SuperTrack.SetSuperTrackedQuestID(201)
+                    state("quest focused")
+                    quiet(function() Y.Command("clear") end)
+                    state("clear none")
+                    quiet(function() Y.Command("10 10") end)
+                    quiet(function() Y.Command("clear") end)
+                    state("cleared")
+                    -- only when no other addon answers /way
+                    Y.ours, SLASH_MEDALUI_WAY1, SlashCmdList.MEDALUI_WAY = nil, nil, nil
+                    SLASH_TOMTOM_WAY1, SlashCmdList.TOMTOM_WAY = "/way", function() end
+                    print("way register, TomTom's there", tostring(Y.Register()), tostring(SlashCmdList.MEDALUI_WAY ~= nil))
+                    Y.ours, SLASH_TOMTOM_WAY1, SlashCmdList.TOMTOM_WAY = nil, nil, nil
+                    print("way register, alone", tostring(Y.Register()), tostring(SLASH_MEDALUI_WAY1))
+                end)()
                 -- (2026-12-01, the user's) the map's icons scaled: its stops, the arrow
                 ;(function()
                     local function sizes(tag)

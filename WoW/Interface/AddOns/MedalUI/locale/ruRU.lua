@@ -3924,3 +3924,21 @@ L["Abs"] = "Погл."
 L["Kicks"] = "Прерыв."
 L["Disp"] = "Рассеив."
 L["Avoid"] = "Избег."
+
+-- /way (quests/way.lua)
+L["Give two numbers for the place: /way 40 50."] = "Укажите два числа для места: /way 40 50."
+L["No zone named %s."] = "Нет зоны с названием %s."
+L["Where you are is not known here."] = "Здесь неизвестно, где вы находитесь."
+L["The game cannot set a map pin there."] = "Игра не может поставить туда метку на карте."
+L["Way to %s: %s %.1f, %.1f."] = "Путь к %s: %s %.1f, %.1f."
+L["Way cleared."] = "Путь сброшен."
+L["Arrived at %s."] = "Вы прибыли: %s."
+L["No way to clear."] = "Нечего сбрасывать."
+L["/way [zone] x y [name]: a map pin there, and the route to it. /way clear: away."] =
+    "/way [зона] x y [название]: метка на карте и маршрут к ней. /way clear: убрать."
+L["Your /way pin: ahead of the Guide until you reach it."] = "Ваша метка /way: впереди Гида, пока вы до неё не дойдёте."
+L["Click: the world map. Right-click: clear it."] = "Нажмите: карта мира. Правый щелчок: убрать."
+L["A map pin there, and the route to it (when no other addon has /way)."] =
+    "Метка на карте и маршрут к ней (если /way нет у другого аддона)."
+L["The /way pin away."] = "Убрать метку /way."
+L["Way to %s %.1f, %.1f."] = "Путь к %s %.1f, %.1f."

@@ -1149,6 +1149,8 @@ function view.Build(f)
     ns.OnSetting("zoneCoords", function() place:SetText(Place()) end)
     -- the waypoint: its wash moves; its distance, in place
     ns.waypoint.OnChange(Update)
+    -- a /way pin set or gone: the route's head (strips/zoneroute.lua)
+    if ns.way then ns.way.OnChange(Update) end
     ns.waypoint.OnTick(function()
         if not body:IsVisible() then return end
         for _, r in ipairs(rows) do

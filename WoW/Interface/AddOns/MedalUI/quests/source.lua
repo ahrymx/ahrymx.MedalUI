@@ -303,7 +303,7 @@ end
 -- A zone's map, by its name (the log's heading for the quest): every map
 -- under the world the player is in, a zone's first. Kept once read from
 -- the whole world; read again while only a continent's (or less) is known.
-local maps, whole
+local maps, lower, whole
 local function MapByName(name)
     if not (name and C_Map and C_Map.GetMapChildrenInfo) then return end
     if not whole then
@@ -319,15 +319,19 @@ local function MapByName(name)
             if info and info.mapID then top = info.mapID end
             whole = world ~= nil
         end
-        maps = {}
+        maps, lower = {}, {}
         local zone = T and T.Zone
         for _, m in ipairs(C_Map.GetMapChildrenInfo(top, nil, true) or {}) do
             local had = maps[m.name]
             if m.name and (not had or (m.mapType == zone and had.mapType ~= zone)) then maps[m.name] = m end
         end
+        for n, m in pairs(maps) do lower[n:lower()] = m end
     end
-    return maps[name] and maps[name].mapID
+    -- (/way's zone, typed: any case, quests/way.lua)
+    local m = maps[name] or lower[name:lower()]
+    return m and m.mapID
 end
+Q.MapByName = MapByName
 
 -- The quest's map: the game's own for it (retail), else its zone's.
 function Q.MapOf(quest)

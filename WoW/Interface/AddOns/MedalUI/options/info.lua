@@ -15,6 +15,8 @@ local COMMANDS = {
     { "/mdlui setup", Tr["Run the setup again: the console, Immersion Mode and the party frames."] },
     { "/mdlui taint", Tr["Say what blocked a click, if one was blocked."] },
     { "/mui, /medalui", Tr["The same as /mdlui, with the same words after it."] },
+    { "/way [zone] x y [name]", Tr["A map pin there, and the route to it (when no other addon has /way)."] },
+    { "/way clear", Tr["The /way pin away."] },
 }
 ns.SLASH_COMMANDS = COMMANDS   -- (the Tutorials' Slash commands guide too)
 

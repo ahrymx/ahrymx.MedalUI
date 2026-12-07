@@ -103,7 +103,9 @@ local fit                       -- the view fitted, in the art's pixels: { x, y,
 local zoom = 1                  -- the wheel's zoom, about you
 local route, labels = {}, {}    -- the stops in order; entry -> its label
 local you                       -- where you stand: { x, y } of the map, 0-1
-local head                      -- the Guide's head (the waypoint's)
+local WayTip, WayClick
+local head                      -- the Guide's head (the waypoint's); a /way pin's, while one stands
+local guided                    -- the Guide's head, for its steps (a /way's stop aside)
 local zone                      -- the map drawn
 local lit                       -- the quest id lit (its stop, its rows)
 
@@ -643,6 +645,31 @@ function R.Paint(b, label, head, more, turn)
     b.halo:SetShown(head and true or false)
 end
 
+-- the /way pin's stop: its name and place; a right-click clears it, a
+-- left-click opens the world map on it
+local WAY = "X"
+WayTip = function(b)
+    local t = ns.way and ns.way.Target()
+    if not t then return end
+    GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(b.entry.title, GOLD[1], GOLD[2], GOLD[3])
+    local info = C_Map.GetMapInfo and C_Map.GetMapInfo(t.map)
+    GameTooltip:AddLine(format("%s %.1f, %.1f", info and info.name or "", t.x, t.y), 1, 0.95, 0.8)
+    GameTooltip:AddLine(Tr["Your /way pin: ahead of the Guide until you reach it."], 0.7, 0.7, 0.7, true)
+    GameTooltip:AddLine(Tr["Click: the world map. Right-click: clear it."], 0.7, 0.7, 0.7, true)
+    GameTooltip:Show()
+end
+WayClick = function(b, mouse)
+    local t = ns.way and ns.way.Target()
+    if not t then return end
+    if mouse == "RightButton" then
+        GameTooltip:Hide()
+        ns.way.Clear()
+    elseif OpenWorldMap then
+        pcall(OpenWorldMap, t.map)
+    end
+end
+
 local function Stop(i)
     local b = stops[i]
     if b then return b end
@@ -658,8 +685,12 @@ local function Stop(i)
     b.glow:SetSize(STOP + 10, STOP + 10)
     b.glow:Hide()
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
-    b:SetScript("OnClick", function(self, mouse) hooks.Click(self, self.line, mouse) end)
+    b:SetScript("OnClick", function(self, mouse)
+        if self.entry and self.entry.way then return WayClick(self, mouse) end
+        hooks.Click(self, self.line, mouse)
+    end)
     b:SetScript("OnEnter", function(self)
+        if self.entry and self.entry.way then return WayTip(self) end
         hooks.Light(self.line.quest.id)
         hooks.Tip(self)
         -- a shared badge: the others under it, by their labels
@@ -734,6 +765,7 @@ local function Speed()
 end
 local function Yards()
     if not head then return end
+    local way = head.way and ns.way
     local yw, yh
     if art then yw, yh = WorldSize() end
     if yw and yh and you then
@@ -744,6 +776,7 @@ local function Yards()
             end
         end
     end
+    if way then return way.Yards() end
     local g = head.guide
     return g and Plain(g.yards) and g.yards or nil
 end
@@ -893,8 +926,8 @@ local function StepRow()
     row.count:SetText(stepAt and format("%d/%d", stepAt, stepCount) or "-")
     local G = ns.questGuide
     for _, b in ipairs({ row.back, row.next }) do
-        local can = G ~= nil and head ~= nil
-            and (b == row.next and G.CanNext(head) or b == row.back and G.CanBack(head)) or false
+        local can = G ~= nil and guided ~= nil
+            and (b == row.next and G.CanNext(guided) or b == row.back and G.CanBack(guided)) or false
         b:SetEnabled(can)
         b:GetNormalTexture():SetDesaturated(not can)
         b:SetAlpha(can and 1 or 0.45)
@@ -1057,7 +1090,7 @@ function R.Draw(plan, top)
     zone = ZoneMap()
     if zone ~= before then fit = nil end
     Art(zone)
-    head = top
+    head, guided = top, top
     local n = 0
     local G = ns.questGuide
     for _, e in ipairs(plan or {}) do
@@ -1088,6 +1121,19 @@ function R.Draw(plan, top)
             if i > 1 then table.insert(route, 1, table.remove(route, i)) end
             break
         end
+    end
+    -- (2026-12-07, the user's) a /way pin leads: its stop first, the head
+    -- ringed, your leg and the time to it (quests/way.lua); the Guide's
+    -- steps go on under it
+    local way = ns.way and ns.way.Entry()
+    if way then
+        local x, y = OnMap(way.guide.where)
+        if x then
+            labels[way] = WAY
+            table.insert(route, 1, { entry = way, x = x, y = y, away = x < 0 or x > 1 or y < 0 or y > 1,
+                label = WAY })
+        end
+        head = way
     end
     you = Me()
     -- fitted again for a new plan's stops (zoomed in, kept till you leave it)
@@ -1303,7 +1349,7 @@ function R.Build(well_, list_, hooks_)
         end
         b:SetScript("OnClick", function()
             local G = ns.questGuide
-            if G and head and (by > 0 and G.Next(head) or by < 0 and G.Back(head)) then hooks.Refresh() end
+            if G and guided and (by > 0 and G.Next(guided) or by < 0 and G.Back(guided)) then hooks.Refresh() end
         end)
         b:SetScript("OnEnter", function(self) ns.Tip(self, ns.side.Beside, { title = tip }) end)
         b:SetScript("OnLeave", function() GameTooltip:Hide() end)

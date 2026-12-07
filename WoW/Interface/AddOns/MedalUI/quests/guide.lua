@@ -56,7 +56,7 @@
 --                      { kind, yards, where = { map, x, y }, npc, xp, steps,
 --                      chainXP, score }; and whether its order moved
 --   G.Steer(entry)     the waypoint at the entry (zoneGuideWaypoint), unless
---                      the player set another themselves
+--                      the player set another themselves, or a /way pin stands
 --   G.Suggest()        the nearest zone at your level on this continent: its name
 --   G.Head(list)       the entry the waypoint is for: the one stepped to, or the
 --                      first not skipped
@@ -1006,6 +1006,9 @@ local function Settle()
     pending = false
     local W = ns.waypoint
     if not (W and W.Has()) then return end
+    -- (2026-12-07, the user's) a /way pin comes before the Guide: it waits,
+    -- its steps too, until the pin goes (quests/way.lua)
+    if ns.way and ns.way.Target() then return end
     local wq, pm = W.Quest(), W.PointAt()
     local any = wq ~= nil or pm ~= nil
     local ours = mine and (mine.quest and wq == mine.quest
