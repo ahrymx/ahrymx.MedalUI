@@ -43,6 +43,7 @@ local GRIP = 14                         -- the grip in its bottom right corner
 local pages        -- pages.lua's, built at login
 local categories
 local window, side, nav, navChild, search, body, scroll, thumb, flash
+local openHeard = {}                    -- ns.OnOptionsOpen's
 local finds        -- a search's page: the sections it matched, lent by their own
 local footProfile, footReload, footDot, footChip, footButton
 local built = {}   -- page frames by path ("general", "console/unit")
@@ -2005,10 +2006,12 @@ local function Window()
         UI.CloseMenu()
         if body then body:SetScript("OnUpdate", nil) end
         Hover(nil)
+        for _, fn in ipairs(openHeard) do fn(false) end
     end)
     window:SetScript("OnShow", function()
         if body then body:SetScript("OnUpdate", Track) end
         Refresh()
+        for _, fn in ipairs(openHeard) do fn(true) end
     end)
 
     WindowHead()
@@ -2103,6 +2106,10 @@ end
 function ns.CloseOptions()
     if window then window:Hide() end
 end
+
+-- ns.OnOptionsOpen(fn): fn(true) as the window opens, fn(false) as it
+-- closes (the consoles' movers, under it while it is open)
+function ns.OnOptionsOpen(fn) openHeard[#openHeard + 1] = fn end
 
 -- The page shown, while the window is.
 function ns.OptionsShown()

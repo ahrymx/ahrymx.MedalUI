@@ -19068,6 +19068,22 @@ function UnboundPass()
         o[#o + 1] = id .. "=" .. (m and tostring(m.shown) or "none")
     end
     print("unbound movers", table.concat(o, " "))
+    -- (2026-12-07, the user's: "the /mui window should be above the edit
+    -- mode windows") the movers under the settings window while it is open
+    -- (HIGH, raised as it opens), over the frames again once it closes
+    do
+        local function strata(tag)
+            local m = ns.consoleMovers.bar2
+            print("unbound movers " .. tag, "mover=" .. m:GetFrameStrata() .. "/" .. tostring(m:GetFrameLevel()),
+                "window=" .. (_G.MedalUIOptions and _G.MedalUIOptions:GetFrameStrata() or "-")
+                .. " raised=" .. tostring(_G.MedalUIOptions and _G.MedalUIOptions.raised))
+        end
+        strata("as they come")
+        ns.OpenOptions("console/cast")
+        strata("settings open")
+        ns.CloseOptions()
+        strata("settings closed")
+    end
     -- (2026-11-29) the cast bar, class resource and experience bar are bar
     -- 1's: their movers not offered (ns.CONSOLE_MOVERS' shown)
     do

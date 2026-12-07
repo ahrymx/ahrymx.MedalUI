@@ -341,10 +341,17 @@ GroupDragger = function(c)
     return d
 end
 
+-- (2026-12-07, the user's: "the /mui window should be above the edit mode
+-- windows") over the frames they move, as Edit Mode's own are, but under
+-- MedalUI's settings window while it is open: it is HIGH (a DIALOG window
+-- would hide the game's dialogs it asks for), raised as it opens
+local function Strata()
+    return ns.OptionsShown and ns.OptionsShown() and "HIGH" or "DIALOG"
+end
 local function Mover(c)
     local m = CreateFrame("Button", "MedalUIMover_" .. c.id, UIParent)
     m.console = c
-    m:SetFrameStrata("DIALOG")
+    m:SetFrameStrata(Strata())
     m:SetAllPoints(c.frame())
     m:RegisterForClicks("LeftButtonUp")
     m.fill = m:CreateTexture(nil, "BACKGROUND")
@@ -484,6 +491,15 @@ end
 local function ShowMovers(on)
     editMode = on and true or false
     Refresh()
+end
+if ns.OnOptionsOpen then
+    ns.OnOptionsOpen(function(open)
+        local strata = open and "HIGH" or "DIALOG"
+        for _, m in pairs(movers) do
+            m:SetFrameStrata(strata)
+            if open then m:SetFrameLevel(1) end
+        end
+    end)
 end
 ns.ShowConsoleMovers = ShowMovers
 -- (the consoles' movers: Edit Mode's or /mdlui move's)
