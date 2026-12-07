@@ -42,6 +42,10 @@ local DEFAULTS = {
     -- in a dungeon, raid, battleground or arena the class resource keeps the
     -- row out of combat too, the spare row's things not taking it
     barKeepInInstance = true,
+    -- (2026-12-07, the user's: "Make the cast bars section of Console apply
+    -- to all profiles, with a opt-in over-ride checkbox") this profile keeps
+    -- its own Cast Bars options (CAST_KEYS) rather than every profile's
+    castOwn = false,
     -- (2026-12-05) what the row shows while it is free (bars/spare.lua), each
     -- on its own: eating or drinking, a timed quest, a flight, a weapon's
     -- enchant running out, a hunter's pet and quiver
@@ -592,6 +596,20 @@ for key in pairs(DEFAULTS) do
     if key:match("^bar%d%u") and not key:match("Paging") then PER_PROFILE[key] = true end
 end
 ns.PER_PROFILE = PER_PROFILE
+-- (2026-12-07, the user's) Console > Cast Bars: one set for every profile
+-- (MedalUIDB.global), unless the profile in use keeps its own (castOwn, per
+-- profile: then its own, MedalUIDB.profiles[name]). A profile's own stay
+-- in it while it follows the shared ones, and come back as it opts in; a
+-- profile with none starts from the shared ones (SetOption's castOwn).
+local CAST_KEYS = {
+    "barLowRow", "barCastOver", "barCastTint", "barCastSpent", "barStackBuffs", "barStackCustom",
+    "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barSpareFood", "barSpareQuest", "barSpareFlight",
+    "barSpareWeapon", "barSparePet", "barSpareAmmo", "xpCast", "repCast", "unitCast",
+}
+local CAST = {}
+for _, key in ipairs(CAST_KEYS) do CAST[key] = true end
+ns.CAST_KEYS = CAST_KEYS
+PER_PROFILE.castOwn = true
 
 -- Paging (bars/paging.lua) is the class's: its forms, stances and stealth
 -- are, so every character of a class shares it, still per profile, in
@@ -694,6 +712,11 @@ end
 
 -- Where the player's choice for an option is kept.
 local function Store(key)
+    if CAST[key] then
+        local mine = MedalUIDB.profiles[Profile()]
+        if mine.castOwn then return mine end
+        return MedalUIDB.global
+    end
     if PER_CLASS[key] then
         local t = ClassStore()
         if t then return t end
@@ -769,6 +792,7 @@ ns.OptionBase = Base
 function ns.OptionDefault(key) return DEFAULTS[key] end
 
 local SwitchProfile
+local Relayer                   -- (below; SetOption's castOwn moves a layer)
 local reloadAsked               -- a switch in combat: its reload asked for when combat ends
 
 -- ns.SetOption(key, value): an option changed, by the settings window or by
@@ -778,6 +802,25 @@ function ns.SetOption(key, value)
     if key == "consoleProfile" then
         if not Open(value) then return end      -- set aside: not chosen, nothing told
         SwitchProfile(value)
+    end
+    -- the Cast Bars options' layer moved: every one that changed told
+    if key == "castOwn" then
+        Relayer(function()
+            local mine = MedalUIDB.profiles[Profile()]
+            if value and not mine.castOwn then
+                -- none of its own yet (never kept, nor any left from before
+                -- they were shared): it starts from every profile's; once
+                -- kept, its own stay its own (a default among them unsaved)
+                local any = mine.castKept == true
+                for _, k in ipairs(CAST_KEYS) do if mine[k] ~= nil then any = true end end
+                if not any then
+                    for _, k in ipairs(CAST_KEYS) do mine[k] = MedalUIDB.global[k] end
+                end
+                mine.castKept = true
+            end
+            mine.castOwn = value and true or nil
+        end)
+        return
     end
     -- a shared option: the frames that follow it hear their change too
     local followers, before = SHARED[key], {}
@@ -791,7 +834,7 @@ end
 
 -- Run change(), which moves layers under the options, then tell the modules
 -- (and the window) about every option whose value it moved.
-local function Relayer(change)
+function Relayer(change)
     local before = {}
     for key in pairs(DEFAULTS) do before[key] = ns.db[key] end
     change()
@@ -1027,6 +1070,16 @@ local function Migrate(fresh)
             end
         end
         db.minimapCornerStart, db.minimapFixed = nil, true
+    end
+    -- (2026-12-07) Cast Bars became every profile's: the profile in use's
+    -- choices are the shared ones, once; the others' stay in them, theirs
+    -- again should they keep their own (castOwn)
+    if not db.castShared then
+        local here = db.profiles[Profile()] or {}
+        for _, key in ipairs(CAST_KEYS) do
+            if db.global[key] == nil then db.global[key] = here[key] end
+        end
+        db.castShared = true
     end
 end
 

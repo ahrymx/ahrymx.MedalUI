@@ -281,7 +281,8 @@ local MODULES = {
 }
 -- (translated: a translation of an intro begins with them as translated)
 local FOREVER = Tr["Forever only."]
-local SCOPES = { Tr["Shared by every profile."], Tr["Kept per profile."] }
+local SCOPES = { Tr["Shared by every profile."], Tr["Kept per profile."],
+    Tr["Shared by every profile, unless this one keeps its own."] }
 
 -- A page's or tab's extras for the window: Forever only, and the scope its
 -- intro opened with (said once, in its header), off the intro; its
@@ -1387,9 +1388,9 @@ function ns.OptionPages()
                 {
                     id = "general", name = Tr["General"],
                     intro = Tr["Each profile keeps its Console, skills and keys."],
-                    more = Tr["That is everything under Console but the Overhead, its skills on the bars and their "
-                        .. "keys. The overhead, the group frames, Chat, Side panel and Bags are shared. What the "
-                        .. "frames show is under Unit Frames."],
+                    more = Tr["That is everything under Console but the Overhead and Cast Bars, its skills on the "
+                        .. "bars and their keys. The overhead, Cast Bars (unless a profile keeps its own), the group "
+                        .. "frames, Chat, Side panel and Bags are shared. What the frames show is under Unit Frames."],
                     groups = Concat(AllOn("general", {
                         Group(Tr["Profile"],
                             Choice("consoleProfile", Tr["Console profile"], ns.PROFILE_NAMES,
@@ -1553,12 +1554,19 @@ function ns.OptionPages()
                     -- in a menu of their own) bar 1's row (its cast bar, what
                     -- it shows, the spare row) and the cast bars on the
                     -- experience and reputation bars, gathered from General
-                    -- and Action Bars; kept per profile, as the console
-                    id = "cast", name = Tr["Cast Bars"], intro = Tr["Kept per profile."],
+                    -- and Action Bars; (2026-12-07, the user's) every
+                    -- profile's, unless this one keeps its own (castOwn)
+                    id = "cast", name = Tr["Cast Bars"],
+                    intro = Tr["Shared by every profile, unless this one keeps its own."],
                     more = Tr["The row under bar 1's buttons is your cast bar while you cast; the rest of the "
                         .. "time it shows what you choose here. Its options are greyed while the Action bar is "
                         .. "off (Action Bars)."],
                     groups = Packed(nil,
+                        Group(Tr["Profile"],
+                            Check("castOwn", Tr["This profile's own"],
+                                Tr["Off: these options are every profile's, the same whichever console you use. "
+                                .. "On: this profile keeps its own, starting from the shared ones; turned off again, "
+                                .. "it follows the shared ones and keeps its own for later."])),
                         GroupNeeds("actionBar", Group(Tr["Long Resource Bar"],
                             Choice("barLowRow", Tr["Shows"], LowRows(),
                                 Tr["What the row under the buttons shows. Your cast bar covers it while you cast."]),

@@ -1922,6 +1922,14 @@ L["Hold a key, sweep, release: radial menus of spells, items and markers."] =
 L["Forever only."] = "Только Forever."
 L["Kept per profile."] = "Свой у каждого профиля."
 L["Shared by every profile."] = "Общий для всех профилей."
+L["Shared by every profile, unless this one keeps its own."] = "Общие для всех профилей, если этот не хранит свои."
+L["This profile's own"] = "Свои у этого профиля"
+L["Off: these options are every profile's, the same whichever console you use. "
+    .. "On: this profile keeps its own, starting from the shared ones; turned off again, "
+    .. "it follows the shared ones and keeps its own for later."] =
+    "Выкл.: эти параметры общие для всех профилей, какую бы консоль вы ни выбрали. "
+    .. "Вкл.: у этого профиля свои, начиная с общих; если снова выключить, "
+    .. "он следует общим, а свои сохраняет на потом."
 L["Console"] = "Консоль"
 L["Always"] = "Всегда"
 L["Faded out of combat; they come back while you drag a spell onto them. Faded to 0%, no clicks or tooltips; keys "
@@ -2361,10 +2369,12 @@ L["The game's own menu, as it stands."] = "Собственное меню иг�
 L["How the menu Escape opens looks. Its buttons stay the game's own."] =
     "Как выглядит меню, открываемое Escape. Кнопки остаются игровыми."
 L["Each profile keeps its Console, skills and keys."] = "У каждого профиля свои консоль, умения и клавиши."
-L["That is everything under Console but the Overhead, its skills on the bars and their keys. The overhead, the "
-    .. "group frames, Chat, Side panel and Bags are shared. What the frames show is under Unit Frames."] =
-    "То есть всё в «Консоли», кроме «Верхних», умения на панелях и их клавиши. Верхние рамки, рамки групп, чат, "
-    .. "боковая панель и сумки общие. Что показывают рамки — в «Рамках юнитов»."
+L["That is everything under Console but the Overhead and Cast Bars, its skills on the bars and their keys. The "
+    .. "overhead, Cast Bars (unless a profile keeps its own), the group frames, Chat, Side panel and Bags are shared. "
+    .. "What the frames show is under Unit Frames."] =
+    "То есть всё в «Консоли», кроме «Верхних» и «Полос заклинаний», умения на панелях и их клавиши. Верхние рамки, "
+    .. "«Полосы заклинаний» (если у профиля нет своих), рамки групп, чат, боковая панель и сумки общие. "
+    .. "Что показывают рамки — в «Рамках юнитов»."
 L["Profile"] = "Профиль"
 L["Console profile"] = "Профиль консоли"
 L["The console the pages under Console start from. Switching brings back the options, skills and keys you chose on "

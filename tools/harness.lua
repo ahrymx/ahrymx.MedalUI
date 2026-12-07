@@ -16188,6 +16188,49 @@ if profilesPass then
     idState("renamed")
     login(MedalUIDB, MedalUICharDB)
     idState("again")
+    -- (2026-12-07, the user's: "Make the cast bars section of Console apply
+    -- to all profiles, with a opt-in over-ride checkbox") the profile in
+    -- use's Cast Bars choices become every profile's, once; another follows
+    -- them, keeps its own when it opts in (its old ones back, or the shared
+    -- ones where it has none), and the parts hear each move
+    do
+        local heard = {}
+        ns.OnSetting("barLowRow", function(v) heard[#heard + 1] = tostring(v) end)
+        local function cast(tag)
+            print("profiles cast " .. tag, "profile=" .. ns.db.consoleProfile, "own=" .. tostring(ns.db.castOwn),
+                "row=" .. tostring(ns.db.barLowRow), "xpCast=" .. tostring(ns.db.xpCast),
+                "shared row=" .. tostring(MedalUIDB.global.barLowRow),
+                "arena's=" .. tostring(MedalUIDB.profiles.arena.barLowRow), "heard=" .. table.concat(heard, ","))
+            heard = {}
+        end
+        login({ consoleProfile = "reticule", global = {}, profiles = { reticule = { barLowRow = "mana", xpCast = true },
+            arena = { barLowRow = "swing" } } }, {})
+        cast("moved")
+        ns.SetOption("consoleProfile", "arena")
+        cast("arena, following")
+        ns.SetOption("castOwn", true)
+        cast("arena, its own: its old ones back")
+        ns.SetOption("barLowRow", "resource")
+        cast("arena, its own changed")
+        ns.SetOption("consoleProfile", "reticule")
+        cast("reticule, the shared kept")
+        ns.SetOption("consoleProfile", "arena")
+        ns.SetOption("castOwn", false)
+        cast("arena, following again")
+        ns.SetOption("castOwn", true)
+        cast("arena, its own again")
+        login({ consoleProfile = "reticule", global = {}, castShared = true,
+            profiles = { reticule = {}, arena = {} } }, {})
+        ns.SetOption("barLowRow", "mana")
+        ns.SetOption("consoleProfile", "arena")
+        ns.SetOption("castOwn", true)
+        cast("arena with none: starts from the shared")
+        ns.SetOption("barLowRow", "swing")
+        ns.SetOption("castOwn", false)
+        cast("arena off again: the shared")
+        login(MedalUIDB, MedalUICharDB)
+        cast("again: no second move")
+    end
     -- the setup wizard (options/setup.lua): owed at the first login of a
     -- character new to MedalUI (no saved table of its own), not an old
     -- one's, nor at a zone change; walked as a player would, its cards and
