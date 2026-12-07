@@ -17573,6 +17573,9 @@ function AvailablePass()
         Get = function(id, k)
             local q = quests[id]
             if not q then return nil end
+            -- (2026-12-07) handed in where it is given, as most are, unless
+            -- a quest says it is bare (QuestieDB's name, giver and level alone)
+            if k == "finishedBy" and q.finishedBy == nil and not q.bare then return q.startedBy or {} end
             if k == "startedBy" or k == "finishedBy" or k == "objectives" then return q[k] or {} end
             if k == "requiredLevel" or k == "specialFlags" or k == "requiredRaces"
                 or k == "requiredClasses" then return q[k] or 0 end
@@ -17611,6 +17614,61 @@ function AvailablePass()
     ns.questGuide.Reset()
     print("available ready", "guide=" .. tostring(ns.questGuide.Ready()), "on=" .. tostring(A.On()),
         "attached=" .. tostring(A.Attach()), "providers=" .. #providers)
+    -- (2026-12-07, the user's: Mount Hyjal's quests shown, none given) the
+    -- rest of what Questie asks before it shows one to take, each field on a
+    -- quest of its own, then put back
+    ;(function()
+        local G, held = ns.questGuide, { [404] = true }
+        local done = C_QuestLog.IsQuestFlaggedCompleted
+        local level, spell = UnitLevel, IsPlayerSpell
+        local cases = {
+            { "starts with one not taken", { availableStartingWith = 9001 } },
+            { "starts with one held", { availableStartingWith = 404 } },
+            { "starts with one done", { availableStartingWith = 403 } },
+            { "ended by one done", { availableUntilCompleted = 403 } },
+            { "the next one done", { nextQuestInChain = 421 } },
+            { "leads to one held", { breadcrumbForQuestId = 404 } },
+            { "a breadcrumb to it held", { breadcrumbs = { 404 } } },
+            { "off while one held", { disabledByQuest = 404 } },
+            { "its parent not held", { parentQuest = 9002 } },
+            { "its parent held", { parentQuest = 404 } },
+            { "a spell not known", { requiredSpell = 777 } },
+            { "a spell known, not wanted", { requiredSpell = -778 } },
+            { "level 25 at most", { requiredMaxLevel = 25 } },
+            { "none of these", {} },
+        }
+        IsPlayerSpell = function(id) return id == 778 end
+        local out = {}
+        for _, c in ipairs(cases) do
+            quests[9100] = { name = "Test", questLevel = 30, requiredLevel = 25 }
+            for k, v in pairs(c[2]) do quests[9100][k] = v end
+            out[#out + 1] = c[1] .. ": " .. tostring(G.Why(9100, held) or "takeable")
+        end
+        -- /mdlui questwhy: by id, by its name in any case, by part of it
+        quests[9100] = { name = "Cluck! Cluck!", questLevel = 54, requiredLevel = 50, availableStartingWith = 9001,
+            bare = true }
+        ids[#ids + 1] = 9100
+        local said, pr = {}, print
+        print = function(...) said[#said + 1] = table.concat({ ... }, " ") end
+        G.Report("9100")
+        G.Report("cluck! cluck!")
+        G.Report("Cluck")
+        G.Report("")
+        print = pr
+        table.remove(ids)
+        quests[9100] = nil
+        IsPlayerSpell = spell
+        for _, line in ipairs(out) do print("available why", line) end
+        for _, line in ipairs(said) do print("available questwhy", line) end
+        -- (2026-12-07, the user's) a quest QuestieDB knows only by name and
+        -- giver: "No QuestieDB data" under it on its giver's tooltip
+        quests[402].bare = true
+        local rows = {}
+        for _, r in ipairs(A.Rows(3001)) do rows[#rows + 1] = tostring(r.left) .. (r.indent and "@" .. r.indent or "") end
+        print("available bare", "bare=" .. tostring(G.Bare(402)) .. "/" .. tostring(G.Bare(401)),
+            "rows=" .. table.concat(rows, " / "))
+        quests[402].bare = nil
+    end)()
     local function show(tag)
         providers[1]:RefreshAllData()
         local pins, used = A.Pins()

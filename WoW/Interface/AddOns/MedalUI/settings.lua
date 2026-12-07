@@ -1182,6 +1182,11 @@ local function OpenSettings(arg)
         ns.AuraProbe()
         return
     end
+    -- /mdlui questwhy <id or name>: why a quest is (not) one to take (quests/guide.lua)
+    if arg == "questwhy" and ns.questGuide and ns.questGuide.Report then
+        ns.questGuide.Report(tostring(raw or ""):match("^%s*%S+%s+(.-)%s*$"))
+        return
+    end
     -- /mdlui maptrace: what happens to the map's quest markers (quests/available.lua)
     if arg == "maptrace" and ns.mapQuests then
         ns.mapQuests.Trace()

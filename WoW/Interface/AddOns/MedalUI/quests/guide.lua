@@ -536,27 +536,201 @@ local function Shunned(id)
 end
 G.Shunned = Shunned
 
--- whether the player may take it now: not done, not held, its quests
--- before it done, none that shuts it out done or held, race and class,
--- its givers willing (Shunned)
-local function Offered(id, held)
-    if Done(id) or held[id] then return false end
+-- a reputation's standing, in points (nil: not known)
+local function Standing(faction)
+    local R = C_Reputation
+    if R and R.GetFactionDataByID then
+        local d = Try(R.GetFactionDataByID, faction)
+        return type(d) == "table" and type(d.currentStanding) == "number" and d.currentStanding or nil
+    end
+    if GetFactionInfoByID then
+        local ok, _, _, _, _, _, value = pcall(GetFactionInfoByID, faction)
+        return ok and type(value) == "number" and value or nil
+    end
+end
+local function Knows(spell)
+    if IsPlayerSpell and Try(IsPlayerSpell, spell) then return true end
+    if IsSpellKnown and Try(IsSpellKnown, spell) then return true end
+    return false
+end
+
+-- Why the player may not take it now (nil: they may): done, held, its
+-- quests before it not done, one that shuts it out done or held, race and
+-- class, its givers unwilling (Shunned). (2026-12-07, the user's: Mount
+-- Hyjal's Cluck! Cluck!, Ewe Wandered Off, Back to the Grind, Itching for
+-- a Fixing, Eyes of the Watchers shown, none of them given) and the rest of
+-- what Questie asks before it shows a quest to take (its QuestieDB.IsDoable):
+-- the quest after it done or held; a breadcrumb's quest done or held, or a
+-- breadcrumb to it held; the quest that turns it off held; the quest that
+-- ends it done; the quest that starts it neither held nor done (Forever's
+-- new zones open so); its parent not held; a spell known (or, below 0, not);
+-- a level above its most; a standing above its most.
+local function Why(id, held)
+    if Done(id) then return "done" end
+    if held[id] then return "in your log" end
     local single = List(Get(db.quests, id, "preQuestSingle"))
     if #single > 0 then
         local any = false
         for _, q in ipairs(single) do if Done(q) then any = true break end end
-        if not any then return false end
+        if not any then return "needs one of " .. table.concat(single, ", ") .. " done (preQuestSingle)" end
     end
     for _, q in ipairs(List(Get(db.quests, id, "preQuestGroup"))) do
-        if not Done(q) then return false end
+        if not Done(q) then return "needs " .. q .. " done (preQuestGroup)" end
     end
     for _, q in ipairs(List(Get(db.quests, id, "exclusiveTo"))) do
-        if Done(q) or held[q] then return false end
+        if Done(q) or held[q] then return "shut out by " .. q .. " (exclusiveTo)" end
     end
-    if Shunned(id) then return false end
-    return ns.questChains.Fits(id)
+    local function Taken(q) return type(q) == "number" and q ~= 0 and (Done(q) or held[q]) end
+    local next = Get(db.quests, id, "nextQuestInChain")
+    if Taken(next) then return "the quest after it, " .. next .. ", taken (nextQuestInChain)" end
+    local leads = Get(db.quests, id, "breadcrumbForQuestId")
+    if Taken(leads) then return "the quest it leads to, " .. leads .. ", taken (breadcrumbForQuestId)" end
+    for _, q in ipairs(List(Get(db.quests, id, "breadcrumbs"))) do
+        if held[q] then return "a breadcrumb to it, " .. q .. ", in your log (breadcrumbs)" end
+    end
+    local off = Get(db.quests, id, "disabledByQuest")
+    if type(off) == "number" and off ~= 0 and held[off] then return "turned off while " .. off .. " is in your log (disabledByQuest)" end
+    local untilDone = Get(db.quests, id, "availableUntilCompleted")
+    if type(untilDone) == "number" and untilDone ~= 0 and Done(untilDone) then
+        return "ended by " .. untilDone .. " done (availableUntilCompleted)"
+    end
+    local from = Get(db.quests, id, "availableStartingWith")
+    if type(from) == "number" and from ~= 0 and not Taken(from) then
+        return "needs " .. from .. " taken or done (availableStartingWith)"
+    end
+    local parent = Get(db.quests, id, "parentQuest")
+    if type(parent) == "number" and parent ~= 0 and not held[parent] then
+        return "needs its parent " .. parent .. " in your log (parentQuest)"
+    end
+    local spell = Get(db.quests, id, "requiredSpell")
+    if type(spell) == "number" and spell ~= 0 then
+        local knows = Knows(math.abs(spell))
+        if spell > 0 and not knows then return "needs spell " .. spell .. " (requiredSpell)" end
+        if spell < 0 and knows then return "not with spell " .. -spell .. " (requiredSpell)" end
+    end
+    local most = Num(Get(db.quests, id, "requiredMaxLevel"))
+    local level = UnitLevel and UnitLevel("player")
+    if most > 0 and type(level) == "number" and not ns.IsSecret(level) and level > most then
+        return "for level " .. most .. " and below (requiredMaxLevel)"
+    end
+    local maxRep = Get(db.quests, id, "requiredMaxRep")
+    if type(maxRep) == "table" and type(maxRep[1]) == "number" and type(maxRep[2]) == "number" then
+        local have = Standing(maxRep[1])
+        if have and have >= maxRep[2] then return "your standing with " .. maxRep[1] .. " too high (requiredMaxRep)" end
+    end
+    if Shunned(id) then return "its givers will not speak to you (your standing)" end
+    if not ns.questChains.Fits(id) then return "not for your race or class" end
+    return nil
+end
+G.Why = Why
+
+-- (2026-12-07, the user's: "If a player comes across a quest with no
+-- questieDB data, don't route to the pickup and show on the pickup tooltip
+-- 'no questiedb data'") a quest QuestieDB knows only by name, giver and
+-- level (Forever's new ones: Mount Hyjal's): nothing to do in it, nowhere to
+-- hand it in. Nothing then says whether you may take it either, so the
+-- Guide leaves it be and its marker says so.
+local function Bare(id)
+    if not DB() then return false end
+    local function Any(t)
+        if type(t) ~= "table" then return false end
+        for _, v in pairs(t) do
+            if type(v) ~= "table" then return true end
+            if Any(v) then return true end
+        end
+        return false
+    end
+    if Any(Get(db.quests, id, "objectives")) then return false end
+    local text = Get(db.quests, id, "objectivesText")
+    if type(text) == "table" then
+        for _, line in ipairs(text) do if type(line) == "string" and line ~= "" then return false end end
+    end
+    if Any(Get(db.quests, id, "finishedBy")) then return false end
+    if Get(db.quests, id, "triggerEnd") then return false end
+    return true
+end
+G.Bare = Bare
+local function Offered(id, held)
+    return Why(id, held) == nil
 end
 G.Offered = Offered
+
+-- (2026-12-07) /mdlui questwhy <id or name>: why each such quest is or is
+-- not one to take now, and what QuestieDB holds on it
+function G.Report(what)
+    local function Say(t) print("|cffe0b84aMedalUI quest|r " .. t) end
+    if not DB() then return Say("QuestieDB is not loaded.") end
+    what = tostring(what or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local ids = {}
+    if tonumber(what) then
+        ids[1] = tonumber(what)
+    elseif what ~= "" then
+        -- (2026-12-07, in game: a name found nothing by IdsByName) its exact
+        -- name first, any case; else every quest whose name holds it
+        local Q = db.quests
+        if Q.IdsByName then ids = List(Try(Q.IdsByName, what)) end
+        if #ids == 0 then
+            local want, part = what:lower(), {}
+            for _, id in ipairs(List(Try(Q.GetAllIds))) do
+                local name = Get(Q, id, "name")
+                if type(name) == "string" then
+                    local low = name:lower()
+                    if low == want then
+                        ids[#ids + 1] = id
+                    elseif #part < 12 and low:find(want, 1, true) then
+                        part[#part + 1] = id
+                    end
+                end
+            end
+            if #ids == 0 then ids = part end
+        end
+    end
+    if #ids == 0 then return Say("/mdlui questwhy <quest id, or its name or part of it>") end
+    local held = {}
+    for _, q in ipairs(ns.questSource.Log and ns.questSource.Log() or {}) do held[q.id] = true end
+    for _, id in ipairs(ids) do
+        local why = Why(id, held)
+        Say(("%d %s: %s%s"):format(id, tostring(Get(db.quests, id, "name") or "?"), why or "yours to take now",
+            Bare(id) and "; no QuestieDB data (no objectives, no hand-in): not routed" or ""))
+        local parts = {}
+        for _, k in ipairs({ "requiredLevel", "questLevel", "preQuestSingle", "preQuestGroup", "exclusiveTo",
+            "nextQuestInChain", "breadcrumbForQuestId", "breadcrumbs", "parentQuest", "availableStartingWith",
+            "availableUntilCompleted", "disabledByQuest", "requiredSpell", "requiredMaxLevel", "requiredMinRep",
+            "requiredMaxRep", "requiredSkill", "requiredRaces", "requiredClasses", "specialFlags", "questFlags",
+            "startedBy", "finishedBy", "objectives", "objectivesText", "triggerEnd", "extraObjectives",
+            "sourceItemId", "zoneOrSort" }) do
+            local v = Get(db.quests, id, k)
+            -- (2026-12-07) nested as deep as it goes, cut at 160 letters
+            local function Flat(x, depth)
+                if type(x) ~= "table" then return tostring(x) end
+                if depth > 4 then return "{...}" end
+                local out = {}
+                for i = 1, math.max(#x, 0) do out[#out + 1] = Flat(x[i], depth + 1) end
+                for key, y in pairs(x) do
+                    if type(key) ~= "number" or key < 1 or key > #x then out[#out + 1] = tostring(key) .. "=" .. Flat(y, depth + 1) end
+                end
+                return "{" .. table.concat(out, ",") .. "}"
+            end
+            if type(v) == "table" then
+                v = Flat(v, 0)
+                if v == "{}" then v = nil elseif #v > 160 then v = v:sub(1, 157) .. "..." end
+            end
+            if v ~= nil and v ~= 0 then parts[#parts + 1] = k .. "=" .. tostring(v) end
+        end
+        -- who wrote each part (QuestieDB's owners: its own, Questie's, a
+        -- Forever pack's)
+        local lib = db.lib
+        if lib and lib.GetProvenance then
+            local who = {}
+            for _, k in ipairs({ "name", "objectives", "finishedBy", "startedBy" }) do
+                local o = Try(lib.GetProvenance, "quest", id, k)
+                if o then who[#who + 1] = k .. "<" .. tostring(o) end
+            end
+            if #who > 0 then parts[#parts + 1] = "from " .. table.concat(who, " ") end
+        end
+        Say("    " .. (#parts > 0 and table.concat(parts, "  ") or "(no requirements)"))
+    end
+end
 
 -- its chain's steps after it, and their xp
 local function Ahead(id)
@@ -686,7 +860,7 @@ local function Picks(cont, wx, wy, level, held, here)
             -- (2026-12-03, the user's: "pickups are preferred to be shown on
             -- the guide") a dungeon's quest to take stays; only its work
             -- inside is left off once taken. A PvP one does not.
-            if yards and yards <= REACH and Offered(e.id, held) and not PvP(e.id) then
+            if yards and yards <= REACH and Offered(e.id, held) and not PvP(e.id) and not Bare(e.id) then
                 local steps, chainXP, top = Ahead(e.id)
                 -- below the window: only when its chain comes back to your level
                 if e.level >= level - BELOW or (top and top >= level - BELOW) then

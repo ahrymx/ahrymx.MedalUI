@@ -3999,3 +3999,5 @@ L["Fade"] = "Затухание"
 L["Fade bar 1 to the opacity below rather than all the way out, whenever its visibility above fades it."] =
     "Приглушать панель 1 до непрозрачности ниже, а не скрывать полностью, когда её видимость выше её скрывает."
 L["How much of bar 1 shows while it is faded."] = "Насколько видна панель 1, пока она приглушена."
+-- a quest QuestieDB knows only by name and giver (quests/available.lua)
+L["No QuestieDB data"] = "Нет данных QuestieDB"

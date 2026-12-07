@@ -239,7 +239,7 @@ local function Takeable(ids, level, held, grey, every)
             if every then suits = q > 0 and Difficulty(q, level, grey) == "high" and "high" or true end
             if suits then
                 local f = Facts(id)
-                out[#out + 1] = { id = id, level = q, daily = daily, high = suits == "high",
+                out[#out + 1] = { id = id, level = q, daily = daily, high = suits == "high", bare = G.Bare(id),
                     early = need > level and need or nil,
                     title = qc.Title(id) or ("#" .. id), tag = f.tag or nil, chain = f.chain or nil }
             end
@@ -417,6 +417,10 @@ function A.Rows(npc)
         local n = xp and (BreakUpLargeNumbers and BreakUpLargeNumbers(xp) or tostring(xp))
         rows[#rows + 1] = { left = text, right = n and Tr["%s XP"]:format(n) or "", color = Color(q.level),
             rightColor = XP_COLOR }
+        -- (2026-12-07, the user's) a quest QuestieDB knows only by name and giver
+        if q.bare then
+            rows[#rows + 1] = { left = Tr["No QuestieDB data"], right = "", color = DIM, indent = 8 }
+        end
         if q.chain then
             rows[#rows + 1] = { left = Tr["Chain · step %d of %d"]:format(q.chain.at, q.chain.n), right = "",
                 color = DIM, indent = 8 }
@@ -458,6 +462,10 @@ local function Tip(pin)
         else
             spec[#spec + 1] = { "body", text, c }
         end
+        -- (2026-12-07, the user's) a quest QuestieDB knows only by name and
+        -- giver: whether it is yours to take is not known, and the Guide
+        -- does not lead to it
+        if q.bare then spec[#spec + 1] = { "body", "    " .. Hex(DIM) .. Tr["No QuestieDB data"] .. "|r" } end
         if q.chain then
             spec[#spec + 1] = { "body", "    " .. Hex(DIM) .. Tr["Chain · step %d of %d"]:format(q.chain.at, q.chain.n)
                 .. "|r" }
