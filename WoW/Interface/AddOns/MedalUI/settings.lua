@@ -94,6 +94,9 @@ local DEFAULTS = {
     -- heals on their way and the overheal glow; shields and heal absorbs
     healPrediction = true, absorbPrediction = true,
     visibility = 1,         -- Bar 1 visibility: see VISIBILITY
+    -- (2026-12-07, the user's) bar 1 faded part way rather than away: on,
+    -- to barFadeAlpha (0..1)
+    barFade = false, barFadeAlpha = 0.3,
     extraVisibility = 1,    -- Extra bar(s) visibility (action bars 2 and 3): see VISIBILITY
     drawer = 1,             -- which way the minimap button drawer opens: see DRAWER
     chat = true,            -- the chat in a box on the left strip, the quest tracker over it
@@ -558,7 +561,7 @@ ns.OVERHEAD_KEYS = OVERHEAD_KEYS
 for _, key in ipairs({
     "actionBar", "rows", "bareIcons", "artColor", "hideEmpty", "barLowRow", "barCastOver", "barCastTint", "barCastSpent",
     "barStackBuffs", "barStackCustom", "barStackCustomMax", "barSwingUnder", "barSpareFood", "barSpareQuest",
-    "barSpareFlight", "barSpareWeapon", "barSparePet", "barSpareAmmo", "visibility", "extraVisibility", "drawer",
+    "barSpareFlight", "barSpareWeapon", "barSparePet", "barSpareAmmo", "visibility", "barFade", "barFadeAlpha", "extraVisibility", "drawer",
     "hotkeySize", "cooldownText", "cooldownTextSize", "cooldownSwipe", "cooldownEdge", "cooldownBling",
     "consoleScale", "consoleX", "consoleY",
     "playerScale", "playerX", "playerY", "targetScale", "targetX", "targetY", "castScale", "castX", "castY",

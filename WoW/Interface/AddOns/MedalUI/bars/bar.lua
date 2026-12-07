@@ -108,9 +108,16 @@ local function Driving()
 end
 ns.BarDriving = Driving
 
-local function MakeFade(frame, settingKey, isOver, forced)
+-- faded: how much shows while faded (a function: bar 1's Fade option,
+-- barFade and barFadeAlpha; else none)
+local function MakeFade(frame, settingKey, isOver, forced, faded)
     local V = ns.VISIBILITY
     local inCombat = InCombatLockdown()
+    local function Faded()
+        local a = faded and faded()
+        if type(a) ~= "number" then return FADED end
+        return math.max(0, math.min(1, a))
+    end
     local function Wanted()
         local mode = ns.db[settingKey] or V.ALWAYS
         if mode == V.ALWAYS or ns.keybinding or (GetCursorInfo and GetCursorInfo()) then return true end
@@ -120,18 +127,18 @@ local function MakeFade(frame, settingKey, isOver, forced)
         if mode == V.MOUSEOVER then return over end
         return inCombat or over
     end
-    local alpha = Wanted() and 1 or FADED
+    local alpha = Wanted() and 1 or Faded()
     frame:SetAlpha(alpha)
     -- at nothing on In combat, out of the pointer's way (core.lua):
     -- back the moment it is wanted, before it fades in
     local goal = alpha
     local touch = ns.Untouchable(frame, function()
-        return (ns.db[settingKey] or V.ALWAYS) == V.COMBAT and goal == FADED and alpha == FADED
+        return (ns.db[settingKey] or V.ALWAYS) == V.COMBAT and goal == 0 and alpha == 0
     end)
     touch.name = settingKey
     local watcher = CreateFrame("Frame", nil, frame)
     watcher:SetScript("OnUpdate", function(_, dt)
-        goal = Wanted() and 1 or FADED
+        goal = Wanted() and 1 or Faded()
         touch:Update()
         if alpha == goal then return end
         local step = dt / FADE_TIME
@@ -344,7 +351,11 @@ function ns.FinishBar(tray, extra, powerParent, castParent, over)
     ns.OnSetting("artColor", Tint)
     ns.barFade = MakeFade(tray, "visibility", function()
         return tray:IsMouseOver() or (ns.drawer and ns.drawer:IsShown() and ns.drawer:IsMouseOver())
-    end, function() return Driving() or ns.DrawerOpen() end)
+    end, function() return Driving() or ns.DrawerOpen() end, function()
+        -- (2026-12-07, the user's: "fade to a set value percentage instead of
+        -- just the hide/show") part way, while Fade is ticked
+        return ns.db.barFade and ns.db.barFadeAlpha or nil
+    end)
     ns.extraBarFade = MakeFade(extra, "extraVisibility", function()
         if over() then return true end
         for _, btn in ipairs(ns.extraButtons or {}) do

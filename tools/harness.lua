@@ -8685,6 +8685,31 @@ if barPass then
             page.settings.visibility:Set(3)
             tick()
             untouch("bar1 untouchable on mouseover")
+            -- (2026-12-07, the user's) Fade ticked: faded part way, to its
+            -- slider's opacity, and its buttons take the pointer
+            page.settings.visibility:Set(2)
+            tick()
+            untouch("bar1 fade off, idle")
+            ns.SetOption("barFade", true)
+            ns.SetOption("barFadeAlpha", 0.4)
+            tick()
+            untouch("bar1 fade to 40%, idle")
+            ns.SetOption("barFadeAlpha", 0.15)
+            tick()
+            untouch("bar1 fade to 15%, idle")
+            inCombat = true
+            for _, f in ipairs(events.PLAYER_REGEN_DISABLED or {}) do f.scripts.OnEvent(f, "PLAYER_REGEN_DISABLED") end
+            tick()
+            untouch("bar1 fade to 15%, in combat")
+            inCombat = false
+            for _, f in ipairs(events.PLAYER_REGEN_ENABLED or {}) do f.scripts.OnEvent(f, "PLAYER_REGEN_ENABLED") end
+            tick()
+            ns.SetOption("barFade", false)
+            ns.SetOption("barFadeAlpha", 0.3)
+            tick()
+            untouch("bar1 fade off again")
+            page.settings.visibility:Set(3)
+            tick()
             -- a protected button: a change asked in combat waits for its end
             page.settings.visibility:Set(2)
             tick()

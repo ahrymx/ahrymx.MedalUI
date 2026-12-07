@@ -3994,3 +3994,8 @@ L["Its most stacks"] = "Наибольшее число стаков"
 L["How many segments your own buff has."] = "Сколько делений у вашего баффа."
 L["The buffs whose stacks count as your class resource, each on its class. Your own buff (named below) comes first when picked."] =
     "Баффы, чьи стаки считаются ресурсом класса, каждый для своего класса. Свой бафф (назван ниже), если выбран, идёт первым."
+-- bar 1 faded part way (bars/bar.lua)
+L["Fade"] = "Затухание"
+L["Fade bar 1 to the opacity below rather than all the way out, whenever its visibility above fades it."] =
+    "Приглушать панель 1 до непрозрачности ниже, а не скрывать полностью, когда её видимость выше её скрывает."
+L["How much of bar 1 shows while it is faded."] = "Насколько видна панель 1, пока она приглушена."

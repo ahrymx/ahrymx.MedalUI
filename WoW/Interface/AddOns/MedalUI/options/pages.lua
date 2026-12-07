@@ -1461,6 +1461,12 @@ function ns.OptionPages()
                         On("visibility", Group(Tr["Fading"],
                             Choice("visibility", Tr["Bar 1 visibility"], Visibility(false),
                                 Tr["A faded bar still works: its buttons and key bindings stay live."]),
+                            -- (2026-12-07, the user's) faded part way, not away
+                            Check("barFade", Tr["Fade"],
+                                Tr["Fade bar 1 to the opacity below rather than all the way out, whenever its "
+                                    .. "visibility above fades it."]),
+                            Opacity("barFadeAlpha", Tr["Faded opacity"],
+                                Tr["How much of bar 1 shows while it is faded."], "barFade"),
                             Choice("extraVisibility", Tr["Extra bar(s) visibility"], Visibility(true),
                                 Tr["Manages the visibility of action bars 2 and 3. Faded bars still work: their "
                                     .. "buttons "
