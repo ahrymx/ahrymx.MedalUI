@@ -14220,6 +14220,14 @@ if stripsPass then
         state("mage closed, chevron under the pointer", -1)
         D[-1].key.scripts.OnLeave(D[-1].key)
         state("mage closed, pointer gone", -1)
+        -- (2026-12-07, the user's) the pointer opens it; a click straight
+        -- after keeps it open, a later one shuts it
+        D[-1].key.scripts.OnClick(D[-1].key)
+        state("hovered open, clicked at once", -1)
+        now = (now or 0) + 1
+        D[-1].key.scripts.OnClick(D[-1].key)
+        state("hovered open, clicked a second later", -1)
+        D[-1].Set(false, true)
         -- no spell known and none carried: no cell; carried, unknown: a cell, no click
         known[130] = nil
         info.Refresh(-1)

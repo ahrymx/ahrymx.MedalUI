@@ -3,8 +3,9 @@
 -- cells (strips/infocells.lua: on the left durability or ammo and the
 -- class's reagents, on the right the professions). A chevron on the bare
 -- plate beside the medallion (no key: the channel starts after it) unrolls
--- the menu keys over them, from the medallion inward. Pressed again, or a
--- second after the pointer has left the strip, they roll back. The chevron
+-- the menu keys over them, from the medallion inward, as the pointer comes
+-- onto it (2026-12-07) or it is pressed. Pressed again, or a second after
+-- the pointer has left the strip, they roll back. The chevron
 -- (the user's pick 4b of that canvas) is a double one standing off the
 -- plate on its shadow, inside a frame cut into the plate
 -- (media/strips/drawer-frame, `art/strips/gen_strips.py bay`).
@@ -34,6 +35,7 @@ local REST, LIT = 0.9, 1        -- the chevron's gold, shaded: at rest; open or 
 local GLOW = { hover = 0.45, open = 0.25 }
 local ROLL = 0.18               -- seconds to unroll or roll back
 local LINGER = 1                -- seconds off the strip before it rolls back
+local HOVER_CLICK = 0.5         -- a click this soon after the pointer opened it keeps it open
 local NOTICE = { 0.35, 0.80, 1 }
 local OPTION = { [-1] = "stripDrawerLeft", [1] = "stripDrawerRight" }
 
@@ -236,9 +238,26 @@ local function Drawer(side)
         ticker:SetShown(D.open or D.reach > 0)
     end
 
-    key:SetScript("OnClick", function() D.Set(not D.open) end)
+    -- a click just after the pointer opened it (the habit of clicking) keeps
+    -- it open rather than shutting it at once
+    local hovered = nil
+    key:SetScript("OnClick", function()
+        if D.open and hovered and GetTime() - hovered < HOVER_CLICK then
+            hovered = nil
+            return
+        end
+        hovered = nil
+        D.Set(not D.open)
+    end)
+    -- (2026-12-07, the user's: "activate on mouseover") the pointer on the
+    -- chevron opens it; a click still closes it, and off the strip it rolls
+    -- back as before
     key:SetScript("OnEnter", function(self)
         self.hover = true
+        if not D.open and D.On() and not InCombatLockdown() then
+            D.Set(true)
+            hovered = GetTime()
+        end
         Paint()
         local spec = { title = D.open and Tr["Close the menu"] or Tr["Open the menu"] }
         if InCombatLockdown() then
