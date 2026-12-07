@@ -673,7 +673,7 @@ print("radial editor markers", "shown=" .. tostring(host.catDrop.value.text), "g
     "last=" .. host.browseList.data[#host.browseList.data].kind .. ":" .. host.browseList.data[#host.browseList.data].marker)
 local editing = RM:GetRadialOrder()[1]
 local before = #RM:GetRadial(editing).buttons
-local cell = host.browseList.cells[10]   -- clear (marker 0)
+local cell = host.browseList:CellFor(10)   -- clear (marker 0), the list scrolled to it
 cell.scripts.OnClick(cell, "LeftButton")
 print("radial editor add", "buttons " .. before .. "->" .. #RM:GetRadial(editing).buttons,
     "last=" .. RM:GetRadial(editing).buttons[#RM:GetRadial(editing).buttons].kind .. ":" .. RM:GetRadial(editing).buttons[#RM:GetRadial(editing).buttons].marker,
@@ -742,6 +742,94 @@ host.slotPlace.minus.scripts.OnClick(host.slotPlace.minus)
 hits[1].scripts.OnClick(hits[1], "LeftButton")
 print("radial editor slot back", "same=" .. tostring(buttonsOf(editing) == order0), "first minus=" .. tostring(host.slotPlace.minus.enabled),
     "plus=" .. tostring(host.slotPlace.plus.enabled))
+-- ---- (2026-12-07, the user's: "Water Shield instead of Lightning Shield on resto") Instead, on:
+-- the chosen slot's stand-in for one spec of this class; Classic's trees, the spec the one with
+-- the most points; a Catalog entry dropped on the well; another spec, another class, an alt that
+-- resolves to nothing: the slot's own
+;(function()
+    local SI = C_SpecializationInfo
+    local keep = { SI and SI.GetSpecialization, SI and SI.GetNumSpecializations, SI and SI.GetSpecializationInfo,
+        GetSpecialization, GetNumSpecializations, GetSpecializationInfo, UnitClass }
+    C_SpecializationInfo = SI or {}
+    local points = { 5, 0, 31 }
+    local specNames = { "Elemental", "Enhancement", "Restoration" }
+    C_SpecializationInfo.GetSpecialization = nil
+    GetSpecialization = nil
+    C_SpecializationInfo.GetNumSpecializations = function() return 3 end
+    C_SpecializationInfo.GetSpecializationInfo = function(i)
+        return 260 + i, specNames[i], "", 1000 + i, "DAMAGER", 1, points[i]
+    end
+    UnitClass = function() return "Shaman", "SHAMAN" end
+    hits[2].scripts.OnClick(hits[2], "LeftButton")
+    local slotEntry = RM:GetRadial(editing).buttons[2]
+    local function state(label)
+        local alt = slotEntry.alt
+        print("radial editor instead " .. label, "spec=" .. tostring(RM.CurrentSpec()),
+            "alt=" .. (alt and (tostring(alt.class) .. "/" .. tostring(alt.spec) .. "/"
+                .. (alt.entry and (alt.entry.kind .. ":" .. tostring(alt.entry.marker or alt.entry.id)) or "-")) or "none"),
+            "line=" .. tostring(host.altRow.line.text), "kind=" .. tostring(host.slotKind.text),
+            "well=" .. tostring(host.altWell.enabled) .. "@" .. tostring(host.altWell.Icon:GetAlpha()),
+            "row=" .. tostring(host.altRow:IsShown()), "menu=" .. menuText(menuOf(host.altDrop)))
+    end
+    state("none")
+    for _, e in ipairs(menuOf(host.altDrop)) do if e.text:find("Restoration") then e.pick() end end
+    state("resto")
+    local cell = host.browseList:CellFor(3)
+    cell.scripts.OnDragStart(cell)
+    H.pointAt(host.altWell)
+    cell.scripts.OnDragStop(cell)
+    H.pointAt(nil)
+    state("dropped")
+    local function cast(label)
+        local info = RM:ResolveEntry(slotEntry)
+        print("radial editor instead cast " .. label, tostring(info and info.name), "own=" .. tostring(info and info.entry == slotEntry))
+    end
+    cast("resto")
+    points[1], points[3] = 31, 5
+    cast("elemental")
+    points[1], points[3] = 5, 31
+    GetSpecialization = function() return 1 end
+    cast("game says elemental")
+    GetSpecialization = nil
+    UnitClass = function() return "Mage", "MAGE" end
+    cast("mage")
+    UnitClass = function() return "Shaman", "SHAMAN" end
+    local real = slotEntry.alt.entry
+    slotEntry.alt.entry = { kind = "spell", id = 999999 }
+    cast("unlearned")
+    slotEntry.alt.entry = real
+    host.altWell.scripts.OnClick(host.altWell, "RightButton")
+    state("emptied")
+    for _, e in ipairs(menuOf(host.altDrop)) do if e.text == "No other spec" then e.pick() end end
+    state("off")
+    -- (2026-12-07, the user's) Forever: one spec for the class (every tree open), told apart by
+    -- the talent groups, Primary and Secondary
+    local keepGroup, keepGroups = C_SpecializationInfo.GetActiveSpecGroup, GetNumSpecGroups
+    local group = 2
+    C_SpecializationInfo.GetNumSpecializations = function() return 1 end
+    C_SpecializationInfo.GetSpecializationInfo = function() return 7, "Shaman", "", 626006, "DAMAGER", 1, 0 end
+    C_SpecializationInfo.GetActiveSpecGroup = function() return group end
+    GetNumSpecGroups = function() return 1 end
+    hits[2].scripts.OnClick(hits[2], "LeftButton")
+    state("groups")
+    for _, e in ipairs(menuOf(host.altDrop)) do if e.text == "Secondary" then e.pick() end end
+    cell = host.browseList:CellFor(3)
+    cell.scripts.OnDragStart(cell)
+    H.pointAt(host.altWell)
+    cell.scripts.OnDragStop(cell)
+    H.pointAt(nil)
+    state("secondary")
+    cast("in secondary")
+    group = 1
+    cast("in primary")
+    group = 2
+    for _, e in ipairs(menuOf(host.altDrop)) do if e.text == "No other spec" then e.pick() end end
+    C_SpecializationInfo.GetActiveSpecGroup, GetNumSpecGroups = keepGroup, keepGroups
+    hits[2].scripts.OnClick(hits[2], "LeftButton")
+    C_SpecializationInfo.GetSpecialization, C_SpecializationInfo.GetNumSpecializations,
+        C_SpecializationInfo.GetSpecializationInfo = keep[1], keep[2], keep[3]
+    GetSpecialization, GetNumSpecializations, GetSpecializationInfo, UnitClass = keep[4], keep[5], keep[6], keep[7]
+end)()
 local function first(n)
     local out, i = {}, 0
     for word in buttonsOf(editing):gmatch("%S+") do

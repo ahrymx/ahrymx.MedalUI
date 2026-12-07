@@ -231,6 +231,70 @@ local function Known(spellID)
     return C_SpellBook.IsSpellKnown(spellID, Enum.SpellBookSpellBank.Pet) == true
 end
 
+-- (2026-12-07, the user's: "Water Shield instead of Lightning Shield on resto") the character's
+-- spec, as a number within its class: the game's answer where it gives one, otherwise the talent
+-- tree with the most points spent (Classic's trees); nil when neither answers
+function RM.SpecCall(name, ...)
+    local f = (C_SpecializationInfo and C_SpecializationInfo[name]) or _G[name]
+    if not f then return nil end
+    local ok, a, b, c, d, e, f2, g = pcall(f, ...)
+    if ok then return a, b, c, d, e, f2, g end
+end
+function RM.SpecCount()
+    local n = RM.SpecCall("GetNumSpecializations")
+    return type(n) == "number" and n or 0
+end
+-- (2026-12-07, the user's: on Forever "all three specs are open to mix and match talents") a class
+-- the game gives fewer than two specs is told apart by its talent groups instead: Primary and
+-- Secondary (dual spec). Either way: the specs as { index, name, icon }, and what they are
+-- ("spec" or "group"), so an alt set on one is never read as the other.
+RM.GROUP_NAMES = { L["Primary"], L["Secondary"] }
+function RM.ByGroups()
+    return RM.SpecCount() < 2 and RM.SpecCall("GetActiveSpecGroup") ~= nil
+end
+function RM.CurrentSpec()
+    if RM.ByGroups() then
+        local g = RM.SpecCall("GetActiveSpecGroup")
+        return type(g) == "number" and g > 0 and g or nil, "group"
+    end
+    local i = RM.SpecCall("GetSpecialization")
+    if type(i) == "number" and i > 0 then return i, "spec" end
+    local best, most = nil, 0
+    for t = 1, RM.SpecCount() do
+        local points = select(7, RM.SpecCall("GetSpecializationInfo", t))
+        if type(points) == "number" and points > most then best, most = t, points end
+    end
+    return best, "spec"
+end
+-- this character's class token, its specs (or talent groups), and which they are
+function RM.Specs()
+    local _, class = UnitClass("player")
+    local list = {}
+    if RM.ByGroups() then
+        local learned = GetNumSpecGroups and GetNumSpecGroups() or 1
+        for g = 1, math.max(2, type(learned) == "number" and learned or 1) do
+            list[#list + 1] = { index = g, name = RM.GROUP_NAMES[g] or tostring(g) }
+        end
+        return class, list, "group"
+    end
+    for t = 1, RM.SpecCount() do
+        local _, name, _, icon = RM.SpecCall("GetSpecializationInfo", t)
+        if name then list[#list + 1] = { index = t, name = name, icon = icon } end
+    end
+    return class, list, "spec"
+end
+-- a slot's replacement for this character now: its alt's entry when the alt names this class
+-- and the spec (or talent group) it is in
+function RM.AltFor(entry)
+    local alt = entry and entry.alt
+    if not (alt and alt.entry and alt.spec and alt.class) then return nil end
+    local _, class = UnitClass("player")
+    if alt.class ~= class then return nil end
+    local now, of = RM.CurrentSpec()
+    if alt.spec ~= now or (alt.of or "spec") ~= of then return nil end
+    return alt.entry
+end
+
 -- The best rank of each spell in the player's book, by name; read again after the book changes
 local bestByName
 local function RankOf(spellID)
@@ -1053,6 +1117,16 @@ end
 local UNKNOWN_ICON = 134400
 
 function ResolveEntry(entry, depth, seen)
+    -- the slot's replacement in this spec (RM.AltFor), its own entry when that resolves to
+    -- nothing; info.entry stays the slot's own, for the editor
+    local alt = RM.AltFor(entry)
+    if alt then
+        local info = ResolveEntry(alt, depth, seen)
+        if info then
+            info.entry = entry
+            return info
+        end
+    end
     local resolver = entry and ACTIONS[entry.kind]
     if not resolver then return nil end
     local name, icon, attributes, extra = resolver(entry, depth or 0, seen or {})
@@ -3896,7 +3970,10 @@ for _, event in ipairs({ "SPELLS_CHANGED", "UPDATE_MACROS", "BAG_UPDATE_DELAYED"
                          "LEARNED_SPELL_IN_SKILL_LINE", "PLAYER_TALENT_UPDATE", "UPDATE_SHAPESHIFT_FORMS", "UNIT_PET",
                          "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_WATCH_LIST_CHANGED", "GROUP_ROSTER_UPDATE",
                          -- a totem changed on the totem bar (the Totem button)
-                         "ACTIONBAR_SLOT_CHANGED", "UPDATE_MULTI_CAST_ACTIONBAR" }) do
+                         "ACTIONBAR_SLOT_CHANGED", "UPDATE_MULTI_CAST_ACTIONBAR",
+                         -- another spec: a slot's replacement for it (RM.AltFor)
+                         "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_SPECIALIZATION_CHANGED", "TRAIT_CONFIG_UPDATED",
+                         "CHARACTER_POINTS_CHANGED" }) do
     pcall(dirtyEvents.RegisterEvent, dirtyEvents, event)
 end
 dirtyEvents:SetScript("OnEvent", RM.MarkDirty)

@@ -662,6 +662,45 @@ local function InsertEntry(entry, atIndex)
     Refresh()
 end
 
+-- (2026-12-07, the user's: "Water Shield instead of Lightning Shield on resto") the chosen slot's
+-- replacement in one spec of this character's class (Radial.lua RM.AltFor): its spec, or none
+-- (the alt gone), and what stands in its well
+local function ChosenEntry()
+    local list = CurrentList()
+    return list and selectedButton and list.buttons[selectedButton] or nil
+end
+local function SetAltSpec(index)
+    local entry = ChosenEntry()
+    if not entry or entry.kind == "category" or viewPreset then return end
+    if not index then
+        entry.alt = nil
+    else
+        local class, _, of = RM().Specs()
+        local alt = entry.alt or {}
+        -- set on another class: its spell meant that class's spec, so it goes
+        if alt.class and alt.class ~= class then alt.entry = nil end
+        alt.class, alt.spec = class, index
+        alt.of = of ~= "spec" and of or nil
+        entry.alt = alt
+    end
+    Changed()
+    Refresh()
+end
+local function SetAltEntry(item)
+    local entry = ChosenEntry()
+    if not (entry and entry.alt and entry.alt.spec) or entry.kind == "category" or viewPreset then return false end
+    if item and item.kind == "category" then
+        ns.Print(L["a category can't stand in for a spec."])
+        return false
+    end
+    item = item and CopyTable(item) or nil
+    if item and RM().MarkRank then RM().MarkRank(item) end
+    entry.alt.entry = item
+    Changed()
+    Refresh()
+    return true
+end
+
 local function MoveButton(from, to)
     local radial = CurrentList()
     if not radial or viewPreset then return end
@@ -704,6 +743,13 @@ local function FinishDrag()
     local payload = dragging
     StopDrag()
     if not (payload and editor) or viewPreset then return end
+
+    -- the chosen slot's Instead, on well: a Catalog entry dropped there stands in for that spec
+    local well = editor.altWell
+    if payload.entry and not payload.from and well and well:IsVisible() and well:IsMouseOver() then
+        SetAltEntry(payload.entry)
+        return
+    end
 
     local target, empty = editor.canvas:SlotUnderMouse()
     local overCanvas = target ~= nil or editor.stage:IsMouseOver()
@@ -1682,7 +1728,8 @@ end
 -- The wheel's card (its key in a chip, its count at the band's right, the canvas in a well); at the
 -- right, the chosen slot's card over the Catalog's.
 --------------------------------------------------
-local WHEEL_W, SIDE_CARD_W, SLOT_H, GAP = 452, 341, 184, 12
+-- (2026-12-07) SLOT_H: four rows (Instead, on the fourth)
+local WHEEL_W, SIDE_CARD_W, SLOT_H, GAP = 452, 341, 228, 12
 
 local function BuildWheelCard(host, sheet)
     local card = Panel.Card(sheet, L["Wheel"], WHEEL_W, sheet:GetHeight())
@@ -1820,6 +1867,83 @@ local function BuildSlotCard(host, sheet)
     end
     row:Hold(glyphs)
     host.glyphRow = row
+
+    -- (2026-12-07) another spell in one spec: the spec, then the spell standing in, in a well
+    row = Panel.CardRow(slot, 4, L["Instead, on"], "")
+    Tip(row, L["Instead, on"], L["In the spec chosen here, this slot casts the spell in the well instead (Water Shield on Restoration, say). Drag a spell onto the well from the Catalog or your spellbook; right-click the well to empty it. Other specs and classes keep the slot's own."])
+    local hold = CreateFrame("Frame", nil, row)
+    hold:SetSize(132 + 8 + 34, 34)
+    local drop = CreateFrame("DropdownButton", nil, hold, "WowStyle1DropdownTemplate")
+    drop:SetWidth(132)
+    drop:SetPoint("LEFT", 0, 0)
+    if drop.SetDefaultText then drop:SetDefaultText(L["No other spec"]) end
+    local function Chosen() local e = ChosenEntry() return e and e.alt end
+    local function Choices()
+        local class, specs, of = RM().Specs()
+        local out = { { text = L["No other spec"], index = nil } }
+        for _, spec in ipairs(specs) do
+            out[#out + 1] = { text = (spec.icon and ("|T" .. spec.icon .. ":14:14|t ") or "") .. spec.name, index = spec.index,
+                              class = class, of = of }
+        end
+        return out
+    end
+    local function Picked(c)
+        local alt = Chosen()
+        if not c.index then return alt == nil end
+        return alt ~= nil and alt.spec == c.index and alt.class == c.class and (alt.of or "spec") == c.of
+    end
+    drop:SetupMenu(function(_, root)
+        for _, c in ipairs(Choices()) do
+            root:CreateRadio(c.text, function() return Picked(c) end, function() SetAltSpec(c.index) end)
+        end
+    end)
+    if ns.PadNav and ns.PadNav.GuardDropdown then
+        ns.PadNav.GuardDropdown(drop, function()
+            local entries = {}
+            for _, c in ipairs(Choices()) do
+                entries[#entries + 1] = { text = c.text, checked = function() return Picked(c) end,
+                                          pick = function() SetAltSpec(c.index) end }
+            end
+            return entries
+        end)
+    end
+    host.altDrop = drop
+    local well = CreateFrame("Button", nil, hold)
+    well:SetSize(32, 32)
+    well:SetPoint("RIGHT", 0, 0)
+    well:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    well.Icon = well:CreateTexture(nil, "ARTWORK")
+    well.Icon:SetPoint("CENTER")
+    MakeRound(well, 32)
+    well:SetScript("OnReceiveDrag", function()
+        local entry = EntryFromCursor()
+        if entry then SetAltEntry(entry) end
+    end)
+    well:SetScript("OnClick", function(_, mouse)
+        if mouse == "RightButton" then
+            local alt = Chosen()
+            if alt and alt.entry then ns.ButtonSound() SetAltEntry(nil) end
+            return
+        end
+        local entry = EntryFromCursor()
+        if entry then SetAltEntry(entry) end
+    end)
+    well:SetScript("OnEnter", function(self)
+        local alt = Chosen()
+        if alt and alt.entry then
+            EntryTooltip(self, alt.entry, L["Right-click to empty the well."])
+        else
+            ns.OwnGameTooltip(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(L["Instead, on"], 1, 1, 1)
+            GameTooltip:AddLine(alt and L["Drag a spell here from the Catalog or your spellbook."]
+                or L["Choose a spec first."], 0.6, 0.6, 0.6, true)
+            GameTooltip:Show()
+        end
+    end)
+    well:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    host.altWell = well
+    row:Hold(hold)
+    host.altRow = row
 end
 
 local function BuildCatalogCard(host, sheet)
@@ -2367,6 +2491,7 @@ local function RefreshSlot(radial)
     editor.renameCatButton:SetShown(category == true and not viewPreset)
     editor.rankRow:SetShown(not category)
     editor.glyphRow:SetShown(category == true)
+    editor.altRow:SetShown(entry ~= nil and not category)
     editor.slotEmpty:SetShown(entry == nil)
     editor.slotEmpty:SetText(L["Choose a slot on the wheel."])
     if not entry then return end
@@ -2382,7 +2507,40 @@ local function RefreshSlot(radial)
         local count = #(entry.buttons or {})
         fact = count == 1 and L["1 button"] or L["%d buttons"]:format(count)
     end
+    -- the spec's replacement, named after the kind: "Spell · Rank 5 · Restoration: Water Shield"
+    local alt = not category and entry.alt
+    local class, specs, of = RM().Specs()
+    local specName
+    if alt and alt.spec and alt.class == class and (alt.of or "spec") == of then
+        for _, spec in ipairs(specs) do if spec.index == alt.spec then specName = spec.name end end
+    end
+    local altName = alt and alt.entry and (EntryDisplay(alt.entry))
+    if specName and altName then fact = (fact and (fact .. DOT) or "") .. specName .. ": " .. altName end
     editor.slotKind:SetText((KINDS[entry.kind] or tostring(entry.kind)) .. (fact and (DOT .. fact) or ""))
+    if not category then
+        local row4 = editor.altRow
+        local well = editor.altWell
+        if alt and alt.entry then
+            local _, altIcon = EntryDisplay(alt.entry)
+            ApplyIcon(well, altIcon)
+            well.Icon:SetAlpha(1)
+        else
+            ApplyIcon(well, nil)
+            well.Icon:SetAlpha(0.25)
+        end
+        if alt and alt.class and alt.class ~= class then
+            row4.line:SetText(L["Set on another class"])
+        elseif alt and alt.entry then
+            row4.line:SetText(altName or "")
+        elseif alt then
+            row4.line:SetText(L["Drag a spell here"])
+        else
+            row4.line:SetText(#specs > 0 and L["The slot's own in every spec"] or L["No specs on this character"])
+        end
+        editor.altDrop:SetEnabled(not viewPreset and #specs > 0)
+        well:SetEnabled(not viewPreset and alt ~= nil)
+        if editor.altDrop.GenerateMenu then editor.altDrop:GenerateMenu() end
+    end
     editor.slotChip:SetText(L["%d of %d"]:format(selectedButton, n))
     editor.slotPlace.value:SetText(L["%d of %d"]:format(selectedButton, n))
     editor.slotPlace.minus:SetEnabled(selectedButton > 1 and not viewPreset)
