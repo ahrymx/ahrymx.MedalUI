@@ -8,7 +8,8 @@
 --   2g 36s 55c                [Repair] [Guild] [Sell junk] [Goodbye]
 --
 -- A click buys one (one bundle: a stack of five sells as five); Shift
--- asks how many, up to a stack; an item that costs more than money, or
+-- asks how many, up to a stack, and Shift on it again buys them (2026-12-07,
+-- the user's: stack after stack, two Shift-clicks each); an item that costs more than money, or
 -- more than the game's high price, asks first. Asking happens in the foot:
 --
 --   Buy 20 Strong Flux for 4s?              [-] [+] [Buy] [Cancel]
@@ -94,6 +95,8 @@ local function Click(i, item, link)
         elseif IsModifiedClick("DRESSUP") and link and DressUpItemLink then
             DressUpItemLink(link)
         elseif IsShiftKeyDown() then
+            -- asked already: this second Shift-click is the Buy
+            if pending and pending.index == i then Buy(i, pending.count) return end
             Ask(i, item, GetMerchantItemMaxStack and GetMerchantItemMaxStack(i) or item.stack)
         elseif item.extended or item.price >= HIGH then
             Ask(i, item, item.stack)
@@ -281,7 +284,8 @@ local function Foot()
         return { left = ask,
             { label = "-", click = By(-1), enabled = p.count > 1 },
             { label = "+", click = By(1), enabled = p.count < p.most },
-            { label = Tr["Buy"], primary = true, click = function() Buy(p.index, p.count) end },
+            { label = Tr["Buy"], primary = true, click = function() Buy(p.index, p.count) end,
+                tip = Tr["Or Shift-click the item again."] },
             { label = Tr["Cancel"], click = function()
                 pending = nil
                 ns.npc.Update("merchant")

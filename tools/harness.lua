@@ -3373,6 +3373,7 @@ if characterPass or questPass or npcPass or bankPass or args.inspect then
         PVP_RANK_REWARDS_VENDOR_ALLIANCE = "Sold by the Alliance quartermasters."
         PVP_RANK_REWARDS_VENDOR_HORDE = "Sold by the Horde quartermasters."
         PVP_RANK_6_1 = "Corporal"
+        Enum = Enum or {}   -- (2026-12-07) not made yet on this pass
         Enum.PvPRanks = { Rank_1 = 5 }
         function GetCurrentArenaSeason() return 1 end
         -- statistics: Character (two, one nought), Kills (one skipped) and
@@ -34701,6 +34702,19 @@ if npcPass then
     click(rows, "Elemental Flux  x5  (3)")
     modsDown.SHIFT = nil
     foot("npc merchant shift")
+    -- (2026-12-07, the user's) Shift on it again: bought, as Buy would
+    modsDown.SHIFT = true
+    click(rows, "Elemental Flux  x5  (3)")
+    modsDown.SHIFT = nil
+    calls("npc merchant shift twice")
+    foot("npc merchant shift twice")
+    -- asked for one, Shift on another: that one is asked, nothing bought
+    modsDown.SHIFT = true
+    click(rows, "Elemental Flux  x5  (3)")
+    click(rows, "Mining Pick")
+    modsDown.SHIFT = nil
+    calls("npc merchant shift other")
+    foot("npc merchant shift other")
     press("npc merchant shift", "Cancel")
     W.modified, W.chatOpen = "CHATLINK", true
     click(rows, "Mining Pick")
