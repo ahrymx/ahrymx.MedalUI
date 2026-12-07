@@ -39,17 +39,22 @@
 local _, ns = ...
 
 local P = Enum and Enum.PowerType or {}
--- power type, its usual maximum, its colour, and the spec or form it needs
+-- power type, its usual maximum, its colour, and the spec or form it needs.
+-- (2026-12-07, the user's: "washed out in class resource mode"; their pick C
+-- of /workspace/resource-palette-sheet.png, "follows class") the colours the
+-- game gives each power on its own bars, full, not the pale ones before
 local POWERS = {
-    ROGUE = { P.ComboPoints or 4, 5, { 0.91, 0.78, 0.38 } },
-    DRUID = { P.ComboPoints or 4, 5, { 0.91, 0.78, 0.38 }, cat = true },
-    PALADIN = { P.HolyPower or 9, 5, { 0.95, 0.85, 0.45 } },
-    MONK = { P.Chi or 12, 5, { 0.42, 0.82, 0.64 }, spec = 3 },
-    WARLOCK = { P.SoulShards or 7, 5, { 0.62, 0.40, 0.86 } },
-    MAGE = { P.ArcaneCharges or 16, 4, { 0.45, 0.62, 1.00 }, spec = 1 },
+    ROGUE = { P.ComboPoints or 4, 5, { 1.00, 0.96, 0.41 } },
+    DRUID = { P.ComboPoints or 4, 5, { 1.00, 0.96, 0.41 }, cat = true },
+    PALADIN = { P.HolyPower or 9, 5, { 0.95, 0.90, 0.60 } },
+    MONK = { P.Chi or 12, 5, { 0.71, 1.00, 0.92 }, spec = 3 },
+    WARLOCK = { P.SoulShards or 7, 5, { 0.50, 0.32, 0.55 } },
+    MAGE = { P.ArcaneCharges or 16, 4, { 0.10, 0.10, 0.98 }, spec = 1 },
     EVOKER = { P.Essence or 19, 5, { 0.40, 0.80, 0.76 } },
-    DEATHKNIGHT = { P.Runes or 5, 6, { 0.80, 0.22, 0.26 } },
+    DEATHKNIGHT = { P.Runes or 5, 6, { 0.77, 0.12, 0.23 } },
 }
+-- an empty point: its colour this dark, in its hue (was 0.22, grey)
+local EMPTY = 0.18
 -- (2026-12-07, the user's: "Implement the main stackable buffs, and ... a
 -- list in long resource bar options the player can choose from. Also add
 -- the general option as a field in the list") the buffs whose stacks the
@@ -71,7 +76,7 @@ local POWERS = {
 local STACKS = {
     { id = "maelstrom", class = "SHAMAN", label = "Maelstrom Weapon",
         buffs = { 344179, 53817, 408505 }, known = { 187880, 51528, 51529, 51530, 51531, 51532, 408498 },
-        english = { "Maelstrom Weapon" }, max = 5, color = { 0.30, 0.62, 1.00 }, spec = 2,
+        english = { "Maelstrom Weapon" }, max = 5, color = { 0.00, 0.50, 1.00 }, spec = 2,
         signal = { spells = { 403 }, per = 0.2, cost = true, cast = true } },
     { id = "arcaneBlast", class = "MAGE", label = "Arcane Blast", harmful = true,
         buffs = { 36032, 400573 }, known = { 400574 }, english = { "Arcane Blast" },
@@ -464,11 +469,11 @@ function ns.BuildPower(tray)
         local sc = ns.barSwing and ns.barSwing.color or ns.colors.xp
         local function Tint(t, cr, cg, cb)
             t:SetStatusBarColor(Mix(r, cr, lit), Mix(g, cg, lit), Mix(b, cb, lit))
-            t.back:SetColorTexture(Mix(r * 0.22, cr, spent), Mix(g * 0.22, cg, spent), Mix(b * 0.22, cb, spent))
+            t.back:SetColorTexture(Mix(r * EMPTY, cr, spent), Mix(g * EMPTY, cg, spent), Mix(b * EMPTY, cb, spent))
         end
         for i, bar in ipairs(segments) do
             bar:SetStatusBarColor(r, g, b)
-            bar.back:SetColorTexture(r * 0.22, g * 0.22, b * 0.22)
+            bar.back:SetColorTexture(r * EMPTY, g * EMPTY, b * EMPTY)
             Tint(tinted[i], cr, cg, cb)
             Tint(swung[i], sc[1], sc[2], sc[3])
         end

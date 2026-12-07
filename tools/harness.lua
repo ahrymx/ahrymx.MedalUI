@@ -18462,6 +18462,21 @@ function UnboundPass()
         t:Hide()
         ns.barPower = real
         if ns.barPower.BindSwing then ns.barPower.BindSwing(ns.barSwing) end
+        -- (2026-12-07, the user's pick C) the glass's shine a third while the
+        -- row shows the points; whole again when it does not
+        do
+            local g = ns.freePlate.low.glass
+            local function sheen() return tostring(g.texture):match("([^\\]+)$") end
+            local o = { "shown=" .. sheen() }
+            real:Hide()
+            o[#o + 1] = "hidden=" .. sheen()
+            real:Show()
+            real:SetAlpha(0)
+            o[#o + 1] = "faded=" .. sheen()
+            real:SetAlpha(1)
+            o[#o + 1] = "back=" .. sheen()
+            print("power sheen", table.concat(o, " "))
+        end
         -- (2026-12-07, the user's) a mage's Arcane Blast: each stack raises
         -- its cost, how much learnt out of combat (here 100% a stack, not
         -- the first guess's 175%)

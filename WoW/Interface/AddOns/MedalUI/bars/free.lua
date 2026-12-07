@@ -447,6 +447,22 @@ local function Dress(shape)
         for _, seg in ipairs(power.segments or {}) do seg:SetStatusBarTexture(LIQUID) end
         for _, seg in ipairs(power.tinted or {}) do seg:SetStatusBarTexture(LIQUID) end
         for _, seg in ipairs(power.swung or {}) do seg:SetStatusBarTexture(LIQUID) end
+        -- (2026-12-07, the user's pick C of /workspace/resource-palette-sheet.png)
+        -- while the row shows the class resource's points, the glass over
+        -- it with a third of its shine: the full one greyed their colour
+        local function Sheen()
+            local g = ns.freePlate and ns.freePlate.low and ns.freePlate.low.glass
+            if not g then return end
+            local soft = power:IsShown() and power:GetAlpha() > 0
+            if g.soft == soft then return end
+            g.soft = soft
+            g:SetTexture(BAR .. (soft and "vial-glass-soft" or "vial-glass"))
+        end
+        power:HookScript("OnShow", Sheen)
+        power:HookScript("OnHide", Sheen)
+        hooksecurefunc(power, "SetAlpha", Sheen)
+        power.Sheen = Sheen
+        Sheen()
     end
     local cast = ns.barCast
     if cast and not cast.vialFill then

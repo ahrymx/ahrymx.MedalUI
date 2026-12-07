@@ -12,6 +12,10 @@ yellow"; their pick C of /workspace/unbound-vial-sheet.png).
   vial-glass     8x32    over the fill: the glass's dark walls, the shine
                          along its top, a faint lit line along its foot;
                          its middle clear (stretched across the bar)
+  vial-glass-soft 8x32   the same, its shine a third (2026-12-07, the user's
+                         pick C of /workspace/resource-palette-sheet.png:
+                         over the class resource's points, the full shine
+                         greyed their colour)
   vial-meniscus  16x32   the liquid's edge: a bright curved lip, its right
                          edge at the fill's end
   vial-collar    32x64   an iron collar round each end: banded, a rivet
@@ -50,7 +54,7 @@ def liquid():
     return img
 
 
-def glass():
+def glass(shine=1.0):
     w, h = 8 * SS, 32 * SS
     a = np.zeros((h, w, 4), np.float32)
     def band(y0, y1, rgb, alpha):
@@ -58,9 +62,9 @@ def glass():
         a[int(y0 * SS):int(y1 * SS), :, 3] = alpha
     band(0, 1.5, (0, 0, 0), 0.85)              # the wall, top
     band(1.5, 3, (0, 0, 0), 0.35)              # its curve, darker
-    band(4, 9, (255, 255, 255), 0.22)          # the shine
-    band(5, 6, (255, 255, 255), 0.45)          # its brightest line
-    band(26, 27, (255, 250, 235), 0.14)        # the light through the foot
+    band(4, 9, (255, 255, 255), 0.22 * shine)          # the shine
+    band(5, 6, (255, 255, 255), 0.45 * shine)          # its brightest line
+    band(26, 27, (255, 250, 235), 0.14 * shine)        # the light through the foot
     band(28.5, 30.5, (0, 0, 0), 0.35)
     band(30.5, 32, (0, 0, 0), 0.8)             # the wall, foot
     a[..., 3] *= 255
@@ -107,7 +111,8 @@ def collar():
 
 
 def main():
-    for name, fn in (("vial-liquid", liquid), ("vial-glass", glass), ("vial-meniscus", meniscus),
+    for name, fn in (("vial-liquid", liquid), ("vial-glass", glass),
+                     ("vial-glass-soft", lambda: glass(1 / 3)), ("vial-meniscus", meniscus),
                      ("vial-collar", collar)):
         img = fn()
         out = os.path.join(MEDIA, name + ".tga")
