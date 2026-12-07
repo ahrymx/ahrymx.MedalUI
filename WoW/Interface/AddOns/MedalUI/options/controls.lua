@@ -1017,7 +1017,59 @@ function UI.Ledger(parent, spec, width)
                 tip = own.tip }, math.min(240, room - 110) + 40, false)
             box.label:SetText("")
             box:SetPoint("TOPLEFT", 40, -21)
+            -- (2026-12-07, in game: its < did nothing) the frame as wide
+            -- as its box: past it, it lay over the segments' < and took
+            -- its clicks (its tip showing there)
+            box:SetWidth(box.box:GetWidth())
             fr.box = box
+            -- (2026-12-07, the user's: "open cdm, drag a buff into the ...
+            -- field, and it automatically registers") a spell dropped on
+            -- the row from the spellbook, or a buff carried from the
+            -- Cooldown Manager's settings (own.carry), taken (own.take);
+            -- the box lit while one is carried
+            if own.take then
+                local function Over()
+                    return fr:IsVisible() and f.enabled and MouseIsOver and MouseIsOver(fr)
+                end
+                local function Took()
+                    if box.box:HasFocus() then box.box:ClearFocus() end
+                    f:Refresh(f.enabled)
+                end
+                local function Cursor()
+                    if not (f.enabled and GetCursorInfo) then return end
+                    local kind, a, b, c = GetCursorInfo()
+                    if kind ~= "spell" then return end
+                    -- (slot, book, id): the id last, where a client gives it
+                    local id = type(c) == "number" and c or type(b) == "number" and b or a
+                    if type(id) == "number" and own.take(id) then
+                        if ClearCursor then ClearCursor() end
+                        Took()
+                    end
+                end
+                fr:EnableMouse(true)
+                for _, w in ipairs({ fr, box, box.box }) do
+                    w:HookScript("OnReceiveDrag", Cursor)
+                    w:HookScript("OnMouseUp", Cursor)
+                end
+                local hint = own.hint
+                local function Lit(on)
+                    box.box.hint:SetText(on and own.dropHint or hint or "")
+                    local e = on and C.gold or C.lineStrong
+                    if not box.box:HasFocus() then Paint(box.box.edge, e) end
+                    if on then box.box.hint:Show() end
+                end
+                if own.carry then
+                    own.carry(function(item, what)
+                        if what == "carry" then
+                            if fr:IsVisible() and f.enabled then Lit(true) end
+                            return
+                        end
+                        Lit(false)
+                        box:Refresh(f.enabled)
+                        if what == "drop" and Over() and own.take(item) then Took() end
+                    end)
+                end
+            end
             fr.most = UI.Plain(fr, 11, C.dim)
             fr.most:SetPoint("LEFT", box.box, "RIGHT", 10, 0)
             local function Step(d)

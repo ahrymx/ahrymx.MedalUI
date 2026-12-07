@@ -4039,8 +4039,13 @@ L["In a dungeon, raid, battleground or arena your class resource stays on the ro
     .. "арене ресурс класса остаётся на полосе и вне боя, а не уступает её еде, полётам и прочему с запасной полосы."
 L["Your own buff"] = "Свой бафф"
 L["Name or spell ID"] = "Название или ID заклинания"
-L["The buff (or debuff on you) whose stacks to count, by its name or its spell ID. Forever hides your buffs in combat, so one of your own counts only out of it."] =
-    "Бафф (или дебафф на вас), чьи стаки считать, по названию или ID заклинания. Forever скрывает ваши баффы в бою, поэтому свой считается только вне боя."
+L["The buff (or debuff on you) whose stacks to count, by its name or its spell ID. Or drag it here: a buff from "
+    .. "the Cooldown Manager's settings, or a spell from your spellbook. Forever hides your buffs in combat, so in "
+    .. "combat it counts only where the game shows it."] =
+    "Бафф (или дебафф на вас), чьи стаки считать, по названию или ID заклинания. Или перетащите его сюда: бафф из "
+    .. "настроек менеджера восстановлений или заклинание из книги заклинаний. Forever скрывает ваши баффы в бою, "
+    .. "поэтому в бою он считается, только где его показывает игра."
+L["Drop the buff here"] = "Отпустите бафф здесь"
 L["How many segments your own buff has."] = "Сколько делений у вашего баффа."
 -- bar 1 faded part way (bars/bar.lua)
 L["Fade"] = "Затухание"

@@ -6850,6 +6850,61 @@ if barPass then
                 function item:GetSpellID() return 52127 end
                 offered[1] = nil
                 ledger("cdm, maelstrom not offered")
+                -- (2026-12-07, in game: the segments' < did nothing) the
+                -- own row's box no wider than its box, off the < it covered
+                local own = lc.rows[#lc.rows]
+                ns.SetOption("barStackCustomMax", 6)
+                own.less.scripts.OnClick(own.less)
+                print("options.cast ledger own's <", "frame=" .. own.box:GetWidth(), "box=" .. own.box.box:GetWidth(),
+                    "segments 6, <: " .. tostring(ns.db.barStackCustomMax))
+                -- (2026-12-07, the user's: "open cdm, drag a buff into the
+                -- ... field, and it automatically registers") a buff carried
+                -- from the Cooldown Manager's settings, let go over the own
+                -- row: named, and ticked where it counts now; the box lit
+                -- while carried; let go elsewhere, cancelled by the right
+                -- button, or a click's release ignored; a spellbook spell too
+                local names = { [51530] = "Maelstrom Weapon", [324] = "Lightning Shield", [8042] = "Earth Shock" }
+                C_Spell = setmetatable({ GetSpellName = function(id) return names[id] end }, { __index = cs })
+                local mio, over = MouseIsOver, false
+                MouseIsOver = function(w) return over and w == own end
+                local function took(tag)
+                    local t = MedalUICharDB.stackBuffs.custom or {}
+                    print("options.cast ledger drop " .. tag, "own=" .. tostring(ns.db.barStackCustom),
+                        "ticked=" .. tostring(t[1]) .. "/" .. tostring(t[2]), "hint=" .. tostring(own.box.box.hint.text))
+                end
+                ns.SetOption("barStackCustom", "")
+                MedalUICharDB.stackBuffs.custom = nil
+                local carried = {}
+                function carried:GetCooldownID() return 7 end
+                function carried:GetSpellID() return 51530 end
+                EventRegistry:TriggerEvent("CooldownViewerSettings.BeginOrderChange", carried)
+                took("carried")
+                ns.CdmRelease("LeftButton")
+                took("let go elsewhere")
+                over = true
+                EventRegistry:TriggerEvent("CooldownViewerSettings.BeginOrderChange", carried)
+                ns.CdmRelease("RightButton")
+                took("over it, right button")
+                EventRegistry:TriggerEvent("CooldownViewerSettings.BeginOrderChange", carried)
+                ns.CdmRelease("LeftButton")
+                took("over it, let go")
+                MedalUICharDB.stackBuffs.custom = { [1] = false, [2] = true }
+                EventRegistry:TriggerEvent("CooldownViewerSettings.BeginOrderChange", carried, "LeftButton")
+                ns.CdmRelease("LeftButton")
+                took("picked by a click, its release")
+                function carried:GetSpellID() return 324 end
+                ns.CdmRelease("LeftButton")
+                took("then let go, ticked already")
+                local gci = GetCursorInfo
+                GetCursorInfo = function() return "spell", 12, "spell", 8042 end
+                own.scripts.OnReceiveDrag(own)
+                took("from the spellbook")
+                GetCursorInfo = function() return "item", 6948 end
+                ns.SetOption("barStackCustom", "")
+                own.box.box.scripts.OnReceiveDrag(own.box.box)
+                took("an item")
+                GetCursorInfo, MouseIsOver, C_Spell = gci, mio, cs
+                ns.SetOption("barStackCustom", "")
                 C_Secrets, C_CooldownViewer, _G.BuffIconCooldownViewer, _G.CooldownViewerSettings = sec, cv, viewer, settings
                 for _, e in ipairs(ns.RESOURCE_STACKS) do e.cdm = nil end
             end)()

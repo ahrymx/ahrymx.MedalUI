@@ -486,9 +486,15 @@ local function StackBuffs()
         on = function(id, slot) return ns.StackBuffOn(id, slot) end,
         set = function(id, slot, on) ns.SetStackBuffOn(id, slot, on) end,
         own = { key = "barStackCustom", most = "barStackCustomMax", hint = Tr["Name or spell ID"],
-            tip = Tr["The buff (or debuff on you) whose stacks to count, by its name or its spell ID. Forever hides "
-                .. "your buffs in combat, so one of your own counts only out of it."],
-            mostTip = Tr["How many segments your own buff has."] } }
+            tip = Tr["The buff (or debuff on you) whose stacks to count, by its name or its spell ID. Or drag "
+                .. "it here: a buff from the Cooldown Manager's settings, or a spell from your spellbook. "
+                .. "Forever hides your buffs in combat, so in combat it counts only where the game shows it."],
+            mostTip = Tr["How many segments your own buff has."],
+            -- (2026-12-07, the user's) dropped from the Cooldown Manager
+            -- or the spellbook (bars/power.lua)
+            dropHint = Tr["Drop the buff here"],
+            take = function(thing) return ns.TakeStackOwn and ns.TakeStackOwn(thing) end,
+            carry = ns.OnCdmCarry } }
 end
 ns.StackLedgerSpec = StackBuffs          -- (the harness's: a class's own)
 

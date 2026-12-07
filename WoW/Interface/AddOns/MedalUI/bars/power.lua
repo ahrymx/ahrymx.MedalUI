@@ -601,6 +601,82 @@ local function Custom()
     return custom
 end
 
+-- (2026-12-07, the user's: "open cdm, drag a buff into the ... field, and
+-- it automatically registers") the player's own buff taken from a spell: by
+-- its name (the Cooldown Manager's item often names its talent's id, not
+-- the aura's; the name matches both), ticked where it counts now unless it
+-- is ticked somewhere already. thing: a spell id, or the Cooldown Manager's
+-- item. False when it has no name to take.
+function ns.TakeStackOwn(thing)
+    local name
+    if type(thing) == "number" then
+        name = SpellName(thing)
+    elseif type(thing) == "table" then
+        for _, method in ipairs({ "GetAuraSpellID", "GetSpellID", "GetBaseSpellID" }) do
+            local fn = thing[method]
+            local ok, id = false, nil
+            if fn then ok, id = pcall(fn, thing) end
+            if ok and Plain(id) and type(id) == "number" and id > 0 then
+                local n = SpellName(id)
+                if Plain(n) and type(n) == "string" and n ~= "" then name = n break end
+            end
+        end
+    end
+    if not (Plain(name) and type(name) == "string" and name ~= "") then return false end
+    ns.SetOption("barStackCustom", name)
+    local slots, now = ns.StackSlots()
+    local any = false
+    for i in ipairs(slots) do if ns.StackBuffOn("custom", i) then any = true end end
+    if not any then ns.SetStackBuffOn("custom", now, true) end
+    return true
+end
+
+-- The Cooldown Manager's settings drag their own icon, nothing on the
+-- cursor (CooldownViewerDraggedItem_Pickup), and announce the start
+-- (EventRegistry "CooldownViewerSettings.BeginOrderChange": the item, and
+-- the button whose next release it ignores, a drag begun by a click). The
+-- item is carried until a release as its own: the left drops it, the right
+-- cancels. Only heard: nothing of Blizzard's is called or written.
+-- ns.OnCdmCarry(fn): fn(item, "carry"), then fn(item, "drop") or
+-- fn(item, "cancel") (the drop's listeners each look for the mouse on them).
+local carried, carryEat
+local carryFns = {}
+function ns.OnCdmCarry(fn) carryFns[#carryFns + 1] = fn end
+function ns.CdmCarried() return carried end
+local function Tell(item, what)
+    for _, fn in ipairs(carryFns) do
+        local ok, err = pcall(fn, item, what)
+        if not ok and geterrorhandler then geterrorhandler()(err) end
+    end
+end
+local function CdmItemOf(...)
+    for i = 1, select("#", ...) do
+        local v = select(i, ...)
+        if type(v) == "table" and v.GetCooldownID then return v, select(i + 1, ...) end
+    end
+end
+function ns.CdmCarry(...)
+    local item, eat = CdmItemOf(...)
+    if not item then return end
+    carried, carryEat = item, eat
+    Tell(item, "carry")
+end
+function ns.CdmRelease(button)
+    if not carried then return end
+    if carryEat and carryEat == button then carryEat = nil return end
+    local item = carried
+    carried, carryEat = nil, nil
+    Tell(item, button == "LeftButton" and "drop" or "cancel")
+end
+if EventRegistry and EventRegistry.RegisterCallback then
+    EventRegistry:RegisterCallback("CooldownViewerSettings.BeginOrderChange", function(...) ns.CdmCarry(...) end, ns)
+end
+do
+    local up = CreateFrame("Frame")
+    up:RegisterEvent("GLOBAL_MOUSE_UP")
+    up:SetScript("OnEvent", function(_, _, button) ns.CdmRelease(button) end)
+end
+
 -- a buff's entry by its id (the player's own: while it is named)
 function ns.StackEntry(id)
     if id == "custom" then return Custom() end
