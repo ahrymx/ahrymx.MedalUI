@@ -29797,6 +29797,20 @@ if talentPass then
     strip("talents.plan escaped")
     save("   ")
     plan("talents.plan blank")
+    -- (2026-12-07, the user's) Save again, the box open: kept under the
+    -- name in it, not offered afresh. The press takes the box's focus,
+    -- the pointer on Save: the box stays for that click.
+    press(elemT.save)
+    elemT.name:SetText("Fire")
+    local overSave = elemT.save.IsMouseOver
+    elemT.save.IsMouseOver = function() return true end
+    elemT.name.scripts.OnEditFocusLost(elemT.name)
+    print("talents.plan twice open", "name=" .. (elemT.name.shown and tostring(elemT.name.text) or "off"))
+    press(elemT.save)
+    elemT.save.IsMouseOver = overSave
+    frame()
+    plan("talents.plan saved twice")
+    strip("talents.plan saved twice")
     -- a point added while the name is asked for: Enter keeps nothing until
     -- it is checkpointed
     press(elemT.save)

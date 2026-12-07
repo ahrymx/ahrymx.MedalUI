@@ -1376,16 +1376,29 @@ local function Points(p, body)
         W.Refresh()
     end, function() return Tr["Keep the points added as one step of the plan."] end)
     p.checkpoint.label:SetText(Tr["Checkpoint"])
+    -- (2026-12-07, the user's: "hitting save twice resets the naming
+    -- field") the box open, Save again keeps the plan under the name in it,
+    -- as Enter does. The press takes the box's focus first, which closed it:
+    -- a box losing its focus to Save stays open for that click.
+    local function Keep()
+        local name = (p.name:GetText() or ""):match("^%s*(.-)%s*$")
+        p.name:ClearFocus()
+        p.name:Hide()
+        if name ~= "" and planning and not sim.draft then Save(name) end
+        W.Refresh()
+    end
     p.save = Button(row, 64, function()
         if sim.draft then return end
+        if p.name:IsShown() then Keep() return end
         p.name:SetText(sim.name or format(Tr["Plan %d"], #Book().list + 1))
         p.name:Show()
         p.name:SetFocus()
         p.name:HighlightText()
     end, function()
         local d = sim.draft
-        return d and format(Tr["Checkpoint %s first."], Entry(Config(), Model(Config())[d.id].node).name)
-            or Tr["Name the plan and keep it; a plan of that name is replaced."]
+        if d then return format(Tr["Checkpoint %s first."], Entry(Config(), Model(Config())[d.id].node).name) end
+        if p.name:IsShown() then return Tr["Click again or press Enter to keep the plan under this name."] end
+        return Tr["Name the plan and keep it; a plan of that name is replaced."]
     end)
     p.save.label:SetText(Tr["Save plan"])
     -- Apply and Save the bright ones while they can be used: their wells
@@ -1396,7 +1409,8 @@ local function Points(p, body)
         b.bright = ns.Themed({ 1, 0.925, 0.667 })
     end
     -- Save plan asks for the name in a box over the plan's name, in the
-    -- console: Enter keeps it, Escape (or leaving the box) does not
+    -- console: Enter (or Save again) keeps it, Escape (or leaving the box
+    -- elsewhere) does not
     p.name = CreateFrame("EditBox", nil, c.say)
     p.name:SetAutoFocus(false)
     p.name:SetFont(ns.font, 14, "")
@@ -1414,14 +1428,10 @@ local function Points(p, body)
     inside:SetPoint("BOTTOMRIGHT", -1, 1)
     inside:SetColorTexture(0.047, 0.043, 0.035, 1)
     p.name:Hide()
-    p.name:SetScript("OnEnterPressed", function(self)
-        local name = (self:GetText() or ""):match("^%s*(.-)%s*$")
-        self:ClearFocus()
-        if name ~= "" and planning and not sim.draft then Save(name) end
-        W.Refresh()
-    end)
-    p.name:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    p.name:SetScript("OnEnterPressed", Keep)
+    p.name:SetScript("OnEscapePressed", function(self) self:ClearFocus() self:Hide() end)
     p.name:SetScript("OnEditFocusLost", function(self)
+        if p.save:IsShown() and p.save:IsMouseOver() then return end
         self:Hide()
     end)
     -- joined at the row's right end, neighbours sharing their edge; the

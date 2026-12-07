@@ -487,6 +487,8 @@ L["Back to learning talents; the plan is lost unless saved."] =
 L["Exit plan"] = "Выйти из плана"
 L["Keep the points added as one step of the plan."] = "Сохранить добавленные очки как один шаг плана."
 L["Checkpoint"] = "Шаг"
+L["Click again or press Enter to keep the plan under this name."] =
+    "Нажмите ещё раз или Enter, чтобы сохранить план под этим именем."
 L["Name the plan and keep it; a plan of that name is replaced."] =
     "Назвать план и сохранить его; план с таким же названием будет заменён."
 L["Save plan"] = "Сохранить план"
