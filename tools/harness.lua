@@ -712,9 +712,19 @@ function Region:GetVerticalScrollRange()
 end
 -- the game's rule: a texture rounded by SetMask takes no tex coords (a
 -- mask texture, AddMaskTexture, does)
-function Region:SetMask(path) self.setMask = path end
+function Region:SetMask(path) self.setMask = path ~= "" and path or nil end
+-- (2026-12-07, in game: a recipe toast's icon) a mask texture added blocks
+-- them too where a stub says so (maskBlocks): the client's own rule there
+function Region:AddMaskTexture(m) self.masks = self.masks or {}; table.insert(self.masks, m) end
+function Region:RemoveMaskTexture(m)
+    for i, x in ipairs(self.masks or {}) do if x == m then table.remove(self.masks, i) return end end
+end
+function Region:GetNumMaskTextures() return #(self.masks or {}) end
+function Region:GetMaskTexture(i) return (self.masks or {})[i] end
 function Region:SetTexCoord(...)
-    if self.setMask then error("Texture:SetTexCoord(): Cannot set tex coords when texture has mask.", 2) end
+    if self.setMask or (self.maskBlocks and self.masks and #self.masks > 0) then
+        error("Texture:SetTexCoord(): Cannot set tex coords when texture has mask.", 2)
+    end
     self.coords = { ... }
 end
 -- the game's eight corners (UL, LL, UR, LR), from the four-number form
@@ -26131,6 +26141,11 @@ function ToastPass()
         f:SetSize(276, 96)
         X(f, nil, "bg")
         X(f, "Icon", "icon-potion")
+        -- (2026-12-07, in game) its icon round, by a mask texture, and as
+        -- the game's set-up rounds it each time it shows (SetMask)
+        f.Icon.maskBlocks = true
+        f.Icon:AddMaskTexture(f:CreateMaskTexture())
+        f.Icon:SetMask("Interface\\CharacterFrame\\TempPortraitAlphaMask")
         F(f, "Title", "Recipe Learned", YELLOW)
         F(f, "Name", "Elixir of the Mongoose", YELLOW)
     end
@@ -26206,6 +26221,20 @@ function ToastPass()
         local f = Toast(kind)
         made[kind] = f
         local d = T.deco[f]
+        -- (2026-12-07, in game) a round icon's mask off, its edges trimmed
+        if kind == "recipe" then
+            local function icon(tag)
+                print("toast recipe icon " .. tag, "masks=" .. f.Icon:GetNumMaskTextures(),
+                    "rounded=" .. tostring(f.Icon.setMask), "coords=" .. table.concat(f.Icon.coords or {}, ","))
+            end
+            icon("first")
+            -- pooled, shown again: the game rounds it again; the error
+            -- in the hook is the game's handler's (here: raised)
+            f.Icon:SetMask("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+            f.Icon.coords = nil
+            local ok, err = pcall(AlertFrame.AddAlertFrame, AlertFrame, f)
+            icon("again" .. (ok and "" or (" ERROR " .. tostring(err))))
+        end
         local parked = {}
         local function scan(fr)
             for _, r in ipairs({ fr:GetRegions() }) do

@@ -314,7 +314,19 @@ local function Lay(f, d)
         d.icon:ClearAllPoints()
         d.icon:SetPoint("TOPLEFT", d.slot, "TOPLEFT", 1, -1)
         d.icon:SetPoint("BOTTOMRIGHT", d.slot, "BOTTOMRIGHT", -1, 1)
-        d.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        -- (2026-12-07, in game: "Cannot set tex coords when texture has
+        -- mask", a recipe's toast) its round mask off each time it shows
+        -- (the game's set-up rounds it again: SetMask, or a mask texture):
+        -- the socket is square; then its edges trimmed, and never an error
+        -- if a mask stays
+        if d.icon.SetMask then pcall(d.icon.SetMask, d.icon, "") end
+        if d.icon.GetNumMaskTextures and d.icon.RemoveMaskTexture then
+            for i = d.icon:GetNumMaskTextures(), 1, -1 do
+                local m = d.icon:GetMaskTexture(i)
+                if m then d.icon:RemoveMaskTexture(m) end
+            end
+        end
+        pcall(d.icon.SetTexCoord, d.icon, 0.08, 0.92, 0.08, 0.92)
         d.icon:SetShown(icon ~= nil)
     end
     d.glyph:SetShown(not icon)
