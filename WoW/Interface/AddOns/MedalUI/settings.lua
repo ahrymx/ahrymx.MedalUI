@@ -299,6 +299,7 @@ local DEFAULTS = {
     optionsScale = 1,       -- the settings window's scale (Overview > General; options/window.lua)
     optionsHeight = false,  -- its height, by the grip in its corner (false: the usual)
     optionsOpen = false,    -- the settings sections open, by page and title; the rest folded (options/window.lua)
+    optionsTabs = false,    -- the tab held in a tabbed settings section, by its fold key (options/window.lua)
     editorPoint = false,    -- and the unit-frame editor's (options/editor.lua)
     xpCast = false,         -- the player's casts over the experience bar
     repCast = false,        -- the target's casts over the reputation bar

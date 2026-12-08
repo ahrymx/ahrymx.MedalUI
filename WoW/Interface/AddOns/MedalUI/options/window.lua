@@ -704,6 +704,66 @@ end
 -- pointer. A group of one choice or button and nothing else is one line,
 -- its control in its heading, with nothing to fold. sheet: its sheet's
 -- name, for search's crumb.
+-- (2026-12-08, the user's pick B of /workspace/section-tabs-sheet.png: "some
+-- option wells, such as long resource bar, are too full of options. Maybe
+-- it could be improved with indexed tabs under the sections title?") a
+-- section's items may be split by { kind = "tab", title, tip } marks: the
+-- items before the first always shown, then a row of seated keys, one a
+-- tab, and only the held tab's rows (its tip over them). The held one is
+-- kept by section (optionsTabs); a search or a link to an option in
+-- another tab holds that one for the look.
+local TAB_KEY_H = 22
+local function HoldTab(s, i, keep)
+    s.held = i
+    if keep and s.foldKey then
+        local saved = type(ns.db.optionsTabs) == "table" and ns.db.optionsTabs or {}
+        saved[s.foldKey] = i > 1 and i or nil
+        ns.db.optionsTabs = next(saved) and saved or false
+    end
+    for n, b in ipairs(s.tabbar.keys) do b.Lit(n == i) end
+end
+local function TabBar(s, tabs)
+    local bar = CreateFrame("Frame", nil, s)
+    bar:SetHeight(TAB_KEY_H + 4)
+    bar.keys = {}
+    local x = 0
+    for i, t in ipairs(tabs) do
+        local b = CreateFrame("Button", nil, bar)
+        b.text = I.Engrave(UI.Serif(b, 12, C.dim))
+        b.text:SetPoint("CENTER", 0, 0)
+        b.text:SetText(t.title)
+        b:SetSize(math.ceil(b.text:GetStringWidth() or 0) + 30, TAB_KEY_H)
+        b:SetPoint("LEFT", bar, "LEFT", x + 2, 0)
+        x = x + b:GetWidth()
+        b.key = I.Key(b, b, "BORDER")
+        b.held = Glow(b)
+        b.held:SetDrawLayer("BORDER", 7)
+        b.held:SetPoint("CENTER")
+        b.held:SetSize(b:GetWidth() + 8, TAB_KEY_H - 4)
+        function b.Lit(on)
+            b.on = on
+            for _, tx in ipairs(b.key) do tx:SetShown(on) end
+            b.held:SetShown(on)
+            local c = on and GOLD_L or C.dim
+            b.text:SetTextColor(c[1], c[2], c[3])
+        end
+        b:SetScript("OnClick", function()
+            if s.held == i then return end
+            HoldTab(s, i, true)
+            Refold(s)
+        end)
+        b:SetScript("OnEnter", function(self)
+            if not self.on then self.text:SetTextColor(C.text[1], C.text[2], C.text[3]) end
+        end)
+        b:SetScript("OnLeave", function(self) self.Lit(self.on) end)
+        bar.keys[i] = b
+    end
+    bar:SetWidth(x + 4)
+    -- the keys sit in one recess cut across them
+    bar.recess = I.Recess(bar, bar, 22, "BACKGROUND", 1, 2, 2)
+    return bar
+end
+
 local function Section(f, group, width, path, sheet)
     local s = CreateFrame("Frame", nil, f)
     s:SetWidth(width)
@@ -784,8 +844,24 @@ local function Section(f, group, width, path, sheet)
         y = y - math.ceil(tip:GetStringHeight()) - 8
     end
     local top = y
+    local tab                                   -- the tab the items are in (none before the first mark)
     for i, spec in ipairs(group.items) do
+      if spec.kind == "tab" then
+        s.tabs = s.tabs or {}
+        tab = #s.tabs + 1
+        local t = { title = spec.title }
+        if spec.tip then
+            t.tip = UI.Plain(s, 11, C.dim)
+            t.tip:SetWidth(width)
+            t.tip:SetJustifyH("LEFT")
+            t.tip:SetText(spec.tip)
+            t.tip:Hide()
+        end
+        s.tabs[tab] = t
+        table.insert(index, { label = spec.title, path = path, section = s, tab = tab, where = where })
+      else
         local c = Control(s, spec, width, true)
+        c.tabIndex = tab
         table.insert(f.controls, c)
         local r = { control = c }
         -- a swatch on the same row, left of the box (a dispel type's colour)
@@ -826,6 +902,13 @@ local function Section(f, group, width, path, sheet)
             table.insert(index, { label = spec.label or spec.title, path = path, section = s, control = c,
                 where = where })
         end
+        r.tab = tab
+      end
+    end
+    if s.tabs then
+        s.tabbar = TabBar(s, s.tabs)
+        local saved = type(ns.db.optionsTabs) == "table" and ns.db.optionsTabs[s.foldKey]
+        HoldTab(s, (saved and s.tabs[saved]) and saved or 1)
     end
     -- what the heading says at its right: folded, the first choice's answer
     -- and how many options; open, how many (none beside a switch). The
@@ -864,9 +947,30 @@ local function Section(f, group, width, path, sheet)
     function s:Rows()
         local shut = Shut(self)
         local ry = top
+        local barred = false
+        if self.tabbar then
+            self.tabbar:Hide()
+            for _, t in ipairs(self.tabs) do if t.tip then t.tip:Hide() end end
+        end
         for _, r in ipairs(self.rows) do
             local c = r.control
             local on = not (c.spec.hide and c.can and not c.can())
+            if r.tab and not barred and not shut then
+                -- the keys, then the held tab's tip
+                barred = true
+                self.tabbar:ClearAllPoints()
+                self.tabbar:SetPoint("TOPLEFT", inset - 2, ry - 2)
+                self.tabbar:Show()
+                ry = ry - self.tabbar:GetHeight() - ROW_GAP - 4
+                local tip = self.tabs[self.held].tip
+                if tip then
+                    tip:ClearAllPoints()
+                    tip:SetPoint("TOPLEFT", inset, ry)
+                    tip:Show()
+                    ry = ry - math.ceil(tip:GetStringHeight()) - ROW_GAP - 4
+                end
+            end
+            if r.tab and r.tab ~= self.held then on = false end
             c:SetShown(on and not shut)
             if r.beside then r.beside:SetShown(on and not shut) end
             if on and not shut then
@@ -1491,6 +1595,11 @@ function Choose(e)
     local f = built[current]
     if s and f then
         if s.variant and f.variant ~= s.variant then SetVariant(f, s.variant) end
+        local tab = e.tab or (e.control and e.control.tabIndex)
+        if tab and s.tabs and s.held ~= tab then
+            HoldTab(s, tab, e.tab ~= nil)
+            Layout(f)
+        end
         if s.folded and not s.peek then
             s.peek = true
             Layout(f)
@@ -1576,6 +1685,8 @@ function Found(keep)
         -- one off its page's sheet, or a row its layout leaves off, as it
         -- is; a folded one open while it is lent
         s.peek = true
+        local tab = e.tab or (e.control and e.control.tabIndex)
+        if tab and s.tabs then HoldTab(s, tab) end
         s:Show()
         s:Rows()
         if s:GetParent() ~= finds then s:SetParent(finds) end

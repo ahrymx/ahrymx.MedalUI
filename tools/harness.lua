@@ -6800,6 +6800,39 @@ if barPass then
             end
             ns.db.barLowRow, ns.db.barCastOver = was[1], was[2]
             print("options.cast class resource", "subs=" .. table.concat(subs, ","), table.concat(o, " | "))
+            -- (2026-12-08, the user's pick B of section-tabs-sheet.png) its
+            -- options in tabs under Shows, a row of keys; only the held
+            -- tab's rows; held kept; a search or a link to an option in
+            -- another tab holds that tab for the look
+            local lrb
+            for _, sx in ipairs(ns.optionPages["console/cast"].sections) do
+                if sx.tabs then lrb = sx end
+            end
+            local function shown()
+                local o2 = {}
+                for _, r in ipairs(lrb.rows) do
+                    local c = r.control
+                    if c.shown ~= false and c:IsShown() then o2[#o2 + 1] = c.spec.key or c.spec.label or c.spec.kind end
+                end
+                return table.concat(o2, ",")
+            end
+            local names = {}
+            for i, t in ipairs(lrb.tabs) do names[i] = t.title end
+            ns.OptionsFold(lrb, false)
+            print("options.tabs", lrb.title.text, "tabs=" .. table.concat(names, "|"), "held=" .. lrb.held,
+                "h=" .. lrb.h, "rows=" .. shown(), "tip=" .. tostring(lrb.tabs[1].tip and lrb.tabs[1].tip.shown ~= false))
+            for i, b in ipairs(lrb.tabbar.keys) do
+                b.scripts.OnClick(b)
+                print("options.tabs " .. names[i], "held=" .. lrb.held, "lit=" .. tostring(b.on), "key=" .. tostring(b.key[1].shown ~= false),
+                    "h=" .. lrb.h, "rows=" .. shown(), "kept=" .. tostring(ns.db.optionsTabs and ns.db.optionsTabs[lrb.foldKey]))
+            end
+            lrb.tabbar.keys[1].scripts.OnClick(lrb.tabbar.keys[1])
+            ns.SearchOptions("Point gained")
+            print("options.tabs search", "lent held=" .. lrb.held, "rows=" .. shown(),
+                "kept=" .. tostring(ns.db.optionsTabs and ns.db.optionsTabs[lrb.foldKey]))
+            ns.SearchOptions("")
+            ns.OpenOptions("console/cast")
+            lrb.tabbar.keys[1].scripts.OnClick(lrb.tabbar.keys[1])
             -- (2026-12-07, the user's pick B of stackbuffs-ledger-B.png) the
             -- buffs' ledger: this character's class's and the player's own,
             -- a box each per talent group, the character's own; the one now

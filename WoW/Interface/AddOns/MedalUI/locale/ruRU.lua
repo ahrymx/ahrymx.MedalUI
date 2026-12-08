@@ -3974,7 +3974,6 @@ L["The class resource stays over the cast, in its own colour, tinted by the cast
     "Ресурс класса остаётся поверх заклинания, своим цветом, подкрашенный заклинанием там, где оно прошло; название и время сверху."
 L["What the row shows while you cast, when it shows your class resource."] =
     "Что показывает ряд, пока вы произносите заклинание, если в нём ресурс класса."
-L["Class Resource"] = "Ресурс класса"
 L["While the row shows your class resource (Shows above)."] = "Пока ряд показывает ресурс класса (Показывает, выше)."
 L["Buff stacks"] = "Стаки баффов"
 L["How far the cast's colour (or the swing timer's) tints the lit points where it has passed. At 0 they keep their own colour."] =

@@ -503,14 +503,19 @@ local function ClassResource()
     local function Swing() return Resource() and ns.db.barSwingUnder == true end
     local function Both() return Resource() and ns.db.barCastOver == "both" or Swing() end
     local pct = function(v) return string.format("%d%%", v) end
+    -- (2026-12-08, the user's pick B of /workspace/section-tabs-sheet.png:
+    -- "some option wells, such as long resource bar, are too full of
+    -- options ... indexed tabs under the sections title") its options in
+    -- tabs ({ kind = "tab" } marks where each starts: options/window.lua)
     local items = {
-        { kind = "sub", title = Tr["Class Resource"],
+        { kind = "tab", title = Tr["Class resource"],
             tip = Tr["While the row shows your class resource (Shows above)."] },
         -- (2026-12-07, the user's) bars/spare.lua's Instanced
         Check("barKeepInInstance", Tr["Keep it in instances"],
             Tr["In a dungeon, raid, battleground or arena your class resource stays on the row out of combat "
                 .. "too, instead of the spare row's food, flights and the rest."]),
         StackBuffs(),
+        { kind = "tab", title = Tr["While casting"] },
         Choice("barCastOver", Tr["While casting"], {
             { "cover", Tr["The cast covers it"], Tr["Your cast bar takes the whole row while you cast."] },
             { "both", Tr["Both"], Tr["The class resource stays over the cast, in its own colour, "
@@ -522,6 +527,7 @@ local function ClassResource()
             .. "timer's) the empty points take where it has passed, so it reads across the row. At 0 they stay "
             .. "dark."], pct),
         -- (2026-12-07, the user's) its sounds (sounds.lua)
+        { kind = "tab", title = Tr["Sounds"] },
         Check("resourceSound", Tr["Sounds"], Tr["A sound as the class resource fills up: a short one as a point "
             .. "is gained, a fuller one as it is full, a falling one as it empties."]),
         Needs("resourceSound", Check("resourceSoundGain", Tr["Also as a point is gained"],
@@ -554,12 +560,33 @@ local function ClassResource()
     end
     local out = {}
     for _, it in ipairs(items) do
-        if it.kind ~= "sub" then
+        if it.kind ~= "sub" and it.kind ~= "tab" then
             it.can = (it.key == "barCastTint" or it.key == "barCastSpent") and Both
                 or Resource
         end
         out[#out + 1] = it
     end
+    -- (2026-12-05) what takes the row while it is free (bars/spare.lua), in
+    -- this order: (2026-12-08, the user's: "'Spare Row' is technically part
+    -- of the long resource bar section") its last tab
+    for _, it in ipairs({
+        { kind = "tab", title = Tr["Spare row"], tip = Tr["While the row has nothing to show (out of combat, or a "
+            .. "class without the resource), the first of these with something to say takes it, in this order."] },
+        Check("barSpareFood", Tr["Eating and drinking"],
+            Tr["The food or drink's time left, filling as your health or mana comes back."]),
+        Check("barSpareQuest", Tr["Quest timers"],
+            Tr["A timed or escort quest's name and the time left."]),
+        Check("barSpareFlight", Tr["Flights"],
+            Tr["Where you are flying to, and the time left once you have flown that route "
+                .. "before."]),
+        Check("barSpareWeapon", Tr["Weapon buffs"],
+            Tr["A poison, oil, stone or imbue: its time left, amber under two minutes; out of "
+                .. "combat and away from towns, one that has run out."]),
+        Check("barSparePet", Tr["Pet happiness"],
+            Tr["Hunters: your pet when it is not happy, and Feed Pet's time left."]),
+        Check("barSpareAmmo", Tr["Ammo"],
+            Tr["Hunters: your ammo against the Ammo gauge's full mark (Corner strips)."]),
+    }) do out[#out + 1] = it end
     return out
 end
 local cdmLook = {}               -- by viewer letter: CooldownTab's look specs
@@ -1585,24 +1612,6 @@ function ns.OptionPages()
                                 Tr["What the row under the buttons shows. Your cast bar covers it while you cast."]),
                             -- (2026-12-07, the user's) the class resource's own (bars/power.lua)
                             unpack(ClassResource()))),
-                        -- (2026-12-05) what takes the row while it is free (bars/spare.lua), in this order
-                        Tip(Tr["While the row has nothing to show (out of combat, or a class "
-                            .. "without the resource), the first of these with something to say takes it, in this "
-                            .. "order."], GroupNeeds("actionBar", Group(Tr["Spare row"],
-                            Check("barSpareFood", Tr["Eating and drinking"],
-                                Tr["The food or drink's time left, filling as your health or mana comes back."]),
-                            Check("barSpareQuest", Tr["Quest timers"],
-                                Tr["A timed or escort quest's name and the time left."]),
-                            Check("barSpareFlight", Tr["Flights"],
-                                Tr["Where you are flying to, and the time left once you have flown that route "
-                                    .. "before."]),
-                            Check("barSpareWeapon", Tr["Weapon buffs"],
-                                Tr["A poison, oil, stone or imbue: its time left, amber under two minutes; out of "
-                                    .. "combat and away from towns, one that has run out."]),
-                            Check("barSparePet", Tr["Pet happiness"],
-                                Tr["Hunters: your pet when it is not happy, and Feed Pet's time left."]),
-                            Check("barSpareAmmo", Tr["Ammo"],
-                                Tr["Hunters: your ammo against the Ammo gauge's full mark (Corner strips)."])))),
                         -- (2026-11-29) not on Unbound's bar 1: its cast bar is
                         -- over its buttons, its experience bar one (the last
                         -- of the list: nil ends it)
