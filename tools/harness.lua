@@ -12372,6 +12372,29 @@ if sidePass then
             end
         end
         print("rolls at load", game())
+        -- (2026-12-08, the user's) idle with Close when decided off: faded,
+        -- the pointer bringing it back; Close when decided on: never faded
+        do
+            local f = R.frame
+            local function steps(n) for _ = 1, n do f.scripts.OnUpdate(f, 0.25) end end
+            local was = mouseOver
+            mouseOver = false
+            steps(8)
+            local idle = string.format("%.2f", f:GetAlpha())
+            mouseOver = f
+            steps(8)
+            local over = string.format("%.2f", f:GetAlpha())
+            mouseOver = false
+            ns.SetOption("rollsAutoClose", true)
+            steps(8)
+            local closing = string.format("%.2f", f:GetAlpha())
+            ns.SetOption("rollsAutoClose", false)
+            steps(8)
+            print("rolls fade", "idle=" .. idle, "pointer over=" .. over, "close when decided=" .. closing,
+                "idle again=" .. string.format("%.2f", f:GetAlpha()), "glow=" .. tostring(select(2, R.glow())))
+            mouseOver = was
+            f:SetAlpha(1)
+        end
         rolls("rolls at load")
         -- shown by hand: the latest item's log, nothing owed
         click(L, rollDie())
@@ -12708,8 +12731,23 @@ if sidePass then
             look("rolls text normal")
             ns.SetOption("rollsPlace", false)
             ns.SetOption("rollsScale", 1.25)
-            look("rolls never dragged, at 125%: 320 above the bottom on screen")
+            look("rolls never dragged, at 125%: its top 640 above the bottom on screen")
             ns.SetOption("rollsScale", 1)
+            -- (2026-12-08, the user's) its top stays as it grows: it reaches
+            -- down; a place kept by its middle (before) becomes its top's
+            local F = R.frame
+            ns.SetOption("rollsPlace", { point = "CENTER", relative = "BOTTOMLEFT", x = 500, y = 600 })
+            ns.SetOption("rollsScale", 1.25)            -- (placed again, as at a load)
+            ns.SetOption("rollsScale", 1)
+            local was = ns.db.rollsPlace
+            local h, k = F:GetHeight(), F:GetEffectiveScale() / UIParent:GetEffectiveScale()
+            print("rolls old middle place", string.format("%s y=%.1f (middle 600 + half of %.0f at %.2f)",
+                tostring(was.point), was.y, h, k))
+            local top0, bottom0 = F:GetTop(), F:GetBottom()
+            F:SetHeight(h + 200)
+            print("rolls grown 200", string.format("top %.1f -> %.1f, bottom %.1f -> %.1f",
+                top0, F:GetTop(), bottom0, F:GetBottom()))
+            F:SetHeight(h)
             ns.SetOption("rollsPlace", place)
         end
         -- Simulate rolls (strips/rolls_sim.lua): items drop on their own,
@@ -12853,6 +12891,107 @@ if sidePass then
                     print("rolls sim no live source")
                 end
                 R.Menu(nil)
+            end
+            -- (2026-12-08, the user's) a kind of one source shows it at a
+            -- press (again: its menu); the title band's chevrons and the
+            -- wheel step through the sources, oldest to newest; the window
+            -- glows in the card's quality while a roll is owed; idle with
+            -- Close when decided off, it fades, the pointer bringing it back
+            do
+                local counts = {}
+                for _, c in ipairs(R.cats) do
+                    R.Menu(c.kind)
+                    local n = 0
+                    for _, b in ipairs(R.sources) do if b:IsShown() and b.id then n = n + 1 end end
+                    counts[#counts + 1] = c.kind .. "=" .. n
+                    R.Menu(nil)
+                    if n == 1 and not R.oneDone then
+                        R.oneDone = true
+                        local was = R.shownId()
+                        c.scripts.OnClick(c)
+                        local after = R.shownId()
+                        local menuShut = not (R.menu() and R.menu():IsShown())
+                        c.scripts.OnClick(c)
+                        print("rolls one press " .. c.kind, "shown " .. tostring(was) .. " -> " .. tostring(after),
+                            "menu shut=" .. tostring(menuShut),
+                            "again: menu " .. tostring(R.menu() and R.menu():IsShown()))
+                        R.Menu(nil)
+                    end
+                end
+                print("rolls sources by kind", table.concat(counts, " "), "one press tried=" .. tostring(R.oneDone))
+                -- none of one: Elites' decided source cleared leaves one
+                if not R.oneDone then
+                    local cat
+                    for _, c in ipairs(R.cats) do if c.kind == "elite" then cat = c end end
+                    R.Menu("elite")
+                    local gone
+                    for _, b in ipairs(R.sources) do
+                        if b:IsShown() and b.id and b.decided and not gone then gone = b.id end
+                    end
+                    R.Menu(nil)
+                    if gone then
+                        R.cleared[tostring(gone)] = true
+                        R.Draw()
+                        local was = R.shownId()
+                        cat.scripts.OnClick(cat)
+                        local after = R.shownId()
+                        local menuShut = not (R.menu() and R.menu():IsShown())
+                        cat.scripts.OnClick(cat)
+                        print("rolls one press elite", "shown " .. tostring(was) .. " -> " .. tostring(after),
+                            "menu shut=" .. tostring(menuShut),
+                            "again: menu " .. tostring(R.menu() and R.menu():IsShown()))
+                        R.Menu(nil)
+                        R.cleared[tostring(gone)] = nil
+                        R.Draw()
+                    else
+                        print("rolls one press", "no decided elite to clear")
+                    end
+                end
+                local prev, next = R.steps()
+                local function st() return string.format("shown=%s prev=%s next=%s", tostring(R.shownId()),
+                    tostring(prev and prev:IsShown() and prev.on), tostring(next and next:IsShown() and next.on)) end
+                if prev then
+                    local seen = { st() }
+                    prev.scripts.OnClick(prev); seen[#seen + 1] = "prev: " .. st()
+                    prev.scripts.OnClick(prev); seen[#seen + 1] = "prev: " .. st()
+                    next.scripts.OnClick(next); seen[#seen + 1] = "next: " .. st()
+                    local band = R.steps and prev:GetParent()
+                    band.scripts.OnMouseWheel(band, -1); seen[#seen + 1] = "wheel down: " .. st()
+                    band.scripts.OnMouseWheel(band, 1); seen[#seen + 1] = "wheel up: " .. st()
+                    print("rolls steps", table.concat(seen, " | "))
+                else
+                    print("rolls steps", "none")
+                end
+                -- the tabs down the left: one a source, by kind; the shown
+                -- one lit and joined; a click shows another
+                local function sides()
+                    local o, lit = {}, nil
+                    for i, b in ipairs(R.side) do
+                        if b:IsShown() then
+                            local p = b.points.TOPRIGHT
+                            o[#o + 1] = (b.lit and "*" or "") .. tostring(b.name) .. "@" .. string.format("%g,%g", p[3], p[4])
+                                .. "[" .. tostring(b.ago.text) .. "]"
+                            if b.lit then lit = b end
+                        end
+                    end
+                    return table.concat(o, " "), lit
+                end
+                local list = sides()
+                print("rolls side tabs", list)
+                local other
+                for _, b in ipairs(R.side) do if b:IsShown() and not b.lit and not other then other = b end end
+                if other then
+                    other.scripts.OnClick(other)
+                    print("rolls side tab clicked", tostring(other.name), "shown=" .. tostring(R.shownId() == other.id),
+                        "lit=" .. tostring(other.lit))
+                end
+                local glow, on, q = R.glow()
+                local f = R.frame
+                local a0 = glow and glow[1]:GetAlpha() or -1
+                f.scripts.OnUpdate(f, 0.4)
+                print("rolls glow", "on=" .. tostring(on), "quality=" .. tostring(q), "pieces=" .. tostring(glow and #glow),
+                    "shown=" .. tostring(glow and glow[1]:IsShown()), string.format("breath %.2f -> %.2f", a0,
+                        glow and glow[1]:GetAlpha() or -1), "card=" .. tostring(R.card:IsShown()))
             end
             local function tabOf(kind, n)
                 local k = 0
