@@ -20,12 +20,18 @@
 --   I.Sunk(owner, region)        ink sunk in the plate over region, as an iron
 --                                window's page (window/shell.lua): the well
 --                                round it, the ink's wash, its cut edges
+--   I.Lane(owner, region)        a lane cut in the plate over region,
+--                                shallower than I.Sunk (the /mui headings)
 --   I.Well(owner, region)        the same recess round a box of any shape: its
 --                                corners at the art's scale, its sides stretched
 --   I.Key(owner, region, layer, sub)  a raised iron key over region (its art
 --                                media/bags/key: ends a quarter of it, the
 --                                middle stretched); .SetAlpha, .SetBlendMode
 --   I.Seat(owner, region)        a head's key's recess, round it (SEAT out)
+--   I.Keyed(b)                   a button as a seated key, lit under the pointer
+--                                (the shell's cross, the settings window's keys)
+--   I.Pits(grip)                 a resize grip as six pits cut in the plate,
+--                                gold under the pointer
 --   I.Medallion(parent, size, glyph)  an ink face, the glyph, the Glint bezel
 --   I.Rule(owner)                bar 1's engraved rule, to place
 --   I.Engrave(fs)                words cut into the iron: a dark line over them
@@ -227,6 +233,50 @@ function I.Seat(owner, region, layer, sub)
     return I.Recess(owner, region, 22, layer or "BACKGROUND", sub or -6, I.SEAT, I.SEAT)
 end
 
+-- a button seated and keyed: the recess round it, the key, and a second
+-- key added over it under the pointer (b.ironSeat, b.ironKey, b.ironLit)
+function I.Keyed(b)
+    b.ironSeat = I.Seat(b, b)
+    b.ironKey = I.Key(b, b, "BACKGROUND")
+    local hl = I.Key(b, b, "HIGHLIGHT")
+    hl.SetBlendMode("ADD")
+    hl.SetAlpha(0.22)
+    b.ironLit = hl
+    return b
+end
+
+-- (2026-12-06, the user's: "improved bottom-right corner handle style")
+-- six pits cut in a triangle at grip's bottom right, each dark with a lit
+-- lip under it; the lips gold under the pointer (grip.pits)
+function I.Pits(grip)
+    grip.pits = {}
+    local STEP_ = 4
+    for row = 0, 2 do
+        for col = 0, row do
+            local x, y = -(col * STEP_ + 1), (2 - row) * STEP_ + 2
+            local lip = grip:CreateTexture(nil, "ARTWORK", nil, 0)
+            lip:SetSize(2, 2)
+            lip:SetPoint("BOTTOMRIGHT", x + 1, y - 1)
+            lip:SetColorTexture(1, 0.94, 0.82, 0.16)
+            local pit = grip:CreateTexture(nil, "ARTWORK", nil, 1)
+            pit:SetSize(2, 2)
+            pit:SetPoint("BOTTOMRIGHT", x, y)
+            pit:SetColorTexture(0.02, 0.02, 0.02, 0.95)
+            table.insert(grip.pits, { pit = pit, lip = lip })
+        end
+    end
+    function grip.PitsLit(on)
+        local g = ns.gold.light
+        for _, p in ipairs(grip.pits) do
+            if on then p.lip:SetColorTexture(g[1], g[2], g[3], 0.9)
+            else p.lip:SetColorTexture(1, 0.94, 0.82, 0.16) end
+        end
+    end
+    grip:HookScript("OnEnter", function() grip.PitsLit(true) end)
+    grip:HookScript("OnLeave", function() grip.PitsLit(false) end)
+    return grip
+end
+
 function I.Key(owner, region, layer, sub)
     local k = {}
     for i, part in ipairs({ { 0, 0.25 }, { 0.495, 0.505 }, { 0.75, 1 } }) do
@@ -322,6 +372,45 @@ function I.Sunk(owner, region)
         Shade("TOPLEFT", "TOPRIGHT", nil, 6, "VERTICAL"), Shade("TOPLEFT", "BOTTOMLEFT", 4, nil, "HORIZONTAL", true),
     }
     return s
+end
+
+-- (2026-12-08, the user's pick B of /workspace/settings-heads-sheet.png: "a
+-- engraved row, not as deep as the option wells") a lane cut in the plate,
+-- shallower than I.Sunk: a faint dark floor, a short shade under its top
+-- edge, its top and left cut dark, its foot and right lit. Returns its
+-- textures (l.Show(on) for them all).
+function I.Lane(owner, region, layer, sub)
+    local l = {}
+    layer, sub = layer or "BACKGROUND", sub or -4
+    local function Add(t) l[#l + 1] = t; return t end
+    local floor = Add(Tex(owner, layer, sub))
+    floor:SetAllPoints(region)
+    floor:SetColorTexture(0.04, 0.035, 0.035, 0.17)
+    local function Edge(a, b, w, h, c, s)
+        local t = Add(Tex(owner, layer, sub + (s or 2)))
+        t:SetPoint(a, region, a)
+        t:SetPoint(b, region, b)
+        if w then t:SetWidth(w) else t:SetHeight(h) end
+        t:SetColorTexture(c[1], c[2], c[3], c[4])
+        return t
+    end
+    local function Shade(a, b, w, h, dir, alpha, back)
+        local t = Edge(a, b, w, h, { 0, 0, 0, alpha }, 1)
+        if t.SetGradient and CreateColor then
+            t:SetColorTexture(1, 1, 1, 1)
+            local dark, clear = CreateColor(0, 0, 0, alpha), CreateColor(0, 0, 0, 0)
+            if back then t:SetGradient(dir, dark, clear) else t:SetGradient(dir, clear, dark) end
+        end
+        return t
+    end
+    Shade("TOPLEFT", "TOPRIGHT", nil, 3, "VERTICAL", 0.31)
+    Shade("TOPLEFT", "BOTTOMLEFT", 2, nil, "HORIZONTAL", 0.17, true)
+    Edge("TOPLEFT", "TOPRIGHT", nil, 1, { 0, 0, 0, 0.5 })
+    Edge("TOPLEFT", "BOTTOMLEFT", 1, nil, { 0, 0, 0, 0.38 })
+    Edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 1, { 1, 0.93, 0.78, 0.11 })
+    Edge("TOPRIGHT", "BOTTOMRIGHT", 1, nil, { 1, 0.93, 0.78, 0.07 })
+    function l.Show(on) for _, t in ipairs(l) do t:SetShown(on) end end
+    return l
 end
 
 function I.Socket(owner, region, layer, sub)

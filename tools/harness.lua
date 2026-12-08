@@ -6587,6 +6587,33 @@ if barPass then
         print("window scale", "1.2: " .. scaled, "9: " .. big, "1: " .. size() .. " at " .. tl(),
             "point=" .. table.concat(ns.db.optionsPoint or {}, ","))
     end)()
+    -- (2026-12-08, the user's) every section starts folded and the window
+    -- keeps which are open (optionsOpen), so a reload brings them back
+    -- open; the survey below opens them all, as a player would, to see
+    -- their rows
+    ;(function()
+        local n, shut, keys = 0, 0, {}
+        for _, f in pairs(ns.optionPages) do
+            for _, s in ipairs(f.sections or {}) do
+                if s.foldKey then
+                    n = n + 1
+                    if s.folded then shut = shut + 1 end
+                    keys[#keys + 1] = s
+                end
+            end
+        end
+        print("options.fold default", "sections=" .. n, "folded=" .. shut, "saved=" .. tostring(ns.db.optionsOpen))
+        for _, s in ipairs(keys) do ns.OptionsFold(s, false) end
+        local kept = 0
+        for _ in pairs(ns.db.optionsOpen or {}) do kept = kept + 1 end
+        local seen, twins = {}, {}
+        for _, s in ipairs(keys) do
+            if seen[s.foldKey] then twins[#twins + 1] = s.foldKey end
+            seen[s.foldKey] = true
+        end
+        table.sort(twins)
+        print("options.fold all opened", "kept open=" .. kept, "shared keys=" .. table.concat(twins, "; "))
+    end)()
     local function lit(list, on)
         local o = {}
         for _, x in ipairs(list) do
@@ -7094,7 +7121,7 @@ if barPass then
         for _, r in ipairs(sec.rows) do if r.control.shown ~= false then rows = rows + 1 end end
         print("options.fold", sec.title.text, "open h=" .. open, "folded h=" .. sec.h, "rows shown=" .. rows,
             "sum=" .. tostring(sec.sum.text), "caret=" .. string.format("%.2f", sec.caret.rotation or 0),
-            "saved=" .. tostring(ns.db.optionsFolded and ns.db.optionsFolded[sec.foldKey]))
+            "open kept=" .. tostring(ns.db.optionsOpen and ns.db.optionsOpen[sec.foldKey]))
         local chip, names = nil, {}
         for _, b in ipairs(f.chips or {}) do
             if b.shown ~= false then table.insert(names, b.text.text) end
@@ -7122,7 +7149,7 @@ if barPass then
         chip.scripts.OnClick(chip)
         print("options.chip click", chip.text.text, "peek=" .. tostring(sec.peek), "h=" .. sec.h,
             "scroll=" .. win.scroll:GetVerticalScroll(), "top=" .. tostring(sec.top),
-            "saved=" .. tostring(ns.db.optionsFolded[sec.foldKey]))
+            "open kept=" .. tostring(ns.db.optionsOpen[sec.foldKey]))
         ns.OpenOptions("general")
         ns.OpenOptions("shared/visibility")
         print("options.fold kept", "h=" .. sec.h, "peek=" .. tostring(sec.peek))
@@ -7133,7 +7160,7 @@ if barPass then
         ns.OpenOptions("shared/visibility")
         print("options.fold after search", "h=" .. sec.h, "home=" .. tostring(sec:GetParent() == f))
         ns.OptionsFold(sec, false)
-        print("options.fold open again", "h=" .. sec.h, "saved=" .. tostring(ns.db.optionsFolded))
+        print("options.fold open again", "h=" .. sec.h, "open kept=" .. tostring(ns.db.optionsOpen[sec.foldKey]))
         -- a page of one or two sections has no chips
         ns.OpenOptions("shared/minimap")
         local mf = ns.optionPages["shared/minimap"]
@@ -7645,9 +7672,9 @@ if barPass then
         for _, s in ipairs(mods.sections) do if s.cat == ns.L["Interface"] then interface = s end end
         ns.OptionsFold(interface, true)
         print("options.modules Interface folded", "shown=" .. shownSecs(),
-            "saved=" .. tostring(ns.db.optionsFolded and ns.db.optionsFolded[interface.foldKey]))
+            "open kept=" .. tostring(ns.db.optionsOpen and ns.db.optionsOpen[interface.foldKey]))
         ns.OptionsFold(interface, false)
-        print("options.modules Interface open", "saved=" .. tostring(ns.db.optionsFolded))
+        print("options.modules Interface open", "open kept=" .. tostring(ns.db.optionsOpen[interface.foldKey]))
         cards("all on")
         page.settings.side:Set(false)
         cards("side off")
@@ -7871,15 +7898,29 @@ if barPass then
         keys("position")
         -- the window's head: its name, the version, a close that goes red
         -- under the pointer; the head is the grip
+        -- (iron: the plate, the band, the medallion; the cross a seated
+        -- key, its highlight the key's own, its glyph lit under the pointer)
         local x = win.closeX
         local function tint(t) return t.vertex and string.format("%.2f", t.vertex[1]) or "-" end
-        local rest = "lit=" .. tostring(x.lit.shown) .. " glyph=" .. tint(x.glyph)
+        local rest = "glyph=" .. tint(x.glyph)
         x.scripts.OnEnter(x)
-        local over = "lit=" .. tostring(x.lit.shown) .. " glyph=" .. tint(x.glyph)
+        local over = "glyph=" .. tint(x.glyph)
         x.scripts.OnLeave(x)
         print("options.head", win.title.text, win.version.text, "bar=" .. win.titleBox.h,
             "close=" .. x.w .. "x" .. x.h, "rest " .. rest, "over " .. over,
-            "left lit=" .. tostring(x.lit.shown), "grip=" .. tostring(win.titleBox.scripts.OnDragStart ~= nil))
+            "left " .. tint(x.glyph), "grip=" .. tostring(win.titleBox.scripts.OnDragStart ~= nil))
+        local g = win.corner
+        print("options.iron", "plate=" .. tostring(win.plate ~= nil), "band=" .. tostring(win.band ~= nil),
+            "medal=" .. tostring(win.medal and win.medal.w), "seat=" .. tostring(x.ironSeat ~= nil),
+            "key=" .. tostring(x.ironKey ~= nil and #x.ironKey), "lit=" .. tostring(x.ironLit ~= nil),
+            "foot=" .. tostring(win.foot and win.foot.h), "pits=" .. tostring(g and g.pits and #g.pits),
+            "keyed=" .. tostring(win.footButton.ironKey ~= nil),
+            "side well=" .. tostring(win.side and win.side.sunk and win.side.sunk.ink ~= nil))
+        -- (pick B of the headings) the page header's plaque and each
+        -- section's heading: lanes, shallower than the wells
+        local f = win.finds and win.finds.head
+        print("options.lanes", "search plaque=" .. tostring(f and f.lane and #f.lane),
+            "floor=" .. string.format("%.2f", f.lane[1].color[4]))
         -- the sidebar: an item lifts under the pointer, the lit one doesn't;
         -- a heading brightens
         ns.OpenOptions("console/bar")

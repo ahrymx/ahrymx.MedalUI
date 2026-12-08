@@ -2541,40 +2541,12 @@ function ns.Window(spec)
             -- a triangle, each dark with a lit lip under it; gold under the
             -- pointer
             for _, t in ipairs({ grip:GetRegions() }) do Park(t) end
-            grip.pits = {}
-            local STEP_ = 4
-            for row = 0, 2 do
-                for col = 0, row do
-                    local x, y = -(col * STEP_ + 1), (2 - row) * STEP_ + 2
-                    local lip = grip:CreateTexture(nil, "ARTWORK", nil, 0)
-                    lip:SetSize(2, 2)
-                    lip:SetPoint("BOTTOMRIGHT", x + 1, y - 1)
-                    lip:SetColorTexture(1, 0.94, 0.82, 0.16)
-                    local pit = grip:CreateTexture(nil, "ARTWORK", nil, 1)
-                    pit:SetSize(2, 2)
-                    pit:SetPoint("BOTTOMRIGHT", x, y)
-                    pit:SetColorTexture(0.02, 0.02, 0.02, 0.95)
-                    table.insert(grip.pits, { pit = pit, lip = lip })
-                end
-            end
-            local function Lit(on)
-                for _, p_ in ipairs(grip.pits) do
-                    if on then p_.lip:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.9)
-                    else p_.lip:SetColorTexture(1, 0.94, 0.82, 0.16) end
-                end
-            end
-            grip:HookScript("OnEnter", function() Lit(true) end)
-            grip:HookScript("OnLeave", function() Lit(false) end)
+            I.Pits(grip)
         end
         -- a key, lit under the pointer (the bags' Sort and cross)
         local function Keyed(b)
             if b.glow then Park(b.glow) end         -- the box's white wash: the key's own lights it
-            b.ironSeat = I.Seat(b, b)
-            b.ironKey = I.Key(b, b, "BACKGROUND")
-            local hl = I.Key(b, b, "HIGHLIGHT")
-            hl.SetBlendMode("ADD")
-            hl.SetAlpha(0.22)
-            b.ironLit = hl
+            I.Keyed(b)
         end
         -- the cross on the band, in from the rim
         function iron.Corner()

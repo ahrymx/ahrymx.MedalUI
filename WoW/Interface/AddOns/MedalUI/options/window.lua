@@ -24,7 +24,14 @@ local UI = ns.OptionsUI
 local C = UI.colors
 
 local W, H = 900, 600
-local SIDE_W, BAR_H, FOOT, EDGE = 200, 34, 40, 1 -- the sidebar; the window's head and footer; its edge
+-- (2026-12-08, the user's pick B of /workspace/settings-iron-sheet.png:
+-- "start making the /mui menu follow the new metallic style") in the iron
+-- of the bags and the iron windows (inventory/iron.lua): the window a
+-- plate, its head the band with the medallion over the corner, the cross a
+-- seated key; the sidebar's words cut in the plate, the page shown a raised
+-- key; each section's rows sunk in ink of their own under its heading on
+-- the iron; the foot a slim plate, its buttons seated keys, the pit grip
+local SIDE_W, BAR_H, FOOT, EDGE = 200, 40, 34, 10 -- the sidebar; the head and footer; in from the plate's edge
 local HEAD_TOP, RIGHT = EDGE + BAR_H, 16         -- a page's header: its top, and its right margin
 local SEC_GAP, CARD_PAD, BAND_H = 8, 12, 28
 local ROW_GAP = 4                       -- between a card's rows
@@ -38,10 +45,84 @@ local CARD_H, CARD_GAP = 44, 8
 local X = EDGE + SIDE_W + 18            -- the body's left
 local HEAD_X = EDGE + SIDE_W            -- the header's rails' left, against the sidebar
 local PAD = X - HEAD_X                  -- the rails' words in line with the body
+-- (2026-12-08, the user's pick B of /workspace/settings-heads-sheet.png)
+-- the header's plaque: a lane cut in the plate over it, in line with the
+-- sections' heading lanes (the page's width, 2 in from each side)
+local LANE_L, LANE_R = PAD + 3, RIGHT + 13 - EDGE
 local GREEN = { 0.42, 0.78, 0.36 }
 local SCALE_MIN, SCALE_MAX = 0.7, 1.6   -- the window's scale (optionsScale; and the screen's size)
 local H_MIN = 480                       -- the shortest the grip makes it
 local GRIP = 14                         -- the grip in its bottom right corner
+local I = ns.iron
+local ROUND = ns.media .. "strips\\round"
+local MEDAL, NUDGE = 46, 3              -- the head's medallion, up and out over the corner (the bags')
+local GOLD_L = ns.gold.light            -- the iron's gold
+local CUT = { 0.8, 0.77, 0.67 }         -- engraved words on a key (the shell's IRON_DIM)
+local GLOW = ns.media .. "character\\glow"
+
+-- a line cut in the iron or the ink, across owner at y down from its top
+-- (or anchored after): dark, a faint lit lip under it
+local function Cut(owner, layer, sub)
+    local f = CreateFrame("Frame", nil, owner)
+    f:SetHeight(2)
+    local dark = f:CreateTexture(nil, layer or "ARTWORK", nil, sub or 0)
+    dark:SetColorTexture(0, 0, 0, 0.6)
+    dark:SetPoint("TOPLEFT")
+    dark:SetPoint("TOPRIGHT")
+    dark:SetHeight(1)
+    local lit = f:CreateTexture(nil, layer or "ARTWORK", nil, sub or 0)
+    lit:SetColorTexture(1, 0.95, 0.85, 0.08)
+    lit:SetPoint("BOTTOMLEFT")
+    lit:SetPoint("BOTTOMRIGHT")
+    lit:SetHeight(1)
+    f.dark, f.lit = dark, lit
+    return f
+end
+
+-- the held glow: a soft gold light under a word or a key, added (hidden)
+local function Glow(owner, sub)
+    local t = owner:CreateTexture(nil, "BACKGROUND", nil, sub or 4)
+    t:SetTexture(GLOW)
+    t:SetBlendMode("ADD")
+    t:SetVertexColor(GOLD_L[1], GOLD_L[2], GOLD_L[3], 0.34)
+    t:Hide()
+    return t
+end
+
+-- a button (UI.Button's: its states, its press) as a seated iron key: its
+-- box and edge gone, its words cut; primary (the footer's Reload UI while
+-- a reload waits) its words gold, the held glow under them
+local function IronKey(b)
+    b.bg:SetAlpha(0)
+    for _, t in ipairs(b.edge) do t:SetAlpha(0) end
+    I.Keyed(b)
+    I.Cut(b.text)
+    b.held = Glow(b)
+    b.held:SetPoint("CENTER")
+    b.held:SetSize(b:GetWidth() + 12, math.max(8, b:GetHeight() - 6))
+    local show = b.Show_
+    function b:Show_(state)
+        show(self, state)
+        local primary = self.style == "primary"
+        local c = self.off and C.dim or primary and GOLD_L or state == "rest" and CUT or C.text
+        self.text:SetTextColor(c[1], c[2], c[3])
+        self.held:SetShown(primary and not self.off)
+    end
+    b:Show_(b.state or "rest")
+    return b
+end
+
+-- a section's rows sunk in ink of their own, under its heading (pick B):
+-- the well a frame at the section's own level (its rows over it), shown
+-- while it is open
+local function Sunk(s)
+    local w = CreateFrame("Frame", nil, s)
+    w:SetPoint("TOPLEFT", 2, -BAND_H)
+    w:SetPoint("BOTTOMRIGHT", -2, 2)
+    w:SetFrameLevel(s:GetFrameLevel())
+    w.sunk = I.Sunk(w, w)
+    return w
+end
 
 local pages        -- pages.lua's, built at login
 local categories
@@ -230,9 +311,10 @@ local function Chips(f)
     local on = #shown >= 3
     local y = -(TAB_H + INDEX_H / 2)
     head.index:SetShown(on)
-    head.indexRule:SetShown(on)
+    head.indexRule:SetShown(false)      -- (the plaque's own foot)
+    head.rule:SetShown(on)
     head:SetHeight(TAB_H + (on and INDEX_H or 0))
-    local x = PAD
+    local x = PAD + 12
     local room = head:GetWidth()
     if not room or room <= 0 then room = W - HEAD_X - EDGE end
     room = room - (RIGHT - EDGE)
@@ -262,12 +344,12 @@ local function Chips(f)
         if not b then
             b = CreateFrame("Button", nil, head)
             b:SetHeight(INDEX_H - 4)
-            b.text = UI.Plain(b, 12, C.dim)
+            b.text = I.Engrave(UI.Plain(b, 13, C.dim))
             b.text:SetPoint("CENTER", 0, 0)
-            b.under = UI.Fill(b, "ARTWORK", C.gold)
-            b.under:SetHeight(2)
-            b.under:SetPoint("BOTTOMLEFT", 0, 0)
-            b.under:SetPoint("BOTTOMRIGHT", 0, 0)
+            -- (iron: the lit one's held glow, not a gold line under it)
+            b.under = Glow(b)
+            b.under:SetPoint("TOPLEFT", -14, 1)
+            b.under:SetPoint("BOTTOMRIGHT", 14, -1)
             -- the diamond after it: a small square, turned
             b.dot = UI.Fill(head, "ARTWORK", C.goldDark)
             b.dot:SetSize(4, 4)
@@ -299,7 +381,7 @@ local function Chips(f)
     if rest > 0 and not head.rest then
         local r = CreateFrame("Button", nil, head)
         r:SetHeight(INDEX_H - 4)
-        r.text = UI.Plain(r, 12, C.gold)
+        r.text = I.Engrave(UI.Plain(r, 12, C.gold))
         r.text:SetPoint("CENTER", 0, 0)
         r:SetScript("OnClick", function(self)
             local choices = {}
@@ -344,7 +426,7 @@ function ns.LightChips()
     end
     for _, b in ipairs(f.chips) do
         local on = b == lit
-        local t = on and C.goldBright or C.dim
+        local t = on and GOLD_L or C.dim
         b.text:SetTextColor(t[1], t[2], t[3])
         b.under:SetShown(on)
     end
@@ -353,7 +435,7 @@ end
 -- The tabs shown: each sheet with a section of the variant shown, left to
 -- right; the one shown cut into the page under it, gilded along its top.
 local function Strip(f)
-    local x = PAD - 6
+    local x = PAD + 4
     for _, b in ipairs(f.tabs or { f.head.only }) do
         local any = b == f.head.only
         for _, sec in ipairs(f.sections) do
@@ -370,7 +452,7 @@ local function Strip(f)
         b.foot:SetShown(on)
         b.cut:SetShown(on)
         for _, e in ipairs(b.sides) do e:SetShown(on) end
-        local c = on and C.goldBright or C.dim
+        local c = on and GOLD_L or C.dim
         b.text:SetTextColor(c[1], c[2], c[3])
     end
     Chips(f)
@@ -388,19 +470,21 @@ local function Header(f, content, path, page, tab)
     head:SetPoint("TOPLEFT", window, "TOPLEFT", HEAD_X, -HEAD_TOP)
     head:SetPoint("TOPRIGHT", window, "TOPRIGHT", -EDGE, -HEAD_TOP)
     head:SetHeight(HEAD_H)
-    local rail = UI.Fill(head, "BACKGROUND", C.chrome, 1)
-    rail:SetPoint("TOPLEFT", 0, 0)
-    rail:SetPoint("TOPRIGHT", 0, 0)
-    rail:SetHeight(TAB_H)
-    head.index = UI.Fill(head, "BACKGROUND", C.raised, 1)
+    -- (iron, pick B) one plaque cut in the plate under both rails, the
+    -- tabs on its upper step and the index on its lower, a cut between
+    head.plaque = CreateFrame("Frame", nil, head)
+    head.plaque:SetPoint("TOPLEFT", LANE_L, 0)
+    head.plaque:SetPoint("BOTTOMRIGHT", -LANE_R, 0)
+    head.lane = I.Lane(head, head.plaque)
+    head.index = head:CreateTexture(nil, "BACKGROUND")
+    head.index:SetColorTexture(0, 0, 0, 0)
     head.index:SetPoint("TOPLEFT", 0, -TAB_H)
     head.index:SetPoint("TOPRIGHT", 0, -TAB_H)
     head.index:SetHeight(INDEX_H)
     head.index:Hide()
-    head.indexRule = UI.Fill(head, "BORDER", C.line)
-    head.indexRule:SetHeight(1)
-    head.indexRule:SetPoint("TOPLEFT", 0, -(TAB_H + INDEX_H - 1))
-    head.indexRule:SetPoint("TOPRIGHT", 0, -(TAB_H + INDEX_H - 1))
+    head.indexRule = Cut(head)
+    head.indexRule:SetPoint("TOPLEFT", 0, -(TAB_H + INDEX_H - 2))
+    head.indexRule:SetPoint("TOPRIGHT", 0, -(TAB_H + INDEX_H - 2))
     head.indexRule:Hide()
     local at = place[path]
     head.name = at and ItemName(at.item) or (tab and tab.name or page.name)
@@ -421,28 +505,22 @@ local function Header(f, content, path, page, tab)
         b.sheet, b.name = id, name
         -- down to the rail's foot, over its hairline: the shown one opens into the page
         b:SetHeight(TAB_H - 4)
-        b.lift = UI.Fill(b, "BACKGROUND", C.lift, 2)
-        b.lift:SetAllPoints()
+        -- (iron: its name cut in the plate, larger; the shown one gold,
+        -- a gold line under its name; another brightens under the pointer)
+        b.lift = b:CreateTexture(nil, "BACKGROUND")
+        b.lift:SetColorTexture(0, 0, 0, 0)
         b.lift:Hide()
-        b.cut = UI.Fill(b, "BACKGROUND", C.page, 1)
-        b.cut:SetAllPoints()
+        b.cut = b:CreateTexture(nil, "BACKGROUND")
+        b.cut:SetColorTexture(0, 0, 0, 0)
         b.sides = {}
-        for i, edge in ipairs({ "LEFT", "RIGHT" }) do
-            local e = UI.Fill(b, "BORDER", C.lineStrong)
-            e:SetWidth(1)
-            e:SetPoint("TOP" .. edge, 0, 0)
-            e:SetPoint("BOTTOM" .. edge, 0, 0)
-            b.sides[i] = e
-        end
-        b.text = UI.Serif(b, 12.5, C.dim)
+        b.text = I.Engrave(UI.Serif(b, 15, C.dim))
         b.text:SetPoint("CENTER", 0, 0)
         b.text:SetText(name)
         b:SetWidth(math.ceil(b.text:GetStringWidth()) + 28)
-        -- the shown tab's gilt edge, along its top
-        b.foot = UI.Fill(b, "OVERLAY", C.gold)
-        b.foot:SetHeight(2)
-        b.foot:SetPoint("TOPLEFT", 0, 0)
-        b.foot:SetPoint("TOPRIGHT", 0, 0)
+        b.foot = UI.Fill(b, "OVERLAY", GOLD_L)
+        b.foot:SetHeight(1)
+        b.foot:SetPoint("TOPLEFT", b.text, "BOTTOMLEFT", 0, -2)
+        b.foot:SetPoint("TOPRIGHT", b.text, "BOTTOMRIGHT", 0, -2)
         return b
     end
     if not f.sheets then
@@ -489,7 +567,7 @@ local function Header(f, content, path, page, tab)
     if more then
         local q = CreateFrame("Button", nil, head)
         q:SetSize(22, 16)
-        q.text = UI.Plain(q, 12, C.gold)
+        q.text = I.Engrave(UI.Plain(q, 12, C.gold))
         q.text:SetPoint("CENTER", 0, 0)
         q.text:SetText("(?)")
         q.tip = more
@@ -511,15 +589,16 @@ local function Header(f, content, path, page, tab)
         if last then
             c:SetPoint("RIGHT", last, "LEFT", -10, 0)
         else
-            c:SetPoint("RIGHT", head, "TOPRIGHT", -(RIGHT - EDGE), -(TAB_H / 2 + 2))
+            c:SetPoint("RIGHT", head, "TOPRIGHT", -(LANE_R + 8), -(TAB_H / 2 + 2))
         end
         last = c
     end
-    -- the rail's foot, which the shown tab stands over
-    local rule = UI.Fill(head, "BORDER", C.lineStrong)
-    rule:SetHeight(1)
-    rule:SetPoint("TOPLEFT", 0, -(TAB_H - 1))
-    rule:SetPoint("TOPRIGHT", 0, -(TAB_H - 1))
+    -- between the plaque's steps, under the tabs: a line cut across it
+    -- (shown with the index)
+    local rule = Cut(head)
+    rule:SetPoint("TOPLEFT", LANE_L + 6, -(TAB_H - 1))
+    rule:SetPoint("TOPRIGHT", -(LANE_R + 6), -(TAB_H - 1))
+    rule:Hide()
     head.rule = rule
     head:Hide()
     f.head = head
@@ -550,9 +629,10 @@ end
 -- ------------------------------------------------------------ folding
 -- (2026-11-25, the user's pick C of the "Settings" mockups) a section
 -- folds to its heading: a click on the heading (its caret at the left)
--- folds or opens it, and the window keeps which are folded
--- (optionsFolded, by page and title). A link, a chip or a search opens
--- one for that look only (peek), never saving it.
+-- folds or opens it. (2026-12-08, the user: "have sections collapsed by
+-- default, remember which are open") each starts folded; the window keeps
+-- which are open (optionsOpen, by page and title), across reloads. A link,
+-- a chip or a search opens one for that look only (peek), never saving it.
 local function Shut(s) return s.folded and not s.peek end
 
 local function Refold(s)
@@ -567,9 +647,9 @@ end
 
 local function FoldSection(s, on)
     s.folded, s.peek = on and true or false, nil
-    local saved = type(ns.db.optionsFolded) == "table" and ns.db.optionsFolded or {}
-    saved[s.foldKey] = on and true or nil
-    ns.db.optionsFolded = next(saved) and saved or false
+    local saved = type(ns.db.optionsOpen) == "table" and ns.db.optionsOpen or {}
+    saved[s.foldKey] = not on and true or nil
+    ns.db.optionsOpen = next(saved) and saved or false
     Refold(s)
 end
 ns.OptionsFold = FoldSection
@@ -578,8 +658,8 @@ ns.OptionsFold = FoldSection
 -- whatever sits at its right, room wide)
 local function Folds(s, key, room)
     s.foldKey = key
-    local saved = ns.db.optionsFolded
-    s.folded = type(saved) == "table" and saved[key] and true or false
+    local saved = ns.db.optionsOpen
+    s.folded = not (type(saved) == "table" and saved[key])
     s.caret = s:CreateTexture(nil, "OVERLAY")
     s.caret:SetTexture(ns.media .. "strips\\chevron-down")
     s.caret:SetSize(12, 12)
@@ -632,26 +712,26 @@ local function Section(f, group, width, path, sheet)
     s.chipName = tostring(group.title or ""):match("^(.-):") or group.title
     local inset = CARD_PAD
     width = width - 2 * inset
-    UI.Fill(s, "BACKGROUND", C.raised, 1):SetAllPoints()
-    local band = UI.Fill(s, "BACKGROUND", C.raised, 2)
-    band:SetPoint("TOPLEFT", 1, -1)
-    band:SetPoint("TOPRIGHT", -1, -1)
-    band:SetHeight(BAND_H - 1)
+    -- (iron, pick B) its heading a lane cut in the plate, its rows sunk in
+    -- ink of their own straight under it (s.rule, shown while it is open)
+    local band = CreateFrame("Frame", nil, s)
+    band:SetPoint("TOPLEFT", 2, 0)
+    band:SetPoint("TOPRIGHT", -2, 0)
+    band:SetHeight(BAND_H)
+    band.lane = I.Lane(s, band)
     s.band = band
-    s.edge = UI.Outline(s, "BORDER", C.line, 0)
     s.accent = UI.Fill(s, "OVERLAY", C.goldBright)
     s.accent:SetWidth(2)
-    s.accent:SetPoint("TOPLEFT", 1, -1)
-    s.accent:SetPoint("BOTTOMLEFT", 1, 1)
+    s.accent:SetPoint("TOPLEFT", 5, -(BAND_H + 3))
+    s.accent:SetPoint("BOTTOMLEFT", 5, 5)
     s.accent:Hide()
-    -- one line: a single choice (that fits beside its title) or button
-    local only = #group.items == 1 and group.items[1]
-    local inline = only and not group.switch and not group.tip and not only.beside and not only.hide
-        and (only.kind == "button" or only.kind == "choice" and not (only.key and ns.SharedOf(only.key)))
-    s.title = UI.Serif(s, 13, C.text)
+    -- (2026-12-08, the user: "I want every header to have its options
+    -- underneath in a well") no section is one line, its control in its
+    -- heading: a single choice or button is a row in the well too
+    s.title = I.Engrave(UI.Serif(s, 13, GOLD_L))
     s.title:SetWordWrap(false)
     s.title:SetJustifyH("LEFT")
-    s.title:SetPoint("LEFT", s, "TOPLEFT", inline and inset or inset + 14, -BAND_H / 2)
+    s.title:SetPoint("LEFT", s, "TOPLEFT", inset + 14, -BAND_H / 2)
     s.title:SetText(group.title)
     s.titleW = math.ceil(s.title:GetStringWidth() or 0)
     if group.chip then
@@ -660,17 +740,13 @@ local function Section(f, group, width, path, sheet)
         chip:SetHeight(14)
         chip:SetPoint("LEFT", s.title, "RIGHT", 8, 0)
         UI.Outline(chip, "BORDER", shared and C.lineStrong or { C.gold[1], C.gold[2], C.gold[3], 0.45 }, 0)
-        chip.text = UI.Plain(chip, 10, shared and C.dim or C.gold)
+        chip.text = I.Engrave(UI.Plain(chip, 10, shared and C.dim or C.gold))
         chip.text:SetPoint("CENTER", 0, 0)
         chip.text:SetText(group.chip)
         chip:SetWidth(math.ceil(chip.text:GetStringWidth()) + 10)
         s.chip = chip
     end
-    local rule = UI.Fill(s, "ARTWORK", C.line)
-    rule:SetHeight(1)
-    rule:SetPoint("TOPLEFT", 1, -BAND_H)
-    rule:SetPoint("TOPRIGHT", -1, -BAND_H)
-    s.rule = rule
+    s.rule = Sunk(s)
     local where = Where(path, group.title, sheet)
     local right = inset     -- the heading's room taken at the right
     if group.switch then
@@ -688,47 +764,17 @@ local function Section(f, group, width, path, sheet)
         table.insert(index, { label = group.switch.label, path = path, section = s, control = w, where = where })
     end
     s.right = right
-    s.sum = UI.Plain(s, 11, C.faint)
+    s.sum = I.Engrave(UI.Plain(s, 11, C.faint))
     s.sum:SetWordWrap(false)
     s.sum:SetPoint("RIGHT", s, "TOPRIGHT", -right, -BAND_H / 2)
     table.insert(index, { label = group.title, path = path, section = s, where = Where(path, nil, sheet) })
     s.rows = {}
-    if inline then
-        -- the control in the heading, at its right; its label is the title
-        -- (a choice as its list, never side by side answers: one line)
-        local c
-        if only.kind == "choice" then
-            c = UI.Choice(s, only, width, true)
-            c.needs, c.always, c.can = only.needs, only.always, only.can
-            if only.key then controls[only.key] = c end
-        else
-            c = Control(s, only, width, true)
-        end
-        if c.stacked then
-            inline = false
-            c:Hide()
-            c:SetParent(nil)
-        else
-            table.insert(f.controls, c)
-            if c.label and only.kind == "choice" then c.label:Hide() end
-            if c.line then c.line:Hide() end
-            c:ClearAllPoints()
-            if only.kind == "choice" then
-                c:SetHeight(BAND_H)
-                c:SetPoint("TOPLEFT", inset, 0)
-            else
-                c:SetPoint("RIGHT", s, "TOPRIGHT", -inset, -BAND_H / 2)
-            end
-            s.inline = c
-            if only.label then
-                table.insert(index, { label = only.label, path = path, section = s, control = c, where = where })
-            end
-        end
-    end
-    s.isInline = inline and true or false
-    if not inline then Folds(s, path .. "|" .. tostring(group.title), right) end
+    -- (its sheet and variant too, where it has them: a title can be on two)
+    local where_ = (group.sheet and ("|" .. tostring(group.sheet)) or "")
+        .. (group.variant and ("/" .. tostring(group.variant)) or "")
+    Folds(s, path .. "|" .. tostring(group.title) .. where_, right)
     local y = -BAND_H - 10
-    if group.tip and not inline then
+    if group.tip then
         local tip = UI.Plain(s, 11, C.dim)
         tip:SetPoint("TOPLEFT", inset, y)
         tip:SetWidth(width)
@@ -738,7 +784,7 @@ local function Section(f, group, width, path, sheet)
         y = y - math.ceil(tip:GetStringHeight()) - 8
     end
     local top = y
-    for i, spec in ipairs(inline and {} or group.items) do
+    for i, spec in ipairs(group.items) do
         local c = Control(s, spec, width, true)
         table.insert(f.controls, c)
         local r = { control = c }
@@ -766,11 +812,10 @@ local function Section(f, group, width, path, sheet)
             c.lift:Hide()
         end
         if i > 1 then
-            local hair = c:CreateTexture(nil, "BACKGROUND")
-            UI.Paint(hair, C.line)
-            hair:SetHeight(1)
-            hair:SetPoint("BOTTOMLEFT", c, "TOPLEFT", -(inset - 1), ROW_GAP / 2)
-            hair:SetPoint("BOTTOMRIGHT", c, "TOPRIGHT", inset - 1, ROW_GAP / 2)
+            -- a line cut in the ink between rows
+            local hair = Cut(c, "BACKGROUND")
+            hair:SetPoint("BOTTOMLEFT", c, "TOPLEFT", -(inset - 6), ROW_GAP / 2 - 1)
+            hair:SetPoint("BOTTOMRIGHT", c, "TOPRIGHT", inset - 6, ROW_GAP / 2 - 1)
         end
         table.insert(s.rows, r)
         -- a grid's rows are found by their names
@@ -786,12 +831,9 @@ local function Section(f, group, width, path, sheet)
     -- and how many options; open, how many (none beside a switch). The
     -- title gives way to it, ending in "...".
     function s:Summary()
-        local room = s:GetWidth() - (self.isInline and inset or inset + 14) - self.right - 8
+        local room = s:GetWidth() - (inset + 14) - self.right - 8
         local text = ""
-        if self.isInline then
-            local c = self.inline
-            room = room - (c.button and c.button:GetWidth() or c:GetWidth()) - 8
-        else
+        do
             local n, first = 0, nil
             for _, r in ipairs(self.rows) do
                 local c = r.control
@@ -834,12 +876,12 @@ local function Section(f, group, width, path, sheet)
             end
         end
         if self.tip then self.tip:SetShown(not shut) end
-        self.rule:SetShown(not shut and not self.isInline)
+        self.rule:SetShown(not shut)
         Caret(self)
-        if shut or self.isInline then
+        if shut then
             self:SetHeight(BAND_H)
         else
-            self:SetHeight(-ry + 4)
+            self:SetHeight(-ry + 6)
         end
         self:Summary()
     end
@@ -942,18 +984,23 @@ local function Card(parent, content, path, width, names)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(width, CARD_H)
     b.path, b.needs, b.content = path, m and m.needs, content
-    UI.Fill(b, "BACKGROUND", C.raised, 1):SetAllPoints()
+    -- (iron) a well of its own in the ink, a step lighter inside
+    b.well = I.Well(b, b, "BACKGROUND", 0)
+    b.well[5]:Hide()
+    local face = UI.Fill(b, "BACKGROUND", C.raised, 1)
+    face:SetPoint("TOPLEFT", 3, -3)
+    face:SetPoint("BOTTOMRIGHT", -3, 3)
     b.lift = UI.Fill(b, "BACKGROUND", C.lift, 2)
-    b.lift:SetAllPoints()
+    b.lift:SetPoint("TOPLEFT", 3, -3)
+    b.lift:SetPoint("BOTTOMRIGHT", -3, 3)
     b.lift:Hide()
-    b.edge = UI.Outline(b, "BORDER", C.line, 0)
     -- a gold bar down its left while it is on
     b.bar = UI.Fill(b, "ARTWORK", C.goldBright, 4)
     b.bar:SetWidth(2)
-    b.bar:SetPoint("TOPLEFT", 1, -1)
-    b.bar:SetPoint("BOTTOMLEFT", 1, 1)
+    b.bar:SetPoint("TOPLEFT", 3, -3)
+    b.bar:SetPoint("BOTTOMLEFT", 3, 3)
     b.ring, _, b.glyph = UI.Medallion(b, content.glyph, 24, 0)
-    b.name = UI.Serif(b, 13, C.gold)
+    b.name = I.Engrave(UI.Serif(b, 13, C.gold))
     b.name:SetPoint("TOPLEFT", 50, -7)
     b.name:SetText(m and CardName(content) or content.name)
     -- the tag: Forever, what it needs, or the addon's state
@@ -970,7 +1017,7 @@ local function Card(parent, content, path, width, names)
         tag:SetShown(text ~= nil)
     end
     Tag(content.forever and Tr["Forever"] or b.needs and format(Tr["Needs %s"], names[b.needs] or b.needs) or nil)
-    b.blurb = UI.Plain(b, 11, C.dim)
+    b.blurb = I.Engrave(UI.Plain(b, 11, C.dim))
     b.blurb:SetPoint("BOTTOMLEFT", 50, 7)
     b.blurb:SetPoint("RIGHT", b, "RIGHT", -(UI.SWITCH_W + 18), 0)
     b.blurb:SetJustifyH("LEFT")
@@ -1070,33 +1117,37 @@ local function Modules(content, path, page, width)
             local s = CreateFrame("Frame", nil, f)
             s:SetWidth(width)
             s.home, s.path, s.chipName, s.cat = f, path, cat.name, cat.name
-            s.band = UI.Fill(s, "BACKGROUND", C.raised, 1)
-            s.band:SetPoint("TOPLEFT", 0, 0)
-            s.band:SetPoint("TOPRIGHT", 0, 0)
+            -- (iron, pick B) its heading cut in the plate, its cards in a
+            -- well of ink under it
+            s.band = CreateFrame("Frame", nil, s)
+            s.band:SetPoint("TOPLEFT", 2, 0)
+            s.band:SetPoint("TOPRIGHT", -2, 0)
             s.band:SetHeight(BAND_H)
-            UI.Outline(s, "BORDER", C.line, 0)
-            s.title = UI.Serif(s, 13, C.text)
+            s.band.lane = I.Lane(s, s.band)
+            s.well = Sunk(s)
+            s.title = I.Engrave(UI.Serif(s, 13, GOLD_L))
             s.title:SetPoint("LEFT", s, "TOPLEFT", CARD_PAD + 14, -BAND_H / 2)
             s.title:SetText(cat.name)
-            s.note = UI.Plain(s, 11, C.faint)
+            s.note = I.Engrave(UI.Plain(s, 11, C.faint))
             s.note:SetPoint("RIGHT", s, "TOPRIGHT", -CARD_PAD, -BAND_H / 2)
             s.note:SetText(cat.note or cat.scope or "")
             Folds(s, path .. "|" .. cat.name, 0)
             s.cards = {}
-            local sy = -BAND_H - CARD_GAP
+            local sy = -BAND_H - CARD_GAP - 2
             for n, part in ipairs(list) do
-                local card = Card(s, part[1], part[2], cardW - CARD_GAP, names)
+                local card = Card(s, part[1], part[2], cardW - CARD_GAP - 2, names)
                 local col = (n - 1) % 2
-                card:SetPoint("TOPLEFT", CARD_GAP + col * cardW, sy)
+                card:SetPoint("TOPLEFT", CARD_GAP + 2 + col * cardW, sy)
                 if col == 1 or n == #list then sy = sy - CARD_H - CARD_GAP end
                 table.insert(f.controls, card)
                 table.insert(f.cards, card)
                 table.insert(s.cards, card)
             end
-            s.open = -sy
+            s.open = -sy + 4
             function s:Rows()
                 local shut = Shut(self)
                 for _, card in ipairs(self.cards) do card:SetShown(not shut) end
+                self.well:SetShown(not shut)
                 Caret(self)
                 self:SetHeight(shut and BAND_H or self.open)
             end
@@ -1140,6 +1191,7 @@ end
 function Thumb()
     ns.LightChips()
     local range = scroll:GetVerticalScrollRange() or 0
+    for _, t in ipairs(thumb.channel) do t:SetShown(range > 0) end
     if range <= 0 then
         thumb:Hide()
         return
@@ -1242,7 +1294,7 @@ local function Nav()
                 first, last = first or r, r
             end
             local on = r.path == item
-            r.lit:SetShown(on)
+            r.Lit(on)
             r.lift:Hide()
             local c = on and C.goldBright or C.dim
             r.text:SetTextColor(c[1], c[2], c[3])
@@ -1271,7 +1323,7 @@ local function Head(cat)
     local h = CreateFrame("Button", nil, navChild)
     h:SetHeight(CAT_H)
     h.cat = cat
-    h.rule = ns.window.Hair(h, false, 0.5)
+    h.rule = Cut(h)
     h.rule:SetPoint("TOPLEFT", 8, 0)
     h.rule:SetPoint("TOPRIGHT", -8, 0)
     -- under the pointer, the line lifts (a folded one; the open one is lit)
@@ -1283,12 +1335,12 @@ local function Head(cat)
     h.glyph:SetTexture(ns.media .. "strips\\" .. (cat.glyph or "help"))
     h.glyph:SetSize(18, 18)
     h.glyph:SetPoint("LEFT", 6, 0)
-    h.text = UI.Serif(h, 15, C.text)
+    h.text = I.Engrave(UI.Serif(h, 15, C.text))
     h.text:SetText(cat.name)
     local scope = cat.scope or cat.note
     if scope then
         h.text:SetPoint("BOTTOMLEFT", h, "LEFT", 34, -1)
-        h.sub = UI.Plain(h, 9, C.faint)
+        h.sub = I.Engrave(UI.Plain(h, 9, C.faint))
         h.sub:SetPoint("TOPLEFT", h, "LEFT", 34, -3)
         h.sub:SetText(scope)
     else
@@ -1297,7 +1349,7 @@ local function Head(cat)
     h.pill = CreateFrame("Frame", nil, h)
     h.pill:SetHeight(15)
     h.pill:SetPoint("RIGHT", -12, 0)
-    h.sign = UI.Plain(h.pill, 11, C.faint)
+    h.sign = I.Engrave(UI.Plain(h.pill, 11, C.faint))
     h.sign:SetPoint("RIGHT", 0, 0)
     -- open, bright gold; under the pointer, lighter; else the text's colour
     function h:Paint(over)
@@ -1334,11 +1386,30 @@ local function Item(path)
     r.lift:SetPoint("TOPLEFT", 16, 0)
     r.lift:SetPoint("BOTTOMRIGHT", 0, 0)
     r.lift:Hide()
-    r.lit = UI.Fill(r, "BACKGROUND", C.lit, 2)
-    r.lit:SetPoint("TOPLEFT", 16, 0)
-    r.lit:SetPoint("BOTTOMRIGHT", 0, 0)
+    -- the page shown: a raised key, the held glow under its name (r.lit
+    -- says which; its art r.key and r.held)
+    r.lit = r:CreateTexture(nil, "BACKGROUND", nil, 2)
+    r.lit:SetColorTexture(0, 0, 0, 0)
+    r.lit:SetPoint("TOPLEFT", 20, -2)
+    r.lit:SetPoint("BOTTOMRIGHT", -6, 2)
     r.lit:Hide()
-    r.text = UI.Serif(r, 13, C.dim)
+    r.key = I.Key(r, r.lit, "BACKGROUND", 2)
+    -- (its ends half its height: the key's own measure, not yet laid out)
+    r.key[1]:SetWidth((ITEM_H - 4) / 2)
+    r.key[3]:SetWidth((ITEM_H - 4) / 2)
+    for _, t in ipairs(r.key) do t:Hide() end
+    r.held = Glow(r, 3)
+    function r.Lit(on)
+        r.lit:SetShown(on)
+        for _, t in ipairs(r.key) do t:SetShown(on) end
+        r.held:SetShown(on)
+        if on then
+            r.held:ClearAllPoints()
+            r.held:SetPoint("CENTER", r.text, "CENTER")
+            r.held:SetSize(math.ceil(r.text:GetStringWidth() or 0) + 36, ITEM_H - 8)
+        end
+    end
+    r.text = I.Engrave(UI.Serif(r, 13, C.dim))
     -- a tab under another, indented below it
     r.sub = Parent(path) and true or nil
     r.text:SetPoint("LEFT", r.sub and 56 or 34, 0)
@@ -1577,9 +1648,15 @@ local function SearchBox()
     box:SetTextColor(C.text[1], C.text[2], C.text[3])
     box:SetTextInsets(8, 8, 0, 0)
     box:SetMaxLetters(40)
-    UI.Fill(box, "BACKGROUND", C.well, 1):SetAllPoints()
-    box.edge = UI.Outline(box, "BORDER", C.lineStrong, 0)
-    box.hint = UI.Plain(box, 12, C.faint)
+    -- cut in the plate: a recess, its floor dark; gold along its foot
+    -- while it has the keys
+    box.recess = I.Recess(box, box, 22, "BACKGROUND", 1, 2, 2)
+    box.edge = UI.Fill(box, "BORDER", C.gold)
+    box.edge:SetHeight(1)
+    box.edge:SetPoint("BOTTOMLEFT", 6, 2)
+    box.edge:SetPoint("BOTTOMRIGHT", -6, 2)
+    box.edge:Hide()
+    box.hint = I.Engrave(UI.Plain(box, 12, C.faint))
     box.hint:SetPoint("LEFT", 8, 0)
     box.hint:SetText(Tr["Search options"])
     box:SetScript("OnTextChanged", function(self)
@@ -1596,12 +1673,8 @@ local function SearchBox()
         local first = finds.links[1]
         if first and first:IsShown() then Choose(first.entry) end
     end)
-    box:SetScript("OnEditFocusGained", function(self)
-        UI.Paint(self.edge, C.gold)
-    end)
-    box:SetScript("OnEditFocusLost", function(self)
-        UI.Paint(self.edge, C.lineStrong)
-    end)
+    box:SetScript("OnEditFocusGained", function(self) self.edge:Show() end)
+    box:SetScript("OnEditFocusLost", function(self) self.edge:Hide() end)
     return box
 end
 
@@ -1752,28 +1825,18 @@ local function Rescale(v)
     Retall(window:GetHeight())
 end
 
--- the grip in the bottom right corner: three gold strokes across it.
+-- the grip in the bottom right corner: six pits in the foot plate's end.
 -- Dragged, the bottom follows the pointer (its top still, its width kept:
 -- the pages are laid out to it); a right-click, the usual height
 local function Corner()
     local g = CreateFrame("Button", nil, window)
     g:SetSize(GRIP + 4, GRIP + 4)
-    g:SetPoint("BOTTOMRIGHT", -EDGE - 1, EDGE + 1)
+    g:SetPoint("BOTTOMRIGHT", -15, 11)
     g:SetFrameLevel(window:GetFrameLevel() + 30)
     g:RegisterForClicks("RightButtonUp")
-    g.strokes = {}
-    for i, k in ipairs({ 4, 8, 12 }) do
-        local l = g:CreateLine(nil, "OVERLAY")
-        l:SetThickness(1.5)
-        l:SetStartPoint("BOTTOMRIGHT", -k - 2, 2)
-        l:SetEndPoint("BOTTOMRIGHT", -2, k + 2)
-        g.strokes[i] = l
-    end
-    function g.Lit(on)
-        local c = on and C.goldBright or C.gold
-        for _, l in ipairs(g.strokes) do l:SetColorTexture(c[1], c[2], c[3], on and 1 or 0.7) end
-    end
-    g.Lit(false)
+    -- (iron) six pits cut in the foot plate's end, gold under the pointer
+    I.Pits(g)
+    g.Lit = g.PitsLit
     local function Cursor()
         local x, y = GetCursorPosition()
         local e = UIParent:GetEffectiveScale() or 1
@@ -1834,17 +1897,16 @@ local function Sidebar()
     side:SetPoint("TOPLEFT", EDGE, -(EDGE + BAR_H))
     side:SetPoint("BOTTOMLEFT", EDGE, EDGE + FOOT)
     side:SetWidth(SIDE_W)
-    UI.Fill(side, "BACKGROUND", C.chrome, 1):SetAllPoints()
-    local rule = UI.Fill(side, "BORDER", C.line)
-    rule:SetWidth(1)
-    rule:SetPoint("TOPRIGHT", 0, 0)
-    rule:SetPoint("BOTTOMRIGHT", 0, 0)
+    -- (2026-12-08, the user: "put the nav bar in a well like option A
+    -- has it") sunk in ink of its own, the search box with it
+    side.sunk = I.Sunk(side, side)
+    window.side = side
     search = SearchBox()
     nav = CreateFrame("ScrollFrame", nil, side)
     nav:SetPoint("TOPLEFT", 0, -(10 + SEARCH_H + 4))
-    nav:SetPoint("BOTTOMRIGHT", -1, 4)
+    nav:SetPoint("BOTTOMRIGHT", -3, 4)
     navChild = CreateFrame("Frame", nil, nav)
-    navChild:SetWidth(SIDE_W - 1)
+    navChild:SetWidth(SIDE_W - 3)
     navChild:SetHeight(1)
     nav:SetScrollChild(navChild)
     nav:EnableMouseWheel(true)
@@ -1884,44 +1946,42 @@ end
 -- The window's footer, the head's match: the profile being edited in a
 -- chip; while a reload waits, a pill saying so; Reload UI (gold, the main
 -- action, while one waits) and Close.
+-- (iron) the foot: a slim plate across the window's foot (the iron
+-- windows'), the profile in a recess cut in it, Reload UI and Close seated
+-- keys, the pit grip at its right end
+local FOOT_PLATE = { side = 9, up = 8, h = 22 }
 local function Footer()
-    local bar = CreateFrame("Frame", nil, window)
-    bar:SetPoint("BOTTOMLEFT", EDGE, EDGE)
-    bar:SetPoint("BOTTOMRIGHT", -EDGE, EDGE)
-    bar:SetHeight(FOOT)
-    UI.Fill(bar, "BACKGROUND", C.chrome, 1):SetAllPoints()
-    local rule = UI.Fill(bar, "BORDER", C.line)
-    rule:SetHeight(1)
-    rule:SetPoint("TOPLEFT", 0, 0)
-    rule:SetPoint("TOPRIGHT", 0, 0)
+    local bar = I.Plate(window)
+    bar:SetPoint("BOTTOMLEFT", FOOT_PLATE.side, FOOT_PLATE.up)
+    bar:SetPoint("BOTTOMRIGHT", -FOOT_PLATE.side, FOOT_PLATE.up)
+    bar:SetHeight(FOOT_PLATE.h)
     footChip = CreateFrame("Frame", nil, bar)
-    footChip:SetHeight(24)
+    footChip:SetHeight(16)
     footChip:SetPoint("LEFT", 12, 0)
-    UI.Outline(footChip, "BORDER", C.line, 0)
+    footChip.recess = I.Recess(footChip, footChip, 16, "BACKGROUND", 1)
     local who = footChip:CreateTexture(nil, "ARTWORK")
     who:SetTexture(ns.media .. "strips\\character")
     who:SetSize(12, 12)
     who:SetPoint("LEFT", 9, 0)
     who:SetVertexColor(C.faint[1], C.faint[2], C.faint[3], 1)
-    footProfile = UI.Plain(footChip, 11, C.dim)
+    footProfile = I.Engrave(UI.Plain(footChip, 11, C.dim))
     footProfile:SetPoint("LEFT", who, "RIGHT", 6, 0)
-    local close = UI.Button(bar, Tr["Close"], 64, 26, function() window:Hide() end, nil, "quiet")
-    close:SetPoint("RIGHT", -22, 0)       -- clear of the grip in the corner
-    footButton = UI.Button(bar, Tr["Reload UI"], 96, 26, ReloadUI,
-        Tr["Reload the interface so a changed option takes effect."])
-    footButton:SetPoint("RIGHT", close, "LEFT", -6, 0)
+    local close = IronKey(UI.Button(bar, Tr["Close"], 64, 16, function() window:Hide() end, nil, "secondary"))
+    close:SetPoint("RIGHT", -30, 0)       -- clear of the grip in the corner
+    footButton = IronKey(UI.Button(bar, Tr["Reload UI"], 96, 16, ReloadUI,
+        Tr["Reload the interface so a changed option takes effect."]))
+    footButton:SetPoint("RIGHT", close, "LEFT", -10, 0)
     -- the pill: "Reload to apply", a dot before it, until the reload
     local pill = CreateFrame("Frame", nil, bar)
-    pill:SetHeight(24)
-    pill:SetPoint("RIGHT", footButton, "LEFT", -10, 0)
-    UI.Fill(pill, "BACKGROUND", { C.goldBright[1], C.goldBright[2], C.goldBright[3], 0.10 }, 1):SetAllPoints()
-    UI.Outline(pill, "BORDER", { C.goldBright[1], C.goldBright[2], C.goldBright[3], 0.35 }, 0)
+    pill:SetHeight(16)
+    pill:SetPoint("RIGHT", footButton, "LEFT", -12, 0)
+    pill.recess = I.Recess(pill, pill, 16, "BACKGROUND", 1)
     footDot = pill:CreateTexture(nil, "ARTWORK")
     footDot:SetTexture(ROUND)
     footDot:SetSize(7, 7)
     footDot:SetPoint("LEFT", 10, 0)
     footDot:SetVertexColor(C.goldBright[1], C.goldBright[2], C.goldBright[3], 1)
-    footReload = UI.Plain(pill, 11, C.goldBright)
+    footReload = I.Engrave(UI.Plain(pill, 11, GOLD_L))
     footReload:SetPoint("LEFT", footDot, "RIGHT", 7, 0)
     footReload:SetText(Tr["Reload to apply"])
     pill:SetWidth(10 + 7 + 7 + math.ceil(footReload:GetStringWidth()) + 10)
@@ -1958,52 +2018,47 @@ end
 -- a close button at the right, red under the pointer. All of it drags
 -- the window.
 local function WindowHead()
+    -- the band across the top (I.Head: its step under the medallion, the
+    -- gold hair along its foot); the bar over it is the grip
+    window.band = I.Head(window)
     local bar = CreateFrame("Frame", nil, window)
-    bar:SetPoint("TOPLEFT", EDGE, -EDGE)
-    bar:SetPoint("TOPRIGHT", -EDGE, -EDGE)
-    bar:SetHeight(BAR_H)
+    bar:SetPoint("TOPLEFT", 0, 0)
+    bar:SetPoint("TOPRIGHT", 0, 0)
+    bar:SetHeight(I.HEAD_H)
     bar:SetFrameLevel(window:GetFrameLevel() + 5)
-    UI.Fill(bar, "BACKGROUND", C.chrome, 1):SetAllPoints()
-    local rule = UI.Fill(bar, "BORDER", C.line)
-    rule:SetHeight(1)
-    rule:SetPoint("BOTTOMLEFT", 0, 0)
-    rule:SetPoint("BOTTOMRIGHT", 0, 0)
-    local text = UI.Serif(bar, 15, C.goldBright)
-    text:SetPoint("LEFT", 14, 0)
+    -- the medallion, up and out over the corner, its glyph the Overview's
+    local medal = CreateFrame("Frame", nil, window)
+    medal:SetSize(MEDAL, MEDAL)
+    medal:SetPoint("CENTER", window, "TOPLEFT", MEDAL / 2 - NUDGE, -(MEDAL / 2 - NUDGE))
+    medal:SetFrameLevel(window:GetFrameLevel() + 10)
+    medal.art = I.Medallion(medal, MEDAL, "menu")
+    medal.art.Place("CENTER", medal, "CENTER")
+    window.medal = medal
+    local text = I.Engrave(UI.Serif(bar, 15, GOLD_L))
+    text:SetPoint("LEFT", bar, "TOPLEFT", MEDAL + 4, -I.HEAD_MID)
     text:SetText("MedalUI")
     local get = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
     local version = get and get("MedalUI", "Version")
-    local sub = UI.Plain(bar, 11, C.faint)
+    local sub = I.Engrave(UI.Plain(bar, 11, C.dim))
     sub:SetPoint("LEFT", text, "RIGHT", 10, -1)
     sub:SetText(Tr["Settings"] .. (version and ("  \194\183  " .. version) or ""))
     Grip(bar)
     window.title, window.titleBox, window.version = text, bar, sub
 
+    -- the cross: a seated key on the band, in from the rim (the shell's)
     local x = CreateFrame("Button", nil, bar)
-    x:SetSize(BAR_H, BAR_H - 1)
-    x:SetPoint("TOPRIGHT", 0, 0)
-    local lit = UI.Fill(x, "BACKGROUND", C.red, 1)
-    lit:SetAllPoints()
-    lit:Hide()
-    local seam = UI.Fill(x, "BORDER", C.line)
-    seam:SetWidth(1)
-    seam:SetPoint("TOPLEFT", 0, 0)
-    seam:SetPoint("BOTTOMLEFT", 0, 0)
+    x:SetSize(24, 18)
+    x:SetPoint("TOPRIGHT", -11, -(I.HEAD_MID - 9))
+    I.Keyed(x)
+    x.lit = x.ironLit
     x.glyph = x:CreateTexture(nil, "ARTWORK")
     x.glyph:SetTexture(ns.media .. "strips\\close")
-    x.glyph:SetSize(14, 14)
+    x.glyph:SetSize(13, 13)
     x.glyph:SetPoint("CENTER", 0, 0)
-    x.glyph:SetVertexColor(C.dim[1], C.dim[2], C.dim[3], 1)
-    x.lit = lit
+    x.glyph:SetVertexColor(CUT[1], CUT[2], CUT[3], 1)
     x:SetScript("OnClick", function() window:Hide() end)
-    x:SetScript("OnEnter", function(self)
-        self.lit:Show()
-        self.glyph:SetVertexColor(0.949, 0.847, 0.784, 1)
-    end)
-    x:SetScript("OnLeave", function(self)
-        self.lit:Hide()
-        self.glyph:SetVertexColor(C.dim[1], C.dim[2], C.dim[3], 1)
-    end)
+    x:SetScript("OnEnter", function(self) self.glyph:SetVertexColor(1, 0.94, 0.82, 1) end)
+    x:SetScript("OnLeave", function(self) self.glyph:SetVertexColor(CUT[1], CUT[2], CUT[3], 1) end)
     window.closeX = x
 end
 
@@ -2024,10 +2079,8 @@ local function Window()
     else
         window:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
     end
-    -- the page's tone; a hairline edge, a faint gold ring outside it
-    UI.Fill(window, "BACKGROUND", C.page, 1):SetAllPoints()
-    UI.Outline(window, "BORDER", C.lineStrong, 0)
-    UI.Outline(window, "BORDER", { C.gold[1], C.gold[2], C.gold[3], 0.35 }, -1)
+    -- the plate: bar 1's rim round the brushed face
+    window.plate = I.Box(window)
     window:Hide()
     -- Esc closes it, as it closes the game's own windows
     if UISpecialFrames then table.insert(UISpecialFrames, "MedalUIOptions") end
@@ -2057,8 +2110,37 @@ local function Window()
     scroll:SetPoint("BOTTOMRIGHT", -12, 0)
     scroll:EnableMouseWheel(true)
     scroll:SetScript("OnMouseWheel", function(_, delta) Scroll(delta) end)
-    thumb = UI.Fill(body, "ARTWORK", C.lineStrong)
-    thumb:SetWidth(4)
+    -- (the iron windows' scroll bar: a slim dark channel, its near side
+    -- dark and its far side faintly lit; the thumb a brushed-steel pill)
+    thumb = CreateFrame("Frame", nil, body)
+    thumb:SetWidth(5)
+    thumb.channel = {}
+    for i, c in ipairs({ { 0, 5, { 0.035, 0.035, 0.035, 0.85 } }, { 0, 1, { 0, 0, 0, 0.9 } },
+        { 4, 1, { 1, 0.95, 0.85, 0.08 } } }) do
+        local t = body:CreateTexture(nil, "BACKGROUND", nil, i)
+        t:SetPoint("TOPRIGHT", body, "TOPRIGHT", -(5 - c[1] - c[2]), 0)
+        t:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", -(5 - c[1] - c[2]), 0)
+        t:SetWidth(c[2])
+        t:SetColorTexture(c[3][1], c[3][2], c[3][3], c[3][4])
+        t:Hide()
+        thumb.channel[i] = t
+    end
+    local parts = {}
+    for i, part in ipairs({ { 0, 0.25 }, { 0.25, 0.75 }, { 0.75, 1 } }) do
+        local t = thumb:CreateTexture(nil, "ARTWORK")
+        t:SetTexture(ns.media .. "window\\scroll-pill")
+        t:SetTexCoord(0, 1, part[1], part[2])
+        t:SetPoint("LEFT")
+        t:SetPoint("RIGHT")
+        parts[i] = t
+    end
+    parts[1]:SetPoint("TOP")
+    parts[1]:SetHeight(5)
+    parts[3]:SetPoint("BOTTOM")
+    parts[3]:SetHeight(5)
+    parts[2]:SetPoint("TOP", parts[1], "BOTTOM")
+    parts[2]:SetPoint("BOTTOM", parts[3], "TOP")
+    thumb.pill = parts
     thumb:Hide()
     -- a search's match, outlined a moment
     flash = CreateFrame("Frame", nil, body)
@@ -2103,14 +2185,13 @@ local function Window()
     finds.head:SetPoint("TOPLEFT", window, "TOPLEFT", HEAD_X, -HEAD_TOP)
     finds.head:SetPoint("TOPRIGHT", window, "TOPRIGHT", -EDGE, -HEAD_TOP)
     finds.head:SetHeight(HEAD_H)
-    UI.Fill(finds.head, "BACKGROUND", C.chrome, 1):SetAllPoints()
-    -- what matched, on the rail (no title: the search box says it)
-    finds.head.crumb = UI.Plain(finds.head, 13, C.dim)
-    finds.head.crumb:SetPoint("LEFT", finds.head, "TOPLEFT", PAD, -TAB_H / 2)
-    local rule = UI.Fill(finds.head, "ARTWORK", C.line)
-    rule:SetHeight(1)
-    rule:SetPoint("BOTTOMLEFT", 0, 0)
-    rule:SetPoint("BOTTOMRIGHT", 0, 0)
+    -- what matched, cut in the plate (no title: the search box says it)
+    finds.head.crumb = I.Engrave(UI.Plain(finds.head, 13, C.dim))
+    finds.head.crumb:SetPoint("LEFT", finds.head, "TOPLEFT", PAD + 12, -TAB_H / 2)
+    finds.head.plaque = CreateFrame("Frame", nil, finds.head)
+    finds.head.plaque:SetPoint("TOPLEFT", LANE_L, 0)
+    finds.head.plaque:SetPoint("BOTTOMRIGHT", -LANE_R, 0)
+    finds.head.lane = I.Lane(finds.head, finds.head.plaque)
     finds.none = UI.Plain(finds, 12, C.dim)
     finds.none:SetPoint("TOPLEFT", 0, -4)
     finds.none:SetText(Tr["No option, section or page has those letters in its name."])

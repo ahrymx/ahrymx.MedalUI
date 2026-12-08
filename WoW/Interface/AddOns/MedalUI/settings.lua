@@ -298,7 +298,7 @@ local DEFAULTS = {
     optionsPoint = false,   -- where the settings window was dragged to, the same way (options/window.lua)
     optionsScale = 1,       -- the settings window's scale (Overview > General; options/window.lua)
     optionsHeight = false,  -- its height, by the grip in its corner (false: the usual)
-    optionsFolded = false,  -- the settings sections folded, by page and title (options/window.lua)
+    optionsOpen = false,    -- the settings sections open, by page and title; the rest folded (options/window.lua)
     editorPoint = false,    -- and the unit-frame editor's (options/editor.lua)
     xpCast = false,         -- the player's casts over the experience bar
     repCast = false,        -- the target's casts over the reputation bar
@@ -972,8 +972,10 @@ local function Migrate(fresh)
     -- choice, are gone with its boss deck: see the end
     for _, store in ipairs(stores) do store.topBoss = nil end
     -- the windows' details are always open now: their folds forgotten; and
-    -- the spellbook lists a spell's ranks under it, folded, not all at once
-    local gone = { "bankDetails", "characterDetails", "spellbookDetails", "spellbookAllRanks" }
+    -- the spellbook lists a spell's ranks under it, folded, not all at once;
+    -- (2026-12-08) the settings sections fold by default, the open ones kept
+    -- (optionsOpen): the old list of folded ones says nothing of them
+    local gone = { "bankDetails", "characterDetails", "spellbookDetails", "spellbookAllRanks", "optionsFolded" }
     for _, store in ipairs(stores) do
         for _, key in ipairs(gone) do store[key] = nil end
     end
