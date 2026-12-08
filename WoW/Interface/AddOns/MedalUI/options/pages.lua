@@ -1375,6 +1375,13 @@ function ns.OptionPages()
                 -- built, so a switch takes a reload
                 -- (2026-11-26, the user's: gold, your class, then every class)
                 Group(Tr["Theme"], ThemeChoice()),
+                -- (2026-12-08, the user's) the window's scale: its grip makes
+                -- it taller instead (options/window.lua)
+                Group(Tr["Settings window"],
+                    { kind = "slider", key = "optionsScale", label = Tr["Window scale"], min = 0.7, max = 1.6,
+                        step = 0.05, tip = Tr["This window's size, all of it. Its grip in the bottom right corner "
+                            .. "makes it taller or shorter instead, to see more of a page."],
+                        text = function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end }),
                 -- (Latin clients only: Cyrillic has Forum alone, Korean and
                 -- Chinese the game's own)
                 ns.faceChoosable and Group(Tr["Font"],

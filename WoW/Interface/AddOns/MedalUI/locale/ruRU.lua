@@ -88,9 +88,15 @@ L["Click to let the panel fade on this tab."] = "Щёлкните, чтобы п
 L["Click to keep the panel from fading on this tab."] = "Щёлкните, чтобы панель не затухала на этой вкладке."
 L["The tabs it never fades on: while one of these shows, the panel stays."] =
     "Вкладки, на которых панель не гаснет: пока открыта одна из них, панель остаётся."
-L["The window's size"] = "Размер окна"
-L["Drag: larger or smaller.  Right-click: the usual size."] =
-    "Тяните: больше или меньше.  Правый щелчок: обычный размер."
+L["The window's height"] = "Высота окна"
+L["Drag: taller or shorter, to see more of a page.  Right-click: the usual height.  Its scale is under Overview > "
+    .. "General."] =
+    "Тяните: выше или ниже, чтобы видеть больше страницы.  Правый щелчок: обычная высота.  Масштаб — в "
+    .. "«Обзор» > «Общее»."
+L["Settings window"] = "Окно настроек"
+L["This window's size, all of it. Its grip in the bottom right corner makes it taller or shorter instead, to see "
+    .. "more of a page."] =
+    "Размер всего этого окна. Уголок справа внизу вместо этого делает его выше или ниже, чтобы видеть больше страницы."
 L["It folds by itself when left alone."] = "Меню сворачивается само, если его не трогать."
 L["Master"] = "Общая"
 L["Music"] = "Музыка"

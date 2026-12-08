@@ -6544,8 +6544,11 @@ if barPass then
     -- (where each sits on the page, what it shows, whether it can be changed)
     local win = MedalUIOptions
     local shows = optionShown
-    -- the grip in its corner: dragged, the window scaled, its top left
-    -- still; past the screen, held; a right-click, the usual size
+    -- (2026-12-08, the user's) the grip in its corner: dragged, the window
+    -- taller or shorter, its top left still and its width and scale kept;
+    -- past the screen or above its shortest, held; a right-click, the
+    -- usual height. Its scale by Overview > General's slider, its top left
+    -- still
     ;(function()
         ns.OpenOptions("general")
         local g = win.corner
@@ -6553,25 +6556,35 @@ if barPass then
             local k = win:GetScale() or 1
             return string.format("%.0f,%.0f", (win:GetLeft() or 0) * k, (win:GetTop() or 0) * k)
         end
+        local function size() return string.format("%.0fx%.0f@%.2f", win:GetWidth(), win:GetHeight(), win:GetScale()) end
         local realCursor = GetCursorPosition
-        local from = tl()
+        local from, fromSize = tl(), size()
         local k = win:GetScale()
         local x0, y0 = win:GetLeft() * k, win:GetTop() * k
-        local cx, cy = x0 + 900 * 1.2, y0 - 600 * 1.2
+        local cx, cy = x0 + 300, y0 - 720 * k
         GetCursorPosition = function() return cx * UIParent:GetEffectiveScale(), cy * UIParent:GetEffectiveScale() end
-        g.scripts.OnMouseDown(g, "LeftButton")
-        g.scripts.OnUpdate(g, 0.02)
-        g.scripts.OnMouseUp(g, "LeftButton")
-        local drag, kept, at = win:GetScale(), ns.db.optionsScale, tl()
+        local function drag()
+            g.scripts.OnMouseDown(g, "LeftButton")
+            g.scripts.OnUpdate(g, 0.02)
+            g.scripts.OnMouseUp(g, "LeftButton")
+            return size() .. " at " .. tl() .. " kept=" .. tostring(ns.db.optionsHeight)
+        end
+        local taller = drag()
+        cy = y0 - 100
+        local shortest = drag()
         cx, cy = 99999, -99999
-        g.scripts.OnMouseDown(g, "LeftButton")
-        g.scripts.OnUpdate(g, 0.02)
-        g.scripts.OnMouseUp(g, "LeftButton")
-        local most = ns.db.optionsScale
+        local most = drag()
         g.scripts.OnClick(g, "RightButton")
+        local reset = size() .. " at " .. tl() .. " kept=" .. tostring(ns.db.optionsHeight)
         GetCursorPosition = realCursor
-        print("window grip", "from=" .. from, "drag=" .. tostring(drag) .. "@" .. at, "kept=" .. tostring(kept),
-            "most=" .. tostring(most), "reset=" .. tostring(ns.db.optionsScale) .. "@" .. tl(),
+        print("window grip", "from=" .. fromSize .. " at " .. from, "720 tall: " .. taller, "100: " .. shortest,
+            "past the screen: " .. most, "right-click: " .. reset)
+        ns.SetOption("optionsScale", 1.2)
+        local scaled = size() .. " at " .. tl()
+        ns.SetOption("optionsScale", 9)
+        local big = size() .. " kept=" .. tostring(ns.db.optionsScale)
+        ns.SetOption("optionsScale", 1)
+        print("window scale", "1.2: " .. scaled, "9: " .. big, "1: " .. size() .. " at " .. tl(),
             "point=" .. table.concat(ns.db.optionsPoint or {}, ","))
     end)()
     local function lit(list, on)

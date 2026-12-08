@@ -9,7 +9,9 @@
 -- it opens on, has a card for each part with a master, a tab for each
 -- category with one. The head across its top, or the window itself, drags
 -- it; where it is left is kept. The grip in its bottom right corner
--- scales it, its top left kept still; that is kept too. The
+-- (2026-12-08, the user's) makes it taller or shorter, its top kept still,
+-- so more of a page shows; its scale is Overview > General's
+-- (optionsScale); both kept too. The
 -- footer names the profile being edited and, once an option that waits for
 -- one has changed, asks for a reload.
 --
@@ -37,7 +39,8 @@ local X = EDGE + SIDE_W + 18            -- the body's left
 local HEAD_X = EDGE + SIDE_W            -- the header's rails' left, against the sidebar
 local PAD = X - HEAD_X                  -- the rails' words in line with the body
 local GREEN = { 0.42, 0.78, 0.36 }
-local SCALE_MIN, SCALE_MAX = 0.7, 1.6   -- the window's scale, by the grip (and the screen's size)
+local SCALE_MIN, SCALE_MAX = 0.7, 1.6   -- the window's scale (optionsScale; and the screen's size)
+local H_MIN = 480                       -- the shortest the grip makes it
 local GRIP = 14                         -- the grip in its bottom right corner
 
 local pages        -- pages.lua's, built at login
@@ -1700,11 +1703,34 @@ local function Remember()
     ns.db.optionsPoint = { point, relative, math.floor(x + 0.5), math.floor(y + 0.5) }
 end
 
--- the window's scale as kept: within its bounds, and the screen's
+-- the window's scale as kept: within its bounds, and the screen's (at
+-- its usual height: a taller one is made shorter to fit, below)
 local function Most()
     local w, h = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
     if w <= 0 or h <= 0 then return SCALE_MAX end
     return math.max(SCALE_MIN, math.min(SCALE_MAX, w / W, h / H))
+end
+-- its height as kept: H_MIN up to the screen's, at its scale
+local function Tall(v)
+    local k = window and window:GetScale() or 1
+    local most = math.max(H, ((UIParent:GetHeight() or 0) - 16) / k)
+    return math.floor(math.max(H_MIN, math.min(most, tonumber(v) or H)) + 0.5)
+end
+-- its top left kept on the screen, from where it is anchored now
+local function PinTopLeft()
+    local left, top = window:GetLeft(), window:GetTop()
+    if not (left and top) then return end
+    local k = window:GetScale() or 1
+    local pl, pb = UIParent:GetLeft() or 0, UIParent:GetBottom() or 0
+    window:ClearAllPoints()
+    window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left - pl / k, top - pb / k)
+end
+-- the height kept, its top still; the page and the sidebar scroll to fit
+local function Retall(v)
+    v = Tall(v)
+    if math.abs((window:GetHeight() or 0) - v) < 0.5 then return end
+    PinTopLeft()
+    window:SetHeight(v)
 end
 local function Scale(v)
     return math.max(SCALE_MIN, math.min(Most(), tonumber(v) or 1))
@@ -1722,11 +1748,13 @@ local function Rescale(v)
         local pl, pb = UIParent:GetLeft() or 0, UIParent:GetBottom() or 0
         window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (left * k - pl) / v, (top * k - pb) / v)
     end
+    -- scaled up, a tall window kept within the screen
+    Retall(window:GetHeight())
 end
 
 -- the grip in the bottom right corner: three gold strokes across it.
--- Dragged, the corner follows the pointer (the window's shape kept, its
--- top left still); a right-click, the usual size
+-- Dragged, the bottom follows the pointer (its top still, its width kept:
+-- the pages are laid out to it); a right-click, the usual height
 local function Corner()
     local g = CreateFrame("Button", nil, window)
     g:SetSize(GRIP + 4, GRIP + 4)
@@ -1754,31 +1782,33 @@ local function Corner()
     g:SetScript("OnMouseDown", function(self, button)
         if button ~= "LeftButton" then return end
         local k = window:GetScale() or 1
-        local left, top = window:GetLeft(), window:GetTop()
-        if not (left and top) then return end
-        left, top = left * k, top * k
+        local top = window:GetTop()
+        if not top then return end
+        top = top * k
         self.drag = true
         self:SetScript("OnUpdate", function()
-            local x, y = Cursor()
-            Rescale(((x - left) / W + (top - y) / H) / 2)
+            local _, y = Cursor()
+            Retall((top - y) / k)
         end)
     end)
     g:SetScript("OnMouseUp", function(self)
         if not self.drag then return end
         self.drag = false
         self:SetScript("OnUpdate", nil)
-        ns.db.optionsScale = window:GetScale() or 1
+        local h = math.floor((window:GetHeight() or H) + 0.5)
+        ns.db.optionsHeight = h ~= H and h or false
         Remember()
         if not self:IsMouseOver() then self.Lit(false) end
     end)
     g:SetScript("OnClick", function()
-        Rescale(1)
-        ns.db.optionsScale = 1
+        Retall(H)
+        ns.db.optionsHeight = false
         Remember()
     end)
     g:SetScript("OnEnter", function(self)
         self.Lit(true)
-        UI.Tip(self, Tr["The window's size"], Tr["Drag: larger or smaller.  Right-click: the usual size."])
+        UI.Tip(self, Tr["The window's height"], Tr["Drag: taller or shorter, to see more of a page.  Right-click: "
+            .. "the usual height.  Its scale is under Overview > General."])
     end)
     g:SetScript("OnLeave", function(self)
         if not self.drag then self.Lit(false) end
@@ -1987,6 +2017,7 @@ local function Window()
     window:SetMovable(true)
     Grip(window)
     window:SetScale(Scale(ns.db.optionsScale))
+    window:SetHeight(Tall(ns.db.optionsHeight))
     local at = ns.db.optionsPoint
     if at then
         window:SetPoint(at[1], UIParent, at[2], at[3], at[4])
@@ -2040,6 +2071,23 @@ local function Window()
     end)
     Footer()
     Corner()
+    -- taller or shorter (the grip, the screen's room): the page's and the
+    -- sidebar's scrolling fitted to it
+    window:SetScript("OnSizeChanged", function()
+        if not scroll then return end
+        local range = scroll:GetVerticalScrollRange() or 0
+        if scroll:GetVerticalScroll() > range then scroll:SetVerticalScroll(range) end
+        Nav()
+        Thumb()
+    end)
+    -- the scale, by its slider (Overview > General)
+    ns.OnSetting("optionsScale", function(v)
+        Rescale(v)
+        -- kept as it came out: within its bounds and the screen's
+        local k = math.floor((window:GetScale() or 1) * 100 + 0.5) / 100
+        if tonumber(v) ~= k then ns.db.optionsScale = k end
+        Remember()
+    end)
     -- its parts, by name (the harness reads them)
     window.tree, window.scroll, window.thumb = side, scroll, thumb
     window.search, window.nav, window.flash = search, nav, flash
