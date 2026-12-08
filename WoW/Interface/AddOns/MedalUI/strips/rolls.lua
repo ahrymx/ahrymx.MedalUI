@@ -566,13 +566,18 @@ local function SetBar(bar, width, r, sec)
 end
 
 -- a choice: its glyph and word, its edge lit on hover; greyed and still
--- in place when the game refuses it, its tooltip saying why
+-- in place when the game refuses it, its tooltip saying why. (2026-12-08,
+-- the user: "two taps to select a roll type (one tap selects, second
+-- confirms)") the one tapped once is armed (card.armed, for card.armedRoll):
+-- gold, its word "Confirm" until a second tap rolls it
 local function Look(b, hot, down)
     local on = b:IsEnabled()
-    Fill(b.edge, not on and { 0.15, 0.13, 0.11 } or hot and GOLD or PANE_EDGE)
+    local armed = on and card and card.armed == b and card.armedRoll == card.roll
+    Fill(b.edge, not on and { 0.15, 0.13, 0.11 } or (hot or armed) and GOLD or PANE_EDGE)
     Fill(b.fill, not on and { 0.071, 0.063, 0.051 } or down and FILL_DOWN
-        or hot and FILL_HOT or { 0.090, 0.075, 0.051 })
-    Paint(b.word, on and ns.colors.text or OFF)
+        or (hot or armed) and FILL_HOT or { 0.090, 0.075, 0.051 })
+    b.word:SetText(armed and Tr["Confirm"] or Button(b.choice.word))
+    Paint(b.word, armed and GOLD or on and ns.colors.text or OFF)
     b.glyph:SetDesaturated(not on)
     b.glyph:SetAlpha(on and 1 or 0.45)
 end
@@ -595,13 +600,26 @@ local function ChoiceButton(parent, c)
     b.word = Text(b, 10)
     b.word:SetText(Button(c.word))
     b.word:SetPoint("BOTTOM", 0, 4)
-    b:SetScript("OnClick", function(self) ns.rolls.Choose(card.roll, self.choice.type) end)
+    b:SetScript("OnClick", function(self)
+        local r = card.roll
+        if card.armed == self and card.armedRoll == r then
+            card.armed, card.armedRoll = nil, nil
+            ns.rolls.Choose(r, self.choice.type)
+            return
+        end
+        local was = card.armed
+        card.armed, card.armedRoll = self, r
+        if was and was ~= self then Look(was) end
+        if self:IsMouseOver() then self:GetScript("OnEnter")(self) else Look(self) end
+    end)
     b:SetScript("OnEnter", function(self)
         Look(self, true)
         Outside(self)
         GameTooltip:SetText(Button(self.choice.word))
         if not self:IsEnabled() and card.roll then
             GameTooltip:AddLine(Reason(card.roll, self.choice), RED[1], RED[2], RED[3], true)
+        elseif card.armed == self and card.armedRoll == card.roll then
+            GameTooltip:AddLine(Tr["Click again to confirm."], GOLD[1], GOLD[2], GOLD[3], true)
         end
         GameTooltip:Show()
     end)
@@ -662,6 +680,7 @@ end
 local BAR_W = WIDTH - 2 - 2 * PAD - 6
 
 local function FillCard(r)
+    if card.armedRoll ~= r then card.armed, card.armedRoll = nil, nil end
     card.roll = r
     SetIcon(card.edge, card.icon, r)
     card.link:SetText(r.link or r.name or "")

@@ -12329,9 +12329,34 @@ if sidePass then
             if R.linger:IsShown() then print("", "linger" .. y(R.linger), string.format("w=%.0f", R.linger:GetWidth())) end
         end
         -- a choice button on the card
+        -- (2026-12-08, the user's) two taps: the first arms it (gold, its
+        -- word "Confirm"), the second rolls; the first choice made shows
+        -- the armed state, and an arm moving to another choice
+        local armedShown
         local function choose(word)
             for _, b in ipairs(R.card.buttons) do
-                if b.choice.word == word and b:IsShown() then return b.scripts.OnClick(b) end
+                if b.choice.word == word and b:IsShown() then
+                    local r = R.card.roll
+                    b.scripts.OnClick(b)
+                    if not armedShown then
+                        armedShown = true
+                        local other
+                        for _, o in ipairs(R.card.buttons) do
+                            if o ~= b and o:IsShown() and o:IsEnabled() then other = o; break end
+                        end
+                        local one = string.format("word=%s edge=(%.2f,%.2f,%.2f) still=%s", b.word.text,
+                            b.edge.color[1], b.edge.color[2], b.edge.color[3], tostring(R.card.roll == r))
+                        local moved = "-"
+                        if other then
+                            other.scripts.OnClick(other)
+                            moved = string.format("%s=%s %s=%s still=%s", other.choice.word, other.word.text,
+                                word, b.word.text, tostring(R.card.roll == r))
+                            b.scripts.OnClick(b)
+                        end
+                        print("rolls armed " .. word, one, "other tapped: " .. moved)
+                    end
+                    return b.scripts.OnClick(b)
+                end
             end
             print("no " .. word .. " on the card")
         end
