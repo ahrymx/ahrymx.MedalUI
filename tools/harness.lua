@@ -7335,17 +7335,32 @@ if barPass then
                 print("options.timeline third", "scroll=" .. tostring(sf ~= nil), "top=" .. tostring(sc))
             end
         end
-        -- the names past the strip's right: a "+N" opens a list of them; a pick opens its section
+        -- the names past the strip's right: a "+N" opens a list of them on
+        -- the iron menu; a pick opens its section (a narrow head, so some
+        -- are past it)
+        local realW = f.head.GetWidth
+        f.head.GetWidth = function() return 380 end
+        ns.OpenOptions(f.path)
         if f.head.rest and f.head.rest.shown ~= false then
             f.head.rest.scripts.OnClick(f.head.rest)
-            local menu, picks = _G.MedalUIOptionsMenu, {}
-            for _, r in ipairs(menu.rows) do if r.shown ~= false then table.insert(picks, r.text.text) end end
+            local frame = _G.MedalUIOptionsIndexMenu
+            local menu, picks = frame and frame.menu, {}
+            for _, r in ipairs(menu and menu.rows or {}) do
+                if r.shown ~= false then table.insert(picks, r.word.text) end
+            end
+            print("options.chips rest menu", "rest=" .. f.head.rest.text.text, "open=" .. tostring(menu and menu.IsOpen()),
+                "title=" .. tostring(frame and frame.title.text))
             local last = menu.rows[#picks]
-            last.scripts.OnClick(last)
+            last.scripts.OnClick(last, "LeftButton")
             local want = f.head.rest.secs[#f.head.rest.secs]
             print("options.chips rest", "list=" .. table.concat(picks, ","), "picked=" .. want.chipName,
-                "scroll=" .. win.scroll:GetVerticalScroll(), "top=" .. tostring(want.top))
+                "open=" .. tostring(menu.IsOpen()), "peek=" .. tostring(want.peek or not want.folded),
+                "focus=" .. tostring(f.focus == want))
+        else
+            print("options.chips rest", "NOT SHOWN")
         end
+        f.head.GetWidth = realW
+        ns.OpenOptions(f.path)
         chip.scripts.OnClick(chip)
         print("options.chip click", chip.text.text, "peek=" .. tostring(sec.peek), "h=" .. sec.h,
             "scroll=" .. win.scroll:GetVerticalScroll(), "top=" .. tostring(sec.top),
@@ -8243,6 +8258,14 @@ if barPass then
             print("dashboard ticked", rows())
             pick(ns.L["Favourites"])
             print("dashboard taken out", saved())
+            -- the Dashboard's own row: only Open
+            for _, r in ipairs(win.tree.rows) do
+                if r.path == "dashboard" then
+                    r.scripts.OnClick(r, "RightButton")
+                    print("dashboard own row", "rows=" .. rows())
+                    menu.Close()
+                end
+            end
             row.scripts.OnClick(row, "LeftButton")
             print("dashboard sidebar left", "menu=" .. tostring(menu.IsOpen()), "shown=" .. tostring(ns.OptionsShown()))
             -- the trays filled: a page, a window, a page gone, a window not here

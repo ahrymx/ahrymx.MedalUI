@@ -872,6 +872,6 @@ function I.Menu(spec)
     function m.Close()
         if catcher:IsShown() then catcher:Hide() end
     end
-    m.frame, m.catcher = f, catcher
+    m.frame, m.catcher, f.menu = f, catcher, m
     return m
 end

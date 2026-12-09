@@ -271,6 +271,11 @@ end
 function D.PageMenu(owner, path)
     local it = { kind = "page", path = path }
     local look = Look(it)
+    -- (2026-12-09, the user's) the Dashboard itself: nothing to put in a
+    -- tray, only Open
+    if path == "dashboard" then
+        return Menu().Open(look and look.name or path, { { label = Tr["Open"], Click = function() Run(it) end } })
+    end
     local items = {}
     for i, t in ipairs(Trays()) do
         table.insert(items, { label = t.name, on = Holds(t, it), Click = function() D.Toggle(i, it) end,

@@ -321,6 +321,7 @@ local Layout, Found, Thumb, Choose   -- (folding, the chips: defined further dow
 -- there are three or more; a click opens its section there and scrolls to
 -- it. The section in view is lit (ns.LightChips). Names past the tier's
 -- right go in a "+N" word's list.
+local restMenu      -- the "+N" list (I.Menu), made on its first click
 local function Chips(f)
     local head = f.head
     f.chips = f.chips or {}
@@ -422,13 +423,16 @@ local function Chips(f)
         r:SetHeight(INDEX_H - 4)
         r.text = I.Engrave(UI.Plain(r, 12, C.gold))
         r.text:SetPoint("CENTER", 0, 0)
+        -- (2026-12-09, the user's) its list on the iron menu, under it
         r:SetScript("OnClick", function(self)
-            local choices = {}
-            for i = self.fit + 1, #self.secs do choices[#choices + 1] = { i, self.secs[i].chipName } end
-            UI.OpenMenu(self, { choices = choices, get = function() return nil end, set = function(i)
+            local items = {}
+            for i = self.fit + 1, #self.secs do
                 local sec = self.secs[i]
-                Choose({ path = f.path, section = sec, control = sec })
-            end })
+                items[#items + 1] = { label = sec.chipName,
+                    Click = function() Choose({ path = f.path, section = sec, control = sec }) end }
+            end
+            restMenu = restMenu or I.Menu({ name = "MedalUIOptionsIndexMenu", width = 200 })
+            restMenu.Open(Tr["More sections"], items, self)
         end)
         r:SetScript("OnEnter", function(self)
             self.text:SetTextColor(C.goldBright[1], C.goldBright[2], C.goldBright[3])

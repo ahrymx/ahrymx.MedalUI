@@ -4110,3 +4110,4 @@ L["One of MedalUI's windows in this tray: the editor, the Cooldown Manager, Clic
     "Одно из окон MedalUI в этом лотке: редактор, менеджер восстановления, назначение кликов…"
 L["Right-click a page in the sidebar to add it here."] = "Щёлкните правой кнопкой по странице в боковой панели, чтобы добавить её сюда."
 L["Tools"] = "Инструменты"
+L["More sections"] = "Ещё разделы"
