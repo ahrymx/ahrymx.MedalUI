@@ -1053,9 +1053,12 @@ function ns.BuildPower(tray)
             if source == "aura" then
                 local v, _, floor, way, guess = Read(a)
                 if not ns.IsSecret(v) and v == nil then v = floor and 1 or 0 end
-                -- more than the usual maximum: the row grows to hold them
+                -- more than the usual maximum: the row grows to hold them,
+                -- to as many as are seen (2026-12-09, the user's: Water
+                -- Shield's 4 with the Totem of Sustaining grew it to all
+                -- ten, the four lit in the first)
                 if not ns.IsSecret(v) and v > (a.n or a.max) and (a.n or a.max) < MAX_SEGMENTS then
-                    a.n = MAX_SEGMENTS
+                    a.n = math.min(MAX_SEGMENTS, v)
                     return strip.Refresh()
                 end
                 Set(v, floor)
@@ -1196,6 +1199,13 @@ function ns.BuildPower(tray)
             if unit ~= "player" or source ~= "aura" or not a or a.signal or not Restricted() then return end
             local spell = select(2, ...)       -- (its castGUID, then its spell)
             if strip.Cast(a, spell) then strip.Full() end
+        elseif event == "PLAYER_EQUIPMENT_CHANGED" then
+            -- gear that raised a buff's most (a totem) may be gone: the
+            -- rows back to the usual, grown again by what is seen
+            local grown = a and a.n
+            for _, e in ipairs(STACKS) do e.n = nil end
+            if a then a.n = nil end
+            if grown then Refresh() end
         elseif event == "UNIT_POWER_FREQUENT" or event == "RUNE_POWER_UPDATE" then
             Value()
         elseif event == "UNIT_AURA" then
@@ -1224,7 +1234,8 @@ function ns.BuildPower(tray)
     end
     for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_SPECIALIZATION_CHANGED", "UPDATE_SHAPESHIFT_FORM",
         "RUNE_POWER_UPDATE", "SPELL_UPDATE_CHARGES", "PLAYER_MOUNT_DISPLAY_CHANGED", "PLAYER_CAN_GLIDE_CHANGED",
-        "SPELLS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_REGEN_ENABLED" }) do
+        "SPELLS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_REGEN_ENABLED",
+        "PLAYER_EQUIPMENT_CHANGED" }) do
         pcall(strip.RegisterEvent, strip, e)
     end
     Refresh()

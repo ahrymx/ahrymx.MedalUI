@@ -19258,6 +19258,15 @@ function UnboundPass()
                 orbs = 2
                 t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
                 picks("water shield, an orb spent")
+                -- (2026-12-09, the user's) the Totem of Sustaining: four
+                -- orbs; the row grows to four, not to all it can hold, and
+                -- back to three with the gear changed
+                orbs = 4
+                t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+                picks("water shield, the totem's four")
+                orbs = 3
+                t:GetScript("OnEvent")(t, "PLAYER_EQUIPMENT_CHANGED", 18, false)
+                picks("water shield, the totem taken off")
                 GetSpecialization = function() return 2 end
                 t.Refresh()
                 picks("water shield on, enhancement")
