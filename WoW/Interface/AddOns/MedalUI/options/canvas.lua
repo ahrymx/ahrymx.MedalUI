@@ -952,12 +952,16 @@ local function Glow(p)
         local r, g, b = ns.HexColor(ns.db[key])
         p.health.tint:SetColorTexture(r * 0.8, g * 0.8, b * 0.8, 1)
         p.health.tint:Show()
-        -- (2026-11-30) breathing, as on the frame
-        if ns.Breathing then ns.Breathing(p.health.tint, true) end
+        -- (2026-12-09) the swell and sweep over it, as on the frame
+        if ns.DispelWaves then
+            p.health.waves = p.health.waves or ns.DispelWaves(p.health, p.health, p.health)
+            p.health.waves.Fit()
+            p.health.waves:Show()
+        end
         key = nil
     elseif p.health and p.health.tint then
         p.health.tint:Hide()
-        if ns.Breathing then ns.Breathing(p.health.tint, false) end
+        if p.health.waves then p.health.waves:Hide() end
     end
     if not key and E.preview.threat then key = "threatColor" end
     if not key then

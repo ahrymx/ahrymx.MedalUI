@@ -383,6 +383,25 @@ function Region:SetParent(p)
     self.parent = p
 end
 function Region:SetClipsChildren(on) self.clipsChildren = on end
+-- Animation groups, in the dispel pass only (the fill's swell and sweep,
+-- console/auras.lua DispelWaves): what was asked of them, kept to be read.
+-- Elsewhere the client's are absent, as the code that guards them expects.
+if dispelPass then
+    function Region:CreateAnimationGroup()
+        local g = { anims = {}, playing = false, target = self }
+        function g:SetLooping(l) self.looping = l end
+        function g:Play() self.playing = true end
+        function g:Stop() self.playing = false end
+        function g:CreateAnimation(kind)
+            local a = { kind = kind }
+            function a:SetDuration(d) self.duration = d end
+            function a:SetOffset(x, y) self.offset = { x, y } end
+            self.anims[#self.anims + 1] = a
+            return a
+        end
+        return g
+    end
+end
 function Region:Show()
     self.shown = true
     if self.scripts.OnShow then self.scripts.OnShow(self) end
@@ -21213,22 +21232,17 @@ local function EditorPass()
     previews("curse")
     chip("Poison")
     previews("poison over curse")
-    -- (2026-11-30, the user's) the dispel as the health's colour: the copy's
-    -- tint breathes on the frames' clock; chosen away, held whole
+    -- the dispel as the health's colour: the copy's tint held whole, the
+    -- swell and sweep over it (2026-12-09, D2); chosen away, both gone
     do
         local p = cv.proxies[1]
         local function tinted(tag)
             if E.onPreview then E.onPreview() end
-            local t, breath = p.health and p.health.tint, MedalUIBreath
-            local q = ns.BREATH_PERIOD / 4
-            local out = {}
-            for _ = 1, 2 do
-                now = now + q
-                if breath and breath.shown then breath.scripts.OnUpdate(breath, q) end
-                out[#out + 1] = t and string.format("%.2f", t.alpha or 1) or "-"
-            end
-            print("  chips tint " .. tag, "shown=" .. tostring(t and t.shown or false), "alpha=" .. table.concat(out, ","),
-                "driver=" .. tostring(breath and breath.shown or false))
+            local t, w = p.health and p.health.tint, p.health and p.health.waves
+            print("  chips tint " .. tag, "shown=" .. tostring(t and t.shown or false),
+                "alpha=" .. (t and string.format("%.2f", t.alpha or 1) or "-"),
+                "waves=" .. tostring(w and w.shown ~= false or false) .. " clip=" .. tostring(w and w.clipsChildren)
+                .. " level=" .. tostring(w and p.text and w:GetFrameLevel() < p.text:GetFrameLevel()))
         end
         ns.SetOption("dispelStyle", "health")
         tinted("health, poison")
@@ -27343,17 +27357,27 @@ if dispelPass then
                 .. (on and (" " .. string.format("%d,%d,%d,%.2f", t.vertex[1] * 255 + 0.5, t.vertex[2] * 255 + 0.5,
                     t.vertex[3] * 255 + 0.5, t.vertex[4] or 1) .. " onFill=" .. tostring(anchored)) or ""),
                 "aggro=" .. tostring(b.threatGlow.shown))
-            -- (2026-11-30, the user's) it breathes: its alpha on the shared
-            -- clock, a quarter and a half period on; held whole once gone
-            local breath = MedalUIBreath
-            local function at(dt)
-                now = now + dt
-                if breath and breath.shown and breath.scripts.OnUpdate then breath.scripts.OnUpdate(breath, dt) end
-                return t and string.format("%.2f", t.alpha or 1) or "-"
+            -- (2026-12-09, the user's pick D2) held whole, a swell and a
+            -- sweep over it: clipped to the fill, laid over the whole bar,
+            -- each looping (the swell up a tile, the sweep across)
+            local w = b.dispelWaves
+            if not w then return print("dispel waves " .. tag, "none") end
+            local sw, sp = w.swell, w.sweep
+            local function loop(r)
+                local g = r.loop
+                if not g then return "none" end
+                local a = g.anims[1]
+                return string.format("%s,%s %gs %g,%g", tostring(g.looping), tostring(g.playing), a.duration,
+                    a.offset[1], a.offset[2])
             end
-            local q = ns.BREATH_PERIOD / 4
-            print("dispel breath " .. tag, "driver=" .. tostring(breath and breath.shown or false),
-                "alpha=" .. at(0) .. "," .. at(q) .. "," .. at(q) .. "," .. at(2 * q))
+            print("dispel waves " .. tag, "shown=" .. tostring(w.shown ~= false), "alpha=" .. string.format("%.2f", t and t.alpha or 1),
+                "clip=" .. tostring(w.clipsChildren) .. " onFill=" .. tostring(w.all == b.health:GetStatusBarTexture()),
+                "under text=" .. tostring(w:GetFrameLevel() < b.text:GetFrameLevel()),
+                string.format("swell=%gx%g foot%+g onBar=%s tex=%g..%g", sw.w or -1, sw.h or -1,
+                    sw.points.BOTTOMLEFT and sw.points.BOTTOMLEFT[4] or 0,
+                    tostring(sw.points.BOTTOMLEFT and sw.points.BOTTOMLEFT[1] == b.health),
+                    sw.coords and sw.coords[2] or -1, sw.coords and sw.coords[4] or -1),
+                "roll=" .. loop(sw), string.format("sweep=%gx%g", sp.w or -1, sp.h or -1), "cross=" .. loop(sp))
         end
         ns.SetOption("dispelStyle", "health")
         for _, kind in ipairs({ "Magic", "Curse", "Disease" }) do tint(kind:lower(), kind) end
@@ -27432,8 +27456,23 @@ if dispelPass then
             local made = {}
             for _, e in ipairs(lgMade and lgMade.edges or {}) do made[#made + 1] = e end
             if lgMade and lgMade.tint then made[#made + 1] = lgMade.tint end
+            if lgMade and lgMade.waves then
+                for _, r in ipairs({ lgMade.waves, lgMade.waves.swell, lgMade.waves.sweep }) do made[#made + 1] = r end
+            end
             for _, r in ipairs(made) do
                 r.IsForbidden = function() return false end
+                -- (2026-12-09, the user's: a reload in combat) whether it
+                -- shows: a secret then
+                local isShown = r.IsShown
+                r.IsShown = function(self)
+                    if inCombat or harnessRefused then
+                        -- (compared to a boolean, the stub's secret raises
+                        -- nothing, unlike the game's: counted instead)
+                        harnessAskedSecret = (harnessAskedSecret or 0) + 1
+                        return secret()
+                    end
+                    return isShown(self)
+                end
                 for _, m in ipairs({ "Hide", "Show", "SetShown" }) do
                     local f = r[m]
                     r[m] = function(self, ...)
@@ -27480,14 +27519,21 @@ if dispelPass then
             -- only once combat ends
             local function pieces(tag)
                 local lg = b.liveGlow
-                local tinted, edges = false, 0
+                local tinted, edges, waves = false, 0, {}
                 for _, el in ipairs(lg.btn.dispelEls) do
-                    if el[1] == lg.tint then tinted = true else edges = edges + 1 end
+                    if el[1] == lg.tint then tinted = true
+                    elseif el[1] == lg.waves.swell or el[1] == lg.waves.sweep then
+                        -- white where the type glows, gone where it does not
+                        local m = el[2].customDispelColorMap
+                        waves[#waves + 1] = (el[1] == lg.waves.swell and "swell" or "sweep") .. ":"
+                            .. string.format("%g,%g", m.Poison[4], m.Poison[1])
+                    else edges = edges + 1 end
                 end
                 local hidden = 0
                 for _, e in ipairs(lg.edges) do if e.shown == false then hidden = hidden + 1 end end
-                print("dispel live " .. tag, "tint handed=" .. tostring(tinted), "edges handed=" .. edges,
-                    "tint shown=" .. tostring(lg.tint.shown), "edges hidden=" .. hidden .. "/" .. #lg.edges)
+                print("dispel live " .. tag, "asked in combat=" .. (harnessAskedSecret or 0), "tint handed=" .. tostring(tinted), "edges handed=" .. edges,
+                    "tint shown=" .. tostring(lg.tint.shown), "edges hidden=" .. hidden .. "/" .. #lg.edges,
+                    "waves frame=" .. tostring(lg.waves.shown ~= false) .. " handed=" .. table.concat(waves, " "))
             end
             -- (2026-11-30, the user's) in combat the tint breathes by its
             -- container's alpha (ours: the client's pieces are untouchable),
@@ -27495,19 +27541,28 @@ if dispelPass then
             local function breath(tag)
                 ns.UpdateUnitAuras(b)
                 local lg = b.liveGlow
-                local out, q = {}, ns.BREATH_PERIOD / 4
+                local out, q = {}, 0.6
                 for _ = 1, 3 do
                     lg.pulse.scripts.OnUpdate(lg.pulse, q)
                     out[#out + 1] = string.format("%.2f", lg.container.alpha or 1)
                     now = now + q
                 end
-                print("dispel live breath " .. tag, "pulse=" .. tostring(lg.pulse.shown), "alpha=" .. table.concat(out, ","),
-                    "clock=" .. string.format("%.2f", ns.Breathe(now - 3 * q)))
+                print("dispel live breath " .. tag, "pulse=" .. tostring(lg.pulse.shown), "alpha=" .. table.concat(out, ","))
             end
             ns.SetOption("dispelStyle", "health")
             fire("SPELLS_CHANGED")
             pieces("tint, combat")
             breath("tint, combat")
+            -- (2026-12-09) the live glow first made in combat, the tint the
+            -- style: its swell shown from the start (shown later, refused)
+            do
+                local was = b.liveGlow
+                b.liveGlow = nil
+                ns.UpdateUnitAuras(b)
+                pieces("tint, made in combat")
+                if b.liveGlow and b.liveGlow.container then b.liveGlow.container:Hide() end
+                b.liveGlow = was
+            end
             inCombat = false
             fire("PLAYER_REGEN_ENABLED")
             pieces("tint, combat over")
@@ -39727,7 +39782,15 @@ if cdmPass then (function()
             GameTooltip:SetOwner(e1, "ANCHOR_RIGHT")
             GameTooltip:Show()
             GameTooltip.alpha, GameTooltip.alphaSecret = 1, nil
+            -- (2026-12-09) as the game: a secret boolean's type is "boolean"
+            -- (a type test let it through to a boolean test, which raised)
+            local realType = type
+            type = function(v)
+                if isSecret(v) and realType(rawget(v, "v")) == "boolean" then return "boolean" end
+                return realType(v)
+            end
             if e1.scripts.OnEnter then e1.scripts.OnEnter(e1) end
+            type = realType
             local shown, a = GameTooltip.shown, GameTooltip.alpha
             if e1.scripts.OnLeave then e1.scripts.OnLeave(e1) end
             print("cdm only cooling tooltip " .. tag, "item alpha=" .. tostring(e1.alpha), "shown=" .. tostring(shown),

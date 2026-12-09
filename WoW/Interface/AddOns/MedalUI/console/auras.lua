@@ -133,44 +133,78 @@ local function Glows(t) return playerDispels[t] and ns.db["dispel" .. t] ~= fals
 local TINT_ALPHA, LIVE_TINT_ALPHA = 0.9, 0.6
 local function Tinted() return ns.db.dispelStyle == "health" end
 
--- (2026-11-30, the user's: the patterns removed, the tint breathes) Every
--- shown tint breathes on one clock, the game's, so all frames breathe
--- together: a slow fade of its alpha, never to nothing. The health's tint
--- here, the copy's in the editor (options/canvas.lua), and the live tint in
--- combat by its container's alpha (LiveGlow: what the client draws can't be
--- touched in combat; the container is ours).
-local BREATH_PERIOD, BREATH_LOW = 2.4, 0.5
-local function Breathe(now)
-    local at = (now or GetTime()) * 2 * math.pi / BREATH_PERIOD
-    return BREATH_LOW + (1 - BREATH_LOW) * (0.5 + 0.5 * math.cos(at))
+-- (2026-12-09, the user's pick D2 of the dispel mockups) The tint no
+-- longer breathes: it is held, and a rolling swell of light bands and a
+-- bright sweep move over it instead, so a debuff whose colour is near the
+-- class's (Disease on a druid) still reads. Both are the client's
+-- animations (Translation, looping): nothing is called each frame, so they
+-- run in combat on the live tint as well (LiveGlow), where this addon may
+-- not touch what it made.
+--
+-- ns.DispelWaves(parent, area, span): the swell and sweep, in a frame of
+-- parent's clipped to area (the fill), laid out over span (the whole bar,
+-- so the bands keep their size as the fill shrinks). Returns the frame;
+-- frame.Fit() lays them out again for span's size now (out of combat).
+local WAVES, SWEEP = ns.media .. "dispel-waves", ns.media .. "dispel-sweep"
+local WAVE_W, WAVE_H, WAVE_ROLL = 64, 16, 4.8       -- the tile (two bands down), its time up one tile
+local SWEEP_W, SWEEP_TIME, SWEEP_ALPHA = 60, 1.2, 0.7
+ns.WAVE_H, ns.SWEEP_W = WAVE_H, SWEEP_W
+local function Loop(r, dx, dy, time)
+    if not r.CreateAnimationGroup then return end
+    local g = r:CreateAnimationGroup()
+    g:SetLooping("REPEAT")
+    local m = g:CreateAnimation("Translation")
+    m:SetDuration(time)
+    g.move = m
+    r.loop = g
+    return g
 end
-ns.Breathe, ns.BREATH_PERIOD, ns.BREATH_LOW = Breathe, BREATH_PERIOD, BREATH_LOW
-local breathing, breath = {}, nil
--- r breathing (on), or held at its whole alpha (off)
-function ns.Breathing(r, on)
-    if not breath then
-        breath = CreateFrame("Frame", "MedalUIBreath")
-        breath:Hide()
-        breath:SetScript("OnUpdate", function()
-            local a = Breathe()
-            for each in pairs(breathing) do each:SetAlpha(a) end
-        end)
+function ns.DispelWaves(parent, area, span)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetClipsChildren(true)
+    f:SetAllPoints(area)
+    f:SetFrameLevel(parent:GetFrameLevel() + 1)
+    local swell = f:CreateTexture(nil, "ARTWORK")
+    swell:SetTexture(WAVES, "REPEAT", "REPEAT")
+    local sweep = f:CreateTexture(nil, "OVERLAY")
+    sweep:SetTexture(SWEEP)
+    sweep:SetBlendMode("ADD")
+    sweep:SetAlpha(SWEEP_ALPHA)
+    Loop(swell, 0, WAVE_H, WAVE_ROLL)
+    Loop(sweep, 0, 0, SWEEP_TIME)
+    f.swell, f.sweep = swell, sweep
+    function f.Fit()
+        local w, h = span:GetWidth() or 0, span:GetHeight() or 0
+        if w <= 0 or h <= 0 or f.size == w .. "x" .. h then return end
+        f.size = w .. "x" .. h
+        -- one tile taller than the bar, its foot a tile below: rolled up by
+        -- a tile, it still covers the bar, and the loop's restart is the
+        -- same picture
+        swell:ClearAllPoints()
+        swell:SetSize(w, h + WAVE_H)
+        swell:SetPoint("BOTTOMLEFT", span, "BOTTOMLEFT", 0, -WAVE_H)
+        swell:SetTexCoord(0, w / WAVE_W, 0, (h + WAVE_H) / WAVE_H)
+        sweep:ClearAllPoints()
+        sweep:SetSize(SWEEP_W, h)
+        sweep:SetPoint("LEFT", span, "LEFT", -SWEEP_W, 0)
+        for _, r in ipairs({ swell, sweep }) do
+            local g = r.loop
+            if g then
+                g:Stop()
+                if r == swell then g.move:SetOffset(0, WAVE_H) else g.move:SetOffset(w + SWEEP_W, 0) end
+                g:Play()
+            end
+        end
     end
-    if on then
-        breathing[r] = true
-        r:SetAlpha(Breathe())
-    elseif breathing[r] then
-        breathing[r] = nil
-        r:SetAlpha(1)
-    end
-    breath:SetShown(next(breathing) ~= nil)
+    f.Fit()
+    return f
 end
 
 local function Tint(b, t)
     if not t then
         if b.dispelTint then
             b.dispelTint:Hide()
-            ns.Breathing(b.dispelTint, false)
+            b.dispelWaves:Hide()
         end
         return
     end
@@ -180,11 +214,13 @@ local function Tint(b, t)
         tex:SetTexture(ns.bar)
         tex:SetAllPoints(b.health:GetStatusBarTexture())
         b.dispelTint = tex
+        b.dispelWaves = ns.DispelWaves(b.health, b.health:GetStatusBarTexture(), b.health)
     end
     local r, g, bl = DispelColor(t)
     b.dispelTint:SetVertexColor(r, g, bl, TINT_ALPHA)
     b.dispelTint:Show()
-    ns.Breathing(b.dispelTint, true)
+    b.dispelWaves.Fit()
+    b.dispelWaves:Show()
 end
 -- b's dispel of type t (nil: none), as the glow or the tint
 local function ShowDispel(b, t)
@@ -1292,6 +1328,15 @@ local function GlowColours(alpha)
     map.None = CreateColor(0, 0, 0, 0)
     return map
 end
+-- The swell's and sweep's: white (their own light, unchanged), gone for a
+-- type that does not glow, as the tint under them is.
+local function WaveColours()
+    local map = {}
+    if not CreateColor then return map end
+    for _, t in ipairs(DISPEL_PRIORITY) do map[t] = CreateColor(1, 1, 1, Glows(t) and 1 or 0) end
+    map.None = CreateColor(0, 0, 0, 0)
+    return map
+end
 
 -- Each edge handed to the client, with the colours as they are now. The
 -- client shows what it is handed while the aura is on, whatever this addon
@@ -1310,7 +1355,7 @@ end
 local RedressLiveGlows
 local redressWaits
 local function ShowPiece(r, on)
-    if not InCombatLockdown() and pcall(r.SetShown, r, on and true or false) then return end
+    if not InCombatLockdown() and pcall(r.SetShown, r, on and true or false) then return true end
     redressWaits = true
 end
 ns.On("PLAYER_REGEN_ENABLED", function()
@@ -1329,10 +1374,26 @@ local function DressLiveGlow(lg)
     -- the health's tint instead: one texture over the bar's fill, the client
     -- colouring it; above the bar (the client's frame is), so lighter
     if lg.tint then ShowPiece(lg.tint, false) end
+    -- the swell and sweep over it (DispelWaves): their frame shown with the
+    -- tint, each texture the client's to show by type, as the tint is
+    if lg.waves then
+        -- (2026-12-09) whether it shows is kept here, never asked: on the
+        -- client's frame the answer is a secret after a reload in combat
+        if lg.wavesOn ~= Tinted() and ShowPiece(lg.waves, Tinted()) then lg.wavesOn = Tinted() end
+        ShowPiece(lg.waves.swell, false)
+        ShowPiece(lg.waves.sweep, false)
+    end
     if lg.tint and Tinted() then
         for _, e in ipairs(lg.edges) do ShowPiece(e, false) end
         pcall(btn.AddDispelTypeTexture, btn, lg.tint, { style = STYLE and STYLE.PreserveAsset,
             showWhenHarmful = true, customDispelColorMap = GlowColours(LIVE_TINT_ALPHA) })
+        if lg.waves then
+            local white = WaveColours()
+            for _, r in ipairs({ lg.waves.swell, lg.waves.sweep }) do
+                pcall(btn.AddDispelTypeTexture, btn, r, { style = STYLE and STYLE.PreserveAsset,
+                    showWhenHarmful = true, customDispelColorMap = white })
+            end
+        end
         return
     end
     local colours = GlowColours()
@@ -1373,6 +1434,10 @@ local function MakeLiveGlow(b)
                 lg.tint:SetTexture(ns.bar)
                 lg.tint:SetAllPoints(b.health:GetStatusBarTexture())
                 lg.tint:Hide()
+                -- made as it is to be: shown later, in combat, it is refused
+                lg.waves = ns.DispelWaves(btn, b.health:GetStatusBarTexture(), b.health)
+                lg.waves:SetShown(Tinted())
+                lg.wavesOn = Tinted()
             end
             DressLiveGlow(lg)
         end,
@@ -1387,7 +1452,7 @@ local function MakeLiveGlow(b)
     pulse:Hide()
     pulse:SetScript("OnUpdate", function(self, elapsed)
         self.at = (self.at or 0) + elapsed
-        c:SetAlpha(lg.tinted and Breathe() or Pulse(self.at))
+        c:SetAlpha(lg.tinted and 1 or Pulse(self.at))
     end)
     lg.pulse = pulse
     liveGlows[#liveGlows + 1] = lg
@@ -1418,10 +1483,11 @@ local function LiveGlow(b, on)
         lg.size = w .. "x" .. h
         c:SetAuraGroupLayout("dispel", { elementWidth = w, elementHeight = h })
         if lg.btn then pcall(lg.btn.SetSize, lg.btn, w, h) end
+        if lg.waves then pcall(lg.waves.Fit) end
     end
     c:UpdateAllAuras()
     c:Show()
-    -- a glow pulses; the health's tint breathes, with the rest (Breathe)
+    -- a glow pulses; the health's tint is held, its swell rolling (DispelWaves)
     lg.tinted = lg.tint and Tinted() and true or false
     lg.pulse:Show()
 end

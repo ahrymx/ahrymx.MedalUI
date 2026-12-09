@@ -522,7 +522,8 @@ local function DressIcon(item, key)
             if not d.only then return end
             local cooling = d.cooling
             if cooling == nil then cooling = false end
-            if type(cooling) == "boolean" then
+            -- (a secret boolean's type is "boolean" too: asked first)
+            if not ns.IsSecret(cooling) then
                 if not cooling then tip:Hide() end
             elseif tip.SetAlphaFromBoolean and pcall(tip.SetAlphaFromBoolean, tip, cooling, 1, 0) then
                 d.tipFaded = true
