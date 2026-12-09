@@ -7272,7 +7272,7 @@ if barPass then
             if b.shown ~= false and b.under.shown ~= false then lit = b.text.text end
         end
         print("options.chips", "shown=" .. table.concat(names, " "), "head=" .. f.head.h,
-            "rail=" .. tostring(f.head.index.shown ~= false), "lit=" .. lit,
+            "rail=" .. tostring(f.head.indexOn == true), "lit=" .. lit,
             "rest=" .. tostring(f.head.rest and f.head.rest.shown ~= false and f.head.rest.text.text),
             "tab=" .. (f.tabs and f.tabs[1].text.text or f.head.only and ("only " .. f.head.only.text.text) or "-"))
         -- (2026-12-09, pick 1a) the index a timeline: each node past (a
@@ -7367,7 +7367,7 @@ if barPass then
         local n = 0
         for _, b in ipairs(mf.chips or {}) do if b.shown ~= false then n = n + 1 end end
         print("options.chips minimap", "sections=" .. #mf.sections, "chips=" .. n, "head=" .. mf.head.h,
-            "rail=" .. tostring(mf.head.index.shown ~= false))
+            "rail=" .. tostring(mf.head.indexOn == true))
         -- a page of no sheets: one tab, its name, lit
         ns.OpenOptions("console/paging")
         local pf = ns.optionPages["console/paging"]
@@ -8134,11 +8134,11 @@ if barPass then
             "foot=" .. tostring(win.foot and win.foot.h), "pits=" .. tostring(g and g.pits and #g.pits),
             "keyed=" .. tostring(win.footButton.ironKey ~= nil),
             "side well=" .. tostring(win.side and win.side.sunk and win.side.sunk.ink ~= nil))
-        -- (pick B of the headings) the page header's plaque and each
-        -- section's heading: lanes, shallower than the wells
+        -- (2026-12-09) the search page's header: the pages' raised plate
+        -- (I.Cap: a lift and four edges), its shadow on the page
         local f = win.finds and win.finds.head
-        print("options.lanes", "search plaque=" .. tostring(f and f.lane and #f.lane),
-            "floor=" .. string.format("%.2f", f.lane[1].color[4]))
+        print("options.plates", "search plaque=" .. tostring(f and f.lane and #f.lane),
+            "lift=" .. string.format("%.3f", f.lane[1].color[4]), "drop=" .. tostring(f.drop ~= nil))
         -- the sidebar: an item lifts under the pointer, the lit one doesn't;
         -- a heading brightens
         ns.OpenOptions("console/bar")

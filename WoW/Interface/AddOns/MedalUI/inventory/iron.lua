@@ -20,8 +20,8 @@
 --   I.Sunk(owner, region)        ink sunk in the plate over region, as an iron
 --                                window's page (window/shell.lua): the well
 --                                round it, the ink's wash, its cut edges
---   I.Lane(owner, region)        a lane cut in the plate over region,
---                                shallower than I.Sunk (the /mui headings)
+--   I.Cap(owner, region)         a plate standing off the iron over region
+--                                (the /mui headings); I.CapShadow its shadow
 --   I.Well(owner, region)        the same recess round a box of any shape: its
 --                                corners at the art's scale, its sides stretched
 --   I.Key(owner, region, layer, sub)  a raised iron key over region (its art
@@ -372,45 +372,6 @@ function I.Sunk(owner, region)
         Shade("TOPLEFT", "TOPRIGHT", nil, 6, "VERTICAL"), Shade("TOPLEFT", "BOTTOMLEFT", 4, nil, "HORIZONTAL", true),
     }
     return s
-end
-
--- (2026-12-08, the user's pick B of /workspace/settings-heads-sheet.png: "a
--- engraved row, not as deep as the option wells") a lane cut in the plate,
--- shallower than I.Sunk: a faint dark floor, a short shade under its top
--- edge, its top and left cut dark, its foot and right lit. Returns its
--- textures (l.Show(on) for them all).
-function I.Lane(owner, region, layer, sub)
-    local l = {}
-    layer, sub = layer or "BACKGROUND", sub or -4
-    local function Add(t) l[#l + 1] = t; return t end
-    local floor = Add(Tex(owner, layer, sub))
-    floor:SetAllPoints(region)
-    floor:SetColorTexture(0.04, 0.035, 0.035, 0.17)
-    local function Edge(a, b, w, h, c, s)
-        local t = Add(Tex(owner, layer, sub + (s or 2)))
-        t:SetPoint(a, region, a)
-        t:SetPoint(b, region, b)
-        if w then t:SetWidth(w) else t:SetHeight(h) end
-        t:SetColorTexture(c[1], c[2], c[3], c[4])
-        return t
-    end
-    local function Shade(a, b, w, h, dir, alpha, back)
-        local t = Edge(a, b, w, h, { 0, 0, 0, alpha }, 1)
-        if t.SetGradient and CreateColor then
-            t:SetColorTexture(1, 1, 1, 1)
-            local dark, clear = CreateColor(0, 0, 0, alpha), CreateColor(0, 0, 0, 0)
-            if back then t:SetGradient(dir, dark, clear) else t:SetGradient(dir, clear, dark) end
-        end
-        return t
-    end
-    Shade("TOPLEFT", "TOPRIGHT", nil, 3, "VERTICAL", 0.31)
-    Shade("TOPLEFT", "BOTTOMLEFT", 2, nil, "HORIZONTAL", 0.17, true)
-    Edge("TOPLEFT", "TOPRIGHT", nil, 1, { 0, 0, 0, 0.5 })
-    Edge("TOPLEFT", "BOTTOMLEFT", 1, nil, { 0, 0, 0, 0.38 })
-    Edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 1, { 1, 0.93, 0.78, 0.11 })
-    Edge("TOPRIGHT", "BOTTOMRIGHT", 1, nil, { 1, 0.93, 0.78, 0.07 })
-    function l.Show(on) for _, t in ipairs(l) do t:SetShown(on) end end
-    return l
 end
 
 -- (2026-12-09, the user's pick B of /workspace/wells-mockup.png: "Raised

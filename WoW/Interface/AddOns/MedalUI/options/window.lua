@@ -35,9 +35,8 @@ local SIDE_W, BAR_H, FOOT, EDGE = 200, 40, 34, 10 -- the sidebar; the head and f
 local HEAD_TOP, RIGHT = EDGE + BAR_H, 16         -- a page's header: its top, and its right margin
 local SEC_GAP, CARD_PAD, BAND_H = 8, 12, 28
 local ROW_GAP = 4                       -- between a card's rows
--- (2026-11-26, the user's pick "Ledger") a page's header: two rails across
--- the page, flush under the window's head: the tabs' (the chrome's ink),
--- then the index's (raised), when the page has one
+-- a page's header: one plate flush under the window's head, its tabs' tier
+-- then, when the page has one, its index's (Header, Chips)
 local TAB_H, INDEX_H = 32, 32
 -- (2026-12-09, the user's pick 1a of /workspace/tiered-head-mockup.png) the
 -- index a timeline: a name a section over a line, a node under each, the
@@ -317,11 +316,11 @@ end
 local ShowSheet, SetVariant
 local Layout, Found, Thumb, Choose   -- (folding, the chips: defined further down)
 
--- (2026-11-26, the user's pick "Ledger") the index: its own rail under the
--- tabs', each section shown by name (its title up to a ":") between small
--- gold diamonds, when there are three or more; a click opens its section
--- there and scrolls to it. The section at the scroll's top is lit,
--- underlined in gold. Names past the rail's right go in a "+N" word's list.
+-- The index (2026-12-09, the user's pick 1a): the header plate's lower
+-- tier, each section by name (its title up to a ":") over a timeline, when
+-- there are three or more; a click opens its section there and scrolls to
+-- it. The section in view is lit (ns.LightChips). Names past the tier's
+-- right go in a "+N" word's list.
 local function Chips(f)
     local head = f.head
     f.chips = f.chips or {}
@@ -333,8 +332,7 @@ local function Chips(f)
     end
     local on = #shown >= 3
     local y = -(TAB_H + 11)             -- the names' middle, over the timeline
-    head.index:SetShown(on)
-    head.indexRule:SetShown(false)      -- (the plaque's own foot)
+    head.indexOn = on
     head.rule:SetShown(on)
     head.stepShade:SetShown(on)
     head:SetHeight(TAB_H + (on and INDEX_H or 0))
@@ -524,7 +522,7 @@ function ns.LightChips()
 end
 
 -- The tabs shown: each sheet with a section of the variant shown, left to
--- right; the one shown cut into the page under it, gilded along its top.
+-- right; the one shown in its cartouche.
 local function Strip(f)
     local x = PAD + 4
     for _, b in ipairs(f.tabs or { f.head.only }) do
@@ -541,7 +539,6 @@ local function Strip(f)
         end
         local on = b.sheet == f.sheet
         b.foot:SetShown(on)
-        b.cut:SetShown(on)
         for _, e in ipairs(b.sides) do e:SetShown(on) end
         local c = on and GOLD_L or C.dim
         b.text:SetTextColor(c[1], c[2], c[3])
@@ -550,19 +547,27 @@ local function Strip(f)
 end
 
 -- A page's header, over its body (2026-11-26: no title and no crumb, the
--- sidebar says where it is; the user's pick "Ledger"): the tabs' rail, in
--- the chrome's ink flush under the window's head, its sheets' tabs at the
+-- sidebar says where it is): a plate flush under the window's head, its
+-- upper tier its sheets' tabs at the
 -- left (a page of no sheets: one tab, its name); at its right its master's
 -- switch, the variant's switch or an aside (Simulate), and a (?) holding the
 -- rest of its intro, its own scope and where else its options are. Under
 -- it, the index's rail (Chips). Shown with its page.
+-- a header plate's shadow on the page under it (a page's, search's)
+local function PlateDrop(head)
+    local t = I.CapShadow(head, head.plaque)
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", head.plaque, "BOTTOMLEFT", 2, 0)
+    t:SetPoint("TOPRIGHT", head.plaque, "BOTTOMRIGHT", -2, 0)
+    t:SetHeight(3)
+    return t
+end
+
 local function Header(f, content, path, page, tab)
     local head = CreateFrame("Frame", nil, window)
     head:SetPoint("TOPLEFT", window, "TOPLEFT", HEAD_X, -HEAD_TOP)
     head:SetPoint("TOPRIGHT", window, "TOPRIGHT", -EDGE, -HEAD_TOP)
     head:SetHeight(HEAD_H)
-    -- (iron, pick B) one plaque cut in the plate under both rails, the
-    -- tabs on its upper step and the index on its lower, a cut between
     head.plaque = CreateFrame("Frame", nil, head)
     head.plaque:SetPoint("TOPLEFT", LANE_L, 0)
     head.plaque:SetPoint("BOTTOMRIGHT", -LANE_R, 0)
@@ -575,11 +580,7 @@ local function Header(f, content, path, page, tab)
     head.upper:SetPoint("TOPLEFT", head.plaque, "TOPLEFT", 1, -1)
     head.upper:SetPoint("TOPRIGHT", head.plaque, "TOPRIGHT", -1, -1)
     head.upper:SetHeight(TAB_H - 1)
-    head.drop = I.CapShadow(head, head.plaque)
-    head.drop:ClearAllPoints()
-    head.drop:SetPoint("TOPLEFT", head.plaque, "BOTTOMLEFT", 2, 0)
-    head.drop:SetPoint("TOPRIGHT", head.plaque, "BOTTOMRIGHT", -2, 0)
-    head.drop:SetHeight(3)
+    head.drop = PlateDrop(head)
     head.stepShade = I.CapShadow(head, head.plaque)
     head.stepShade:ClearAllPoints()
     head.stepShade:SetPoint("TOPLEFT", head.plaque, "TOPLEFT", 1, -TAB_H)
@@ -603,16 +604,6 @@ local function Header(f, content, path, page, tab)
         head.lineFade:SetGradient("HORIZONTAL", CreateColor(C.goldDark[1], C.goldDark[2], C.goldDark[3], 0.47),
             CreateColor(C.goldDark[1], C.goldDark[2], C.goldDark[3], 0))
     end
-    head.index = head:CreateTexture(nil, "BACKGROUND")
-    head.index:SetColorTexture(0, 0, 0, 0)
-    head.index:SetPoint("TOPLEFT", 0, -TAB_H)
-    head.index:SetPoint("TOPRIGHT", 0, -TAB_H)
-    head.index:SetHeight(INDEX_H)
-    head.index:Hide()
-    head.indexRule = Cut(head)
-    head.indexRule:SetPoint("TOPLEFT", 0, -(TAB_H + INDEX_H - 2))
-    head.indexRule:SetPoint("TOPRIGHT", 0, -(TAB_H + INDEX_H - 2))
-    head.indexRule:Hide()
     local at = place[path]
     head.name = at and ItemName(at.item) or (tab and tab.name or page.name)
     -- the page's own scope, where it is not its category's (under its name in the sidebar)
@@ -630,15 +621,9 @@ local function Header(f, content, path, page, tab)
     local function Tab(id, name)
         local b = CreateFrame("Button", nil, head)
         b.sheet, b.name = id, name
-        -- down to the rail's foot, over its hairline: the shown one opens into the page
+        -- inside the upper tier, clear of its step; its name cut in the
+        -- plate, gold while held, brighter under the pointer
         b:SetHeight(TAB_H - 9)
-        -- (iron: its name cut in the plate, larger; the shown one gold,
-        -- a gold line under its name; another brightens under the pointer)
-        b.lift = b:CreateTexture(nil, "BACKGROUND")
-        b.lift:SetColorTexture(0, 0, 0, 0)
-        b.lift:Hide()
-        b.cut = b:CreateTexture(nil, "BACKGROUND")
-        b.cut:SetColorTexture(0, 0, 0, 0)
         b.sides = {}
         b.text = I.Engrave(UI.Serif(b, 15, C.dim))
         b.text:SetPoint("CENTER", 0, 0)
@@ -684,11 +669,9 @@ local function Header(f, content, path, page, tab)
             b:SetScript("OnEnter", function(self)
                 if f.sheet ~= self.sheet then
                     self.text:SetTextColor(C.text[1], C.text[2], C.text[3])
-                    self.lift:Show()
                 end
             end)
-            b:SetScript("OnLeave", function(self)
-                self.lift:Hide()
+            b:SetScript("OnLeave", function()
                 Strip(f)
             end)
             table.insert(f.tabs, b)
@@ -2531,7 +2514,8 @@ local function Window()
     finds.head.plaque = CreateFrame("Frame", nil, finds.head)
     finds.head.plaque:SetPoint("TOPLEFT", LANE_L, 0)
     finds.head.plaque:SetPoint("BOTTOMRIGHT", -LANE_R, 0)
-    finds.head.lane = I.Lane(finds.head, finds.head.plaque)
+    finds.head.lane = I.Cap(finds.head, finds.head.plaque)
+    finds.head.drop = PlateDrop(finds.head)
     finds.none = UI.Plain(finds, 12, C.dim)
     finds.none:SetPoint("TOPLEFT", 0, -4)
     finds.none:SetText(Tr["No option, section or page has those letters in its name."])
