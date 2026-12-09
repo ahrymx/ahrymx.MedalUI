@@ -215,6 +215,17 @@ local function Where(path, title, sheet)
     return title and (w .. " > " .. title) or w
 end
 
+-- (the dashboard's tiles) a path's name, its category's name and glyph; nil
+-- where no page has it
+function ns.OptionsItem(path)
+    local page, tab = Find(path)
+    if not page then return end
+    local at = place[tab and (page.id .. "/" .. tab.id) or page.id]
+    local up = at and Parent(at.item)
+    return { name = tab and tab.name or page.name, cat = at and (up or at.cat.name) or nil,
+        glyph = at and at.cat.glyph or nil }
+end
+
 -- Every path's category and item.
 local function Places()
     for _, cat in ipairs(categories) do
@@ -1295,6 +1306,33 @@ local function Tutorials(content, path, page, width)
     return f
 end
 
+-- (2026-12-09, the user's pick A of /workspace/dashboard-mockup-a.png)
+-- Overview > Dashboard: its view (options/dashboard.lua) in one section,
+-- laid out again as its trays change.
+local function Dashboard(content, path, page, width)
+    local f = CreateFrame("Frame", nil, scroll)
+    f:SetWidth(width)
+    f.path, f.controls, f.sections = path, {}, {}
+    Header(f, content, path, page, nil)
+    f.y0 = -4
+    local s = CreateFrame("Frame", nil, f)
+    s:SetWidth(width)
+    s.home, s.path, s.tall = f, path, 1
+    function s:Rows() self:SetHeight(self.tall) end
+    f.sections[1] = s
+    local ready
+    ns.Dashboard.Build(s, width, function()
+        if not ready then return end
+        Layout(f)
+        if current == path then Thumb() end
+    end)
+    ready = true
+    Strip(f)
+    Layout(f)
+    f:Hide()
+    return f
+end
+
 -- ------------------------------------------------------------ scrolling
 function Thumb()
     ns.LightChips()
@@ -1583,7 +1621,12 @@ local function Item(path)
         self.lift:Hide()
         if not self.lit:IsShown() then self.text:SetTextColor(C.dim[1], C.dim[2], C.dim[3]) end
     end)
-    r:SetScript("OnClick", function(self) Select(self.path) end)
+    -- (2026-12-09) a right-click: the page put in a dashboard tray (options/dashboard.lua)
+    r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    r:SetScript("OnClick", function(self, button)
+        if button == "RightButton" and ns.Dashboard then return ns.Dashboard.PageMenu(self, self.path) end
+        Select(self.path)
+    end)
     return r
 end
 
@@ -2349,9 +2392,10 @@ local function Window()
     Each(function(content, path, page, tab)
         built[path] = content.modules and Modules(content, path, page, width)
             or content.tutorials and Tutorials(content, path, page, width)
+            or content.dashboard and Dashboard(content, path, page, width)
             or Build(content, path, page, tab, width)
     end)
-    Select(current or "modules")
+    Select(current or "dashboard")
 end
 
 -- ------------------------------------------------------------ open

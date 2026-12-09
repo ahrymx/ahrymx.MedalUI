@@ -279,6 +279,7 @@ local DEFAULTS = {
     gameMenuGuildSort = "name", -- the guild's order: name, level, rank or zone (offline last)
     gameMenuGuildName = true, -- the guild's name as its window's title (else "Guild")
     gameMenuMotd = true, -- the guild's message of the day over its list
+    dashboard = false,      -- the /mui Dashboard's trays (options/dashboard.lua; a table once changed)
     gameMenuHidden = false, -- the docked game menu's hidden sections, by key (a table once one is)
     gameMenuTab = "friends", -- the people window's tab shown: "friends" or "guild"
     gameMenuClock24 = true, -- the menu's clock in 24 hours (else 12, with am and pm)
@@ -1198,7 +1199,8 @@ local SETUP = { setup = true, wizard = true }
 
 -- /mdlui <word>: the window on that page.
 local PAGES = {
-    [""] = "modules", modules = "modules", module = "modules", mods = "modules",
+    [""] = "dashboard", dashboard = "dashboard", home = "dashboard", dash = "dashboard",
+    modules = "modules", module = "modules", mods = "modules",
     console = "console/general", profile = "console/general", profiles = "console/general",
     position = "console/general", scale = "console/general", place = "console/general",
     layout = "console/general", unitlayout = "console/general",

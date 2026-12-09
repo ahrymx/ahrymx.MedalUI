@@ -754,3 +754,122 @@ function I.Confirm(spec)
     end
     return c
 end
+
+-- ----------------------------------------------------------- a menu
+-- (2026-12-09, the /mui Dashboard, the user's pick A of
+-- /workspace/dashboard-mockup-a.png) a right-click menu on a small iron
+-- plate, I.Drop's without its key: a heading over a rule, then a row an
+-- item (a tick where it is on; warm where it takes something away), a
+-- thinner rule between groups. A click on a row does it and shuts the
+-- menu; a click elsewhere or Escape (name, a global) only shuts it.
+--
+--   local m = I.Menu{ name, width (200) }
+--   m.Open(title, items, anchor)   items: { { label, Click, on, warm, tip } | { rule = true } };
+--                                  its top left at the pointer, or under anchor's
+--   m.Close(), m.IsOpen(); m.frame, m.rows (each .item, .check, .word)
+local MENU_RULE = 9
+function I.Menu(spec)
+    local m = { rows = {} }
+    local catcher = CreateFrame("Button", nil, UIParent)
+    catcher:SetAllPoints(UIParent)
+    catcher:SetFrameStrata("FULLSCREEN_DIALOG")
+    catcher:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    catcher:SetScript("OnClick", function() m.Close() end)
+    catcher:Hide()
+    local f = CreateFrame("Frame", spec.name, catcher)
+    f:SetFrameLevel(catcher:GetFrameLevel() + 5)
+    f:SetWidth(spec.width or 200)
+    f:EnableMouse(true)
+    f:SetClampedToScreen(true)
+    f.plate = I.Box(f)
+    f.title = I.Engrave(ns.Text(f, 10))
+    f.title:SetPoint("TOPLEFT", 14, -12)
+    f.title:SetPoint("RIGHT", -14, 0)
+    f.title:SetJustifyH("LEFT")
+    f.title:SetWordWrap(false)
+    f.title:SetTextColor(DROP_DIM[1], DROP_DIM[2], DROP_DIM[3])
+    f.rule = I.Rule(f)
+    f.rule:SetPoint("TOPLEFT", 12, -(MENU_HEAD - 6))
+    f.rule:SetPoint("TOPRIGHT", -12, -(MENU_HEAD - 6))
+    f:SetScript("OnHide", function() m.Close() end)
+    if spec.name and UISpecialFrames then table.insert(UISpecialFrames, spec.name) end
+    local function Row(i)
+        local r = m.rows[i]
+        if r then return r end
+        r = CreateFrame("Button", nil, f)
+        r:SetHeight(MENU_ROW)
+        local glow = r:CreateTexture(nil, "HIGHLIGHT")
+        glow:SetAllPoints()
+        glow:SetColorTexture(1, 1, 1, 0.06)
+        r.glow = glow
+        r.check = Tex(r, "ARTWORK", 1, ns.media .. "strips\\check")
+        r.check:SetSize(BOX, BOX)
+        r.check:SetPoint("LEFT", 5, 0)
+        local g = ns.gold.light
+        r.check:SetVertexColor(g[1], g[2], g[3], 1)
+        r.word = I.Engrave(ns.Text(r, 12))
+        r.word:SetPoint("LEFT", BOX + 14, 0)
+        r.word:SetPoint("RIGHT", -6, 0)
+        r.word:SetJustifyH("LEFT")
+        r.word:SetWordWrap(false)
+        r.line = I.Rule(r)
+        r.line:SetPoint("LEFT", 2, 0)
+        r.line:SetPoint("RIGHT", -2, 0)
+        r:SetScript("OnClick", function(self)
+            local it = self.item
+            if not it or it.rule then return end
+            m.Close()
+            if it.Click then it.Click() end
+        end)
+        r:SetScript("OnEnter", function(self)
+            local it = self.item
+            if it and it.tip then ns.Tip(self, ns.window.Outside, { title = it.label, { "hint", it.tip } }) end
+        end)
+        r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        m.rows[i] = r
+        return r
+    end
+    function m.IsOpen() return catcher:IsShown() end
+    function m.Open(title, items, anchor)
+        f.title:SetText(ns.Upper(title or ""))
+        local y = -MENU_HEAD
+        for i, it in ipairs(items) do
+            local r = Row(i)
+            r.item = it
+            local rule = it.rule and true or false
+            r:SetHeight(rule and MENU_RULE or MENU_ROW)
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", 10, y)
+            r:SetPoint("TOPRIGHT", -10, y)
+            r.line:SetShown(rule)
+            r.glow:SetShown(not rule)
+            r.word:SetShown(not rule)
+            r.check:SetShown(not rule and it.on and true or false)
+            r:EnableMouse(not rule)
+            if not rule then
+                r.word:SetText(it.label)
+                local c = it.warm and CONFIRM_WARM or it.on and ns.colors.text or DROP_CUT
+                r.word:SetTextColor(c[1], c[2], c[3])
+            end
+            r:Show()
+            y = y - (rule and MENU_RULE or MENU_ROW)
+        end
+        for i = #items + 1, #m.rows do m.rows[i]:Hide() end
+        f:SetHeight(-y + MENU_FOOT)
+        f:ClearAllPoints()
+        if anchor then
+            f:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4)
+        else
+            local x, cy = GetCursorPosition()
+            local s = UIParent:GetEffectiveScale() or 1
+            f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / s + 2, cy / s - 2)
+        end
+        catcher:Show()
+        f:Show()
+    end
+    function m.Close()
+        if catcher:IsShown() then catcher:Hide() end
+    end
+    m.frame, m.catcher = f, catcher
+    return m
+end

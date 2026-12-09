@@ -1371,6 +1371,12 @@ function ns.OptionPages()
 
     local list = {
         {
+            -- (2026-12-09) the page /mui opens on: trays of shortcuts (options/dashboard.lua)
+            id = "dashboard", name = Tr["Dashboard"], dashboard = true,
+            intro = Tr["Your shortcuts, in trays of your own. Right-click a page in the sidebar to add it."],
+            groups = {},
+        },
+        {
             id = "modules", name = Tr["Modules"], modules = true,
             intro = Tr["Turn MedalUI's parts on or off. Some take effect after a reload; the footer says when."],
             groups = {},
@@ -2466,7 +2472,7 @@ end
 -- (media/strips) by its heading in the sidebar.
 function ns.OptionCategories()
     return {
-        { name = Tr["Overview"], glyph = "menu", items = { "modules", "general", "tutorials" } },
+        { name = Tr["Overview"], glyph = "menu", items = { "dashboard", "modules", "general", "tutorials" } },
         { name = Tr["Shared"], glyph = "channels", scope = Tr["Every part's, in one place"],
             items = { "shared/visibility", "shared/auras", "shared/minimap", "shared/sounds", "shared/look" } },
         { name = Tr["Console"], glyph = "skills", scope = Tr["Kept per profile"],

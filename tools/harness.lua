@@ -8102,6 +8102,163 @@ if barPass then
         print("options.sidebar hover", "other: " .. item(items.other), "lit: " .. item(items.lit),
             "heading: " .. head .. " / left text=" .. col(folded.text),
             "colours text=" .. string.format("%.2f", C.text[1]) .. " dim=" .. string.format("%.2f", C.dim[1]))
+        -- (2026-12-09, the user's pick A of /workspace/dashboard-mockup-a.png)
+        -- Overview > Dashboard: first in Overview; a sidebar row's
+        -- right-click its menu (the page put in a tray, ticked, taken out);
+        -- tiles opening a page or a window; trays new, renamed, moved,
+        -- removed (asked first); a page gone and a window not here skipped;
+        -- the Ko-fi copy box
+        ;(function()
+            local D = ns.Dashboard
+            local s = D and D.section
+            local win = _G.MedalUIOptions
+            if not (s and win) then print("dashboard", "section=" .. tostring(s ~= nil)) return end
+            local menu = D.Menu()
+            local function rows()
+                local o = {}
+                for _, r in ipairs(menu.rows) do
+                    if r.shown ~= false then
+                        if r.item.rule then table.insert(o, "--") else
+                            table.insert(o, (r.check.shown and "[x]" or "") .. tostring(r.word:GetText())) end
+                    end
+                end
+                return table.concat(o, " / ")
+            end
+            local function pick(label)
+                for _, r in ipairs(menu.rows) do
+                    if r.shown ~= false and r.item.label == label then return r.scripts.OnClick(r, "LeftButton") end
+                end
+                print("dashboard pick", "NO ROW " .. label)
+            end
+            local function saved()
+                local o = {}
+                for _, t in ipairs(D.Trays()) do
+                    local its = {}
+                    for _, it in ipairs(t.items) do table.insert(its, it.path or ("win:" .. it.id)) end
+                    table.insert(o, t.name .. "{" .. table.concat(its, ",") .. "}")
+                end
+                return (type(ns.db.dashboard) == "table" and "" or "(default) ") .. table.concat(o, " ")
+            end
+            local function drawn()
+                local o = {}
+                for _, t in ipairs(s.trays) do
+                    if t.shown ~= false then
+                        local its = {}
+                        for _, b in ipairs(t.tiles) do
+                            if b.shown ~= false then
+                                local p = b.points.TOPLEFT
+                                table.insert(its, tostring(b.name:GetText()) .. "<" .. tostring(b.crumb:GetText()) .. ">@"
+                                    .. p[3] .. "," .. p[4])
+                            end
+                        end
+                        table.insert(o, tostring(t.name:GetText()) .. "(" .. tostring(t.count:GetText()) .. ")"
+                            .. (t.empty.shown ~= false and " empty" or "") .. "[" .. table.concat(its, " ") .. "]")
+                    end
+                end
+                return table.concat(o, " ") .. " tall=" .. tostring(s.tall)
+            end
+            local first
+            for _, c in ipairs(ns.OptionCategories()) do
+                if c.name == ns.L["Overview"] then first = table.concat(c.items, ",") end
+            end
+            print("dashboard page", "overview=" .. tostring(first), "hero=" .. tostring(s.hero.title:GetText()),
+                "logo=" .. tostring(s.hero.logo.texture), "kofi=" .. tostring(s.hero.kofi.word:GetText()), saved(), drawn())
+            -- the rest from one empty tray
+            ns.db.dashboard = { trays = { { name = ns.L["Favourites"], items = {} } } }
+            D.Draw()
+            -- a sidebar row right-clicked: its menu, the page shown unchanged
+            ns.OpenOptions("units/party")
+            local row
+            for _, r in ipairs(win.tree.rows) do if r.path == "units/raid" then row = r end end
+            row.scripts.OnClick(row, "RightButton")
+            print("dashboard sidebar right", "menu=" .. tostring(menu.IsOpen()), "title=" .. tostring(menu.frame.title:GetText()),
+                "rows=" .. rows(), "shown=" .. tostring(ns.OptionsShown()))
+            pick(ns.L["Favourites"])
+            print("dashboard add", "menu=" .. tostring(menu.IsOpen()), saved())
+            row.scripts.OnClick(row, "RightButton")
+            print("dashboard ticked", rows())
+            pick(ns.L["Favourites"])
+            print("dashboard taken out", saved())
+            row.scripts.OnClick(row, "LeftButton")
+            print("dashboard sidebar left", "menu=" .. tostring(menu.IsOpen()), "shown=" .. tostring(ns.OptionsShown()))
+            -- the trays filled: a page, a window, a page gone, a window not here
+            D.Toggle(1, { kind = "page", path = "units/raid" })
+            D.Toggle(1, { kind = "page", path = "console/bar" })
+            local popups = {}
+            local realShow = StaticPopup_Show
+            StaticPopup_Show = function(which, a, _, data)
+                table.insert(popups, which .. ":" .. tostring(a))
+                return { which = which, data = data }
+            end
+            D.Ask = function(title, text, Done) table.insert(popups, "ask:" .. title .. ":" .. text) Done(text == "" and "Raid night" or "Raids") end
+            D.NewTray("Raid night")
+            local cant = { id = "nothere", name = "Not here", glyph = "help", can = function() return false end, open = function() end }
+            table.insert(D.WINDOWS, cant)
+            D.Toggle(2, { kind = "window", id = "editor" })
+            D.Toggle(2, { kind = "page", path = "gonepage" })
+            D.Toggle(2, { kind = "window", id = "nothere" })
+            D.Toggle(2, { kind = "page", path = "chat" })
+            print("dashboard trays", saved())
+            print("dashboard drawn", drawn())
+            -- "+ Add a window": only those this client has
+            s.trays[2].add.scripts.OnClick(s.trays[2].add)
+            print("dashboard windows menu", rows())
+            menu.Close()
+            -- tiles: a page opens it, a window runs, a right-click its menu
+            local t1, t2 = s.trays[1], s.trays[2]
+            t1.tiles[2].scripts.OnClick(t1.tiles[2], "LeftButton")
+            print("dashboard tile page", "shown=" .. tostring(ns.OptionsShown()))
+            local realEditor, opened = ns.OpenEditor, 0
+            ns.OpenEditor = function() opened = opened + 1 end
+            t2.tiles[1].scripts.OnClick(t2.tiles[1], "LeftButton")
+            ns.OpenEditor = realEditor
+            print("dashboard tile window", "editor opened=" .. opened, "options shown=" .. tostring(win.shown))
+            ns.OpenOptions("dashboard")
+            t1 = s.trays[1]
+            t1.tiles[1].scripts.OnClick(t1.tiles[1], "RightButton")
+            print("dashboard tile menu", "title=" .. tostring(menu.frame.title:GetText()), rows())
+            pick(ns.L["Move right"])
+            print("dashboard moved right", saved())
+            s.trays[1].tiles[2].scripts.OnClick(s.trays[1].tiles[2], "RightButton")
+            pick(string.format(ns.L["Move to %s"], "Raid night"))
+            print("dashboard moved to", saved())
+            -- trays: renamed, moved, removed (empty at once; else asked)
+            s.trays[2].head.scripts.OnClick(s.trays[2].head, "RightButton")
+            print("dashboard tray menu", rows())
+            pick(ns.L["Rename"])
+            s.trays[2].head.scripts.OnClick(s.trays[2].head, "RightButton")
+            pick(ns.L["Move up"])
+            print("dashboard tray renamed+moved", saved(), "asked=" .. table.concat(popups, ","))
+            s.trays[1].head.scripts.OnClick(s.trays[1].head, "RightButton")
+            pick(ns.L["Remove tray"])
+            local confirm = _G.MedalUIDashboardConfirm
+            print("dashboard tray remove asks", "confirm=" .. tostring(confirm and confirm.shown ~= false and confirm:GetParent().shown),
+                saved())
+            local yes
+            for _, k in ipairs({ confirm:GetChildren() }) do
+                if k.word and k.word:GetText() == ns.L["Remove"] then yes = k end
+            end
+            yes.scripts.OnClick(yes)
+            print("dashboard tray removed", saved(), drawn())
+            D.NewTray("Empty one")
+            s.trays[2].head.scripts.OnClick(s.trays[2].head, "RightButton")
+            pick(ns.L["Remove tray"])
+            print("dashboard empty tray removed", "confirm=" .. tostring(confirm:GetParent().shown), saved())
+            -- the Ko-fi key: its copy box holds the link, typed over or not
+            s.hero.kofi.scripts.OnClick(s.hero.kofi)
+            local dlg = StaticPopupDialogs.MEDALUI_KOFI
+            local box = CreateFrame("EditBox")
+            local fake = { editBox = box }
+            dlg.OnShow(fake)
+            local a = box:GetText()
+            box:SetText("oops")
+            dlg.EditBoxOnTextChanged(box)
+            print("dashboard kofi", "popups=" .. popups[#popups], "box=" .. tostring(a), "typed over=" .. tostring(box:GetText()))
+            StaticPopup_Show = realShow
+            table.remove(D.WINDOWS)
+            ns.db.dashboard = false
+            D.Draw()
+        end)()
         -- (2026-12-02, the user's mockups 1-3) Overview > Tutorials: the
         -- guides' cards (Tour where it has one); each guide opened (its
         -- heads, its buttons, Back to the cards); a tour: its steps there or

@@ -170,7 +170,8 @@ end
 -- ------------------------------------------------------------ the guides
 -- The settings window's categories, by their first item: what each holds
 local CATEGORY = {
-    modules = Tr["Turn each part on or off (Modules), the preview and the profiles (General), and these guides."],
+    dashboard = Tr["Your shortcuts (Dashboard), each part turned on or off (Modules), the preview and the "
+        .. "profiles (General), and these guides."],
     ["shared/visibility"] = Tr["What several parts share, gathered: when each fades or hides, the auras' look, "
         .. "the minimap, the sounds, the colours."],
     ["console/general"] = Tr["The console at the foot of the screen: its look, action bar 1 on it, and its "

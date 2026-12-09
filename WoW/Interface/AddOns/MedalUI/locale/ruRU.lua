@@ -3688,8 +3688,8 @@ L["This zone's quests. Hover one for its clicks."] = "Задания этой з
     .. "увидеть его щелчки."
 L["Tour"] = "Обзор"
 L["Try it"] = "Попробуйте"
-L["Turn each part on or off (Modules), the preview and the profiles (General), and these guides."] =
-    "Включение и отключение каждой части («Модули»), просмотр и профили («Общее») и эти руководства."
+L["Your shortcuts (Dashboard), each part turned on or off (Modules), the preview and the profiles (General), and these guides."] =
+    "Ваши ярлыки («Панель»), включение и отключение каждой части («Модули»), просмотр и профили («Общее») и эти руководства."
 L["Tutorials"] = "Руководства"
 L["Under bar 1: your class resource, a swing timer, or your mana."] = "Под панелью 1: ресурс класса, "
     .. "таймер удара или мана."
@@ -4078,3 +4078,35 @@ L["Fade bar 1 to the opacity below rather than all the way out, whenever its vis
 L["How much of bar 1 shows while it is faded."] = "Насколько видна панель 1, пока она приглушена."
 -- a quest QuestieDB knows only by name and giver (quests/available.lua)
 L["No QuestieDB data"] = "Нет данных QuestieDB"
+-- the /mui Dashboard (options/dashboard.lua)
+L["Dashboard"] = "Панель"
+L["Your shortcuts, in trays of your own. Right-click a page in the sidebar to add it."] =
+    "Ваши ярлыки, в ваших собственных лотках. Щёлкните правой кнопкой по странице в боковой панели, чтобы добавить её."
+L["Unit-frame editor"] = "Редактор рамок"
+L["Move the console"] = "Переместить консоль"
+L["Setup wizard"] = "Мастер настройки"
+L["Thank you for supporting MedalUI. The game cannot open a browser: press Ctrl+C to copy the link, then paste it into yours."] =
+    "Спасибо за поддержку MedalUI. Игра не может открыть браузер: нажмите Ctrl+C, чтобы скопировать ссылку, и вставьте её в свой."
+L["Name the new tray"] = "Название нового лотка"
+L["Add to a new tray…"] = "В новый лоток…"
+L["Click: put it in this tray."] = "Щелчок: положить в этот лоток."
+L["In this tray. Click: take it out."] = "В этом лотке. Щелчок: убрать."
+L["Move to %s"] = "Перенести в %s"
+L["Move left"] = "Сдвинуть влево"
+L["Move right"] = "Сдвинуть вправо"
+L["Rename"] = "Переименовать"
+L["Rename the tray"] = "Переименовать лоток"
+L["Remove tray"] = "Убрать лоток"
+L["Remove %s?"] = "Убрать %s?"
+L["Its %d shortcuts go with it."] = "Его ярлыки (%d) уйдут вместе с ним."
+L["Add a window to %s"] = "Окно в %s"
+L["Support on Ko-fi"] = "Поддержать на Ko-fi"
+L["Click: the link, to copy."] = "Щелчок: ссылка, чтобы скопировать."
+L["Click: open it. Right-click: move or remove it."] = "Щелчок: открыть. Правый щелчок: перенести или убрать."
+L["New tray"] = "Новый лоток"
+L["Click or right-click: rename, move or remove the tray."] = "Щелчок или правый щелчок: переименовать, перенести или убрать лоток."
+L["Add a window"] = "Добавить окно"
+L["One of MedalUI's windows in this tray: the editor, the Cooldown Manager, Click Casting…"] =
+    "Одно из окон MedalUI в этом лотке: редактор, менеджер восстановления, назначение кликов…"
+L["Right-click a page in the sidebar to add it here."] = "Щёлкните правой кнопкой по странице в боковой панели, чтобы добавить её сюда."
+L["Tools"] = "Инструменты"
