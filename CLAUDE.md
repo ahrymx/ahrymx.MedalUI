@@ -1,5 +1,19 @@
 # MedalUI
 
+## Checking a change
+
+- Default: targeted checks only. Write the change, run the one or two
+  harness modes that cover it (`luajit tools/harness.lua <mode>`), confirm
+  they pass, then commit.
+- No full sweep of every mode by default. Only when a change touches
+  something central, like the settings system or core layout code, and
+  even then say so and ask first.
+- Few planted faults (mutants). Plant one or two only where a check could
+  easily pass without proving anything, not one per rule.
+- Nothing else running during a test run, and no time limits that cut long
+  modes short and force reruns.
+- The user tests in game and reports back; fix from their report.
+
 ## Committing
 
 Commit only when asked, and never push, tag or touch the remote: the user does
