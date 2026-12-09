@@ -430,6 +430,36 @@ function ns.GroupCell(b, width, height)
     return b
 end
 
+-- (2026-12-09, the user's: "give raid groups role icons ... similar/the
+-- same as party") a cell's role icon on its band's left end, as the
+-- party's: on the cell (the editor keeps a moved icon's place by what it
+-- is on), the name after it. Hidden until the unit has a role.
+local ROLE = 14
+function ns.GroupRole(b)
+    local rf = CreateFrame("Frame", nil, b)
+    rf:SetSize(ROLE, ROLE)
+    rf:SetFrameLevel(b.health:GetFrameLevel() + 3)
+    local ri = rf:CreateTexture(nil, "ARTWORK")
+    ri:SetAllPoints()
+    ri:SetTexture(ns.media .. "role-icons")
+    b.roleFrame, b.roleIcon = rf, ri
+    rf:Hide()
+    ns.PlaceGroupRole(b)
+    return rf
+end
+-- placed again as the cell's size changes (its band moves with the power)
+function ns.PlaceGroupRole(b)
+    if not b.roleFrame then return end
+    local h = b:GetHeight() or 0
+    local small = h < 40
+    local mid = (LOOK[small and "small" or "name"] + 5) / 2
+    local hh = b.health:GetHeight() or 0
+    local foot = hh > 0 and (h - hh) or 0
+    b.roleFrame:ClearAllPoints()
+    b.roleFrame:SetPoint("CENTER", b, "BOTTOMLEFT", 2 + ROLE / 2, foot + mid)
+    ns.GroupCellText(b, small, ROLE + 6)
+end
+
 -- A cell at a size (the editor's, editor.lua): the power under the health,
 -- a seam between. A secure cell takes a size only out of combat.
 function ns.SizeGroupCell(b, width, height)
@@ -459,11 +489,16 @@ end
 local events = CreateFrame("Frame")
 for event in pairs(ns.unitEvents) do pcall(events.RegisterEvent, events, event) end
 events:RegisterEvent("UNIT_AURA")
--- a new leader: the crown of every cell watching a unit
-for _, e in ipairs({ "PARTY_LEADER_CHANGED", "GROUP_ROSTER_UPDATE" }) do
+-- a new leader: the crown of every cell watching a unit; (2026-12-09) and
+-- a role given or chosen, its icon (the party's events: console/units.lua)
+for _, e in ipairs({ "PARTY_LEADER_CHANGED", "GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED",
+    "ROLE_CHANGED_INFORM" }) do
     ns.On(e, function()
         for _, list in pairs(watched) do
-            for b in pairs(list) do ns.UpdateLeader(b) end
+            for b in pairs(list) do
+                ns.UpdateLeader(b)
+                if b.roleFrame and not b.stub then ns.UpdateRole(b) end
+            end
         end
     end)
 end

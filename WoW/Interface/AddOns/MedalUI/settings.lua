@@ -345,6 +345,8 @@ local DEFAULTS = {
     partyPlayer = true, partyRange = 40, partyGlow = true, partyCC = true,
     partyBuffs = true, partyBoss = true, partyThreat = true, partyDebuffs = true,
     raidRange = 40, raidGlow = true, raidCC = true, raidBoss = true, raidThreat = true, raidDebuffs = true,
+    -- (2026-12-09, the user's) your buffs on the raid's members, as the party's
+    raidBuffs = true, bgBuffs = true,
     bgRange = 40, bgGlow = true, bgCC = true, bgThreat = true, bgDebuffs = true,
     -- the dispel glow, type by type (console/auras.lua): on, and its colour;
     -- the aggro glow's colour. Shared by every profile.
@@ -640,7 +642,7 @@ local SHARED = {
     sharedGlow = { "auraGlow", "partyGlow", "raidGlow", "bgGlow" },
     sharedThreat = { "auraThreat", "partyThreat", "raidThreat", "bgThreat" },
     sharedCC = { "auraCC", "partyCC", "raidCC", "bgCC", "arenaCC" },
-    sharedBuffs = { "auraBuffs", "partyBuffs" },
+    sharedBuffs = { "auraBuffs", "partyBuffs", "raidBuffs", "bgBuffs" },
     sharedDebuffs = { "auraDebuffs", "partyDebuffs", "raidDebuffs", "bgDebuffs", "bossMine", "arenaMine" },
     sharedBoss = { "auraBoss", "partyBoss", "raidBoss" },
 }

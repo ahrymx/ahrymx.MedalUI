@@ -282,7 +282,7 @@ local function RaidPage(page)
         { "away", Tr["Out of range"], Tr["At least one member is out of range."],
             function() return ns.RaidRange() ~= 0 end },
     })
-    return Auras(page, y - 4, "raid", { "glow", "cc", "boss", "mine" })
+    return Auras(page, y - 4, "raid", { "glow", "cc", "buffs", "boss", "mine" })
 end
 
 local function EnemiesPage(page)

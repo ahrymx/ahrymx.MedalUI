@@ -1797,8 +1797,9 @@ if ns.partyPlayer then
 end
 
 -- In a battleground, the raid's cells answer to the Battleground tab.
-local RAID_KEYS = { glow = "raidGlow", threat = "raidThreat", cc = "raidCC", boss = "raidBoss", mine = "raidDebuffs" }
-local BG_KEYS = { glow = "bgGlow", threat = "bgThreat", cc = "bgCC", mine = "bgDebuffs" }
+local RAID_KEYS = { glow = "raidGlow", threat = "raidThreat", cc = "raidCC", boss = "raidBoss", mine = "raidDebuffs",
+    buffs = "raidBuffs" }
+local BG_KEYS = { glow = "bgGlow", threat = "bgThreat", cc = "bgCC", mine = "bgDebuffs", buffs = "bgBuffs" }
 function ns.InBattleground()
     local _, kind = IsInInstance()
     return kind == "pvp"
@@ -1827,6 +1828,10 @@ function ns.AttachAuras(b, kind)
         b.bossDebuff = CreateBossDebuffWidget(b.health, 20)
         Over(b.bossDebuff, 4)
         b.mineWidgets = CreateMineWidgets(b.health, 12, "BOTTOMRIGHT", 2, "all")
+        -- (2026-12-09, the user's: "player own buffs ... the same as party")
+        -- the party's row: your buffs on the member, top left
+        b.buffWidgets = CreateBuffWidgets(b.health, -1, true)
+        for _, btn in ipairs(b.buffWidgets) do Over(btn, 4) end
     elseif kind == "arena" then
         b.auraKeys = { cc = "arenaCC", mine = "arenaMine" }
         b.ccWidget = CreateCCWidget(b.health, 20)
@@ -1972,7 +1977,7 @@ end
 for _, key in ipairs({ "raidGlow", "raidCC", "raidBoss", "bgGlow", "bgCC", "bossMine", "arenaCC",
     "arenaMine", "partyGlow", "partyCC", "partyBuffs", "partyBoss",
     "partyThreat", "raidThreat", "bgThreat", "auraDebuffs", "partyDebuffs", "raidDebuffs",
-    "bgDebuffs" }) do
+    "bgDebuffs", "raidBuffs", "bgBuffs" }) do
     ns.OnSetting(key, UpdateAllAuras)
 end
 ns.OnSetting("simParty", UpdateAllAuras)

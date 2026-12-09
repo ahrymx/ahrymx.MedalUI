@@ -17483,6 +17483,55 @@ if args[2] == "widgets" or args[3] == "widgets" then
         print("raid1 sheeped", "cc=" .. tostring(b.ccWidget.shown and b.ccWidget.icon.texture))
         held.raid1 = nil
         fire("UNIT_AURA", "raid1")
+        -- (2026-12-09, the user's: "give raid groups role icons and player
+        -- own buffs by default, similar/the same as party") a role given:
+        -- its icon on the band's left end, the name after it; none, gone.
+        -- Your renew on a member: the buffs row, top left; off by the Raid
+        -- tab's Buffs, and in a battleground by its own
+        local ugra = UnitGroupRolesAssigned
+        local roles = { raid1 = "HEALER", raid5 = "TANK" }
+        UnitGroupRolesAssigned = function(u) return roles[u] or "NONE" end
+        local function roled(tag)
+            local o = {}
+            for _, h in ipairs(ns.raidHeaders) do
+                for _, c in ipairs(h.all_ or {}) do
+                    if made[c] and c.shown and c.roleFrame and c.roleFrame.shown then
+                        local tc = c.roleIcon.texCoord or c.roleIcon.coords
+                        o[#o + 1] = c.unit .. "=" .. tostring(tc and tc[1])
+                    end
+                end
+            end
+            local p, _, rp, x, y = b.roleFrame:GetPoint(1)
+            local np = b.name.points and b.name.points.LEFT
+            print("raid roles " .. tag, table.concat(o, " "), "raid1 icon " .. p .. ">" .. rp .. " " .. x .. ","
+                .. string.format("%.1f", y), "name at " .. tostring(np and np[3]))
+        end
+        fire("PLAYER_ROLES_ASSIGNED")
+        roled("assigned")
+        roles.raid1 = nil
+        fire("ROLE_CHANGED_INFORM", "A")
+        roled("raid1's dropped")
+        UnitGroupRolesAssigned = ugra
+        held.raid1 = { ["HELPFUL|PLAYER"] = { { id = 909, icon = "renew", spellId = 139 } },
+            HELPFUL = { { id = 909, icon = "renew", spellId = 139 } } }
+        local function buffed(tag)
+            fire("UNIT_AURA", "raid1")
+            local p, _, rp = b.buffWidgets[1]:GetPoint(1)
+            print("raid buffs " .. tag, "raid1=" .. table.concat(harnessRowShows(b.buffWidgets), ","),
+                "at " .. tostring(p) .. ">" .. tostring(rp), "default=" .. tostring(b.buffWidgets.default))
+        end
+        buffed("your renew")
+        ns.SetOption("raidBuffs", false)
+        buffed("raid's buffs off")
+        harnessInstance = "pvp"
+        buffed("in a battleground")
+        ns.SetOption("bgBuffs", false)
+        buffed("battleground's off")
+        harnessInstance = "none"
+        ns.SetOption("bgBuffs", true)
+        ns.SetOption("raidBuffs", true)
+        held.raid1 = nil
+        fire("UNIT_AURA", "raid1")
         -- the console's frames hear their own units' auras: an event goes
         -- to the frames registered for its unit only, as the game sends it
         -- (one frame registered unit by unit heard the last only, party4:

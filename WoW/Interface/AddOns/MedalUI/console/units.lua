@@ -302,6 +302,7 @@ local function UpdateRole(self)
         self.roleFrame:Hide()
     end
 end
+ns.UpdateRole = UpdateRole         -- (the raid's cells too: groups/box.lua)
 
 -- The group's leader wears a crown; a simulated member by its stub's word.
 -- The editor's Shown is the crown's alpha, so the two never cross.

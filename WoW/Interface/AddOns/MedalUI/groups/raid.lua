@@ -29,6 +29,7 @@ local function Style(_, name)
     local b = _G[name]
     if not b or b.health then return end
     ns.GroupCell(b, Size())
+    ns.GroupRole(b)
     ns.DeadLook(b)
     ns.AttachAuras(b, "raid")
     ns.EditableCell(b, "raid")
@@ -77,17 +78,28 @@ local NAMES = {
     { "Brannoc", "HUNTER" }, { "Isolde", "DRUID" }, { "Kerrin", "SHAMAN" }, { "Mardu", "WARLOCK" },
     { "Ysolt", "DEATHKNIGHT" }, { "Orrin", "WARRIOR" },
 }
+-- (2026-12-09) a tank and a healer in each group of five, the rest damage
+local ROLES = { "TANK", "HEALER", "DAMAGER", "DAMAGER", "DAMAGER" }
 local STUBS = {}
 for i = 1, 40 do
     local who = NAMES[(i - 1) % #NAMES + 1]
     STUBS[i] = { name = who[1], class = who[2], health = 100 - (i * 13) % 60, maxHealth = 100,
-        power = 70, maxPower = 100, powerType = 0 }
+        power = 70, maxPower = 100, powerType = 0, role = ROLES[(i - 1) % 5 + 1] }
+end
+-- A cell at a size: its role and texts placed again on its band (the
+-- editor's writes undone first, then put back, as the party's are)
+local function Fit(b, w, h)
+    ns.SizeGroupCell(b, w, h)
+    ns.editor.Relaid(b, "name", "level", "value", "role")
+    ns.PlaceGroupRole(b)
+    ns.ApplyEdits(b)
 end
 local previews = {}
 local function Preview(i)
     if previews[i] then return previews[i] end
     local b = ns.GroupCell(CreateFrame("Frame", nil, box), Size())
     b:SetFrameLevel(box:GetFrameLevel() + 2)    -- over the skin, as a header's cells are
+    ns.GroupRole(b)
     ns.DeadLook(b)
     ns.AttachAuras(b, "raid")
     ns.EditableCell(b, "raid")
@@ -154,7 +166,7 @@ local function Update()
         local col, row = math.floor((i - 1) / ROWS) + 1, (i - 1) % ROWS + 1
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", box, "TOPLEFT", ns.GroupColumnX(col, CELL_W), ns.GroupRowY(row, CELL_H + W.gap))
-        ns.SizeGroupCell(b, CELL_W, CELL_H)
+        Fit(b, CELL_W, CELL_H)
         b:Show()
         ns.UpdateGroupCell(b)
         b:SetAlpha(fade and (b.stub.offline or not b.stub.inRange) and 0.45 or 1)
@@ -205,7 +217,7 @@ local function Resize()
             local i = 1
             while _G["MedalUIRaidGroup" .. g .. "UnitButton" .. i] do
                 local b = _G["MedalUIRaidGroup" .. g .. "UnitButton" .. i]
-                if b.health then ns.SizeGroupCell(b, w, h) end
+                if b.health then Fit(b, w, h) end
                 i = i + 1
             end
             -- the header places its buttons again by their new height
