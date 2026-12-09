@@ -413,6 +413,47 @@ function I.Lane(owner, region, layer, sub)
     return l
 end
 
+-- (2026-12-09, the user's pick B of /workspace/wells-mockup.png: "Raised
+-- cap") a plate standing off the iron over region: a faint lift, its top
+-- and left lit, its foot and right dark. Its shadow falls into the well
+-- under it (I.CapShadow, on the well's own frame). Returns its textures
+-- (c.Show(on) for them all).
+function I.Cap(owner, region, layer, sub)
+    local c = {}
+    layer, sub = layer or "BACKGROUND", sub or -4
+    local function Add(t) c[#c + 1] = t; return t end
+    local lift = Add(Tex(owner, layer, sub))
+    lift:SetAllPoints(region)
+    lift:SetColorTexture(1, 0.94, 0.82, 0.055)
+    local function Edge(a, b, w, h, col)
+        local t = Add(Tex(owner, layer, sub + 2))
+        t:SetPoint(a, region, a)
+        t:SetPoint(b, region, b)
+        if w then t:SetWidth(w) else t:SetHeight(h) end
+        t:SetColorTexture(col[1], col[2], col[3], col[4])
+        return t
+    end
+    Edge("TOPLEFT", "TOPRIGHT", nil, 1, { 1, 0.93, 0.8, 0.24 })
+    Edge("TOPLEFT", "BOTTOMLEFT", 1, nil, { 1, 0.93, 0.8, 0.12 })
+    Edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 1, { 0, 0, 0, 0.67 })
+    Edge("TOPRIGHT", "BOTTOMRIGHT", 1, nil, { 0, 0, 0, 0.43 })
+    function c.Show(on) for _, t in ipairs(c) do t:SetShown(on) end end
+    return c
+end
+-- the cap's shadow: a dark fading down from the top of region (the well's)
+function I.CapShadow(owner, region)
+    local t = Tex(owner, "BACKGROUND", -1)
+    t:SetPoint("TOPLEFT", region, "TOPLEFT")
+    t:SetPoint("TOPRIGHT", region, "TOPRIGHT")
+    t:SetHeight(7)
+    t:SetColorTexture(0, 0, 0, 0.55)
+    if t.SetGradient and CreateColor then
+        t:SetColorTexture(1, 1, 1, 1)
+        t:SetGradient("VERTICAL", CreateColor(0, 0, 0, 0), CreateColor(0, 0, 0, 0.55))
+    end
+    return t
+end
+
 function I.Socket(owner, region, layer, sub)
     local t = Tex(owner, layer or "BACKGROUND", sub or -8, BAR .. "socket")
     t:SetPoint("TOPLEFT", region, "TOPLEFT", -PAD, PAD)

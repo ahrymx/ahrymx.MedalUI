@@ -118,13 +118,16 @@ end
 
 -- a section's rows sunk in ink of their own, under its heading (pick B):
 -- the well a frame at the section's own level (its rows over it), shown
--- while it is open
+-- while it is open. (2026-12-09, the user's pick B of /workspace/wells-
+-- mockup.png) under the heading's raised cap, set in from its ends, the
+-- cap's shadow falling into it.
 local function Sunk(s)
     local w = CreateFrame("Frame", nil, s)
-    w:SetPoint("TOPLEFT", 2, -BAND_H)
-    w:SetPoint("BOTTOMRIGHT", -2, 2)
+    w:SetPoint("TOPLEFT", 6, -BAND_H)
+    w:SetPoint("BOTTOMRIGHT", -6, 2)
     w:SetFrameLevel(s:GetFrameLevel())
     w.sunk = I.Sunk(w, w)
+    w.shadow = I.CapShadow(w, w)
     return w
 end
 
@@ -671,6 +674,7 @@ ns.OptionsFold = FoldSection
 
 -- the heading's fold: its caret, and a button across it (short of
 -- whatever sits at its right, room wide)
+local TITLE_OVER = { 0.98, 0.91, 0.72 }   -- a section's title under the pointer: its gold, warmed toward white
 local function Folds(s, key, room)
     s.foldKey = key
     local saved = ns.db.optionsOpen
@@ -684,12 +688,21 @@ local function Folds(s, key, room)
     b:SetPoint("TOPLEFT", 0, 0)
     b:SetPoint("TOPRIGHT", -(room or 0), 0)
     b:SetHeight(BAND_H)
-    b.lift = UI.Fill(b, "BACKGROUND", C.lift, 3)
-    b.lift:SetAllPoints()
-    b.lift:Hide()
+    -- (2026-12-09, the user's: "remove the mouseover fade on the title
+    -- plates, instead softly highlight the text") under the pointer the
+    -- title warms toward white and the caret lights; the plate stays as it is
     b:SetScript("OnClick", function() FoldSection(s, not Shut(s)) end)
-    b:SetScript("OnEnter", function(self) self.lift:Show() end)
-    b:SetScript("OnLeave", function(self) self.lift:Hide() end)
+    b:SetScript("OnEnter", function()
+        s.over = true
+        if s.title then s.title:SetTextColor(TITLE_OVER[1], TITLE_OVER[2], TITLE_OVER[3]) end
+        s.caret:SetVertexColor(GOLD_L[1], GOLD_L[2], GOLD_L[3], 1)
+    end)
+    b:SetScript("OnLeave", function()
+        s.over = nil
+        if s.title then s.title:SetTextColor(GOLD_L[1], GOLD_L[2], GOLD_L[3]) end
+        local c = Shut(s) and C.dim or C.gold
+        s.caret:SetVertexColor(c[1], c[2], c[3], 1)
+    end)
     s.foldButton = b
 end
 
@@ -698,7 +711,7 @@ local function Caret(s)
     if not s.caret then return end
     local shut = Shut(s)
     s.caret:SetRotation(shut and math.pi / 2 or 0)
-    local c = shut and C.dim or C.gold
+    local c = s.over and GOLD_L or shut and C.dim or C.gold
     s.caret:SetVertexColor(c[1], c[2], c[3], 1)
 end
 
@@ -793,12 +806,12 @@ local function Section(f, group, width, path, sheet)
     band:SetPoint("TOPLEFT", 2, 0)
     band:SetPoint("TOPRIGHT", -2, 0)
     band:SetHeight(BAND_H)
-    band.lane = I.Lane(s, band)
+    band.lane = I.Cap(s, band)
     s.band = band
     s.accent = UI.Fill(s, "OVERLAY", C.goldBright)
     s.accent:SetWidth(2)
-    s.accent:SetPoint("TOPLEFT", 5, -(BAND_H + 3))
-    s.accent:SetPoint("BOTTOMLEFT", 5, 5)
+    s.accent:SetPoint("TOPLEFT", 9, -(BAND_H + 3))
+    s.accent:SetPoint("BOTTOMLEFT", 9, 5)
     s.accent:Hide()
     -- (2026-12-08, the user: "I want every header to have its options
     -- underneath in a well") no section is one line, its control in its
@@ -1242,7 +1255,7 @@ local function Modules(content, path, page, width)
             s.band:SetPoint("TOPLEFT", 2, 0)
             s.band:SetPoint("TOPRIGHT", -2, 0)
             s.band:SetHeight(BAND_H)
-            s.band.lane = I.Lane(s, s.band)
+            s.band.lane = I.Cap(s, s.band)
             s.well = Sunk(s)
             s.title = I.Engrave(UI.Serif(s, 13, GOLD_L))
             s.title:SetPoint("LEFT", s, "TOPLEFT", CARD_PAD + 14, -BAND_H / 2)
