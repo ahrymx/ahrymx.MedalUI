@@ -7271,6 +7271,66 @@ if barPass then
             "rail=" .. tostring(f.head.index.shown ~= false), "lit=" .. lit,
             "rest=" .. tostring(f.head.rest and f.head.rest.shown ~= false and f.head.rest.text.text),
             "tab=" .. (f.tabs and f.tabs[1].text.text or f.head.only and ("only " .. f.head.only.text.text) or "-"))
+        -- (2026-12-09, pick 1a) the index a timeline: each node past (a
+        -- gold dot), lit (the jewel) or ahead (a ring); the line gold to
+        -- the lit node, faint past it; the held tab in its cartouche
+        local function timeline(label)
+            local h, o = f.head, {}
+            for _, b in ipairs(f.chips or {}) do
+                if b.shown ~= false then
+                    local k = b.gem.shown ~= false and "lit" or b.hole.shown ~= false and "ahead" or "past"
+                    table.insert(o, b.text.text .. ":" .. k .. "@" .. b.nodeX)
+                end
+            end
+            local function span(t)
+                if t.shown == false then return "-" end
+                return t.points.LEFT[3] .. ".." .. t.points.RIGHT[3]
+            end
+            local held = f.tabs and f.tabs[1] or h.only
+            print("options.timeline " .. label, table.concat(o, " "), "gold=" .. span(h.lineOn),
+                "faint=" .. span(h.lineOff), "fade=" .. tostring(h.lineFade.shown ~= false),
+                "step=" .. tostring(h.stepShade.shown ~= false),
+                "cartouche=" .. tostring(held and held.foot.shown ~= false) .. "/" .. #(held and held.sides or {}))
+        end
+        timeline("top")
+        local realScroll = MedalUIOptions.scroll.GetVerticalScroll
+        do
+            local third = f.chips and f.chips[3]
+            local sc = third and third.section and third.section.top
+            local sf = MedalUIOptions.scroll
+            if sc and sf then
+                sf.GetVerticalScroll = function() return sc end
+                ns.LightChips()
+                timeline("third")
+                sf.GetVerticalScroll = realScroll
+                ns.LightChips()
+                -- (2026-12-09, the user's screenshot) at the top, a lower
+                -- section opened: it is lit, not the first; shut, the first
+                local fourth = f.chips[4] and f.chips[4].section
+                if fourth then
+                    -- (a window's view: the stub's scroll has no height of its own)
+                    local realHeight = sf.GetHeight
+                    sf.GetVerticalScroll = function() return 0 end
+                    sf.GetHeight = function() return 800 end
+                    local was = fourth.folded
+                    ns.OptionsFold(fourth, false)
+                    timeline("fourth opened")
+                    ns.OptionsFold(fourth, true)
+                    timeline("fourth shut")
+                    -- opened, then scrolled past: the scroll's again
+                    ns.OptionsFold(fourth, false)
+                    sf.GetVerticalScroll = function() return fourth.top + 200 end
+                    ns.LightChips()
+                    timeline("fourth scrolled past")
+                    ns.OptionsFold(fourth, true)
+                    if not was then ns.OptionsFold(fourth, false) end
+                    sf.GetVerticalScroll, sf.GetHeight = realScroll, realHeight
+                    ns.LightChips()
+                end
+            else
+                print("options.timeline third", "scroll=" .. tostring(sf ~= nil), "top=" .. tostring(sc))
+            end
+        end
         -- the names past the strip's right: a "+N" opens a list of them; a pick opens its section
         if f.head.rest and f.head.rest.shown ~= false then
             f.head.rest.scripts.OnClick(f.head.rest)

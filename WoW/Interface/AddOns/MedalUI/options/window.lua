@@ -38,7 +38,12 @@ local ROW_GAP = 4                       -- between a card's rows
 -- (2026-11-26, the user's pick "Ledger") a page's header: two rails across
 -- the page, flush under the window's head: the tabs' (the chrome's ink),
 -- then the index's (raised), when the page has one
-local TAB_H, INDEX_H = 32, 26
+local TAB_H, INDEX_H = 32, 32
+-- (2026-12-09, the user's pick 1a of /workspace/tiered-head-mockup.png) the
+-- index a timeline: a name a section over a line, a node under each, the
+-- gap between names; the line's foot up from the plate's
+local CHIP_GAP, LINE_UP = 22, 8
+local CART_FILL = { 0.18, 0.145, 0.078, 0.92 }  -- the held tab's cartouche
 local HEAD_H = TAB_H
 local ITEM_H, CAT_H, SEARCH_H, LINK_H = 28, 42, 26, 20
 -- a page under another (Paging): its elbow's groove under its parent's
@@ -327,10 +332,11 @@ local function Chips(f)
         end
     end
     local on = #shown >= 3
-    local y = -(TAB_H + INDEX_H / 2)
+    local y = -(TAB_H + 11)             -- the names' middle, over the timeline
     head.index:SetShown(on)
     head.indexRule:SetShown(false)      -- (the plaque's own foot)
     head.rule:SetShown(on)
+    head.stepShade:SetShown(on)
     head:SetHeight(TAB_H + (on and INDEX_H or 0))
     local x = PAD + 12
     local room = head:GetWidth()
@@ -347,14 +353,14 @@ local function Chips(f)
     for i, sec in ipairs(on and shown or {}) do
         local nw = Width(sec.chipName)
         if used + nw > room then break end
-        fit, used = i, used + nw + 18
+        fit, used = i, used + nw + CHIP_GAP
     end
     if on and fit < #shown then
         fit, used = 0, x
         for _, sec in ipairs(shown) do
             local nw = Width(sec.chipName)
-            if used + nw + 18 + Width("+" .. #shown) > room then break end
-            fit, used = fit + 1, used + nw + 18
+            if used + nw + CHIP_GAP + Width("+" .. #shown) + 24 > room then break end
+            fit, used = fit + 1, used + nw + CHIP_GAP
         end
     end
     for i, sec in ipairs(on and shown or {}) do
@@ -364,14 +370,25 @@ local function Chips(f)
             b:SetHeight(INDEX_H - 4)
             b.text = I.Engrave(UI.Plain(b, 13, C.dim))
             b.text:SetPoint("CENTER", 0, 0)
-            -- (iron: the lit one's held glow, not a gold line under it)
-            b.under = Glow(b)
-            b.under:SetPoint("TOPLEFT", -14, 1)
-            b.under:SetPoint("BOTTOMRIGHT", 14, -1)
-            -- the diamond after it: a small square, turned
-            b.dot = UI.Fill(head, "ARTWORK", C.goldDark)
-            b.dot:SetSize(4, 4)
-            b.dot:SetRotation(math.pi / 4)
+            -- its node on the timeline (b.dot): a dot past, a ring ahead;
+            -- the one in view a jewel, a glow under it (b.under)
+            local function Round(size, sub)
+                local t = head:CreateTexture(nil, "ARTWORK", nil, sub)
+                t:SetTexture(ns.media .. "strips\\round")
+                t:SetSize(size, size)
+                return t
+            end
+            b.dot = Round(7, 2)
+            b.hole = Round(4, 3)
+            b.hole:SetVertexColor(0.086, 0.078, 0.067, 1)
+            b.ring = Round(11, 4)
+            b.ring:SetVertexColor(GOLD_L[1], GOLD_L[2], GOLD_L[3], 1)
+            b.well = Round(8, 5)
+            b.well:SetVertexColor(0.118, 0.094, 0.055, 1)
+            b.gem = Round(5, 6)
+            b.gem:SetVertexColor(GOLD_L[1], GOLD_L[2], GOLD_L[3], 1)
+            b.under = Glow(head, 1)
+            b.under:SetSize(30, 16)
             b:SetScript("OnClick", function(self)
                 Choose({ path = f.path, section = self.section, control = self.section })
             end)
@@ -389,11 +406,17 @@ local function Chips(f)
         b:SetPoint("LEFT", head, "TOPLEFT", x, y)
         local fits = i <= fit
         b:SetShown(fits)
-        b.dot:ClearAllPoints()
-        b.dot:SetPoint("CENTER", head, "TOPLEFT", x + bw + 9, y)
-        b.dot:SetShown(fits and i < #shown)
-        if fits then x = x + bw + 18 end
+        b.nodeX = x + bw / 2
+        for _, t in ipairs({ b.dot, b.hole, b.ring, b.well, b.gem, b.under }) do
+            t:ClearAllPoints()
+            t:SetPoint("CENTER", head, "TOPLEFT", b.nodeX, -(TAB_H + INDEX_H - LINE_UP))
+        end
+        b.dot:SetShown(fits)
+        if fits then x = x + bw + CHIP_GAP end
     end
+    -- the timeline: from the first node to past the last name (the "+N" too)
+    head.lineFrom = on and f.chips[1] and f.chips[1].nodeX or nil
+    head.lineTo = x
     -- the rest, in a list under a "+N"
     local rest = on and #shown - fit or 0
     if rest > 0 and not head.rest then
@@ -426,9 +449,22 @@ local function Chips(f)
         end
     end
     for i = (on and #shown or 0) + 1, #f.chips do
-        f.chips[i]:Hide()
-        f.chips[i].dot:Hide()
+        local b = f.chips[i]
+        b:Hide()
+        for _, t in ipairs({ b.dot, b.hole, b.ring, b.well, b.gem, b.under }) do t:Hide() end
     end
+    if head.rest and head.rest:IsShown() then head.lineTo = x + head.rest:GetWidth() + 6 end
+    local ly = -(TAB_H + INDEX_H - LINE_UP)
+    for _, t in ipairs({ head.lineCut, head.lineOn, head.lineOff, head.lineFade }) do t:ClearAllPoints() end
+    if on and head.lineFrom then
+        head.lineCut:SetPoint("LEFT", head, "TOPLEFT", head.lineFrom, ly - 1)
+        head.lineCut:SetPoint("RIGHT", head, "TOPLEFT", head.lineTo, ly - 1)
+        head.lineFade:SetPoint("LEFT", head, "TOPLEFT", head.lineTo, ly)
+        head.lineFade:SetWidth(18)
+    end
+    head.lineCut:SetShown(on and head.lineFrom ~= nil)
+    head.lineFade:SetShown(on and head.lineFrom ~= nil)
+    ns.LightChips()
 end
 
 -- the name of the section at the scroll's top lit, the rest dim
@@ -436,18 +472,55 @@ function ns.LightChips()
     local f = current and built[current]
     if not (f and f.chips and scroll) then return end
     local at = scroll:GetVerticalScroll() or 0
+    local view = scroll:GetHeight() or 0
     local lit
     for _, b in ipairs(f.chips) do
         if b:IsShown() and b.section and b.section.top then
             if not lit or b.section.top <= at + 4 then lit = b end
         end
     end
+    -- the section last opened, while its heading is in view: a page that
+    -- cannot scroll it to the top (its foot) still lights it
+    local fs = f.focus
+    if fs and fs.top and fs.top >= at - 4 and fs.top <= at + view - BAND_H then
+        for _, b in ipairs(f.chips) do
+            if b:IsShown() and b.section == fs then lit = b end
+        end
+    end
+    -- (pick 1a) the timeline: gold up to the one in view, faint past it;
+    -- the nodes behind it gold dots, it a jewel, those ahead rings
+    local seen, litX = true, nil
     for _, b in ipairs(f.chips) do
         local on = b == lit
+        local shown = b:IsShown()
         local t = on and GOLD_L or C.dim
         b.text:SetTextColor(t[1], t[2], t[3])
-        b.under:SetShown(on)
+        b.under:SetShown(shown and on)
+        b.ring:SetShown(shown and on)
+        b.well:SetShown(shown and on)
+        b.gem:SetShown(shown and on)
+        b.dot:SetShown(shown and not on)
+        b.hole:SetShown(shown and not on and not seen)
+        local c = seen and C.gold or C.goldDark
+        b.dot:SetVertexColor(c[1], c[2], c[3], 1)
+        if on then seen, litX = false, b.nodeX end
     end
+    local head = f.head
+    if not (head and head.lineOn) then return end
+    local ly = -(TAB_H + INDEX_H - LINE_UP)
+    local from, to = head.lineFrom, head.lineTo
+    local live = from and to and head.lineCut:IsShown()
+    litX = litX or from
+    head.lineOn:ClearAllPoints()
+    head.lineOff:ClearAllPoints()
+    if live then
+        head.lineOn:SetPoint("LEFT", head, "TOPLEFT", from, ly)
+        head.lineOn:SetPoint("RIGHT", head, "TOPLEFT", litX, ly)
+        head.lineOff:SetPoint("LEFT", head, "TOPLEFT", litX, ly)
+        head.lineOff:SetPoint("RIGHT", head, "TOPLEFT", to, ly)
+    end
+    head.lineOn:SetShown(live and litX > from or false)
+    head.lineOff:SetShown(live and to > litX or false)
 end
 
 -- The tabs shown: each sheet with a section of the variant shown, left to
@@ -463,7 +536,7 @@ local function Strip(f)
         b:SetShown(any)
         if any then
             b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", f.head, "TOPLEFT", x, -4)
+            b:SetPoint("TOPLEFT", f.head, "TOPLEFT", x, -5)
             x = x + b:GetWidth() + 2
         end
         local on = b.sheet == f.sheet
@@ -493,7 +566,43 @@ local function Header(f, content, path, page, tab)
     head.plaque = CreateFrame("Frame", nil, head)
     head.plaque:SetPoint("TOPLEFT", LANE_L, 0)
     head.plaque:SetPoint("BOTTOMRIGHT", -LANE_R, 0)
-    head.lane = I.Lane(head, head.plaque)
+    -- (2026-12-09, the user's pick 1a of /workspace/tiered-head-mockup.png)
+    -- one plate standing off the page: the tabs on its upper tier, a step
+    -- down (its dark foot, its shadow falling onto the lower) to the
+    -- index's timeline; the plate's own shadow on the page under it
+    head.lane = I.Cap(head, head.plaque)
+    head.upper = UI.Fill(head, "BACKGROUND", { 1, 0.94, 0.82, 0.045 }, -3)
+    head.upper:SetPoint("TOPLEFT", head.plaque, "TOPLEFT", 1, -1)
+    head.upper:SetPoint("TOPRIGHT", head.plaque, "TOPRIGHT", -1, -1)
+    head.upper:SetHeight(TAB_H - 1)
+    head.drop = I.CapShadow(head, head.plaque)
+    head.drop:ClearAllPoints()
+    head.drop:SetPoint("TOPLEFT", head.plaque, "BOTTOMLEFT", 2, 0)
+    head.drop:SetPoint("TOPRIGHT", head.plaque, "BOTTOMRIGHT", -2, 0)
+    head.drop:SetHeight(3)
+    head.stepShade = I.CapShadow(head, head.plaque)
+    head.stepShade:ClearAllPoints()
+    head.stepShade:SetPoint("TOPLEFT", head.plaque, "TOPLEFT", 1, -TAB_H)
+    head.stepShade:SetPoint("TOPRIGHT", head.plaque, "TOPRIGHT", -1, -TAB_H)
+    head.stepShade:SetHeight(4)
+    head.stepShade:Hide()
+    -- the timeline: gold to the one in view, faint past it, fading out
+    -- after the last; under it a dark line, cut
+    local function Line(sub, col)
+        local t = UI.Fill(head, "ARTWORK", col, sub)
+        t:SetHeight(1)
+        t:Hide()
+        return t
+    end
+    head.lineCut = Line(0, { 0, 0, 0, 0.63 })
+    head.lineOn = Line(1, { C.gold[1], C.gold[2], C.gold[3], 1 })
+    head.lineOff = Line(1, { C.goldDark[1], C.goldDark[2], C.goldDark[3], 0.47 })
+    head.lineFade = Line(1, { C.goldDark[1], C.goldDark[2], C.goldDark[3], 0.47 })
+    if head.lineFade.SetGradient and CreateColor then
+        head.lineFade:SetColorTexture(1, 1, 1, 1)
+        head.lineFade:SetGradient("HORIZONTAL", CreateColor(C.goldDark[1], C.goldDark[2], C.goldDark[3], 0.47),
+            CreateColor(C.goldDark[1], C.goldDark[2], C.goldDark[3], 0))
+    end
     head.index = head:CreateTexture(nil, "BACKGROUND")
     head.index:SetColorTexture(0, 0, 0, 0)
     head.index:SetPoint("TOPLEFT", 0, -TAB_H)
@@ -522,7 +631,7 @@ local function Header(f, content, path, page, tab)
         local b = CreateFrame("Button", nil, head)
         b.sheet, b.name = id, name
         -- down to the rail's foot, over its hairline: the shown one opens into the page
-        b:SetHeight(TAB_H - 4)
+        b:SetHeight(TAB_H - 9)
         -- (iron: its name cut in the plate, larger; the shown one gold,
         -- a gold line under its name; another brightens under the pointer)
         b.lift = b:CreateTexture(nil, "BACKGROUND")
@@ -535,10 +644,32 @@ local function Header(f, content, path, page, tab)
         b.text:SetPoint("CENTER", 0, 0)
         b.text:SetText(name)
         b:SetWidth(math.ceil(b.text:GetStringWidth()) + 28)
-        b.foot = UI.Fill(b, "OVERLAY", GOLD_L)
-        b.foot:SetHeight(1)
-        b.foot:SetPoint("TOPLEFT", b.text, "BOTTOMLEFT", 0, -2)
-        b.foot:SetPoint("TOPRIGHT", b.text, "BOTTOMRIGHT", 0, -2)
+        -- (pick 1a) the held one in a cartouche on the upper tier: a dark
+        -- warm plate, a gold edge, its corners cut (b.foot its plate, the
+        -- edge's pieces in b.sides, shown with it)
+        b.foot = UI.Fill(b, "BACKGROUND", CART_FILL, 3)
+        b.foot:SetPoint("TOPLEFT", 1, -1)
+        b.foot:SetPoint("BOTTOMRIGHT", -1, 1)
+        local g, k = C.gold, 3
+        local function Edge(...)
+            local t = UI.Fill(b, "BORDER", { g[1], g[2], g[3], 1 }, 1)
+            local pts = { ... }
+            for i = 1, #pts, 3 do t:SetPoint(pts[i], pts[i + 1], pts[i + 2]) end
+            table.insert(b.sides, t)
+            return t
+        end
+        Edge("TOPLEFT", k, 0, "TOPRIGHT", -k, 0):SetHeight(1)
+        Edge("BOTTOMLEFT", k, 0, "BOTTOMRIGHT", -k, 0):SetHeight(1)
+        Edge("TOPLEFT", 0, -k, "BOTTOMLEFT", 0, k):SetWidth(1)
+        Edge("TOPRIGHT", 0, -k, "BOTTOMRIGHT", 0, k):SetWidth(1)
+        -- each corner's cut: a step of two pixels across it
+        for _, c in ipairs({ { "TOPLEFT", 1, -1 }, { "TOPRIGHT", -1, -1 }, { "BOTTOMLEFT", 1, 1 },
+            { "BOTTOMRIGHT", -1, 1 } }) do
+            local sx, sy = c[2], c[3]
+            Edge(c[1], sx, sy * 2):SetSize(1, 1)
+            Edge(c[1], sx * 2, sy):SetSize(1, 1)
+        end
+        for _, t in ipairs(b.sides) do t:Hide() end
         return b
     end
     if not f.sheets then
@@ -611,11 +742,11 @@ local function Header(f, content, path, page, tab)
         end
         last = c
     end
-    -- between the plaque's steps, under the tabs: a line cut across it
-    -- (shown with the index)
+    -- between the plate's tiers, under the tabs: the upper tier's dark
+    -- foot (shown with the index)
     local rule = Cut(head)
-    rule:SetPoint("TOPLEFT", LANE_L + 6, -(TAB_H - 1))
-    rule:SetPoint("TOPRIGHT", -(LANE_R + 6), -(TAB_H - 1))
+    rule:SetPoint("TOPLEFT", LANE_L + 1, -(TAB_H - 1))
+    rule:SetPoint("TOPRIGHT", -(LANE_R + 1), -(TAB_H - 1))
     rule:Hide()
     head.rule = rule
     head:Hide()
@@ -668,7 +799,15 @@ local function FoldSection(s, on)
     local saved = type(ns.db.optionsOpen) == "table" and ns.db.optionsOpen or {}
     saved[s.foldKey] = not on and true or nil
     ns.db.optionsOpen = next(saved) and saved or false
+    -- (2026-12-09, the user's: "the index node doesn't always track to the
+    -- corresponding section") the one opened is the index's while it is in
+    -- view (ns.LightChips); shut, the scroll's again
+    local f = s:GetParent()
+    if f then
+        if not on then f.focus = s elseif f.focus == s then f.focus = nil end
+    end
     Refold(s)
+    ns.LightChips()
 end
 ns.OptionsFold = FoldSection
 
@@ -1697,6 +1836,7 @@ function Choose(e)
             s.peek = true
             Layout(f)
         end
+        f.focus = s
         local range = math.max(0, f:GetHeight() - scroll:GetHeight())
         scroll:SetVerticalScroll(math.min(range, s.top or 0))
         Thumb()
