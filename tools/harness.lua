@@ -6834,12 +6834,16 @@ if barPass then
             ns.OpenOptions("console/cast")
             lrb.tabbar.keys[1].scripts.OnClick(lrb.tabbar.keys[1])
             -- (2026-12-07, the user's pick B of stackbuffs-ledger-B.png) the
-            -- buffs' ledger: this character's class's and the player's own,
-            -- a box each per talent group, the character's own; the one now
-            -- dotted; the own row's name and segments in it
-            local wasPicks, wasChar = ns.db.barStackBuffs, MedalUICharDB and MedalUICharDB.stackBuffs
+            -- buffs' ledger: this character's class's, a box each per talent
+            -- group, the character's own; the one now dotted. (2026-12-09,
+            -- the user's: "remove the text field, instead make it fully
+            -- interactive via the /cdm menu") the player's own a row each,
+            -- added on the Cooldown Manager's tray; a last row saying so
+            local wasPicks, wasChar, wasOwn = ns.db.barStackBuffs, MedalUICharDB and MedalUICharDB.stackBuffs,
+                ns.db.barStackCustom
             local paladin = ns.optionControls.barStackBuffs
-            print("options.cast ledger a paladin", "rows=" .. #paladin.rows, "own=" .. tostring(paladin.rows[1].row.own))
+            print("options.cast ledger a paladin", "rows=" .. #paladin.rows, "add=" .. tostring(paladin.rows[1].row.add),
+                "boxes=" .. #paladin.rows[1].cells)
             local uc = UnitClass
             UnitClass = function() return "Shaman", "SHAMAN" end
             local lc = ns.OptionsUI.Ledger(paladin:GetParent(), ns.StackLedgerSpec(), 629)
@@ -6851,20 +6855,24 @@ if barPass then
                 for _, fr in ipairs(lc.rows) do
                     local ticks = {}
                     for _, cell in ipairs(fr.cells) do ticks[#ticks + 1] = cell.tick.shown ~= false and "x" or "-" end
-                    rows[#rows + 1] = fr.name.text .. (fr.sub and (" (" .. tostring(fr.sub.text) .. ")") or "")
-                        .. (fr.note and fr.note.text and fr.note.text ~= "" and (" (" .. fr.note.text .. ")") or "")
+                    rows[#rows + 1] = fr.name.text .. (fr.sub and fr.sub.text and fr.sub.text ~= ""
+                            and (" (" .. tostring(fr.sub.text) .. ")") or "")
                         .. (fr.fix and fr.fix.shown ~= false and (" {" .. tostring(fr.fix.text.text) .. "}") or "")
                         .. (fr.most and (" [" .. fr.most.text .. "]") or "") .. " " .. table.concat(ticks)
                 end
                 print("options.cast ledger " .. tag, "kind=" .. lc.spec.kind, "line=" .. tostring(lc.line.text),
                     table.concat(heads, ","), table.concat(rows, " | "), string.format("h=%d", lc:GetHeight()))
             end
+            ns.SetOption("barStackCustom", {})
             ledger("as it comes")
             lc.rows[1].cells[2].scripts.OnClick(lc.rows[1].cells[2])
-            local custom = lc.rows[#lc.rows]
-            custom.cells[2].scripts.OnClick(custom.cells[2])
-            custom.more.scripts.OnClick(custom.more)
-            ledger("first off on secondary, own on, a segment more")
+            ns.AddStackOwn("Lightning Shield")
+            local own = lc.rows[3]
+            ledger("first off on secondary, own added")
+            own = lc.rows[3]
+            own.more.scripts.OnClick(own.more)
+            own.cells[2].scripts.OnClick(own.cells[2])
+            ledger("own: a segment more, on secondary too")
             local saved = {}
             for id, t in pairs(MedalUICharDB.stackBuffs) do
                 saved[#saved + 1] = id .. "=" .. tostring(t[1]) .. "/" .. tostring(t[2])
@@ -6874,8 +6882,27 @@ if barPass then
             C_SpecializationInfo = setmetatable({ GetActiveSpecGroup = function() return 2 end }, { __index = ag })
             ledger("on the secondary group")
             print("options.cast ledger kept", table.concat(saved, " "), "profile=" .. tostring(ns.db.barStackBuffs),
-                "on now: first=" .. tostring(ns.StackBuffOn(lc.rows[1].row.id)) .. " own=" .. tostring(ns.StackBuffOn("custom")))
+                "on now: first=" .. tostring(ns.StackBuffOn(lc.rows[1].row.id))
+                    .. " own=" .. tostring(ns.StackBuffOn("own:Lightning Shield")))
             C_SpecializationInfo = ag
+            own.off.scripts.OnClick(own.off)
+            ledger("own removed")
+            -- kept before, one name (a string) and its segments: read as a
+            -- list of that one, its ticks still its own
+            ns.SetOption("barStackCustom", " Earth Shield ")
+            ns.SetOption("barStackCustomMax", 7)
+            MedalUICharDB.stackBuffs.custom = { [1] = false, [2] = true }
+            ledger("kept as a name before")
+            ns.AddStackOwn("Lightning Shield")
+            print("options.cast ledger kept, one added", "list=" .. (function()
+                local o = {}
+                for _, e in ipairs(ns.StackOwns()) do o[#o + 1] = e.id .. ":" .. e.name .. "/" .. e.max end
+                return table.concat(o, ",")
+            end)(), "stored=" .. type(ns.db.barStackCustom))
+            ns.SetOption("barStackCustom", {})
+            ns.SetOption("barStackCustomMax", 5)
+            MedalUICharDB.stackBuffs.custom = nil
+            MedalUICharDB.stackBuffs["own:Lightning Shield"] = nil
             -- (2026-12-07, the user's: "build the assisted version") a buff
             -- ticked that the Cooldown Manager does not track: said, and a
             -- button opening it; tracked, the line its own again; one the
@@ -6893,6 +6920,7 @@ if barPass then
                 local items = {}
                 _G.BuffIconCooldownViewer = { GetItemFrames = function() return items end }
                 local win = CreateFrame("Frame", "CooldownViewerSettings", UIParent)
+                win:SetSize(460, 600)
                 win:Hide()
                 _G.CooldownViewerSettings = win
                 ledger("cdm, none tracked")
@@ -6904,6 +6932,10 @@ if barPass then
                 items[1] = item
                 win:Hide()
                 ledger("cdm, water shield added, its window closed")
+                local add = lc.rows[#lc.rows]
+                add.fix.scripts.OnClick(add.fix)
+                print("options.cast ledger open it", "window shown=" .. tostring(win:IsShown()))
+                win:Hide()
                 -- (in game: none of Water Shield's ids this client's) its icon
                 -- from the Cooldown Manager's spell, else by its name
                 local cs = C_Spell
@@ -6923,65 +6955,117 @@ if barPass then
                 function item:GetSpellID() return 52127 end
                 offered[1] = nil
                 ledger("cdm, maelstrom not offered")
-                -- (2026-12-07, in game: the segments' < did nothing) the
-                -- own row's box no wider than its box, off the < it covered
-                local own = lc.rows[#lc.rows]
-                ns.SetOption("barStackCustomMax", 6)
-                own.less.scripts.OnClick(own.less)
-                print("options.cast ledger own's <", "frame=" .. own.box:GetWidth(), "box=" .. own.box.box:GetWidth(),
-                    "segments 6, <: " .. tostring(ns.db.barStackCustomMax))
-                -- (2026-12-07, the user's: "open cdm, drag a buff into the
-                -- ... field, and it automatically registers") a buff carried
-                -- from the Cooldown Manager's settings, let go over the own
-                -- row: named, and ticked where it counts now; the box lit
-                -- while carried; let go elsewhere, cancelled by the right
-                -- button, or a click's release ignored; a spellbook spell too
-                local names = { [51530] = "Maelstrom Weapon", [324] = "Lightning Shield", [8042] = "Earth Shock" }
+                -- (2026-12-09) the Resource bar tray on the Cooldown
+                -- Manager's Buffs tab: a buff carried from its lists, let go
+                -- on the tray, added and ticked where it counts now; the tray
+                -- lit while carried; let go elsewhere, cancelled by the right
+                -- button, or a click's release ignored. Over a medallion the
+                -- wheel sets its segments, a right-click removes it. Six at
+                -- most. A spellbook spell dropped on the ledger's last row.
+                local tray = ns.cooldownTray
+                local names = { [51530] = "Maelstrom Weapon", [324] = "Lightning Shield", [8042] = "Earth Shock",
+                    [974] = "Earth Shield", [16166] = "Elemental Mastery", [30823] = "Shamanistic Rage",
+                    [2645] = "Ghost Wolf" }
                 C_Spell = setmetatable({ GetSpellName = function(id) return names[id] end }, { __index = cs })
+                win.displayMode = "spells"
+                tray.Place(win)
+                print("options.cast tray on cooldowns", "shown=" .. tostring(tray.box:IsShown()),
+                    "height=" .. tray.Height(win))
+                win.displayMode = "auras"
+                win:Show()
+                tray.Place(win)
+                local pt = tray.box.points.TOPLEFT
+                print("options.cast tray on buffs, undressed", "shown=" .. tostring(tray.box:IsShown()),
+                    "height=" .. tray.Height(win), "hung=" .. tostring(pt and pt[2]) .. "," .. tostring(pt and pt[4]))
+                local cw, dressed = ns.cooldownWindow.frame, ns.db.cdmWindow
+                ns.cooldownWindow.frame, ns.db.cdmWindow = win, true
+                tray.Place(win)
+                local bl = tray.box.points.BOTTOMLEFT
+                print("options.cast tray on buffs, dressed", "height=" .. tray.Height(win),
+                    "over the foot=" .. tostring(bl and bl[2]) .. "," .. tostring(bl and bl[4]))
+                ns.cooldownWindow.frame, ns.db.cdmWindow = cw, dressed
                 local mio, over = MouseIsOver, false
-                MouseIsOver = function(w) return over and w == own end
-                local function took(tag)
-                    local t = MedalUICharDB.stackBuffs.custom or {}
-                    print("options.cast ledger drop " .. tag, "own=" .. tostring(ns.db.barStackCustom),
-                        "ticked=" .. tostring(t[1]) .. "/" .. tostring(t[2]), "hint=" .. tostring(own.box.box.hint.text))
+                MouseIsOver = function(w) return over and w == tray.box end
+                local function tr(tag)
+                    local o = {}
+                    for _, e in ipairs(ns.StackOwns()) do
+                        local t = MedalUICharDB.stackBuffs[e.id] or {}
+                        o[#o + 1] = e.name .. "/" .. e.max .. "=" .. tostring(t[1]) .. "/" .. tostring(t[2])
+                    end
+                    local slots = 0
+                    for _, s in ipairs({ tray.box:GetChildren() }) do
+                        if s.id and s:IsShown() then slots = slots + 1 end
+                    end
+                    print("options.cast tray " .. tag, table.concat(o, " "), "slots=" .. slots,
+                        "plus=" .. tostring(tray.box.plus:IsShown()), "hint=" .. tostring(tray.box.hint.text),
+                        "ring=" .. (tray.box.plus.ring.vertex and string.format("%.2f,%.2f,%.2f",
+                            unpack(tray.box.plus.ring.vertex, 1, 3)) or "-"))
                 end
-                ns.SetOption("barStackCustom", "")
-                MedalUICharDB.stackBuffs.custom = nil
                 local carried = {}
                 function carried:GetCooldownID() return 7 end
                 function carried:GetSpellID() return 51530 end
+                tr("empty")
                 EventRegistry:TriggerEvent("CooldownViewerSettings.BeginOrderChange", carried)
-                took("carried")
+                tr("carried")
                 ns.CdmRelease("LeftButton")
-                took("let go elsewhere")
+                tr("let go elsewhere")
                 over = true
                 EventRegistry:TriggerEvent("CooldownViewerSettings.BeginOrderChange", carried)
                 ns.CdmRelease("RightButton")
-                took("over it, right button")
+                tr("over it, right button")
                 EventRegistry:TriggerEvent("CooldownViewerSettings.BeginOrderChange", carried)
                 ns.CdmRelease("LeftButton")
-                took("over it, let go")
-                MedalUICharDB.stackBuffs.custom = { [1] = false, [2] = true }
+                tr("over it, let go")
+                function carried:GetSpellID() return 324 end
                 EventRegistry:TriggerEvent("CooldownViewerSettings.BeginOrderChange", carried, "LeftButton")
                 ns.CdmRelease("LeftButton")
-                took("picked by a click, its release")
-                function carried:GetSpellID() return 324 end
+                tr("picked by a click, its release")
                 ns.CdmRelease("LeftButton")
-                took("then let go, ticked already")
+                tr("then let go")
+                function carried:GetSpellID() return 51530 end
+                EventRegistry:TriggerEvent("CooldownViewerSettings.BeginOrderChange", carried)
+                ns.CdmRelease("LeftButton")
+                tr("the same again")
+                ledger("two added on the tray")
+                local first
+                for _, s in ipairs({ tray.box:GetChildren() }) do
+                    if s.id == "own:Maelstrom Weapon" then first = s end
+                end
+                first.scripts.OnMouseWheel(first, 1)
+                first.scripts.OnMouseWheel(first, 1)
+                first.scripts.OnMouseWheel(first, -1)
+                tr("wheel up, up, down")
+                for _, id in ipairs({ 974, 16166, 30823, 2645 }) do
+                    function carried:GetSpellID() return id end
+                    EventRegistry:TriggerEvent("CooldownViewerSettings.BeginOrderChange", carried)
+                    ns.CdmRelease("LeftButton")
+                end
+                tr("four more: six, full")
+                function carried:GetSpellID() return 8042 end
+                EventRegistry:TriggerEvent("CooldownViewerSettings.BeginOrderChange", carried)
+                ns.CdmRelease("LeftButton")
+                tr("a seventh, full")
+                first.scripts.OnClick(first, "RightButton")
+                tr("first right-clicked")
+                MouseIsOver = mio
+                local add = lc.rows[#lc.rows]
                 local gci = GetCursorInfo
                 GetCursorInfo = function() return "spell", 12, "spell", 8042 end
-                own.scripts.OnReceiveDrag(own)
-                took("from the spellbook")
+                add.scripts.OnReceiveDrag(add)
+                tr("from the spellbook")
                 GetCursorInfo = function() return "item", 6948 end
-                ns.SetOption("barStackCustom", "")
-                own.box.box.scripts.OnReceiveDrag(own.box.box)
-                took("an item")
-                GetCursorInfo, MouseIsOver, C_Spell = gci, mio, cs
-                ns.SetOption("barStackCustom", "")
+                add.scripts.OnReceiveDrag(add)
+                tr("an item")
+                GetCursorInfo, C_Spell = gci, cs
+                win:Hide()
+                ns.SetOption("barStackCustom", {})
+                for id in pairs(MedalUICharDB.stackBuffs) do
+                    if ns.IsStackOwn(id) then MedalUICharDB.stackBuffs[id] = nil end
+                end
                 C_Secrets, C_CooldownViewer, _G.BuffIconCooldownViewer, _G.CooldownViewerSettings = sec, cv, viewer, settings
                 for _, e in ipairs(ns.RESOURCE_STACKS) do e.cdm = nil end
             end)()
-            ns.SetOption("barStackCustomMax", 5)
+            ns.SetOption("barStackCustom", wasOwn)
             MedalUICharDB.stackBuffs = wasChar
             ns.SetOption("barStackBuffs", wasPicks)
         end)()
@@ -6993,7 +7077,7 @@ if barPass then
             for _, c in ipairs(ns.optionPages["console/cast"].controls) do
                 if c.spec and c.spec.key then
                     local hit = c.spec.kind == "choice" and c.button or c.less or c.box
-                        or c.rows and c.rows[1] and c.rows[1].cells[1] or c
+                        or c.rows and c.rows[1] and (c.rows[1].cells[1] or c.rows[1].fix) or c
                     g[#g + 1] = c.spec.key .. "=" .. (hit:IsEnabled() and "live" or "grey")
                 end
             end
@@ -19080,6 +19164,13 @@ function UnboundPass()
             C_UnitAuras.GetPlayerAuraBySpellID = function(id) if id == 324 then return { applications = 4 } end end
             ns.SetOption("barStackCustom", " 324 ")
             picks("own by spell id, 4")
+            -- (2026-12-09) two of the player's own ticked: the one whose
+            -- buff is on takes the row, its segments
+            ns.SetOption("barStackCustom", { { id = "own:Water Breathing", name = "Water Breathing", max = 2 },
+                { id = "own:324", name = "324", max = 7 } })
+            for _, id in ipairs({ "own:Water Breathing", "own:324" }) do ns.SetStackBuffOn(id, 1, true) end
+            picks("two own, the second's on: 4 of 7")
+            for _, id in ipairs({ "own:Water Breathing", "own:324" }) do MedalUICharDB.stackBuffs[id] = nil end
             ns.SetOption("barStackCustom", "")
             picks("own unnamed: the class's again")
             -- (2026-12-07, the user's) Water Shield, the alternative to

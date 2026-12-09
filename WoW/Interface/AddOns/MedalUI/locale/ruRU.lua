@@ -4039,23 +4039,38 @@ L["Counted as your class resource on each talent group. Kept for this character.
 L["Counted as your class resource on each spec. Kept for this character."] =
     "Считается ресурсом класса в каждой специализации. Хранится для этого персонажа."
 L["The buffs whose stacks count as your class resource, ticked for each talent group (or spec). "
-    .. "Your own buff comes first when ticked. Kept for this character."] =
+    .. "Your own buffs come first when ticked. Kept for this character."] =
     "Баффы, чьи стаки считаются ресурсом класса, отмеченные для каждого набора талантов (или "
-    .. "специализации). Свой бафф, если отмечен, идёт первым. Хранится для этого персонажа."
+    .. "специализации). Свои баффы, если отмечены, идут первыми. Хранится для этого персонажа."
 L["Keep it in instances"] = "Оставлять в подземельях"
 L["In a dungeon, raid, battleground or arena your class resource stays on the row out of combat "
     .. "too, instead of the spare row's food, flights and the rest."] = "В подземелье, рейде, на поле боя или "
     .. "арене ресурс класса остаётся на полосе и вне боя, а не уступает её еде, полётам и прочему с запасной полосы."
-L["Your own buff"] = "Свой бафф"
-L["Name or spell ID"] = "Название или ID заклинания"
-L["The buff (or debuff on you) whose stacks to count, by its name or its spell ID. Or drag it here: a buff from "
-    .. "the Cooldown Manager's settings, or a spell from your spellbook. Forever hides your buffs in combat, so in "
-    .. "combat it counts only where the game shows it."] =
-    "Бафф (или дебафф на вас), чьи стаки считать, по названию или ID заклинания. Или перетащите его сюда: бафф из "
-    .. "настроек менеджера восстановлений или заклинание из книги заклинаний. Forever скрывает ваши баффы в бою, "
-    .. "поэтому в бою он считается, только где его показывает игра."
-L["Drop the buff here"] = "Отпустите бафф здесь"
-L["How many segments your own buff has."] = "Сколько делений у вашего баффа."
+-- the player's own buffs: added on the Cooldown Manager's Resource bar tray
+-- (options/pages.lua, cooldowns/stacktray.lua)
+L["Your own buffs"] = "Свои баффы"
+L["Drag buffs onto the Cooldown Manager's Resource bar tray, or a spell here from your spellbook."] =
+    "Перетащите баффы на лоток «Полоса ресурса» в менеджере восстановлений или сюда заклинание из книги."
+L["As many as the tray holds. Remove one to add another."] =
+    "Лоток полон. Уберите один, чтобы добавить другой."
+L["Open it"] = "Открыть"
+L["Opens the Cooldown Manager. Drag a buff from its lists onto the Resource bar tray at its foot; there the "
+    .. "mouse wheel sets its segments and a right-click removes it."] =
+    "Открывает менеджер восстановлений. Перетащите бафф из его списков на лоток «Полоса ресурса» внизу; там "
+    .. "колесо мыши задаёт число делений, а правый щелчок убирает бафф."
+L["How many segments this buff has."] = "Сколько делений у этого баффа."
+L["Remove it from your own buffs."] = "Убрать из своих баффов."
+L["Resource bar"] = "Полоса ресурса"
+L["Drag a buff here"] = "Перетащите бафф сюда"
+L["Let go here to count its stacks"] = "Отпустите здесь, чтобы считать его стаки"
+L["Full: right-click one to remove it"] = "Полон: правый щелчок убирает бафф"
+L["Not ticked for the spec you are on: Cast Bars > Long Resource Bar."] =
+    "Не отмечен для текущей специализации: Полосы заклинаний > Длинная полоса ресурса."
+L["Mouse wheel: its segments. Right-click: remove it."] = "Колесо мыши: деления. Правый щелчок: убрать."
+L["Buffs whose stacks the long resource bar counts as your class resource. Drag one here from the lists "
+    .. "above; tick it for each spec in Cast Bars > Long Resource Bar."] =
+    "Баффы, чьи стаки длинная полоса ресурса считает ресурсом класса. Перетащите сюда бафф из списков выше; "
+    .. "отметьте его для каждой специализации в Полосы заклинаний > Длинная полоса ресурса."
 -- bar 1 faded part way (bars/bar.lua)
 L["Fade"] = "Затухание"
 L["Fade bar 1 to the opacity below rather than all the way out, whenever its visibility above fades it."] =

@@ -455,46 +455,65 @@ local function StackBuffs()
         end
     end
     local className, class = UnitClass("player")
-    local rows = {}
+    local mineRows = {}
     for _, e in ipairs(ns.RESOURCE_STACKS or {}) do
         if e.class == class then
-            table.insert(rows, { id = e.id, label = NAME[e.id] or e.label, line = ABOUT[e.id],
+            table.insert(mineRows, { id = e.id, label = NAME[e.id] or e.label, line = ABOUT[e.id],
                 note = function() return Note(e.id) end,
                 icon = function() return ns.StackIcon(e.id) end })
         end
     end
-    table.insert(rows, { id = "custom", label = Tr["Your own buff"], own = true,
-        note = function() return Note("custom") end,
-        icon = function()
-            local text = type(ns.db.barStackCustom) == "string" and ns.db.barStackCustom or ""
-            text = text:gsub("^%s+", ""):gsub("%s+$", "")
-            if text == "" then return end
-            return ns.StackIcon("custom") or Texture(tonumber(text) or text)
-        end })
+    -- (2026-12-09, the user's: "remove the text field, instead make it
+    -- fully interactive via the /cdm menu (drag and drop)") the player's
+    -- own, a row each, added on the Cooldown Manager's Resource bar tray
+    -- (cooldowns/stacktray.lua); then a row saying so, its button opening it
+    local addRow = { id = "own+", add = true, label = Tr["Your own buffs"],
+        line = Tr["Drag buffs onto the Cooldown Manager's Resource bar tray, or a spell here from your spellbook."],
+        icon = function() return 134400 end,
+        note = function()
+            if not (ns.OpenCooldownManager and C_CooldownViewer) then return end
+            local full = #(ns.StackOwns()) >= (ns.STACK_OWN_MOST or 6)
+            return full and Tr["As many as the tray holds. Remove one to add another."] or nil,
+                { label = Tr["Open it"], click = Track,
+                  tip = Tr["Opens the Cooldown Manager. Drag a buff from its lists onto the Resource bar tray "
+                      .. "at its foot; there the mouse wheel sets its segments and a right-click removes it."] }
+        end }
+    local function Rows()
+        local rows = {}
+        for _, r in ipairs(mineRows) do rows[#rows + 1] = r end
+        for _, e in ipairs(ns.StackOwns and ns.StackOwns() or {}) do
+            local id = e.id
+            rows[#rows + 1] = { id = id, own = true, label = e.name,
+                note = function() return Note(id) end,
+                icon = function() return ns.StackIcon(id) or Texture(tonumber(e.name) or e.name) end }
+        end
+        rows[#rows + 1] = addRow
+        return rows
+    end
     local function ByGroup() return select(3, ns.StackSlots()) == "group" end
     return { kind = "ledger", key = "barStackBuffs", label = Tr["Buff stacks"], head = Tr["Buff"],
         line = format("%s  \194\183  %s", className or "",
             ByGroup() and Tr["Counted as your class resource on each talent group. Kept for this character."]
                 or Tr["Counted as your class resource on each spec. Kept for this character."]),
         tip = Tr["The buffs whose stacks count as your class resource, ticked for each talent group (or spec). "
-            .. "Your own buff comes first when ticked. Kept for this character."],
-        rows = rows,
+            .. "Your own buffs come first when ticked. Kept for this character."],
+        rows = Rows,
         cols = function()
             local list, now = ns.StackSlots()
             return list, now
         end,
         on = function(id, slot) return ns.StackBuffOn(id, slot) end,
         set = function(id, slot, on) ns.SetStackBuffOn(id, slot, on) end,
-        own = { key = "barStackCustom", most = "barStackCustomMax", hint = Tr["Name or spell ID"],
-            tip = Tr["The buff (or debuff on you) whose stacks to count, by its name or its spell ID. Or drag "
-                .. "it here: a buff from the Cooldown Manager's settings, or a spell from your spellbook. "
-                .. "Forever hides your buffs in combat, so in combat it counts only where the game shows it."],
-            mostTip = Tr["How many segments your own buff has."],
-            -- (2026-12-07, the user's) dropped from the Cooldown Manager
-            -- or the spellbook (bars/power.lua)
-            dropHint = Tr["Drop the buff here"],
+        own = {
+            most = function(id)
+                local e = ns.StackOwnOf and ns.StackOwnOf(id)
+                return e and e.max or 5
+            end,
+            step = function(id, d) if ns.StepStackOwn then ns.StepStackOwn(id, d) end end,
+            remove = function(id) if ns.RemoveStackOwn then ns.RemoveStackOwn(id) end end,
             take = function(thing) return ns.TakeStackOwn and ns.TakeStackOwn(thing) end,
-            carry = ns.OnCdmCarry } }
+            mostTip = Tr["How many segments this buff has."],
+            removeTip = Tr["Remove it from your own buffs."] } }
 end
 ns.StackLedgerSpec = StackBuffs          -- (the harness's: a class's own)
 

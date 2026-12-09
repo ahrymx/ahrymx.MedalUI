@@ -191,7 +191,7 @@ local function Picked(id)
     local t = ns.db and ns.db.barStackBuffs
     local v
     if type(t) == "table" then v = t[id] end
-    if v == nil then return id ~= "custom" end
+    if v == nil then return not ns.IsStackOwn(id) end
     return v == true
 end
 local function Mine()
@@ -581,32 +581,111 @@ local function AuraActive(a)
     return false
 end
 
--- the player's own buff (barStackCustom: a name or a spell id), as an entry;
--- nil while it is not picked or not named
-local custom, customKey
-local function Custom()
-    if not ns.StackBuffOn("custom") then return nil end
-    local text = ns.db.barStackCustom
-    if type(text) ~= "string" then return nil end
-    text = text:gsub("^%s+", ""):gsub("%s+$", "")
-    if text == "" then return nil end
-    local most = math.max(1, math.min(MAX_SEGMENTS, tonumber(ns.db.barStackCustomMax) or 5))
-    local key = text .. "/" .. most
-    if customKey ~= key then
-        local id = tonumber(text)
-        custom = { id = "custom", custom = true, harmful = true, label = text, buffs = { id }, known = {},
-            english = not id and { text } or nil, max = most, color = CUSTOM_COLOR }
-        customKey = key
+-- (2026-12-09, the user's: "remove the text field, instead make it fully
+-- interactive via the /cdm menu (drag and drop), for custom buffs") the
+-- player's own buffs: barStackCustom a list, each { id, name, max } (its
+-- name or spell id, its segments), added by dropping a buff on the
+-- Cooldown Manager's Resource bar tray (cooldowns/stacktray.lua) or a
+-- spellbook spell on the ledger. Before, it was one name (a string, its
+-- segments barStackCustomMax): read as a list of that one, its id
+-- "custom" so the ticks kept under it still count.
+local OWN_MOST = 6                      -- the tray's room
+ns.STACK_OWN_MOST = OWN_MOST
+local function Trim(text) return (text:gsub("^%s+", ""):gsub("%s+$", "")) end
+local function Segs(n) return math.max(1, math.min(MAX_SEGMENTS, tonumber(n) or 5)) end
+function ns.IsStackOwn(id)
+    return id == "custom" or type(id) == "string" and id:sub(1, 4) == "own:"
+end
+-- the list as kept (a copy: change it, then ns.SetStackOwns)
+function ns.StackOwns()
+    local v, out = ns.db and ns.db.barStackCustom, {}
+    if type(v) == "string" then
+        local text = Trim(v)
+        if text ~= "" then out[1] = { id = "custom", name = text, max = Segs(ns.db.barStackCustomMax) } end
+    elseif type(v) == "table" then
+        for _, e in ipairs(v) do
+            if type(e) == "table" and type(e.name) == "string" and Trim(e.name) ~= "" then
+                out[#out + 1] = { id = e.id or ("own:" .. Trim(e.name)), name = Trim(e.name), max = Segs(e.max) }
+            end
+        end
     end
-    return custom
+    return out
+end
+function ns.SetStackOwns(list) ns.SetOption("barStackCustom", list) end
+local function OwnOf(id)
+    for i, e in ipairs(ns.StackOwns()) do if e.id == id then return e, i end end
+end
+ns.StackOwnOf = function(id) return (OwnOf(id)) end
+-- one added by its name: last in the list, ticked where it counts now
+-- (unless it was ticked somewhere before); its id, or nil (the list full,
+-- no name). One there already keeps its place and its ticks.
+function ns.AddStackOwn(name)
+    if type(name) ~= "string" or Trim(name) == "" then return nil end
+    name = Trim(name)
+    local list = ns.StackOwns()
+    for _, e in ipairs(list) do
+        if e.name:lower() == name:lower() then return e.id end
+    end
+    if #list >= OWN_MOST then return nil end
+    local id = "own:" .. name
+    list[#list + 1] = { id = id, name = name, max = 5 }
+    ns.SetStackOwns(list)
+    local slots, now = ns.StackSlots()
+    local any = false
+    for i in ipairs(slots) do
+        local mine = type(MedalUICharDB) == "table" and type(MedalUICharDB.stackBuffs) == "table"
+            and MedalUICharDB.stackBuffs[id]
+        if type(mine) == "table" and mine[i] ~= nil then any = true end
+    end
+    if not any then ns.SetStackBuffOn(id, now, true) end
+    return id
+end
+function ns.RemoveStackOwn(id)
+    local list = ns.StackOwns()
+    local _, i = OwnOf(id)
+    if not i then return false end
+    table.remove(list, i)
+    ns.SetStackOwns(list)
+    return true
+end
+-- its segments moved by d (1 to MAX_SEGMENTS)
+function ns.StepStackOwn(id, d)
+    local list = ns.StackOwns()
+    local _, i = OwnOf(id)
+    if not i then return end
+    list[i].max = Segs(list[i].max + d)
+    ns.SetStackOwns(list)
+    return list[i].max
+end
+
+-- an own buff as an entry (kept while its name and segments stay)
+local owned = {}
+local function Own(e)
+    local key = e.name .. "/" .. e.max
+    local a = owned[e.id]
+    if not (a and a.key == key) then
+        local n = tonumber(e.name)
+        a = { id = e.id, custom = true, harmful = true, label = e.name, buffs = { n }, known = {},
+            english = not n and { e.name } or nil, max = e.max, color = CUSTOM_COLOR, key = key }
+        owned[e.id] = a
+    end
+    return a
+end
+-- the own ones ticked where the character is now, in the list's order
+local function Owns()
+    local out = {}
+    for _, e in ipairs(ns.StackOwns()) do
+        if ns.StackBuffOn(e.id) then out[#out + 1] = Own(e) end
+    end
+    return out
 end
 
 -- (2026-12-07, the user's: "open cdm, drag a buff into the ... field, and
--- it automatically registers") the player's own buff taken from a spell: by
--- its name (the Cooldown Manager's item often names its talent's id, not
--- the aura's; the name matches both), ticked where it counts now unless it
--- is ticked somewhere already. thing: a spell id, or the Cooldown Manager's
--- item. False when it has no name to take.
+-- it automatically registers") an own buff taken from a spell: by its
+-- name (the Cooldown Manager's item often names its talent's id, not the
+-- aura's; the name matches both). thing: a spell id, or the Cooldown
+-- Manager's item. Its id, or false when it has no name to take (or the
+-- list is full).
 function ns.TakeStackOwn(thing)
     local name
     if type(thing) == "number" then
@@ -623,12 +702,7 @@ function ns.TakeStackOwn(thing)
         end
     end
     if not (Plain(name) and type(name) == "string" and name ~= "") then return false end
-    ns.SetOption("barStackCustom", name)
-    local slots, now = ns.StackSlots()
-    local any = false
-    for i in ipairs(slots) do if ns.StackBuffOn("custom", i) then any = true end end
-    if not any then ns.SetStackBuffOn("custom", now, true) end
-    return true
+    return ns.AddStackOwn(name) or false
 end
 
 -- The Cooldown Manager's settings drag their own icon, nothing on the
@@ -679,7 +753,10 @@ end
 
 -- a buff's entry by its id (the player's own: while it is named)
 function ns.StackEntry(id)
-    if id == "custom" then return Custom() end
+    if ns.IsStackOwn(id) then
+        local e = OwnOf(id)
+        return e and Own(e) or nil
+    end
     for _, e in ipairs(STACKS) do if e.id == id then return e end end
 end
 
@@ -783,16 +860,16 @@ function ns.BuildPower(tray)
     local mine = {}
     for _, e in ipairs(STACKS) do if e.class == class then mine[#mine + 1] = e end end
     local a
-    -- the player's own first (chosen by hand), else the first of the
-    -- class's picked that the character has: (Water Shield the alternative
-    -- to Maelstrom Weapon) one whose buff is on now first, while buffs can
+    -- the player's own first (chosen by hand), else the class's picked
+    -- that the character has: of either, (Water Shield the alternative to
+    -- Maelstrom Weapon) one whose buff is on now first, while buffs can
     -- be read, else the current one, else the first in the list
     local function Pick(current)
-        local own = Custom()
-        if own then return own end
-        local has = {}
-        for _, e in ipairs(mine) do
-            if ns.StackBuffOn(e.id) and AuraActive(e) then has[#has + 1] = e end
+        local has = Owns()
+        if #has == 0 then
+            for _, e in ipairs(mine) do
+                if ns.StackBuffOn(e.id) and AuraActive(e) then has[#has + 1] = e end
+            end
         end
         if #has > 1 and not Restricted() then
             if current and select(2, Stacks(current)) then return current end
@@ -1125,7 +1202,7 @@ function ns.BuildPower(tray)
             if unit ~= "player" then return end
             if source == "aura" then
                 -- another picked buff put on while this one is off: it takes the row
-                if not a.custom and #mine > 1 and not Restricted() and Pick(a) ~= a then return Refresh() end
+                if not Restricted() and Pick(a) ~= a then return Refresh() end
                 return Value()
             end
             -- a picked buff seen: the character has it, whatever the spells say

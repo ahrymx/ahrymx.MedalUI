@@ -38,6 +38,12 @@ local EDGE = 3                      -- the gear's inset from the right: flush in
 local TOP = -(HEAD + TABS + 18)     -- the search row's top, clear of the tabs' hairlines
 local LIST = TOP - ROW - 12         -- the lists' top, under it
 local FOOT = 1 + ROW + 12           -- the lists' foot, over the foot row
+-- (2026-12-09) and over the Resource bar tray, on the Buffs tab
+-- (cooldowns/stacktray.lua)
+local function Foot(f)
+    local tray = ns.cooldownTray
+    return FOOT + (tray and tray.Height(f) or 0)
+end
 local GOLD = ns.gold.light
 local GOLD_D = ns.gold.dark
 local DIM = { 0.55, 0.52, 0.45 }
@@ -180,7 +186,7 @@ local function Controls(f)
         if s then
             s:ClearAllPoints()
             s:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 4, LIST)
-            s:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD - 18, FOOT)
+            s:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD - 18, Foot(f))
         end
     end
     -- Revert: a cell with a rounded arrow back (the reset glyph, mirrored);
@@ -570,7 +576,7 @@ local function Loose(f)
     if not scroll then return end
     scroll:ClearAllPoints()
     scroll:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 4, LIST)
-    scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD - 18, FOOT)
+    scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD - 18, Foot(f))
 end
 
 local function Unpin(cat)
@@ -671,10 +677,10 @@ local function Stand(f)
     end
     scroll:ClearAllPoints()
     scroll:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -8)
-    scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD - 18, FOOT)
+    scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD - 18, Foot(f))
     -- too tall to leave the list its room: the game's scroll after all
     local hb, fb = h:GetBottom(), f:GetBottom()
-    if hb and fb and hb - (fb + FOOT) < ROOM then
+    if hb and fb and hb - (fb + Foot(f)) < ROOM then
         Loose(f)
         Unpin(list)
         Restore()
@@ -814,6 +820,7 @@ local function Dress()
             List(cat)
         end
     end
+    if ns.cooldownTray then ns.cooldownTray.Place(f) end
     Controls(f)
     Stand(f)
     cdm.Tabs()

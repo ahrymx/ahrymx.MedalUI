@@ -34,7 +34,10 @@ local DEFAULTS = {
     -- (2026-12-07) the buffs whose stacks count as the class resource
     -- (bars/power.lua's STACKS): false, the built-in ones; else a table of
     -- each one's pick; the player's own (custom), its name or spell id and
-    -- its most stacks
+    -- its most stacks. (2026-12-09) barStackCustom a list of the player's
+    -- own, { id, name, max } each, added on the Cooldown Manager's tray
+    -- (bars/power.lua's ns.StackOwns): a string, kept before, is read as a
+    -- list of that one with barStackCustomMax its segments
     barStackBuffs = false, barStackCustom = "", barStackCustomMax = 5,
     -- (2026-12-07) the swing timer under the class resource (Forever: bars/lowrow.lua)
     barSwingUnder = false,

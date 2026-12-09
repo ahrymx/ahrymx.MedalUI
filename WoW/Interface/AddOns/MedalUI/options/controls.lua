@@ -950,16 +950,21 @@ end
 -- list of things, a check each per column: its label and line over the
 -- columns' heads (the column the character is on now marked with a gold
 -- dot), a hairline, then a row each, every other striped: its icon, its
--- name and line under it, a box per column. The last row may be the
--- player's own (row.own): a name typed in (spec.own.key) and how many
--- segments it has (spec.own.most, 1 to 10) under its name.
+-- name and line under it, a box per column.
+-- (2026-12-09, the user's: "remove the text field, instead make it fully
+-- interactive via the /cdm menu") the player's own (row.own) have no box
+-- to type in: a row each, its segments under its name (< >) and a cross
+-- that removes it; the rows may change (spec.rows a function), the
+-- ledger rebuilt as they do. A row row.add (no boxes) says where they are
+-- added; a spell from the spellbook dropped on it is taken (spec.own.take).
 -- spec: label, tip, line (under the label), head (the first column's),
--- cols() { { label } } and the one now, rows { { id, label, line, icon()
--- (a texture), own, note() } }, on(id, col), set(id, col, on). A row's
--- note (text, and { label, click, tip } for a button left of the boxes)
--- takes its line's place in gold, or sits beside the own row's name.
+-- cols() { { label } } and the one now, rows (or rows()) { { id, label,
+-- line, icon() (a texture), own, add, note() } }, on(id, col), set(id, col,
+-- on); own: { most(id), step(id, d), remove(id), take(spellID), mostTip,
+-- removeTip }. A row's note (text, and { label, click, tip } for a button
+-- left of the boxes) takes its line's place in gold.
 UI.LEDGER_ROW, UI.LEDGER_COL = 34, 96
-local LEDGER_OWN = 50
+local OWN_INSET = 110                   -- an own row's note: in from its name, past its segments
 function UI.Ledger(parent, spec, width)
     local f = CreateFrame("Frame", nil, parent)
     f.spec = spec
@@ -975,34 +980,38 @@ function UI.Ledger(parent, spec, width)
     local cols = spec.cols()
     local colW = UI.LEDGER_COL
     local function X(i) return width - (#cols - i + 0.5) * colW end
-    local y = -42
+    local room = X(1) - colW / 2 - 48
+    local top = -42
     f.heads, f.rows = {}, {}
     local first = UI.Plain(f, 10, C.goldDark)
-    first:SetPoint("LEFT", f, "TOPLEFT", 12, y - 6)
+    first:SetPoint("LEFT", f, "TOPLEFT", 12, top - 6)
     first:SetText(spec.head or "")
     for i, col in ipairs(cols) do
         local h = UI.Plain(f, 10, C.goldDark)
-        h:SetPoint("CENTER", f, "TOPLEFT", X(i), y - 6)
+        h:SetPoint("CENTER", f, "TOPLEFT", X(i), top - 6)
         h:SetText(col.label)
         h.dot = Fill(f, "ARTWORK", C.gold)
         h.dot:SetSize(5, 5)
         h.dot:SetPoint("LEFT", h, "RIGHT", 5, 0)
         f.heads[i] = h
     end
-    y = y - 16
+    top = top - 16
     local hair = Fill(f, "BORDER", C.lineStrong)
     hair:SetHeight(1)
-    hair:SetPoint("TOPLEFT", f, "TOPLEFT", 0, y)
-    hair:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, y)
-    y = y - 2
-    for r, row in ipairs(spec.rows) do
-        local tall = row.own and LEDGER_OWN or UI.LEDGER_ROW
+    hair:SetPoint("TOPLEFT", f, "TOPLEFT", 0, top)
+    hair:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, top)
+    top = top - 2
+    local tall = UI.LEDGER_ROW
+    local own = spec.own or {}
+    local made = {}                     -- each row's frame, by its id
+    local function Rows() return type(spec.rows) == "function" and spec.rows() or spec.rows end
+
+    local function Make(row)
         local fr = CreateFrame("Frame", nil, f)
-        fr:SetPoint("TOPLEFT", f, "TOPLEFT", 0, y)
-        fr:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, y)
         fr:SetHeight(tall)
         fr.row = row
-        if r % 2 == 0 then Fill(fr, "BACKGROUND", C.lift):SetAllPoints() end
+        fr.stripe = Fill(fr, "BACKGROUND", C.lift)
+        fr.stripe:SetAllPoints()
         fr.icon = fr:CreateTexture(nil, "ARTWORK")
         fr.icon:SetSize(20, 20)
         fr.icon:SetPoint("TOPLEFT", 12, -7)
@@ -1010,77 +1019,34 @@ function UI.Ledger(parent, spec, width)
         fr.name = UI.Plain(fr, 12, C.text)
         fr.name:SetPoint("TOPLEFT", 40, -4)
         fr.name:SetText(row.label)
-        local room = X(1) - colW / 2 - 48
-        if row.own and spec.own then
-            local own = spec.own
-            local box = UI.Text(fr, { kind = "text", key = own.key, label = row.label, hint = own.hint,
-                tip = own.tip }, math.min(240, room - 110) + 40, false)
-            box.label:SetText("")
-            box:SetPoint("TOPLEFT", 40, -21)
-            -- (2026-12-07, in game: its < did nothing) the frame as wide
-            -- as its box: past it, it lay over the segments' < and took
-            -- its clicks (its tip showing there)
-            box:SetWidth(box.box:GetWidth())
-            fr.box = box
-            -- (2026-12-07, the user's: "open cdm, drag a buff into the ...
-            -- field, and it automatically registers") a spell dropped on
-            -- the row from the spellbook, or a buff carried from the
-            -- Cooldown Manager's settings (own.carry), taken (own.take);
-            -- the box lit while one is carried
-            if own.take then
-                local function Over()
-                    return fr:IsVisible() and f.enabled and MouseIsOver and MouseIsOver(fr)
-                end
-                local function Took()
-                    if box.box:HasFocus() then box.box:ClearFocus() end
-                    f:Refresh(f.enabled)
-                end
-                local function Cursor()
-                    if not (f.enabled and GetCursorInfo) then return end
-                    local kind, a, b, c = GetCursorInfo()
-                    if kind ~= "spell" then return end
-                    -- (slot, book, id): the id last, where a client gives it
-                    local id = type(c) == "number" and c or type(b) == "number" and b or a
-                    if type(id) == "number" and own.take(id) then
-                        if ClearCursor then ClearCursor() end
-                        Took()
-                    end
-                end
-                fr:EnableMouse(true)
-                for _, w in ipairs({ fr, box, box.box }) do
-                    w:HookScript("OnReceiveDrag", Cursor)
-                    w:HookScript("OnMouseUp", Cursor)
-                end
-                local hint = own.hint
-                local function Lit(on)
-                    box.box.hint:SetText(on and own.dropHint or hint or "")
-                    local e = on and C.gold or C.lineStrong
-                    if not box.box:HasFocus() then Paint(box.box.edge, e) end
-                    if on then box.box.hint:Show() end
-                end
-                if own.carry then
-                    own.carry(function(item, what)
-                        if what == "carry" then
-                            if fr:IsVisible() and f.enabled then Lit(true) end
-                            return
-                        end
-                        Lit(false)
-                        box:Refresh(f.enabled)
-                        if what == "drop" and Over() and own.take(item) then Took() end
-                    end)
-                end
-            end
-            fr.most = UI.Plain(fr, 11, C.dim)
-            fr.most:SetPoint("LEFT", box.box, "RIGHT", 10, 0)
+        if row.own then
+            -- its segments under its name, then the cross
+            fr.most = UI.Plain(fr, UI.LINE_SIZE, C.dim)
+            fr.most:SetPoint("TOPLEFT", fr.name, "BOTTOMLEFT", 0, -3)
             local function Step(d)
-                local v = math.max(1, math.min(10, (tonumber(ns.db[own.most]) or 5) + d))
-                ns.SetOption(own.most, v)
+                if own.step then own.step(row.id, d) end
                 f:Refresh(f.enabled)
             end
-            fr.less = UI.Button(fr, "<", 18, 18, function() Step(-1) end, own.mostTip, "quiet")
+            fr.less = UI.Button(fr, "<", 16, 14, function() Step(-1) end, own.mostTip, "quiet")
             fr.less:SetPoint("LEFT", fr.most, "RIGHT", 4, 0)
-            fr.more = UI.Button(fr, ">", 18, 18, function() Step(1) end, own.mostTip, "quiet")
+            fr.more = UI.Button(fr, ">", 16, 14, function() Step(1) end, own.mostTip, "quiet")
             fr.more:SetPoint("LEFT", fr.less, "RIGHT", 0, 0)
+            fr.off = UI.Button(fr, "", 18, 18, function()
+                if own.remove then own.remove(row.id) end
+                f:Refresh(f.enabled)
+            end, own.removeTip, "quiet")
+            fr.off.glyph = fr.off:CreateTexture(nil, "ARTWORK")
+            fr.off.glyph:SetTexture(ns.media .. "strips\\close")
+            fr.off.glyph:SetSize(10, 10)
+            fr.off.glyph:SetPoint("CENTER")
+            fr.off:SetPoint("LEFT", fr.name, "RIGHT", 6, 0)
+            -- its note (not in the Cooldown Manager) beside its segments
+            fr.sub = UI.Plain(fr, UI.LINE_SIZE, C.dim)
+            fr.sub:SetPoint("LEFT", fr.more, "RIGHT", 10, 0)
+            fr.sub:SetJustifyH("LEFT")
+            fr.sub:SetWordWrap(false)
+            fr.sub.inset = OWN_INSET
+            fr.sub:SetWidth(room - OWN_INSET)
         else
             fr.sub = UI.Plain(fr, UI.LINE_SIZE, C.dim)
             fr.sub:SetPoint("TOPLEFT", fr.name, "BOTTOMLEFT", 0, -2)
@@ -1098,31 +1064,73 @@ function UI.Ledger(parent, spec, width)
                 if fr.act and fr.act.tip then UI.Tip(self, fr.act.label, fr.act.tip) end
             end)
             fr.fix:Hide()
-            if row.own then
-                fr.note = UI.Plain(fr, UI.LINE_SIZE, C.gold)
-                fr.note:SetPoint("LEFT", fr.name, "RIGHT", 10, 0)
-                fr.note:SetJustifyH("LEFT")
-                fr.note:SetWordWrap(false)
+        end
+        -- (2026-12-07) a spell dropped on the add row from the spellbook
+        if row.add and own.take then
+            local function Cursor()
+                if not (f.enabled and GetCursorInfo) then return end
+                local kind, a, b, c = GetCursorInfo()
+                if kind ~= "spell" then return end
+                -- (slot, book, id): the id last, where a client gives it
+                local id = type(c) == "number" and c or type(b) == "number" and b or a
+                if type(id) == "number" and own.take(id) then
+                    if ClearCursor then ClearCursor() end
+                    f:Refresh(f.enabled)
+                end
             end
+            fr:EnableMouse(true)
+            fr:HookScript("OnReceiveDrag", Cursor)
+            fr:HookScript("OnMouseUp", Cursor)
         end
         fr.cells = {}
-        for i, col in ipairs(cols) do
-            local cell = UI.Check(fr, { kind = "check", label = row.label .. ": " .. col.label, tip = row.tip or spec.tip,
-                get = function() return spec.on(row.id, i) end,
-                set = function(v)
-                    spec.set(row.id, i, v)
-                    f:Refresh(f.enabled)
-                end }, CHECK, false)
-            cell.label:SetText("")
-            cell:SetPoint("CENTER", fr, "TOPLEFT", X(i), -tall / 2)
-            fr.cells[i] = cell
+        if not row.add then
+            for i, col in ipairs(cols) do
+                local cell = UI.Check(fr, { kind = "check", label = row.label .. ": " .. col.label,
+                    tip = row.tip or spec.tip,
+                    get = function() return spec.on(row.id, i) end,
+                    set = function(v)
+                        spec.set(row.id, i, v)
+                        f:Refresh(f.enabled)
+                    end }, CHECK, false)
+                cell.label:SetText("")
+                cell:SetPoint("CENTER", fr, "TOPLEFT", X(i), -tall / 2)
+                fr.cells[i] = cell
+            end
         end
-        f.rows[r] = fr
-        y = y - tall
+        return fr
     end
-    f:SetSize(width, -y + 2)
+
+    -- the rows down the ledger, as they are now
+    local function Lay()
+        local rows = Rows()
+        local key = {}
+        for _, row in ipairs(rows) do key[#key + 1] = tostring(row.id) .. "=" .. tostring(row.label) end
+        key = table.concat(key, "|")
+        if key == f.laid then return end
+        f.laid = key
+        for _, fr in pairs(made) do fr:Hide() end
+        wipe(f.rows)
+        local y = top
+        for r, row in ipairs(rows) do
+            local id = tostring(row.id) .. "=" .. tostring(row.label)
+            local fr = made[id] or Make(row)
+            made[id] = fr
+            fr.row = row
+            fr:ClearAllPoints()
+            fr:SetPoint("TOPLEFT", f, "TOPLEFT", 0, y)
+            fr:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, y)
+            fr.stripe:SetShown(r % 2 == 0)
+            fr:Show()
+            f.rows[r] = fr
+            y = y - tall
+        end
+        f:SetSize(width, -y + 2)
+    end
+    Lay()
+
     function f:Refresh(enabled)
         self.enabled = enabled
+        Lay()
         local _, now = spec.cols()
         for i, h in ipairs(self.heads) do h.dot:SetShown(i == now) end
         local c = enabled and C.text or C.dim
@@ -1136,30 +1144,29 @@ function UI.Ledger(parent, spec, width)
             if fr.row.note then
                 local text, act = fr.row.note()
                 fr.act = act
-                local line = fr.note or fr.sub
-                local room = X(1) - colW / 2 - 48
+                local line = fr.sub
+                local left = room
                 if act then
                     fr.fix.text:SetText(act.label)
                     fr.fix:SetWidth(math.ceil(fr.fix.text:GetStringWidth() or 0) + 20)
-                    room = room - fr.fix:GetWidth() - 8
+                    left = left - fr.fix:GetWidth() - 8
                 end
                 fr.fix:SetShown(act ~= nil)
                 fr.fix:SetEnabled(enabled and true or false)
-                if fr.note then
-                    fr.note:SetWidth(math.max(20, room - math.ceil(fr.name:GetStringWidth() or 0) - 10))
-                    fr.note:SetText(text or "")
-                elseif line then
-                    line:SetWidth(math.max(20, room))
+                if line then
+                    line:SetWidth(math.max(20, left - (line.inset or 0)))
                     line:SetText(text or fr.row.line or "")
                     local lc = text and C.gold or C.dim
                     line:SetTextColor(lc[1], lc[2], lc[3])
                 end
             end
-            if fr.box then
-                fr.box:Refresh(enabled)
-                fr.most:SetText(format(Tr["Segments: %d"], tonumber(ns.db[spec.own.most]) or 5))
-                fr.less:SetEnabled(enabled and true or false)
-                fr.more:SetEnabled(enabled and true or false)
+            if fr.most then
+                local n = own.most and own.most(fr.row.id) or 5
+                fr.most:SetText(format(Tr["Segments: %d"], n))
+                fr.less:SetEnabled(enabled and n > 1 or false)
+                fr.more:SetEnabled(enabled and n < 10 or false)
+                fr.off:SetEnabled(enabled and true or false)
+                fr.off.glyph:SetAlpha(enabled and 1 or 0.4)
             end
         end
     end
