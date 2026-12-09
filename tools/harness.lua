@@ -6702,7 +6702,11 @@ if barPass then
                 "switch=" .. (w and (w[3] .. "," .. w[4] .. " h" .. s1.switch.h) or "-"),
                 "row=" .. (r1 and r1.points.TOPLEFT and (r1.points.TOPLEFT[3] .. "," .. r1.points.TOPLEFT[4]) or "-"),
                 "tip=" .. (function()
-                    -- the tip: the one plain line under the band that is not the title
+                    -- the tip: its notice's words (2026-12-09: a placard), else
+                    -- the one plain line under the band that is not the title
+                    if s1.tip and s1.tip.text and s1.tip.text.text then
+                        return s1.tip.text.text .. (s1.tip.glyph and " [notice]" or "")
+                    end
                     for _, g in ipairs({ s1:GetRegions() }) do
                         if g.kind == "FontString" and g ~= s1.title and g.text and g.text ~= ""
                             and not (s1.chip and g == s1.chip.text) then

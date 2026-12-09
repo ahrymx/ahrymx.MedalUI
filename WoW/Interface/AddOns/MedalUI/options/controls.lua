@@ -1320,19 +1320,62 @@ function UI.Order(parent, spec, width)
     return f
 end
 
+-- ------------------------------------------------------------ notice
+-- (2026-12-09, the user's: "notice looks like a option row ... make the
+-- notices distinct") words about a section, not an option: a faint warm
+-- placard, a small gold (?) at its left, the words dim and smaller, a
+-- dashed gold line under it. A section's tip, a tab's, and UI.Note.
+--   local n = UI.Notice(parent, width, size (11))
+--   n:SetText(words), n:GetStringHeight() (the placard's, its padding in),
+--   n.text; a frame: placed, shown and hidden as one
+local NOTICE_PAD, NOTICE_IN = 5, 22
+function UI.Notice(parent, width, size)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetWidth(width)
+    f.back = Fill(f, "BACKGROUND", { 1, 0.9, 0.68, 0.04 }, 1)
+    f.back:SetAllPoints()
+    f.glyph = f:CreateTexture(nil, "ARTWORK")
+    f.glyph:SetTexture(ns.media .. "strips\\help")
+    f.glyph:SetSize(12, 12)
+    f.glyph:SetPoint("TOPLEFT", 6, -NOTICE_PAD)
+    f.glyph:SetVertexColor(C.goldDark[1], C.goldDark[2], C.goldDark[3], 1)
+    f.text = UI.Plain(f, size or 11, C.dim)
+    f.text:SetPoint("TOPLEFT", NOTICE_IN, -NOTICE_PAD)
+    f.text:SetWidth(width - NOTICE_IN - 6)
+    f.text:SetJustifyH("LEFT")
+    -- the dashed line under it
+    f.dashes = {}
+    for x = 0, width - 3, 7 do
+        local t = Fill(f, "ARTWORK", { C.goldDark[1], C.goldDark[2], C.goldDark[3], 0.55 }, 0)
+        t:SetSize(3, 1)
+        t:SetPoint("BOTTOMLEFT", x, 0)
+        table.insert(f.dashes, t)
+    end
+    function f:SetText(words)
+        self.text:SetText(words)
+        self:SetHeight(self:GetStringHeight())
+    end
+    function f:GetStringHeight()
+        return math.ceil(self.text:GetStringHeight() or 0) + 2 * NOTICE_PAD + 1
+    end
+    function f:SetJustifyH() end
+    f:SetHeight(2 * NOTICE_PAD + 12)
+    return f
+end
+
 -- ------------------------------------------------------------ note
 -- Words the page reads as it draws (spec.text(), two lines at most): what
--- the game says of the player, such as the dispels they know.
+-- the game says of the player, such as the dispels they know. A notice.
 function UI.Note(parent, spec, width)
     local f = CreateFrame("Frame", nil, parent)
     f:SetSize(width, 32)
     f.spec = spec
-    f.text = UI.Plain(f, 12, C.text)
-    f.text:SetPoint("TOPLEFT", 0, -2)
-    f.text:SetWidth(width)
-    f.text:SetJustifyH("LEFT")
+    f.notice = UI.Notice(f, width, 12)
+    f.notice:SetPoint("TOPLEFT", 0, 0)
+    f.text = f.notice.text
     function f:Refresh()
-        self.text:SetText(spec.text())
+        self.notice:SetText(spec.text())
+        self:SetHeight(math.max(32, self.notice:GetStringHeight() + 4))
     end
     return f
 end

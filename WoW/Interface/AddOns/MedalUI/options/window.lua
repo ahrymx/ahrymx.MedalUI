@@ -1002,10 +1002,8 @@ local function Section(f, group, width, path, sheet)
     Folds(s, path .. "|" .. tostring(group.title) .. where_, right)
     local y = -BAND_H - 10
     if group.tip then
-        local tip = UI.Plain(s, 11, C.dim)
+        local tip = UI.Notice(s, width)
         tip:SetPoint("TOPLEFT", inset, y)
-        tip:SetWidth(width)
-        tip:SetJustifyH("LEFT")
         tip:SetText(group.tip)
         s.tip = tip
         y = y - math.ceil(tip:GetStringHeight()) - 8
@@ -1018,9 +1016,7 @@ local function Section(f, group, width, path, sheet)
         tab = #s.tabs + 1
         local t = { title = spec.title }
         if spec.tip then
-            t.tip = UI.Plain(s, 11, C.dim)
-            t.tip:SetWidth(width)
-            t.tip:SetJustifyH("LEFT")
+            t.tip = UI.Notice(s, width)
             t.tip:SetText(spec.tip)
             t.tip:Hide()
         end
