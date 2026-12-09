@@ -38204,6 +38204,45 @@ if gamemenuPass then (function()
         print("gamemenu in combat, a protected strip", "open " .. open, "its fade asks 0.6: " .. faded,
             string.format("closed alpha=%s ignores=%s", tostring(strip.alpha), tostring(strip.ignoreParentAlpha)))
         inCombat = false
+        -- (2026-12-09) opened out of a fight, closed in one: its own alpha
+        -- cannot be given back then; it is as the fight ends
+        strip:SetAlpha(1)
+        f:Show()
+        local taken = tostring(strip.ignoreParentAlpha)
+        inCombat = true
+        f:Hide()
+        local inFight = tostring(strip.ignoreParentAlpha)
+        inCombat = false
+        fire("PLAYER_REGEN_ENABLED")
+        print("gamemenu closed in a fight", "open ignores=" .. taken, "closed in it=" .. inFight,
+            "the fight over=" .. tostring(strip.ignoreParentAlpha))
+        -- the same, opened again before the fight ended: that opening's to
+        -- give back, and given back at its close
+        f:Show()
+        inCombat = true
+        f:Hide()
+        f:Show()
+        inCombat = false
+        fire("PLAYER_REGEN_ENABLED")
+        local during = tostring(strip.ignoreParentAlpha)
+        f:Hide()
+        print("gamemenu closed in a fight, open again", "the fight over, open=" .. during,
+            "closed=" .. tostring(strip.ignoreParentAlpha))
+        -- (2026-12-09, the user's: the side panel over the open menu, now
+        -- and then) a frame left over it is named in the chat, once
+        local stray = CreateFrame("Frame", "HarnessStray", UIParent)
+        local said, realPrint = {}, print
+        f:Show()
+        stray.ignoreParentAlpha = true          -- (as if the menu never heard)
+        print = function(...) said[#said + 1] = table.concat({ ... }, " ") end
+        M.under.Audit()
+        M.under.Audit()                         -- (once a session: not twice)
+        print = realPrint
+        f:Hide()
+        stray:Hide()
+        local named = 0
+        for _, l in ipairs(said) do if l:find("shown over the game menu", 1, true) and l:find("Stray") then named = named + 1 end end
+        print("gamemenu a frame left over it", "named=" .. named, said[1] and said[1]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") or "")
         strip.IsProtected, strip.SetIgnoreParentAlpha = nil, nil
         strip:SetAlpha(was or 1)
     end)()

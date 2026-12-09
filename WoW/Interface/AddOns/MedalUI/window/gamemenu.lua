@@ -2805,11 +2805,26 @@ local function Clear()
         mm:Hide()
         cleared.minimap = mm
     end
+    under.Look()
 end
 local function Restore()
     if not cleared then return end
+    -- (2026-12-09) closed in a fight: a protected frame's own alpha cannot be
+    -- given back then (blocked, no error), so it is given back as the fight
+    -- ends; open again by then, it is that opening's to give back
     under.taking = true
-    for f in pairs(cleared.loose) do pcall(f.SetIgnoreParentAlpha, f, true) end
+    for f in pairs(cleared.loose) do
+        if under.Locked(f) then
+            ns.OutOfCombat(function()
+                if cleared then cleared.loose[f] = true return end
+                under.taking = true
+                pcall(f.SetIgnoreParentAlpha, f, true)
+                under.taking = false
+            end)
+        else
+            pcall(f.SetIgnoreParentAlpha, f, true)
+        end
+    end
     under.taking = false
     -- those held in a fight: the alpha their own fades last asked for
     local held = cleared.held
@@ -2824,6 +2839,59 @@ local function Restore()
     under.Sweep()
 end
 menu.Clear, menu.Restore = Clear, Restore
+
+-- (2026-12-09, the user's: now and then the side panel stayed over the
+-- open menu; not reproduced) a look half a second after it opens, and after
+-- a fight starts or ends while it is open: a frame still drawn over the
+-- hidden interface is named in the chat, once a session, with what this
+-- menu did with it, so the next time says which and why.
+under.reported = {}
+function under.Inside(f, root)
+    local p = f
+    for _ = 1, 40 do
+        if not p then return false end
+        if p == root then return true end
+        p = p:GetParent()
+    end
+    return false
+end
+function under.Showing(f)
+    if f == holder or not f.IsIgnoringParentAlpha or not f:IsVisible() then return false end
+    local forbidden = f.IsForbidden and f:IsForbidden()
+    if ns.IsSecret(forbidden) or forbidden then return false end
+    local ignores, a = f:IsIgnoringParentAlpha(), f:GetAlpha()
+    if ns.IsSecret(ignores) or ignores ~= true or ns.IsSecret(a) or type(a) ~= "number" or a <= 0.05 then
+        return false
+    end
+    if under.Inside(f, holder) or (open and under.Inside(f, open)) then return false end
+    for l in pairs(lent) do if under.Inside(f, l) then return false end end
+    return true
+end
+function under.Audit()
+    if not (cleared and EnumerateFrames) then return end
+    local f = EnumerateFrames()
+    while f do
+        local ok, on = pcall(under.Showing, f)
+        if ok and on then
+            local name = (f.GetDebugName and f:GetDebugName()) or (f.GetName and f:GetName()) or tostring(f)
+            if not under.reported[name] then
+                under.reported[name] = true
+                local was = cleared.loose[f] and "taken" or cleared.held[f] ~= nil and "held"
+                    or under.known[f] and "known" or "never seen"
+                local pok, prot = pcall(f.IsProtected, f)
+                print(("|cffd4af37MedalUI|r: shown over the game menu: %s (%s; %s; alpha %.2f; please report)"):format(
+                    name, was, (InCombatLockdown() and "in combat" or "out of combat")
+                    .. ((pok and not ns.IsSecret(prot) and prot) and ", protected" or ""), f:GetAlpha()))
+            end
+        end
+        f = EnumerateFrames(f)
+    end
+end
+function under.Look()
+    if C_Timer and C_Timer.After then C_Timer.After(0.5, under.Audit) end
+end
+ns.On("PLAYER_REGEN_DISABLED", function() if cleared then under.Look() end end)
+ns.On("PLAYER_REGEN_ENABLED", function() if cleared then under.Look() end end)
 
 -- Beside (docked): Options and AddOns open with the menu still there, as a
 -- dashboard's page. Blizzard's click hides its menu before it opens the
