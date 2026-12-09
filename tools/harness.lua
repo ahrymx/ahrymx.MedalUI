@@ -7257,6 +7257,24 @@ if barPass then
         if r.shown ~= false then table.insert(subs, r.text.text .. "@" .. r.text.points.LEFT[3]) end
     end
     print("options.paging sidebar", table.concat(subs, " "))
+    -- (2026-12-09) the elbow a groove in the iron: its lip and stud gold
+    -- while Paging is shown, plain once another page is; the key starting
+    -- past the groove's turn, not over it
+    local function elbow(label)
+        for _, r in ipairs(win.tree.rows) do
+            if r.elbow then
+                local lip, stud = r.elbow[1].lip.color, r.elbow.stud.vertex
+                print("options.paging elbow " .. label,
+                    "lip=" .. string.format("%.2f", lip[4]), "stud=" .. string.format("%.2f", stud[4]),
+                    "key@" .. r.lit.points.TOPLEFT[3], "turn@" .. r.elbow[1].cut.points.TOPLEFT[3],
+                    "pit@" .. r.elbow.pit.points.CENTER[3])
+            end
+        end
+    end
+    elbow("shown")
+    ns.OpenOptions("console/general")
+    elbow("away")
+    ns.OpenOptions("console/paging")
     local function greyed(label)
         local o = {}
         for _, c in ipairs(ns.optionPages["console/paging"].controls) do

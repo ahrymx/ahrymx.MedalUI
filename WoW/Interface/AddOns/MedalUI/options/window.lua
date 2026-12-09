@@ -41,6 +41,10 @@ local ROW_GAP = 4                       -- between a card's rows
 local TAB_H, INDEX_H = 32, 26
 local HEAD_H = TAB_H
 local ITEM_H, CAT_H, SEARCH_H, LINK_H = 28, 42, 26, 20
+-- a page under another (Paging): its elbow's groove under its parent's
+-- name, its key's left (past the elbow's pit), its name in from the key as
+-- a page's is from its own (34 - 20)
+local ELBOW_X, SUB_X, KEY_IN = 40, 54, 14
 local CARD_H, CARD_GAP = 44, 8
 local X = EDGE + SIDE_W + 18            -- the body's left
 local HEAD_X = EDGE + SIDE_W            -- the header's rails' left, against the sidebar
@@ -1504,6 +1508,7 @@ local function Item(path)
     for _, t in ipairs(r.key) do t:Hide() end
     r.held = Glow(r, 3)
     function r.Lit(on)
+        if r.elbow then r.elbow.Lit(on) end
         r.lit:SetShown(on)
         for _, t in ipairs(r.key) do t:SetShown(on) end
         r.held:SetShown(on)
@@ -1516,17 +1521,49 @@ local function Item(path)
     r.text = I.Engrave(UI.Serif(r, 13, C.dim))
     -- a tab under another, indented below it
     r.sub = Parent(path) and true or nil
-    r.text:SetPoint("LEFT", r.sub and 56 or 34, 0)
+    r.text:SetPoint("LEFT", r.sub and SUB_X + KEY_IN or 34, 0)
     r.text:SetText(ItemName(path))
     if r.sub then
-        local down = UI.Fill(r, "ARTWORK", C.lineStrong)
-        down:SetWidth(1)
-        down:SetPoint("TOPLEFT", 42, 0)
-        down:SetPoint("BOTTOMLEFT", r, "LEFT", 42, 0)
-        local across = UI.Fill(r, "ARTWORK", C.lineStrong)
-        across:SetSize(8, 1)
-        across:SetPoint("LEFT", 42, 0)
-        r.elbow = { down, across }
+        -- (2026-12-09, the user's: "fit into the new metallic redesign")
+        -- the elbow a groove cut in the ink, as the grip's pits are: down
+        -- from under its parent's name, across to its own key, a pit where
+        -- it ends; its lip gold while the page is the one shown. Its key and
+        -- lift start past the pit, so the key no longer covers the groove.
+        r.lit:SetPoint("TOPLEFT", SUB_X, -2)
+        r.lift:SetPoint("TOPLEFT", SUB_X - 4, 0)
+        local function Groove(w, h)
+            local lip = r:CreateTexture(nil, "ARTWORK", nil, 0)
+            local cut = r:CreateTexture(nil, "ARTWORK", nil, 1)
+            cut:SetColorTexture(0.02, 0.02, 0.02, 0.9)
+            if w then cut:SetSize(w, 2) else cut:SetWidth(2) end
+            lip:SetPoint("TOPLEFT", cut, "TOPLEFT", 1, -1)
+            lip:SetPoint("BOTTOMRIGHT", cut, "BOTTOMRIGHT", 1, -1)
+            return { cut = cut, lip = lip }
+        end
+        local down, across = Groove(), Groove(SUB_X - ELBOW_X - 4)
+        down.cut:SetPoint("TOPLEFT", ELBOW_X, 0)
+        down.cut:SetPoint("BOTTOMLEFT", r, "LEFT", ELBOW_X, -1)
+        across.cut:SetPoint("LEFT", ELBOW_X, 0)
+        local pit = r:CreateTexture(nil, "ARTWORK", nil, 2)
+        pit:SetTexture(ROUND)
+        pit:SetSize(6, 6)
+        pit:SetPoint("CENTER", r, "LEFT", SUB_X - 3, 0)
+        pit:SetVertexColor(0.02, 0.02, 0.02, 0.95)
+        local stud = r:CreateTexture(nil, "ARTWORK", nil, 3)
+        stud:SetTexture(ROUND)
+        stud:SetSize(3, 3)
+        stud:SetPoint("CENTER", pit, "CENTER", 0.5, -0.5)
+        r.elbow = { down, across, pit = pit, stud = stud }
+        function r.elbow.Lit(on)
+            local g = on and GOLD_L or nil
+            for _, p in ipairs(r.elbow) do
+                if g then p.lip:SetColorTexture(g[1], g[2], g[3], 0.7)
+                else p.lip:SetColorTexture(1, 0.94, 0.82, 0.12) end
+            end
+            if g then stud:SetVertexColor(g[1], g[2], g[3], 1)
+            else stud:SetVertexColor(CUT[1], CUT[2], CUT[3], 0.35) end
+        end
+        r.elbow.Lit(false)
     end
     local content = select(2, Find(path)) or Find(path)
     r.master = content.master and content.master.kind == "check" and content.master or nil
