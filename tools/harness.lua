@@ -8226,7 +8226,8 @@ if barPass then
                         for _, b in ipairs(t.tiles) do
                             if b.shown ~= false then
                                 local p = b.points.TOPLEFT
-                                table.insert(its, tostring(b.name:GetText()) .. "<" .. tostring(b.crumb:GetText()) .. ">@"
+                                table.insert(its, tostring(b.name:GetText()) .. "<" .. tostring(b.crumb:GetText()) .. ">"
+                                    .. "{" .. tostring(b.glyph) .. "}@"
                                     .. p[3] .. "," .. p[4])
                             end
                         end
@@ -8295,6 +8296,21 @@ if barPass then
             local t1, t2 = s.trays[1], s.trays[2]
             t1.tiles[2].scripts.OnClick(t1.tiles[2], "LeftButton")
             print("dashboard tile page", "shown=" .. tostring(ns.OptionsShown()))
+            -- (pick B) the struck glyph: worn at rest, gold under the pointer
+            ns.OpenOptions("dashboard")
+            do
+                local tb = s.trays[1].tiles[1]
+                local function face()
+                    return string.format("%.2f", tb.face.vertex[1]) .. "/glow " .. string.format("%.2f", tb.glow.vertex[4])
+                end
+                local rest = face()
+                tb.scripts.OnEnter(tb)
+                local over = face()
+                tb.scripts.OnLeave(tb)
+                print("dashboard struck", "glyph=" .. tostring(tb.face.texture), "rest=" .. rest, "over=" .. over,
+                    "left=" .. face(), "lip=" .. tostring(tb.lip.texture == tb.face.texture),
+                    "cut=" .. tostring(tb.cut.texture == tb.face.texture), "medal=" .. tostring(tb.medal ~= nil))
+            end
             local realEditor, opened = ns.OpenEditor, 0
             ns.OpenEditor = function() opened = opened + 1 end
             t2.tiles[1].scripts.OnClick(t2.tiles[1], "LeftButton")

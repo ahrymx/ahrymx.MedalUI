@@ -2,7 +2,8 @@
 -- /workspace/dashboard-mockup-a.png): the page /mui opens on. Its head the
 -- medal, the name, a line and a key to support MedalUI on Ko-fi (a copy box:
 -- the game opens no browser); under it the player's own trays of shortcuts,
--- each a sunk well of tiles (a medallion over the name and where it is).
+-- each a sunk well of tiles (a glyph struck into the plate over the name and
+-- where it is).
 -- A tile opens a settings page or one of MedalUI's windows.
 --
 -- A page is put in a tray by a right-click on it in the sidebar
@@ -24,6 +25,12 @@ local I = ns.iron
 -- (2026-12-09, the user's: "5 per row would look much better") five a row,
 -- each as wide as the well gives it
 local PER_ROW, TILE_H, TILE_GAP = 5, 92, 10
+local STRUCK = 40                       -- a tile's struck glyph
+-- (2026-12-10, the user's: "make the colours on the dashboard's glyphs pop
+-- a bit. Maybe a soft glow?") its face a warm brass at rest, a soft gold
+-- glow behind it; under the pointer the face gold, the glow brighter
+local WORN = { 0.82, 0.67, 0.38 }
+local GLOW_REST, GLOW_OVER = 0.22, 0.42
 local WELL_PAD, TRAY_GAP, HEAD_H = 8, 18, 24
 local HERO_H = 96
 local KOFI = "https://ko-fi.com/ahrymx"
@@ -43,10 +50,10 @@ end
 D.WINDOWS = {
     { id = "editor", name = Tr["Unit-frame editor"], glyph = "edit",
         can = function() return ns.OpenEditor ~= nil end, open = function() ns.OpenEditor() end, keep = true },
-    { id = "cdm", name = Tr["Cooldown Manager"], glyph = "legacy",
+    { id = "cdm", name = Tr["Cooldown Manager"], glyph = "side-current",
         can = function() return ns.OpenCooldownManager ~= nil and (C_CooldownViewer ~= nil or _G.CooldownViewerSettings ~= nil) end,
         open = function() ns.OpenCooldownManager() end },
-    { id = "clickcast", name = Tr["Click Casting"], glyph = "mouse",
+    { id = "clickcast", name = Tr["Click Casting"], glyph = "mouse-left",
         can = function() return Slash("/cc") ~= nil or type(_G.ToggleClickBindingFrame) == "function" end,
         open = function()
             local fn = Slash("/cc")
@@ -54,17 +61,36 @@ D.WINDOWS = {
         end },
     { id = "meter", name = Tr["Meter"], glyph = "side-meter",
         can = function() return ns.meterWindow ~= nil end, open = function() ns.meterWindow.Open() end },
-    { id = "chatlog", name = Tr["Chat log"], glyph = "log",
+    { id = "chatlog", name = Tr["Chat log"], glyph = "chat-tools",
         can = function() return ns.ToggleChatLog ~= nil end, open = function() ns.ToggleChatLog() end },
     { id = "rolls", name = Tr["Rolls"], glyph = "side-roll",
         can = function() return ns.ToggleRolls ~= nil end, open = function() ns.ToggleRolls() end },
-    { id = "keybind", name = Tr["Key bindings"], glyph = "mouse-middle",
+    { id = "keybind", name = Tr["Key bindings"], glyph = "side-rate",
         can = function() return ns.KeybindMode ~= nil end, open = function() ns.KeybindMode() end },
-    { id = "movers", name = Tr["Move the console"], glyph = "side-controls",
+    { id = "movers", name = Tr["Move the console"], glyph = "side-pin",
         can = function() return ns.ShowConsoleMovers ~= nil end, open = function() ns.ShowConsoleMovers(true) end },
     { id = "setup", name = Tr["Setup wizard"], glyph = "plans",
         can = function() return ns.OpenSetup ~= nil end, open = function() ns.OpenSetup() end },
 }
+-- (2026-12-10, the user's pick B of /workspace/shortcut-glyphs-mockup.png)
+-- each page's own glyph, not its category's (Party and Raid alike, Quests
+-- and Chat alike); a page not here takes its category's
+local GLYPHS = {
+    modules = "view-grid", general = "plans", tutorials = "help",
+    ["shared/visibility"] = "lfg", ["shared/auras"] = "side-auras", ["shared/minimap"] = "map",
+    ["shared/sounds"] = "sound", ["shared/look"] = "side-quality",
+    ["console/general"] = "view-minimal", ["console/bar"] = "skills", ["console/paging"] = "journal",
+    ["console/cast"] = "spellbook", ["console/overhead"] = "chevron-up",
+    ["cooldowns/essential"] = "legacy", ["cooldowns/utility"] = "side-current",
+    ["cooldowns/buffs"] = "achievement", ["cooldowns/bars"] = "side-meter",
+    ["units/general"] = "character", ["units/party"] = "social", ["units/raid"] = "side-group",
+    ["units/battleground"] = "pvp", ["units/boss"] = "quest-dungeon", ["units/arena"] = "role-damage",
+    chat = "chat", side = "view-full", strips = "drawer-frame", quests = "quests", tray = "side-route",
+    windows = "view-bags", toasts = "reputation", tooltips = "log",
+    questiedb = "questlog", radial = "radial",
+}
+D.GLYPHS = GLYPHS
+
 local function Window(id)
     for _, w in ipairs(D.WINDOWS) do if w.id == id then return w end end
 end
@@ -108,7 +134,8 @@ local function Look(it)
     end
     local at = ns.OptionsItem and ns.OptionsItem(it.path)
     if not at then return end
-    return { name = at.name, crumb = at.cat or "", glyph = at.glyph or "menu" }
+    local id = tostring(it.path):match("^([^/#]+)")
+    return { name = at.name, crumb = at.cat or "", glyph = GLYPHS[it.path] or GLYPHS[id] or at.glyph or "menu" }
 end
 D.Look = Look
 
@@ -418,8 +445,8 @@ local function Hero(s, width)
     return h
 end
 
--- a tile: its plate, a medallion over the name and where it is; gold-edged
--- under the pointer
+-- a tile: its plate, its glyph struck into it over the name and where it
+-- is; gold-edged under the pointer
 local function Tile(parent, tileW)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(tileW, TILE_H)
@@ -427,8 +454,34 @@ local function Tile(parent, tileW)
     b.plate = I.Box(b)
     b.edge = UI.Outline(b, "OVERLAY", C.gold, 0)
     for _, t in ipairs(b.edge) do t:Hide() end
-    b.medal = I.Medallion(b, 40, "menu")
-    b.medal.Place("CENTER", b, "TOP", 0, -32)
+    -- (pick B) its glyph struck into the plate: a lit lip under it, the
+    -- cut, its worn face; the face gold under the pointer
+    local function Struck(sub, dy, col)
+        local t = b:CreateTexture(nil, "ARTWORK", nil, sub)
+        t:SetSize(STRUCK, STRUCK)
+        t:SetPoint("CENTER", b, "TOP", 0, -32 + dy)
+        t:SetVertexColor(col[1], col[2], col[3], col[4])
+        return t
+    end
+    b.glow = b:CreateTexture(nil, "BORDER")
+    b.glow:SetTexture(ns.media .. "character\\glow")
+    b.glow:SetBlendMode("ADD")
+    b.glow:SetSize(STRUCK * 1.9, STRUCK * 1.6)
+    b.glow:SetPoint("CENTER", b, "TOP", 0, -32)
+    b.glow:SetVertexColor(ns.gold.light[1], ns.gold.light[2], ns.gold.light[3], GLOW_REST)
+    b.lip = Struck(0, -1, { 1, 0.94, 0.8, 0.22 })
+    b.cut = Struck(1, 0.5, { 0, 0, 0, 0.85 })
+    b.face = Struck(2, 0, { WORN[1], WORN[2], WORN[3], 1 })
+    function b.SetGlyph(g)
+        local file = ns.media .. "strips\\" .. g
+        for _, t in ipairs({ b.lip, b.cut, b.face }) do t:SetTexture(file) end
+    end
+    function b.Lit(on)
+        local c = on and ns.gold.light or WORN
+        b.face:SetVertexColor(c[1], c[2], c[3], 1)
+        local g = ns.gold.light
+        b.glow:SetVertexColor(g[1], g[2], g[3], on and GLOW_OVER or GLOW_REST)
+    end
     b.name = Text(b, 12, C.text)
     b.name:SetPoint("TOP", 0, -58)
     b.name:SetWidth(tileW - 12)
@@ -443,10 +496,12 @@ local function Tile(parent, tileW)
     end)
     b:SetScript("OnEnter", function(self)
         for _, t in ipairs(self.edge) do t:Show() end
+        self.Lit(true)
         UI.Tip(self, self.look.name, Tr["Click: open it. Right-click: move or remove it."])
     end)
     b:SetScript("OnLeave", function(self)
         for _, t in ipairs(self.edge) do t:Hide() end
+        self.Lit(false)
         if GameTooltip then GameTooltip:Hide() end
     end)
     return b
@@ -562,7 +617,8 @@ function D.Build(s, width, relayout)
                 local b = t.tiles[n] or Tile(t.well, tileW)
                 t.tiles[n] = b
                 b.item, b.tray, b.at, b.look = sh.it, i, sh.at, sh.look
-                b.medal.glyph:SetTexture(ns.media .. "strips\\" .. sh.look.glyph)
+                b.SetGlyph(sh.look.glyph)
+                b.glyph = sh.look.glyph
                 b.name:SetText(sh.look.name)
                 b.crumb:SetText(sh.look.crumb)
                 local col, row = (n - 1) % perRow, math.floor((n - 1) / perRow)
