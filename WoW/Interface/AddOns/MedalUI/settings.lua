@@ -45,6 +45,7 @@ local DEFAULTS = {
     -- in a dungeon, raid, battleground or arena the class resource keeps the
     -- row out of combat too, the spare row's things not taking it
     barKeepInInstance = true,
+    barEmptySweep = true,       -- (2026-12-10) a light sweeps the empty row (bars/power.lua)
     -- (2026-12-07, the user's: "Make the cast bars section of Console apply
     -- to all profiles, with a opt-in over-ride checkbox") this profile keeps
     -- its own Cast Bars options (CAST_KEYS) rather than every profile's
@@ -223,7 +224,7 @@ local DEFAULTS = {
     resourceSoundGainFile = "resource-gain", resourceSoundMaxFile = "resource-max",
     -- (2026-12-07, the user's: "add a sound effect for resource deplete as
     -- well") and as it empties
-    resourceSoundEmpty = true, resourceSoundEmptyFile = "resource-empty",
+    resourceSoundEmpty = true, resourceSoundEmptyFile = "resource-empty-sweep",
     character = true,       -- MedalUI's character window instead of Blizzard's
     inspect = true,         -- MedalUI's inspect window instead of Blizzard's
     spellbook = true,       -- MedalUI's spellbook instead of Blizzard's (Forever)
@@ -579,7 +580,7 @@ local OVERHEAD_KEYS = {
 ns.OVERHEAD_KEYS = OVERHEAD_KEYS
 for _, key in ipairs({
     "actionBar", "rows", "bareIcons", "artColor", "hideEmpty", "barLowRow", "barCastOver", "barCastTint", "barCastSpent",
-    "barStackBuffs", "barStackCustom", "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barSpareFood", "barSpareQuest",
+    "barStackBuffs", "barStackCustom", "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barEmptySweep", "barSpareFood", "barSpareQuest",
     "barSpareFlight", "barSpareWeapon", "barSparePet", "barSpareAmmo", "visibility", "barFade", "barFadeAlpha", "extraVisibility", "drawer",
     "hotkeySize", "cooldownText", "cooldownTextSize", "cooldownSwipe", "cooldownEdge", "cooldownBling",
     "consoleScale", "consoleX", "consoleY",
@@ -611,7 +612,7 @@ ns.PER_PROFILE = PER_PROFILE
 -- profile with none starts from the shared ones (SetOption's castOwn).
 local CAST_KEYS = {
     "barLowRow", "barCastOver", "barCastTint", "barCastSpent", "barStackBuffs", "barStackCustom",
-    "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barSpareFood", "barSpareQuest", "barSpareFlight",
+    "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barEmptySweep", "barSpareFood", "barSpareQuest", "barSpareFlight",
     "barSpareWeapon", "barSparePet", "barSpareAmmo", "xpCast", "repCast", "unitCast",
 }
 local CAST = {}

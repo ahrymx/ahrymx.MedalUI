@@ -533,6 +533,9 @@ local function ClassResource()
         Check("barKeepInInstance", Tr["Keep it in instances"],
             Tr["In a dungeon, raid, battleground or arena your class resource stays on the row out of combat "
                 .. "too, instead of the spare row's food, flights and the rest."]),
+        -- (2026-12-10, the user's pick B of /workspace/resource-empty-mockup.gif)
+        Check("barEmptySweep", Tr["Sweep when empty"], Tr["While the class resource is at 0, a soft light "
+            .. "sweeps along the empty row, in its colour."]),
         StackBuffs(),
         { kind = "tab", title = Tr["While casting"] },
         Choice("barCastOver", Tr["While casting"], {

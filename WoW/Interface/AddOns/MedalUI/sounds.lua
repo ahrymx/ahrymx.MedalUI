@@ -47,8 +47,12 @@ local SOUNDS = {
         { "resource-max", Tr["Glass"] },
         { "resource-max-surge", Tr["Surge"] },
         { "resource-max-bell", Tr["Bells"] } } },
-    -- (2026-12-07, the user's) and empty: full's notes falling
+    -- (2026-12-07, the user's) and empty: full's notes falling; (2026-12-10,
+    -- the user's pick B of /workspace/resource-empty-mockup.gif, "with a new
+    -- sound effect that matches a sweep animation") the sweep's whoosh the
+    -- default, timed to the light's first pass along the row
     resourceEmpty = { key = "resourceSoundEmptyFile", channel = "resourceSoundChannel", own = {
+        { "resource-empty-sweep", Tr["Whoosh"] },
         { "resource-empty", Tr["Glass"] },
         { "resource-empty-fall", Tr["Fall"] },
         { "resource-empty-bell", Tr["Low bell"] } } },

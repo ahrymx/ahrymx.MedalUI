@@ -55,6 +55,16 @@ their own random source too:
   resource-empty-fall   a quick fall into a low, muted ping        (~0.45 s)
   resource-empty-bell   one low small bell, damped                 (~0.6 s)
 
+And the sweep's (2026-12-10, the user's pick B of the empty row's mockups,
+"with a new sound effect that matches a sweep animation"), the default
+since: air through a band rising as the light comes in from the left,
+loudest as it crosses the middle (~0.75 s), gone as it leaves (~1.3 s),
+a faint glass shimmer riding it; its own random source:
+
+  resource-empty-sweep  a soft whoosh along the row, glass in it   (~1.4 s)
+
+Only it written: python3 art/sounds/gen_sounds.py resource-empty-sweep
+
 Run: python3 art/sounds/gen_sounds.py   (needs numpy, soundfile, oggenc)
 """
 import os
@@ -408,6 +418,39 @@ def resource_empty_bell():
     return quest_done(buf, -13.0, 0.15)
 
 
+sweep_rng = np.random.default_rng(1210)
+
+
+def resource_empty_sweep():
+    n = int(RATE * 1.4)
+    x = np.arange(n) / RATE
+    noise = sweep_rng.normal(0, 1, n)
+    # the light's pass (bars/power.lua: SWEEP_TIME 1.5, the row from ~0.2 s
+    # to ~1.3 s): the band up from 450 Hz to 2.6 kHz at the middle, down a
+    # little as it leaves
+    mid = 0.75
+    centre = np.where(x < mid, 450 + (2600 - 450) * (x / mid) ** 1.4,
+                      2600 - 900 * np.minimum(1, (x - mid) / 0.6))
+    # a state-variable band-pass, its centre moving
+    y = np.empty(n)
+    low = band = 0.0
+    q = 1 / 2.2
+    for i in range(n):
+        f = 2 * np.sin(np.pi * centre[i] / RATE)
+        low += f * band
+        high = noise[i] - low - q * band
+        band += f * high
+        y[i] = band
+    env = np.exp(-((x - mid) / 0.32) ** 2)                 # loudest as it crosses the middle
+    env *= np.minimum(1, x / 0.08)
+    air = lowpass(y * env, 4500)
+    buf = air / np.max(np.abs(air))
+    # the glass in it: two faint notes rising with the band
+    place(buf, chime(E6, 0.6, 0.10, 0.25) * np.linspace(1, 0.4, int(RATE * 0.6)), 0.48)
+    place(buf, chime(B6, 0.5, 0.08, 0.2) * np.linspace(1, 0.3, int(RATE * 0.5)), 0.70)
+    return quest_done(buf, -14.0, 0.2)
+
+
 def write(name, data):
     os.makedirs(OUT, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -419,6 +462,10 @@ def write(name, data):
 
 
 if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["resource-empty-sweep"]:
+        write("resource-empty-sweep", resource_empty_sweep())
+        sys.exit()
     write("rolls-drop", drop())
     write("rolls-tick", tick())
     write("skill-up", skill_up())
@@ -447,3 +494,4 @@ if __name__ == "__main__":
     write("resource-empty", resource_empty())
     write("resource-empty-fall", resource_empty_fall())
     write("resource-empty-bell", resource_empty_bell())
+    write("resource-empty-sweep", resource_empty_sweep())

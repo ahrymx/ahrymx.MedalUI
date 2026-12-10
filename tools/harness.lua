@@ -385,8 +385,9 @@ end
 function Region:SetClipsChildren(on) self.clipsChildren = on end
 -- Animation groups, in the dispel pass only (the fill's swell and sweep,
 -- console/auras.lua DispelWaves): what was asked of them, kept to be read.
+-- And in the unbound pass (the long resource bar's empty sweep, 2026-12-10).
 -- Elsewhere the client's are absent, as the code that guards them expects.
-if dispelPass then
+if dispelPass or unboundPass then
     function Region:CreateAnimationGroup()
         local g = { anims = {}, playing = false, target = self }
         function g:SetLooping(l) self.looping = l end
@@ -19518,6 +19519,30 @@ function UnboundPass()
                 orbs = 2
                 t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
                 picks("water shield, an orb spent")
+                -- (2026-12-10, the user's pick B) at 0 a light sweeps the
+                -- empty row, in its colour; gone as a point comes back, and
+                -- with barEmptySweep off
+                local function swept(tag)
+                    local run = t.sweepRun
+                    print("power empty sweep " .. tag, "swept=" .. tostring(t.Swept()),
+                        "box=" .. tostring(t.sweepBox:IsShown()),
+                        "playing=" .. tostring(run and run.playing), "loop=" .. tostring(run and run.looping),
+                        "move=" .. tostring(run and run.anims[1] and table.concat(run.anims[1].offset or {}, ",")
+                            .. "/" .. tostring(run.anims[1].duration)),
+                        "colour=" .. string.format("%.2f,%.2f,%.2f", unpack(t.sweep.vertex or { 0, 0, 0 })),
+                        "sound=" .. tostring(ns.SoundPath("resourceEmpty"):match("[^\\]+$")))
+                end
+                swept("two orbs")
+                orbs = 0
+                t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+                swept("all spent")
+                ns.SetOption("barEmptySweep", false)
+                swept("option off")
+                ns.SetOption("barEmptySweep", true)
+                swept("option on")
+                orbs = 2
+                t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
+                swept("an orb back")
                 -- (2026-12-09, the user's) the Totem of Sustaining: four
                 -- orbs; the row grows to four, not to all it can hold, and
                 -- back to three with the gear changed

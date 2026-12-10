@@ -913,6 +913,56 @@ function ns.BuildPower(tray)
         swung[i]:SetMinMaxValues(i - 1, i)
     end
 
+    -- (2026-12-10, the user's pick B of /workspace/resource-empty-mockup.gif:
+    -- "have the long resource bar have a animation for when the resource is
+    -- at 0") while the count is 0, a soft light in the row's colour sweeps
+    -- along it, once every SWEEP_TIME: the client's own looping Translation
+    -- in a clipped frame over the segments, so nothing runs each frame and
+    -- it plays in combat too. Started afresh as the last point goes, so its
+    -- first pass meets the empty sound's (resource-empty-sweep). A secret
+    -- count leaves it as the last plain one said (barEmptySweep).
+    local SWEEP_W, SWEEP_TIME, SWEEP_ALPHA = 140, 1.5, 0.55
+    local sweepBox = CreateFrame("Frame", nil, strip)
+    sweepBox:SetClipsChildren(true)
+    sweepBox:SetAllPoints(strip)
+    sweepBox:SetFrameLevel(strip:GetFrameLevel() + 1)
+    sweepBox:Hide()
+    local sweep = sweepBox:CreateTexture(nil, "OVERLAY")
+    sweep:SetTexture(ns.media .. "dispel-sweep")
+    sweep:SetBlendMode("ADD")
+    sweep:SetAlpha(SWEEP_ALPHA)
+    local sweepRun = sweep.CreateAnimationGroup and sweep:CreateAnimationGroup()
+    local sweepMove
+    if sweepRun then
+        sweepRun:SetLooping("REPEAT")
+        sweepMove = sweepRun:CreateAnimation("Translation")
+        sweepMove:SetDuration(SWEEP_TIME)
+    end
+    strip.sweepBox, strip.sweep, strip.sweepRun = sweepBox, sweep, sweepRun
+    local empty = false
+    local function SweepFit()
+        local width = w[2] - w[1]
+        sweep:ClearAllPoints()
+        sweep:SetSize(SWEEP_W, w[3] - w[4])
+        sweep:SetPoint("LEFT", strip, "LEFT", -SWEEP_W, 0)
+        if sweepMove then sweepMove:SetOffset(width + SWEEP_W, 0) end
+    end
+    SweepFit()
+    -- on: the count is 0 (plain); nil: it is secret, as it was
+    local function Empty(on)
+        if on == nil then return end
+        on = on and ns.db.barEmptySweep ~= false and (strip.Count and strip.Count() or 0) > 0
+        if on == empty then return end
+        empty = on
+        sweepBox:SetShown(on)
+        if sweepRun then
+            sweepRun:Stop()
+            if on then sweepRun:Play() end
+        end
+    end
+    strip.Empty = Empty
+    function strip.Swept() return empty end
+
     local currentColor
     local castColor = (ns.FREE_VIAL and ns.FREE_VIAL.cast) or { 1, 0.7, 0 }
     local function Mix(x, y, t) return x * (1 - t) + y * t end
@@ -926,6 +976,7 @@ function ns.BuildPower(tray)
             t:SetStatusBarColor(Mix(r, cr, lit), Mix(g, cg, lit), Mix(b, cb, lit))
             t.back:SetColorTexture(Mix(r * EMPTY, cr, spent), Mix(g * EMPTY, cg, spent), Mix(b * EMPTY, cb, spent))
         end
+        sweep:SetVertexColor(r, g, b)
         for i, bar in ipairs(segments) do
             bar:SetStatusBarColor(r, g, b)
             bar.back:SetColorTexture(r * EMPTY, g * EMPTY, b * EMPTY)
@@ -1003,6 +1054,7 @@ function ns.BuildPower(tray)
     local shown
     local function Layout(n)
         shown = n
+        SweepFit()
         local width = (w[2] - w[1] - (n - 1) * SEGMENT_GAP) / math.max(n, 1)
         for i, bar in ipairs(segments) do
             for _, b in ipairs({ bar, tinted[i], swung[i] }) do
@@ -1038,10 +1090,12 @@ function ns.BuildPower(tray)
     local function Value()
         if not shown or shown == 0 then
             strip:SetScript("OnUpdate", nil)
+            Empty(false)
             return
         end
         local vCur, vMax, vStart, vDur, vRate = VigorState()
         if vCur ~= nil then
+            Empty(false)
             Set(VigorValue(vCur, vMax, vStart, vDur, vRate))
             if not ns.IsSecret(vCur) and vStart and vStart > 0 and vDur and vDur > 0 and vCur < vMax then
                 strip:SetScript("OnUpdate", OnUpdate)
@@ -1063,10 +1117,13 @@ function ns.BuildPower(tray)
                 end
                 Set(v, floor)
                 if guess ~= nil then Heard(guess, "signal") else Heard(v, way) end
+                local seen = guess ~= nil and guess or v
+                if ns.IsSecret(seen) or type(seen) ~= "number" then Empty(nil) else Empty(seen <= 0 and not floor) end
             elseif p then
                 local v = UnitPower("player", p[1])
                 Set(v)
                 Heard(v, "power")
+                if ns.IsSecret(v) or type(v) ~= "number" then Empty(nil) else Empty(v <= 0) end
             end
         end
     end
@@ -1173,6 +1230,7 @@ function ns.BuildPower(tray)
     ns.OnSetting("barCastOver", Sync)
     ns.OnSetting("barCastTint", Paint)
     ns.OnSetting("barCastSpent", Paint)
+    ns.OnSetting("barEmptySweep", function() empty = nil; Value() end)
     for _, key in ipairs({ "barStackBuffs", "barStackCustom", "barStackCustomMax" }) do
         ns.OnSetting(key, function() Refresh() end)
     end

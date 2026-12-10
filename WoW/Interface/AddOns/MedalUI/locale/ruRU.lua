@@ -4111,3 +4111,6 @@ L["One of MedalUI's windows in this tray: the editor, the Cooldown Manager, Clic
 L["Right-click a page in the sidebar to add it here."] = "Щёлкните правой кнопкой по странице в боковой панели, чтобы добавить её сюда."
 L["Tools"] = "Инструменты"
 L["More sections"] = "Ещё разделы"
+L["Whoosh"] = "Шорох"
+L["Sweep when empty"] = "Свет, когда пусто"
+L["While the class resource is at 0, a soft light sweeps along the empty row, in its colour."] = "Пока классовый ресурс на нуле, по пустому ряду проходит мягкий свет его цвета."
