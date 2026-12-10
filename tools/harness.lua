@@ -37221,15 +37221,18 @@ if lfgPass then (function()
         for _, r in ipairs(shownRows(G.browse.list)) do
             if r.gap then
                 table.insert(out, "_")          -- a pane's gap
+            elseif r.actions and not r.name then
+                -- (2026-12-10) an open group's buttons, a row of their own
+                table.insert(out, "  [" .. seg(r.actions) .. "]" .. (r.pane[4].shown and " ]" or ""))
+            elseif r.what then
+                -- and each member
+                table.insert(out, "  " .. r.icon.role:sub(1, 1) .. ":" .. r.name.text
+                    .. (r.tag.text ~= "" and " " .. r.tag.text or "") .. "(" .. r.what.text .. ")"
+                    .. (r.mark.shown and "" or " (unmarked)"))
             elseif r.word then
                 table.insert(out, "# " .. r.sign.text .. r.word.text .. " " .. r.count.text
                     .. (r.pane[4].shown and " ]" or ""))
             else
-                local m = {}
-                for _, x in ipairs(r.people) do
-                    if x.shown then table.insert(m, x.icon.role:sub(1, 1) .. ":" .. x.name.text
-                        .. (x.tag and x.tag.text ~= "" and " " .. x.tag.text or "") .. "(" .. x.what.text .. ")") end
-                end
                 local style = r.style.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
                 -- (2026-12-01) its activities, a line each: "+"-joined, the
                 -- text size after them when more than one
@@ -37241,8 +37244,7 @@ if lfgPass then (function()
                     .. (#acts > 1 and ("@" .. tostring(r.act.font and r.act.font[2])) or "")
                 table.insert(out, string.format("%s %s%s / %s / %s%s [%s] %s%s%s%s", r.name.text, tostring(r.lvl.text),
                     r.new.shown and " (new)" or "", actText, r.zebra.shown and "~ " or "", style, slots(r), r.meta.text,
-                    r.mark.shown and " OPEN" or "", r.pane[4].shown and " ]" or "",
-                    #m > 0 and (" {" .. table.concat(m, " ") .. " | " .. seg(r.actions) .. "}") or ""))
+                    r.mark.shown and " OPEN" or "", r.pane[4].shown and " ]" or "", ""))
             end
         end
         print(tag, #out > 0 and table.concat(out, " || ") or ("empty: " .. tostring(G.browse.list.empty.text)))
@@ -37348,12 +37350,11 @@ if lfgPass then (function()
     -- (2026-11-27, the user's) a member's name stops short of its level and
     -- class (under Activity): a long one cut, "(leader)" kept after it
     do
-        local r = row(G.browse.list, "name", "Thalric")
         local out = {}
-        for _, x in ipairs(r.people) do
-            if x.shown then
+        for _, x in ipairs(shownRows(G.browse.list)) do
+            if x.what then
                 local p = x.what.points.LEFT
-                local right = 20 + (x.name.w and x.name.w > 0 and x.name.w or x.name:GetStringWidth())
+                local right = 48 + (x.name.w and x.name.w > 0 and x.name.w or x.name:GetStringWidth())
                     + (x.tag.text ~= "" and 6 + x.tag:GetStringWidth() or 0)
                 table.insert(out, string.format("%s w=%s ends=%d level at=%d clear=%s", x.name.text,
                     tostring(x.name.w), right, p[3], tostring(right + 8 <= p[3])))
@@ -37362,10 +37363,67 @@ if lfgPass then (function()
         print("lfg member names", table.concat(out, " | "))
     end
     print("lfg group band", seg(G.band))
-    press(row(G.browse.list, "name", "Thalric").actions, "message")
+    do
+        local act
+        for _, r in ipairs(shownRows(G.browse.list)) do if r.actions and not r.name then act = r end end
+        press(act.actions, "message")
+    end
     click(G.browse.list, "name", "Thalric", "RightButton")
     calls("lfg group calls")
     click(G.browse.list, "name", "Thalric")
+    -- (2026-12-10, the user's) a raid of forty opened after another group
+    -- was open: every row after it was hidden (the group one row, taller
+    -- than the list). Its members rows of their own: drawn as far as the
+    -- list goes, the rest reached by scrolling, the Players after them
+    do
+        local function person(name, level, file, className, role, roles, leader)
+            return { name = name, level = level, classFilename = file, className = className, assignedRole = role,
+                lfgRoles = roles, isLeader = leader }
+        end
+        local function counts(t, h, d)
+            return { TANK_REMAINING = t, HEALER_REMAINING = h, DAMAGER_REMAINING = d }
+        end
+        local people = { person("Samantha", 60, "PRIEST", "Priest", "HEALER", { healer = true }, true) }
+        local classes = { { "WARRIOR", "Warrior", "TANK" }, { "MAGE", "Mage", "DAMAGER" }, { "PRIEST", "Priest", "HEALER" } }
+        for i = 2, 40 do
+            local c = classes[i % 3 + 1]
+            people[i] = person("Raider" .. i, 60, c[1], c[2], c[3], { dps = true })
+        end
+        W.results[15] = { info = { searchResultID = 15, activityIDs = { 796 }, leaderName = "Samantha", numMembers = 40,
+            age = 400, comment = "LFM Onyxia 40M", generalPlaystyle = 2, voiceMode = 0, newPlayerFriendly = false },
+            people = people, counts = counts(0, 0, 0) }
+        table.insert(W.order, 3, 15)
+        fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")
+        click(G.browse.list, "name", "Thalric")
+        click(G.browse.list, "name", "Samantha")
+        local function tally(tag)
+            local rows, members, last, heads = shownRows(G.browse.list), 0, nil, {}
+            for _, r in ipairs(rows) do
+                if r.what then members = members + 1; last = r.name.text end
+                if r.word then heads[#heads + 1] = r.word.text end
+            end
+            print("lfg raid " .. tag, "rows=" .. #rows, "members=" .. members, "last member=" .. tostring(last),
+                "heads=" .. table.concat(heads, ","), "first=" .. G.browse.list.first)
+        end
+        tally("opened")
+        -- (2026-12-10, the user's) its members by role, x/x/x, under its slots;
+        -- a five-man's none
+        do
+            local sam, thal = row(G.browse.list, "name", "Samantha"), row(G.browse.list, "name", "Thalric")
+            local function plain(t) return (t or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end
+            print("lfg raid tally", "raid=" .. tostring(sam.tally.shown) .. " " .. plain(sam.tally.text),
+                "at=" .. tostring(sam.tally.points.TOPLEFT[4] and sam.tally.points.TOPLEFT[3]) .. ","
+                    .. tostring(sam.tally.points.TOPLEFT[4]),
+                "five-man=" .. tostring(thal.tally.shown))
+        end
+        G.browse.list:Scroll(100)
+        tally("scrolled to the end")
+        G.browse.list:Scroll(-100)
+        click(G.browse.list, "name", "Samantha")
+        W.results[15] = nil
+        table.remove(W.order, 3)
+        fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")
+    end
     -- 6. a player picked: Invite
     click(G.browse.list, "name", "Ilrana")
     print("lfg player band", seg(G.band))

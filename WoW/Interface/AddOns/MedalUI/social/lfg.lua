@@ -544,7 +544,20 @@ function browse.Lines()
         if #s[3] > 0 then
             table.insert(out, { head = s[1], label = s[2], n = #s[3] })
             if not browse.folded[s[1]] then
-                for _, r in ipairs(s[3]) do table.insert(out, { result = r }) end
+                for _, r in ipairs(s[3]) do
+                    table.insert(out, { result = r })
+                    -- (2026-12-10, the user's: a raid opened hid everything
+                    -- below the group before it) an open group's members
+                    -- and its buttons, rows of their own: the list scrolls
+                    -- through a forty a row at a time; as one row, taller
+                    -- than the list, it was never drawn, nor all after it
+                    if browseSel == r.id and not r.solo then
+                        for i, who in ipairs(r.members) do
+                            table.insert(out, { member = who, of = r, i = i })
+                        end
+                        table.insert(out, { actions = true, of = r })
+                    end
+                end
                 out[#out].last = true
             end
             table.insert(out, { gap = true })
@@ -600,25 +613,39 @@ local function SectionRow(r)
     end)
 end
 
-local function Member(r, i)
-    local m = r.people[i]
-    if m then return m end
-    m = CreateFrame("Frame", nil, r)
-    m:SetHeight(MEMBER)
+-- a member of the open group, a row of its own under it (2026-12-10): its
+-- role, name ("(leader)" kept whole while a long name is cut, 2026-11-27),
+-- level and class under the Activity column
+local function MemberRow(parent)
+    local m = CreateFrame("Frame", nil, parent)
+    Ground(m)
+    Pane(m)
     m.icon = RoleIcon(m, 13)
-    m.icon:SetPoint("LEFT", 0, 0)
+    m.icon:SetPoint("LEFT", 28, 0)
     m.name = ns.PlainText(m, 12)
-    m.name:SetPoint("LEFT", 20, 0)
+    m.name:SetPoint("LEFT", 48, 0)
     m.name:SetJustifyH("LEFT")
     m.name:SetWordWrap(false)
-    -- "(leader)" after the name, kept whole while a long name is cut (2026-11-27)
     m.tag = ns.PlainText(m, 12)
     m.tag:SetPoint("LEFT", m.name, "RIGHT", 6, 0)
     m.what = ns.PlainText(m, 11)
-    m.what:SetPoint("LEFT", LEDGER.act - 28, 0)
+    m.what:SetPoint("LEFT", LEDGER.act, 0)
     m.what:SetTextColor(unpack(DIM))
-    r.people[i] = m
     return m
+end
+
+-- the open group's buttons, the row after its members
+local function ActionsRow(parent)
+    local r = CreateFrame("Frame", nil, parent)
+    Ground(r)
+    Pane(r)
+    r.actions = ns.window.Segments(r, { height = 22, size = 11, fit = true, items = {
+        { key = "message", label = Tr["Send message"], group = "m", click = function()
+            if r.item then D.Message(r.item.of.leader.name) end
+        end, tip = function() return Tr["Whisper the group's leader."] end },
+    } })
+    r.actions:SetPoint("BOTTOMLEFT", 28, 6)
+    return r
 end
 
 -- A result: on the left its leader (class colour, level), the activity
@@ -683,16 +710,15 @@ local function ResultRow(kind, parent)
         d:SetPoint("TOPLEFT", LEDGER.roles + (i - 1) * SLOT, -4)
         r.slots[i] = d
     end
+    -- (2026-12-10, the user's: "for raid groups, a player count is needed
+    -- somewhere, preferably split by roles x/x/x") a raid's members by
+    -- role, tanks/healers/damage, under its role slots
+    r.tally = ns.PlainText(r, 11)
+    r.tally:SetPoint("TOPLEFT", LEDGER.roles, -22)
+    r.tally:SetTextColor(unpack(ns.colors.text))
     r.meta = ns.PlainText(r, 11)
     r.meta:SetPoint("TOPRIGHT", -8, -6)
     r.meta:SetTextColor(unpack(DIM))
-    r.people = {}
-    r.actions = ns.window.Segments(r, { height = 22, size = 11, fit = true, items = {
-        { key = "message", label = Tr["Send message"], group = "m", click = function()
-            if r.item then D.Message(r.item.result.leader.name) end
-        end, tip = function() return Tr["Whisper the group's leader."] end },
-    } })
-    r.actions:SetPoint("BOTTOMLEFT", 28, 6)
     r:SetScript("OnClick", function(self, mouse)
         local res = self.item.result
         if mouse == "RightButton" then
@@ -708,6 +734,10 @@ local function ResultRow(kind, parent)
         Tip(self, { title = res.leader.name, color = ClassColour(res.leader.class), wrap = true,
             { "row", res.solo and Tr["Looking for"] or Tr["Doing"], res.name, true },
             { "row", Tr["Levels"], Range(res.min, res.max), true },
+            not res.solo and { "row", Tr["Members"], format("%d / %d", #res.members, res.size)
+                .. ((res.size > SLOTS or #res.members > SLOTS) and ("  " .. Hex(DIM) .. "(" .. format(Tr["%d tanks, %d healers, %d damage"],
+                    lfg.Tally(res).TANK, lfg.Tally(res).HEALER, lfg.Tally(res).DAMAGER) .. ")|r") or ""), true }
+                or false,
             ps and { "row", Tr["Playstyle"], ps, true } or false,
             res.voice and res.voice ~= 0 and D.VoiceName(res.voice) and { "row", Tr["Voice"], D.VoiceName(res.voice),
                 true }
@@ -755,8 +785,37 @@ local function Slots(res)
 end
 lfg.Slots = Slots
 
+-- a group's members by role: tanks, healers, damage (none chosen: damage)
+local function Tally(res)
+    local have = { TANK = 0, HEALER = 0, DAMAGER = 0 }
+    for _, m in ipairs(res.members) do
+        local role = have[m.role or "DAMAGER"] and (m.role or "DAMAGER") or "DAMAGER"
+        have[role] = have[role] + 1
+    end
+    return have
+end
+lfg.Tally = Tally
+
 local function FillResult(r, item, n)
     if item.gap then return end
+    if item.member or item.actions then
+        PaneEdges(r, false, item.last)
+        Picked(r, true)
+        if item.actions then return end
+        local who = item.member
+        r.icon:Set(who.role or "DAMAGER", "on")
+        local colour = ClassColour(who.class)
+        r.name:SetText(who.name or "?")
+        r.name:SetTextColor(unpack(colour))
+        r.tag:SetText(who.leader and Tr["(leader)"] or "")
+        r.tag:SetTextColor(unpack(colour))
+        local tagW = who.leader and (r.tag:GetStringWidth() or 0) + 6 or 0
+        local room = (LEDGER.act - 28) - 20 - 8 - tagW
+        r.name:SetWidth(0)
+        if (r.name:GetStringWidth() or 0) > room then r.name:SetWidth(room) end
+        r.what:SetText(((who.level and who.level .. "  ") or "") .. (who.className or ""))
+        return
+    end
     if item.head then
         local folded = browse.folded[item.head]
         r.sign:SetText(folded and "+" or "\226\136\146")
@@ -817,31 +876,12 @@ local function FillResult(r, item, n)
         if slot then d:Set(slot[1], slot[2]) end
     end
     r.meta:SetText(Age(res.age + (GetTime() - (D.searchedAt or GetTime()))))
-    local members = open and not res.solo
-    for i, m in ipairs(r.people) do m:SetShown(members and i <= #res.members) end
-    if members then
-        for i, who in ipairs(res.members) do
-            local m = Member(r, i)
-            m:ClearAllPoints()
-            m:SetPoint("TOPLEFT", 28, -(ResultTop(res) + (i - 1) * MEMBER))
-            m:SetPoint("RIGHT", -8, 0)
-            m.icon:Set(who.role or "DAMAGER", "on")
-            -- (2026-11-27, the user's) the name cut short of the level and
-            -- class under the Activity column, as the leader's row above is
-            local colour = ClassColour(who.class)
-            m.name:SetText(who.name or "?")
-            m.name:SetTextColor(unpack(colour))
-            m.tag:SetText(who.leader and Tr["(leader)"] or "")
-            m.tag:SetTextColor(unpack(colour))
-            local tagW = who.leader and (m.tag:GetStringWidth() or 0) + 6 or 0
-            local room = (LEDGER.act - 28) - 20 - 8 - tagW
-            m.name:SetWidth(0)
-            if (m.name:GetStringWidth() or 0) > room then m.name:SetWidth(room) end
-            m.what:SetText(((who.level and who.level .. "  ") or "") .. (who.className or ""))
-            m:Show()
-        end
+    local raid = not res.solo and (res.size > SLOTS or #res.members > SLOTS)
+    r.tally:SetShown(raid)
+    if raid then
+        local have, bar = Tally(res), Hex(DIM) .. "/|r"
+        r.tally:SetText(have.TANK .. bar .. have.HEALER .. bar .. have.DAMAGER)
     end
-    r.actions:SetShown(members)
 end
 
 function browse.Build(page)
@@ -941,15 +981,23 @@ function browse.Build(page)
         lfg.Refresh()
     end)
     browse.list = List(page, {
-        Make = function(kind, parent) return kind == "gap" and Gap(kind, parent) or ResultRow(kind, parent) end,
+        Make = function(kind, parent)
+            if kind == "gap" then return Gap(kind, parent) end
+            if kind == "member" then return MemberRow(parent) end
+            if kind == "actions" then return ActionsRow(parent) end
+            return ResultRow(kind, parent)
+        end,
         Fill = FillResult,
-        Kind = function(item) return item.gap and "gap" or item.head and "head" or "result" end,
+        Kind = function(item)
+            return item.gap and "gap" or item.head and "head" or item.member and "member"
+                or item.actions and "actions" or "result"
+        end,
         Height = function(item)
             if item.gap then return PANE.gap end
             if item.head then return browse.folded[item.head] and PANE.bar or PANE.bar + PANE.cols end
-            local res = item.result
-            if browseSel ~= res.id or res.solo then return ResultTop(res) end
-            return ResultTop(res) + #res.members * MEMBER + ACTIONS
+            if item.member then return MEMBER end
+            if item.actions then return ACTIONS end
+            return ResultTop(item.result)
         end,
     })
     browse.list.frame:SetPoint("TOPLEFT", 0, -60)
