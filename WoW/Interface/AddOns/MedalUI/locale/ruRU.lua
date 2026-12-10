@@ -4128,3 +4128,6 @@ L["The party's and each raid group's members, top to bottom, by role. Those with
 L["Timer sweep"] = "Отсчёт времени"
 L["Horizontal"] = "Горизонтальный"
 L["How the time left sweeps over these frames' aura icons."] = "Как оставшееся время проходит по значкам аур этих рамок."
+-- the empty sound with the sweep (options/pages.lua)
+L["Repeat with the sweep"] = "Повторять со вспышкой"
+L["The empty sound again with each pass of the sweep, until a point comes back. Silent in a fight where the game hides the count."] = "Звук опустошения снова при каждом проходе вспышки, пока не вернётся хотя бы одно деление. В бою, где игра скрывает счёт, — тишина."

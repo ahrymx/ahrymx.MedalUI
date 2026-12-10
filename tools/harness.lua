@@ -393,6 +393,10 @@ if dispelPass or unboundPass then
         function g:SetLooping(l) self.looping = l end
         function g:Play() self.playing = true end
         function g:Stop() self.playing = false end
+        -- (2026-12-10) its scripts (OnLoop: a pass ended, the next begun)
+        g.scripts = {}
+        function g:SetScript(k, f) self.scripts[k] = f end
+        function g:GetScript(k) return self.scripts[k] end
         function g:CreateAnimation(kind)
             local a = { kind = kind }
             function a:SetDuration(d) self.duration = d end
@@ -19643,6 +19647,8 @@ function UnboundPass()
                     local run = t.sweepRun
                     print("power empty sweep " .. tag, "swept=" .. tostring(t.Swept()),
                         "box=" .. tostring(t.sweepBox:IsShown()),
+                        "gauge=" .. tostring(t.sweepGauge.value) .. " box from its fill="
+                            .. tostring(select(2, t.sweepBox:GetPoint(1)) == t.sweepGauge:GetStatusBarTexture()),
                         "playing=" .. tostring(run and run.playing), "loop=" .. tostring(run and run.looping),
                         "move=" .. tostring(run and run.anims[1] and table.concat(run.anims[1].offset or {}, ",")
                             .. "/" .. tostring(run.anims[1].duration)),
@@ -19660,6 +19666,96 @@ function UnboundPass()
                 orbs = 2
                 t:GetScript("OnEvent")(t, "UNIT_AURA", "player")
                 swept("an orb back")
+                -- (2026-12-10, the user's: it swept with half the row lit) a
+                -- secret count runs it, the gauge (the count) closing its
+                -- room while a point is lit
+                t.Empty(nil)
+                swept("count secret, two orbs")
+                t.Empty(false)
+                -- (2026-12-10, the user's: no sound) the last point spent in a
+                -- fight: the estimate's 2, then the Cooldown Manager's plain 0
+                do
+                    local played, was = {}, ns.PlaySound
+                    ns.PlaySound = function(which) played[#played + 1] = which end
+                    local wasOn = ns.db.resourceSound
+                    ns.db.resourceSound = true
+                    t.Heard(2, "signal")
+                    t.Heard(0, "cdm")
+                    t.Heard(0, "cdm")
+                    t.Heard(2, "aura")
+                    t.Heard(3, "aura")
+                    print("power empty sound in a fight", "played=" .. table.concat(played, ","))
+                    -- (2026-12-10, the user's: none after the fight) Water
+                    -- Shield read off the buff before the pull (3), the fight
+                    -- hiding it (no estimate), the CDM's 0 as it goes: heard;
+                    -- then out of the fight, recast (full) and its 0 again
+                    for k = #played, 1, -1 do played[k] = nil end
+                    t.Heard(3, "aura")
+                    t.Heard(0, "cdm")
+                    t.Heard(0, "aura")
+                    t.Heard(3, "aura")
+                    t.Heard(0, "aura")
+                    print("power empty sound, shield", "played=" .. table.concat(played, ","))
+                    -- (2026-12-10, the user's) with the sweep's passes, the
+                    -- option on: two more, then none; none while the count
+                    -- is secret, nor with the option off
+                    -- (timed from running out: the timers it sets, run in
+                    -- turn; their delays shown)
+                    local timers, wasTimer = {}, C_Timer
+                    C_Timer = { After = function(d, fn) timers[#timers + 1] = { d, fn } end }
+                    -- (each repeat sets the next: five passes run, in turn)
+                    local function passes(tag, between)
+                        for k = #played, 1, -1 do played[k] = nil end
+                        local due = {}
+                        for pass = 1, 5 do
+                            local list = timers
+                            timers = {}
+                            for _, x in ipairs(list) do due[#due + 1] = x[1]; x[2]() end
+                            if between and pass == 2 then between() end
+                        end
+                        print("power empty repeat " .. tag, "played=" .. #played, "at=" .. table.concat(due, ","),
+                            "waiting=" .. #timers)
+                        timers = {}
+                    end
+                    ns.db.resourceSoundEmptyRepeat = false
+                    t.Empty(false)
+                    t.Empty(true)
+                    passes("option off")
+                    ns.db.resourceSoundEmptyRepeat = true
+                    t.Empty(false)
+                    t.Empty(true)
+                    passes("emptied")
+                    t.Empty(false)
+                    t.Empty(nil)
+                    passes("count secret")
+                    -- (2026-12-10, the user's: "it just plays once, then
+                    -- never repeats") a fight's secret count first; then the
+                    -- buff's 0: two more
+                    -- (/mdlui sweep: the trace in chat, then off again)
+                    local said, wasPrint = {}, print
+                    print = function(...) said[#said + 1] = table.concat({ ... }, " ") end
+                    SlashCmdList.MDLUI("sweep")
+                    t.Empty(true)
+                    print = wasPrint
+                    passes("secret, then known 0")
+                    print = function(...) said[#said + 1] = table.concat({ ... }, " ") end
+                    SlashCmdList.MDLUI("sweep")
+                    print = wasPrint
+                    for _, l in ipairs(said) do print("power empty trace", (l:gsub("%d+%.%d ", "T ", 1))) end
+                    -- a point back before they are due: none
+                    t.Empty(false)
+                    t.Empty(true)
+                    t.Empty(false)
+                    passes("a point back first")
+                    -- (2026-12-10, the user's: "until the resource gains at
+                    -- least +1 segment") two passes heard, then a point: no more
+                    t.Empty(true)
+                    passes("a point after two", function() t.Empty(false) end)
+                    C_Timer = wasTimer
+                    ns.db.resourceSoundEmptyRepeat = false
+                    t.Empty(false)
+                    ns.PlaySound, ns.db.resourceSound = was, wasOn
+                end
                 -- (2026-12-09, the user's) the Totem of Sustaining: four
                 -- orbs; the row grows to four, not to all it can hold, and
                 -- back to three with the gear changed
@@ -19669,6 +19765,25 @@ function UnboundPass()
                 orbs = 3
                 t:GetScript("OnEvent")(t, "PLAYER_EQUIPMENT_CHANGED", 18, false)
                 picks("water shield, the totem taken off")
+                -- (2026-12-10, the user's: three again with the totem on)
+                -- the totem worn: four from the start, three charges seen,
+                -- and through another slot's change; taken off, three
+                do
+                    local wasItem = GetInventoryItemID
+                    local relic = 23200
+                    GetInventoryItemID = function(u, slot)
+                        if u == "player" and slot == 18 then return relic end
+                        return wasItem and wasItem(u, slot)
+                    end
+                    t:GetScript("OnEvent")(t, "PLAYER_EQUIPMENT_CHANGED", 18, true)
+                    picks("water shield, the totem put on, three seen")
+                    t:GetScript("OnEvent")(t, "PLAYER_EQUIPMENT_CHANGED", 11, true)
+                    picks("water shield, a ring changed")
+                    relic = nil
+                    t:GetScript("OnEvent")(t, "PLAYER_EQUIPMENT_CHANGED", 18, false)
+                    picks("water shield, the totem off again")
+                    GetInventoryItemID = wasItem
+                end
                 GetSpecialization = function() return 2 end
                 t.Refresh()
                 picks("water shield on, enhancement")

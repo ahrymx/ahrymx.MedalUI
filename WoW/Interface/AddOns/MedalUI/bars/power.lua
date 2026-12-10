@@ -93,7 +93,11 @@ local STACKS = {
     { id = "waterShield", class = "SHAMAN", label = "Water Shield",
         buffs = { 52127, 24398, 33736, 52129, 52131, 52134, 52136, 52138, 57960 },
         known = { 52127, 24398, 33736, 52129, 52131, 52134, 52136, 52138, 57960 },
-        english = { "Water Shield" }, max = 3, color = { 0.30, 0.80, 0.95 }, spec = 3 },
+        english = { "Water Shield" }, max = 3, color = { 0.30, 0.80, 0.95 }, spec = 3,
+        -- (2026-12-10, the user's: "showing as 3 segments again ... should
+        -- grow to four with sustaining totem") gear that adds to its most,
+        -- read off what is worn: the Totem of Sustaining, one more
+        gear = { [23200] = 1 } },
 }
 ns.RESOURCE_STACKS = STACKS
 local CUSTOM_COLOR = { 0.90, 0.75, 0.35 }
@@ -346,11 +350,24 @@ local function Calibrate(a, n)
         end
     end
 end
+-- A buff's most: its usual, what worn gear adds (a.gear: item id = more,
+-- the relic and weapon slots), and more where more were seen (a.n)
+local GEAR_SLOTS = { 16, 17, 18 }
+local function Most(a)
+    local most = a.max
+    if a.gear and GetInventoryItemID then
+        for _, slot in ipairs(GEAR_SLOTS) do
+            local id = GetInventoryItemID("player", slot)
+            if Plain(id) and a.gear[id] then most = most + a.gear[id] end
+        end
+    end
+    return math.min(MAX_SEGMENTS, math.max(most, a.n or 0))
+end
 local function FromSignal(a)
     local sg = a.signal
     local spell = sg and sg.spell
     if not spell then return end
-    local most = a.n or a.max
+    local most = Most(a)
     local best
     for _, r in ipairs(Readings(sg, spell)) do
         local now, l = r[1], r[2]
@@ -921,10 +938,24 @@ function ns.BuildPower(tray)
     -- it plays in combat too. Started afresh as the last point goes, so its
     -- first pass meets the empty sound's (resource-empty-sweep). A secret
     -- count leaves it as the last plain one said (barEmptySweep).
+    -- (2026-12-10, the user's: "should only play when the resource is
+    -- completely empty. Currently it animates even with 50% segments
+    -- filled") its room is what an unseen gauge of 0 to 1 leaves: handed the
+    -- count as the segments are, a secret one too, the client fills it
+    -- whole from the first point, and the sweep's box (from the gauge's
+    -- fill to the row's end) closes. So a secret count is shown right
+    -- without this addon knowing it.
     local SWEEP_W, SWEEP_TIME, SWEEP_ALPHA = 140, 1.5, 0.55
+    local gauge = CreateFrame("StatusBar", nil, strip)
+    gauge:SetAllPoints(strip)
+    gauge:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    gauge:SetStatusBarColor(0, 0, 0, 0)
+    gauge:SetMinMaxValues(0, 1)
+    gauge:SetValue(0)
     local sweepBox = CreateFrame("Frame", nil, strip)
     sweepBox:SetClipsChildren(true)
-    sweepBox:SetAllPoints(strip)
+    sweepBox:SetPoint("TOPLEFT", gauge:GetStatusBarTexture(), "TOPRIGHT")
+    sweepBox:SetPoint("BOTTOMRIGHT", strip, "BOTTOMRIGHT")
     sweepBox:SetFrameLevel(strip:GetFrameLevel() + 1)
     sweepBox:Hide()
     local sweep = sweepBox:CreateTexture(nil, "OVERLAY")
@@ -938,8 +969,49 @@ function ns.BuildPower(tray)
         sweepMove = sweepRun:CreateAnimation("Translation")
         sweepMove:SetDuration(SWEEP_TIME)
     end
-    strip.sweepBox, strip.sweep, strip.sweepRun = sweepBox, sweep, sweepRun
+    strip.sweepBox, strip.sweep, strip.sweepRun, strip.sweepGauge = sweepBox, sweep, sweepRun, gauge
     local empty = false
+    -- (2026-12-10, the user's: "could the sound effect play repeatedly?")
+    -- the empty sound with the sweep's next passes (resourceSoundEmptyRepeat):
+    -- with each pass till a point comes back, and only while the count
+    -- is known to be 0 (a secret one may be lit, the sweep then unseen)
+    -- (2026-12-10, the user's: "still just once") timed from the moment it
+    -- ran out, as the light starts afresh: the client's OnLoop was not to be
+    -- counted on. A run out again, or anything else, puts the waiting ones
+    -- out (run).
+    -- (2026-12-10, the user's: "keep repeating until the resource gains at
+    -- least +1 segment") each repeat sets the next, till the state changes
+    local run = 0
+    -- (2026-12-10, the user's: "it just doesn't work") /mdlui sweep: each
+    -- change of the sweep's state, each sound and each repeat, said in chat
+    local function Trace(text)
+        if ns.sweepTrace then print(string.format("|cffe0b84aMedalUI sweep|r %.1f %s", GetTime(), text)) end
+    end
+    strip.Trace = Trace
+    local function Again(mine)
+        if mine ~= run or empty ~= "known" then
+            Trace("repeat skipped: " .. (mine ~= run and ("put out (run " .. mine .. ", now " .. run .. ")")
+                or ("state " .. tostring(empty))))
+            return
+        end
+        local why = not ns.db.resourceSound and "sounds off" or ns.db.resourceSoundEmpty == false and "empty sound off"
+            or not ns.db.resourceSoundEmptyRepeat and "Repeat with the sweep off"
+            or not strip:IsShown() and "row hidden" or nil
+        Trace("repeat " .. (why and ("skipped: " .. why) or "played"))
+        if not why then ns.PlaySound("resourceEmpty") end
+        -- the next, unless the repeats are off (ticked again, they start
+        -- with the next run out)
+        if ns.db.resourceSoundEmptyRepeat then
+            C_Timer.After(SWEEP_TIME, function() Again(mine) end)
+        end
+    end
+    local function Repeats()
+        run = run + 1
+        if not (C_Timer and C_Timer.After) then return end
+        local mine = run
+        C_Timer.After(SWEEP_TIME, function() Again(mine) end)
+    end
+    strip.sweepRepeats = function() return run end
     local function SweepFit()
         local width = w[2] - w[1]
         sweep:ClearAllPoints()
@@ -948,20 +1020,36 @@ function ns.BuildPower(tray)
         if sweepMove then sweepMove:SetOffset(width + SWEEP_W, 0) end
     end
     SweepFit()
-    -- on: the count is 0 (plain); nil: it is secret, as it was
+    -- on: the count is 0 (plain); nil: it is secret: running ("unseen"),
+    -- the gauge showing it only while that count is 0. (2026-12-10, the
+    -- user's: "it just plays once, then never repeats") the two kept apart:
+    -- a fight's secret count ran it unseen and counted its passes, so the
+    -- buff's 0 after was no change, the passes never counted afresh
     local function Empty(on)
-        if on == nil then return end
-        on = on and ns.db.barEmptySweep ~= false and (strip.Count and strip.Count() or 0) > 0
-        if on == empty then return end
-        empty = on
-        sweepBox:SetShown(on)
-        if sweepRun then
+        local want = on == nil and "unseen" or (on and "known" or false)
+        if not (ns.db.barEmptySweep ~= false and (strip.Count and strip.Count() or 0) > 0) then want = false end
+        if want == empty then return end
+        local was = empty
+        empty = want
+        Trace("state " .. tostring(was) .. " > " .. tostring(want) .. " (count " .. (on == nil and "secret"
+            or tostring(on and 0 or "lit")) .. ", combat " .. tostring(InCombatLockdown and InCombatLockdown()) .. ")")
+        if want ~= "known" then run = run + 1 end
+        sweepBox:SetShown(want and true or false)
+        if not sweepRun then return end
+        if want == "known" then
+            -- run out now: its first pass afresh, to meet the empty sound,
+            -- and the next passes' sounds timed from it
+            Repeats()
             sweepRun:Stop()
-            if on then sweepRun:Play() end
+            sweepRun:Play()
+        elseif want == "unseen" then
+            if not was then sweepRun:Play() end
+        else
+            sweepRun:Stop()
         end
     end
     strip.Empty = Empty
-    function strip.Swept() return empty end
+    function strip.Swept() return empty and true or false end
 
     local currentColor
     local castColor = (ns.FREE_VIAL and ns.FREE_VIAL.cast) or { 1, 0.7, 0 }
@@ -1025,9 +1113,15 @@ function ns.BuildPower(tray)
     -- against it (a secret between two of them had cleared it: no gain)
     local function Heard(v, way)
         if type(v) ~= "number" or ns.IsSecret(v) then return end
+        -- (2026-12-10, the user's: "I do not hear the sweeping sound", and
+        -- none "after combat ends") a count read another way as the last
+        -- point goes (the buff's 3 before the pull, the Cooldown Manager's
+        -- plain 0 as it goes; the estimate's, then the CDM's): the point
+        -- spent is heard across the two ways, a gain is not
         if way ~= how then
+            local spent = last and last > 0 and v <= 0
             how = way
-            last = nil
+            if not spent then last = nil end
         end
         v = math.floor(v)
         local n = strip.Count and strip.Count() or 0
@@ -1045,6 +1139,7 @@ function ns.BuildPower(tray)
         -- as well") the last point spent, the buff gone
         elseif last and last > 0 and v <= 0 and n > 0 and ns.db.resourceSound and ns.db.resourceSoundEmpty ~= false
             and strip:IsShown() then
+            Trace("empty sound (" .. tostring(way) .. ")")
             ns.PlaySound("resourceEmpty")
         end
         last = v
@@ -1070,6 +1165,7 @@ function ns.BuildPower(tray)
     -- floor: the first segment full whatever v is (a buff up whose count
     -- is a secret, its text empty under two)
     local function Set(v, floor)
+        gauge:SetValue(floor and 1 or v)
         for i = 1, shown or 0 do
             local x = (i == 1 and floor) and 1 or v
             segments[i]:SetValue(x)
@@ -1111,7 +1207,7 @@ function ns.BuildPower(tray)
                 -- to as many as are seen (2026-12-09, the user's: Water
                 -- Shield's 4 with the Totem of Sustaining grew it to all
                 -- ten, the four lit in the first)
-                if not ns.IsSecret(v) and v > (a.n or a.max) and (a.n or a.max) < MAX_SEGMENTS then
+                if not ns.IsSecret(v) and v > Most(a) and Most(a) < MAX_SEGMENTS then
                     a.n = math.min(MAX_SEGMENTS, v)
                     return strip.Refresh()
                 end
@@ -1141,7 +1237,7 @@ function ns.BuildPower(tray)
             color, source = p[3], "power"
         elseif Pick(was) then
             a = Pick(was)
-            n = a.n or a.max
+            n = Most(a)
             color, source = a.color, "aura"
         else
             n = 0
@@ -1258,12 +1354,12 @@ function ns.BuildPower(tray)
             local spell = select(2, ...)       -- (its castGUID, then its spell)
             if strip.Cast(a, spell) then strip.Full() end
         elseif event == "PLAYER_EQUIPMENT_CHANGED" then
-            -- gear that raised a buff's most (a totem) may be gone: the
-            -- rows back to the usual, grown again by what is seen
-            local grown = a and a.n
+            -- gear that raised a buff's most (a totem) may be gone or come:
+            -- the rows as what is worn says (Most), grown again by what is
+            -- seen
             for _, e in ipairs(STACKS) do e.n = nil end
             if a then a.n = nil end
-            if grown then Refresh() end
+            if a and source == "aura" and Most(a) ~= (strip.Count and strip.Count() or 0) then Refresh() end
         elseif event == "UNIT_POWER_FREQUENT" or event == "RUNE_POWER_UPDATE" then
             Value()
         elseif event == "UNIT_AURA" then

@@ -225,6 +225,10 @@ local DEFAULTS = {
     -- (2026-12-07, the user's: "add a sound effect for resource deplete as
     -- well") and as it empties
     resourceSoundEmpty = true, resourceSoundEmptyFile = "resource-empty-sweep",
+    -- (2026-12-10, the user's) the empty sound again with the sweep's next
+    -- passes, at most REPEATS in all, while the count is known to be 0;
+    -- on by default (the user's, after the trace showed it only off)
+    resourceSoundEmptyRepeat = true,
     character = true,       -- MedalUI's character window instead of Blizzard's
     inspect = true,         -- MedalUI's inspect window instead of Blizzard's
     spellbook = true,       -- MedalUI's spellbook instead of Blizzard's (Forever)
@@ -1254,6 +1258,12 @@ local function OpenSettings(arg)
     -- /mdlui mouse: what holds a frame's clicks (diag.lua)
     if arg == "mouse" and ns.TouchReport then
         ns.TouchReport()
+        return
+    end
+    -- /mdlui sweep: the long resource bar's empty sweep and sounds, traced
+    if arg == "sweep" then
+        ns.sweepTrace = not ns.sweepTrace
+        print("|cffe0b84aMedalUI|r empty sweep trace " .. (ns.sweepTrace and "on" or "off"))
         return
     end
     -- /mdlui probe: what the client hands this addon of the auras

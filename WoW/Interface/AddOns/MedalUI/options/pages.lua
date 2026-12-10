@@ -588,6 +588,9 @@ local function ClassResource()
         Needs("resourceSound", Check("resourceSoundEmpty", Tr["Also as it empties"],
             Tr["A falling sound as the last point is spent or the buff runs out."])),
         Needs("resourceSound", SoundChoice("resourceEmpty", Tr["Empty"], SOUND_TIP)),
+        Needs("resourceSoundEmpty", Check("resourceSoundEmptyRepeat", Tr["Repeat with the sweep"],
+            Tr["The empty sound again with each pass of the sweep, until a point comes back. "
+                .. "Silent in a fight where the game hides the count."])),
         Needs("resourceSound", Channel("resourceSoundChannel",
             Tr["Which of the game's volume sliders the class resource's sounds follow. Master: only the "
                 .. "master volume, however low the others are."])),
@@ -1264,6 +1267,7 @@ local function Shared(list)
                         end, Tr["Hear the three, the smallest first."])),
                     Mirror(Tr["Class resource"], { "resourceSound", "resourceSoundGain", "resourceSoundGainFile",
                         "resourceSoundMaxFile", "resourceSoundEmpty", "resourceSoundEmptyFile",
+                        "resourceSoundEmptyRepeat",
                         "resourceSoundChannel" },
                         Tr["The class resource's sounds, the same options as on Cast Bars > Long Resource Bar."]),
                     Mirror(Tr["Roll window"], { "rollsSoundOpen", "rollsSoundOpenFile", "rollsSoundLate",
