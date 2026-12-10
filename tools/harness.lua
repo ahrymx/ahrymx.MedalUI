@@ -7709,6 +7709,21 @@ if barPass then
                 print("look live line", "no live row")
             end
         end
+        -- (2026-12-10, the user's) a group frame's icons sweep as its own
+        -- tab says (partySweep...), horizontal by default; the target's
+        -- keep the shared look's
+        do
+            local pc, tc = ns.units.party1.ccWidget, ns.units.target.ccWidget
+            ns.SetOption("lookCCSweep", "radial")
+            pc.cooldown:SetCooldown(GetTime() - 2, 10)
+            pc:GetScript("OnUpdate")(pc, 0.2)
+            print("sweep party default", "option=" .. tostring(ns.db.partySweep), "party " .. lineOf(pc),
+                "target " .. lineOf(tc))
+            ns.SetOption("partySweep", "radial")
+            print("sweep party radial", "party " .. lineOf(pc), "target " .. lineOf(tc))
+            ns.SetOption("partySweep", "line")
+            pc.cooldown:Clear()
+        end
         E.ResetPiece(console, "cc")
         E.ResetPiece(console, "buffs")
         E.ResetPiece(console, "boss")
@@ -21585,6 +21600,23 @@ local function EditorPass()
     chip("cc")
     cv.scripts.OnUpdate(cv, 1)
     previews("poison, cc")
+    -- (2026-12-10, the user's) the previewed crowd control sweeps as the
+    -- party's Timer sweep says: a line across by default, round by choice
+    do
+        local function swept(tag)
+            if E.onPreview then E.onPreview() end
+            local cc = cv.proxies[1].pieces.cc
+            local line = cc.line
+            print("  chips sweep " .. tag, "option=" .. tostring(ns.db.partySweep),
+                "line=" .. tostring(line and line.shown or false) .. " value="
+                    .. tostring(line and line.value and string.format("%.2f", line.value)),
+                "spiral=" .. tostring(cc.cd.drawSwipe), "timer=" .. tostring(cc.timer.text))
+        end
+        swept("party default")
+        ns.SetOption("partySweep", "radial")
+        swept("party radial")
+        ns.SetOption("partySweep", "line")
+    end
     chip("Poison")
     chip("threat")
     previews("threat, cc")

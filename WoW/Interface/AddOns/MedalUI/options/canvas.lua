@@ -77,9 +77,47 @@ local function Icon(p)
     f.cd = CreateFrame("Cooldown", nil, f, "CooldownFrameTemplate")
     f.cd:SetAllPoints(f.tex)
     if f.cd.SetHideCountdownNumbers then f.cd:SetHideCountdownNumbers(true) end
-    f.timer = UI.Plain(f.cd, 11, { 1, 0.9, 0.2 })
+    -- (2026-12-10, the user's: "add the horizontal sweep to the unit frame
+    -- editor's preview") the line sweep, as on the frames: a bar of the
+    -- time left, its top the line, the shade under it (over it inverted);
+    -- the countdown on a frame above it
+    local bar = CreateFrame("StatusBar", nil, f.cd)
+    bar:SetAllPoints(f.cd)
+    bar:SetOrientation("VERTICAL")
+    bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    bar:SetMinMaxValues(0, 1)
+    bar.fill = bar:GetStatusBarTexture()
+    bar.gone = bar:CreateTexture(nil, "ARTWORK")
+    bar.gone:SetTexture("Interface\\Buttons\\WHITE8X8")
+    bar.gone:SetPoint("TOPLEFT")
+    bar.gone:SetPoint("TOPRIGHT")
+    bar.gone:SetPoint("BOTTOM", bar.fill, "TOP")
+    bar.line = bar:CreateTexture(nil, "OVERLAY")
+    bar.line:SetColorTexture(1, 1, 1, 0.9)
+    bar.line:SetHeight(1)
+    bar.line:SetPoint("LEFT")
+    bar.line:SetPoint("RIGHT")
+    bar.line:SetPoint("TOP", bar.fill, "TOP")
+    bar:Hide()
+    f.line = bar
+    local top = CreateFrame("Frame", nil, f.cd)
+    top:SetAllPoints(f.cd)
+    top:SetFrameLevel(bar:GetFrameLevel() + 1)
+    f.timer = UI.Plain(top, 11, { 1, 0.9, 0.2 })
     f.timer:SetPoint("CENTER", 0, 0)
     return f
+end
+
+-- A piece's sweep on the copy: its frame set's own (Unit Frames' tabs:
+-- partySweep, raidSweep...), else the shared look's for its piece
+local SWEEP_KEYS = { party = "partySweep", boss = "bossSweep", arena = "arenaSweep" }
+local function SweepOf(frame, id)
+    local piece = (id == "cc" or id == "boss") and id or "row"
+    local look = ns.AuraLook and ns.AuraLook(piece) or { sweep = "radial", shade = 0.6 }
+    local key = SWEEP_KEYS[frame.id]
+    if frame.id == "raid" then key = ns.InBattleground and ns.InBattleground() and "bgSweep" or "raidSweep" end
+    if key then look.sweep = ns.db[key] == "radial" and "radial" or "line" end
+    return look
 end
 
 -- The player's role, by their spec (or talents, on Forever), else as the
@@ -118,7 +156,7 @@ local function TimerShown(frame, id)
     return select(3, E.TimerOf(frame, id)) and true or false
 end
 
-local function Paint(f, id, real, stub, sweep)
+local function Paint(f, id, real, stub, sweep, look)
     local t, coords = stub, CROP
     if not t then
         local r = RealTexture(real)
@@ -149,10 +187,20 @@ local function Paint(f, id, real, stub, sweep)
             f.sweepAt = GetTime()
             f.cd:SetCooldown(f.sweepAt, CC_TIME)
         end
+        local line = look and look.sweep == "line"
+        local shade = look and look.shade or 0.6
+        f.cd:SetDrawSwipe(not line)
+        f.cd:SetDrawEdge(not line and look and look.edge or false)
+        if f.cd.SetReverse then f.cd:SetReverse(look and look.invert or false) end
+        f.line.fill:SetVertexColor(0, 0, 0, look and look.invert and 0 or shade)
+        f.line.gone:SetVertexColor(0, 0, 0, look and look.invert and shade or 0)
+        f.line:SetValue(math.max(0, 1 - (GetTime() - f.sweepAt) / CC_TIME))
+        f.line:SetShown(line or false)
         f.cd:Show()
         f.timer:Show()
     else
         f.sweepAt = nil
+        f.line:Hide()
         f.cd:Hide()
         f.timer:Hide()
     end
@@ -408,7 +456,7 @@ local function Mirror(frame, b, p, k)
                 -- (2026-11-30) a previewed aura's countdown, as its frame's
                 -- Look tab places and sizes it, while its piece shows one
                 local timed = stub ~= nil and E.PIECES[id].timed and TimerShown(frame, id)
-                Paint(dst, id, src, stub or real, timed)
+                Paint(dst, id, src, stub or real, timed, timed and SweepOf(frame, id) or nil)
                 if timed then
                     local spot, size = E.TimerOf(frame, id)
                     local face, _, flags = dst.timer:GetFont()
@@ -1115,6 +1163,7 @@ local function Tick(self, elapsed)
                 left = CC_TIME
             end
             f.timer:SetText(math.ceil(left))
+            if f.line then f.line:SetValue(left / CC_TIME) end
         end
     end
     for _, p in ipairs(proxies) do

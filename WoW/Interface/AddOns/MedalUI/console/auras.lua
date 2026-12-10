@@ -423,9 +423,14 @@ end
 -- darkness), the sweep's edge, the flash; the countdown's place and size
 -- as its frame's editor has them (on the icon, else on the row it is of:
 -- timerSpot, timerSize, timerShown), the stacks as it has them too to the top right when it takes theirs.
+local SweepKey             -- (below) the sweep option of the frame set an icon is on, or nil
 local function StyleIcon(btn, piece)
     styled[btn] = piece
     local look = ns.AuraLook(piece)
+    -- (2026-12-10, the user's) a group frame's icons sweep as its own tab
+    -- says (partySweep, raidSweep...), over the shared look's
+    local key = SweepKey and SweepKey(btn)
+    if key then look.sweep = ns.db[key] == "radial" and "radial" or "line" end
     local at = btn.lookRow or btn
     look.pos, look.size = at.timerSpot or "center", at.timerSize or 10
     -- (shown as its frame's editor has it; else the rows' not, the
@@ -924,7 +929,28 @@ for k, icon in ipairs(MINE_ICONS) do ns.STUB_ICONS.mine[k] = "Interface\\Icons\\
 local CONSOLE_KEYS = { glow = "auraGlow", threat = "auraThreat", cc = "auraCC", buffs = "auraBuffs", boss = "auraBoss",
     mine = "auraDebuffs" }
 local PARTY_KEYS = { glow = "partyGlow", threat = "partyThreat", cc = "partyCC",
-    buffs = "partyBuffs", boss = "partyBoss", mine = "partyDebuffs" }
+    buffs = "partyBuffs", boss = "partyBoss", mine = "partyDebuffs", sweep = "partySweep" }
+-- the cell an icon is on (up through its row's frames), and its set's sweep key
+SweepKey = function(btn)
+    local f = btn
+    for _ = 1, 6 do
+        f = f.GetParent and f:GetParent()
+        if not f then return end
+        if f.health and (f.auraKeys or type(f.unit) == "string") then
+            local keys = f.auraKeys or (type(f.unit) == "string" and f.unit:match("^party%d$") and PARTY_KEYS)
+            if type(keys) == "function" then keys = keys() end
+            return keys and keys.sweep
+        end
+    end
+end
+-- restyled as a set's option changes, and as a battleground comes or goes
+local function Restyle()
+    for b, p in pairs(styled) do StyleIcon(b, p) end
+end
+for _, key in ipairs({ "partySweep", "raidSweep", "bgSweep", "bossSweep", "arenaSweep" }) do
+    ns.OnSetting(key, Restyle)
+end
+ns.On("PLAYER_ENTERING_WORLD", Restyle)
 local function Shows(b, kind)
     local keys = b.auraKeys or (b.unit:match("^party%d$") and PARTY_KEYS) or CONSOLE_KEYS
     if type(keys) == "function" then keys = keys() end
@@ -1864,8 +1890,9 @@ end
 
 -- In a battleground, the raid's cells answer to the Battleground tab.
 local RAID_KEYS = { glow = "raidGlow", threat = "raidThreat", cc = "raidCC", boss = "raidBoss", mine = "raidDebuffs",
-    buffs = "raidBuffs" }
-local BG_KEYS = { glow = "bgGlow", threat = "bgThreat", cc = "bgCC", mine = "bgDebuffs", buffs = "bgBuffs" }
+    buffs = "raidBuffs", sweep = "raidSweep" }
+local BG_KEYS = { glow = "bgGlow", threat = "bgThreat", cc = "bgCC", mine = "bgDebuffs", buffs = "bgBuffs",
+    sweep = "bgSweep" }
 function ns.InBattleground()
     local _, kind = IsInInstance()
     return kind == "pvp"
@@ -1899,7 +1926,7 @@ function ns.AttachAuras(b, kind)
         b.buffWidgets = CreateBuffWidgets(b.health, -1, true)
         for _, btn in ipairs(b.buffWidgets) do Over(btn, 4) end
     elseif kind == "arena" then
-        b.auraKeys = { cc = "arenaCC", mine = "arenaMine" }
+        b.auraKeys = { cc = "arenaCC", mine = "arenaMine", sweep = "arenaSweep" }
         b.ccWidget = CreateCCWidget(b.health, 20)
         Over(b.ccWidget, 4)
     elseif kind == "overhead" then
@@ -1912,7 +1939,7 @@ function ns.AttachAuras(b, kind)
         b.mineWidgets = CreateUnitDebuffs(b.health, -1, true)
         for _, btn in ipairs(b.buffWidgets) do Over(btn, 4) end
     else
-        b.auraKeys = { mine = "bossMine" }
+        b.auraKeys = { mine = "bossMine", sweep = "bossSweep" }
     end
     if kind == "boss" or kind == "arena" then
         b.mineWidgets = CreateMineWidgets(b.health, 14, "TOPRIGHT", -2)

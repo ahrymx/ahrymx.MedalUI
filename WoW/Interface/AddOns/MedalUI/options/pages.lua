@@ -410,6 +410,14 @@ local function RoleOrder()
         lists = function() return ns.GroupRoleOrder(), {} end,
         set = function(mine) ns.SetOption("groupRoleOrder", table.concat(mine, ",")) end }
 end
+-- (2026-12-10, the user's) a frame set's aura timer sweep, a dropdown:
+-- across (a line going down, the default) or round
+local function SweepChoice(key)
+    return { kind = "choice", key = key, label = Tr["Timer sweep"], menu = true, choices = {
+        { "line", Tr["Horizontal"], Tr["A line across the icon, going down from the top as it runs."] },
+        { "radial", Tr["Radial"], Tr["Round, as a clock's hand."] },
+    }, tip = Tr["How the time left sweeps over these frames' aura icons."] }
+end
 local function Slider(key, label, min, max, step, tip, text)
     return { kind = "slider", key = key, label = label, min = min, max = max, step = step, tip = tip, text = text }
 end
@@ -1800,7 +1808,7 @@ function ns.OptionPages()
                             Glow("partyGlow"), Threat("partyThreat"), CC("partyCC", "the")))),
                         On("auras", Kept(Tr["Shared"], Group(Tr["Aura rows"],
                             Buffs("partyBuffs"), Debuffs("partyDebuffs"),
-                            BossDebuffs("partyBoss")))),
+                            BossDebuffs("partyBoss"), SweepChoice("partySweep")))),
                     },
                 },
                 {
@@ -1812,7 +1820,7 @@ function ns.OptionPages()
                         GroupMinimal(),
                         Group(Tr["Auras"], Glow("raidGlow"), Threat("raidThreat"), CC("raidCC", "a member's"),
                             BossDebuffs("raidBoss"), Buffs("raidBuffs"),
-                            Debuffs("raidDebuffs", true)),
+                            Debuffs("raidDebuffs", true), SweepChoice("raidSweep")),
                         Group(Tr["Editor"], Editor("raid")),
                     },
                 },
@@ -1823,7 +1831,7 @@ function ns.OptionPages()
                         Group(Tr["Battleground"], Range("bgRange", "battleground team"),
                             Movers("bgMoverHover", "Raid")),
                         Group(Tr["Auras"], Glow("bgGlow"), Threat("bgThreat"), CC("bgCC", "a member's"),
-                            Buffs("bgBuffs"), Debuffs("bgDebuffs", true)),
+                            Buffs("bgBuffs"), Debuffs("bgDebuffs", true), SweepChoice("bgSweep")),
                         Group(Tr["Editor"], Editor("raid", Tr["Edit the raid frames"])),
                     },
                 },
@@ -1833,6 +1841,7 @@ function ns.OptionPages()
                     groups = {
                         Group(Tr["Boss frames"], Mine("bossMine", "a boss"),
                             Movers("bossMoverHover", "Boss")),
+                        Group(Tr["Auras"], SweepChoice("bossSweep")),
                         Group(Tr["Editor"], Editor("boss", Tr["Edit the boss frames"])),
                     },
                 },
@@ -1841,7 +1850,8 @@ function ns.OptionPages()
                     intro = Tr["Shared by every profile. The arena's enemy frames."],
                     groups = {
                         Group(Tr["Arena"], Movers("arenaMoverHover", "Arena")),
-                        Group(Tr["Auras"], CC("arenaCC", "an enemy's"), Mine("arenaMine", "an enemy")),
+                        Group(Tr["Auras"], CC("arenaCC", "an enemy's"), Mine("arenaMine", "an enemy"),
+                            SweepChoice("arenaSweep")),
                         Group(Tr["Editor"], Editor("arena")),
                     },
                 },

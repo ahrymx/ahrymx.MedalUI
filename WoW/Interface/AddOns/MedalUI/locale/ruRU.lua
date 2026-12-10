@@ -4124,3 +4124,7 @@ L["DPS"] = "Бойцы"
 L["The party's and each raid group's members, top to bottom, by role. Those with no role "
     .. "come last."] = "Участники группы и каждой группы рейда сверху вниз по ролям. Те, у кого роли нет, — "
     .. "последними."
+-- a frame set's aura timer sweep (options/pages.lua SweepChoice)
+L["Timer sweep"] = "Отсчёт времени"
+L["Horizontal"] = "Горизонтальный"
+L["How the time left sweeps over these frames' aura icons."] = "Как оставшееся время проходит по значкам аур этих рамок."

@@ -347,6 +347,10 @@ local DEFAULTS = {
     -- (2026-12-10, the user's) the group frames' members by role, top to
     -- bottom (groups/box.lua ns.GroupRoleOrder): the party's and the raid's
     groupRoleOrder = "TANK,HEALER,DAMAGER",
+    -- (2026-12-10, the user's: "timer sweep type ... in Unit frames > [its
+    -- tab] > Auras ... By default horizontal") each frame set's aura icons'
+    -- sweep: "line" (across, going down) or "radial" (console/auras.lua)
+    partySweep = "line", raidSweep = "line", bgSweep = "line", bossSweep = "line", arenaSweep = "line",
     partyPlayer = true, partyRange = 40, partyGlow = true, partyCC = true,
     partyBuffs = true, partyBoss = true, partyThreat = true, partyDebuffs = true,
     raidRange = 40, raidGlow = true, raidCC = true, raidBoss = true, raidThreat = true, raidDebuffs = true,
