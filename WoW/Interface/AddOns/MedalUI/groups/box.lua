@@ -423,6 +423,7 @@ end
 -- draws it (ns.UpdateUnitButton) as it draws the console's frames, and
 -- auras.lua its auras (ns.AttachAuras gives it them).
 function ns.GroupCell(b, width, height)
+    b.groupCell = true          -- (the health fade's, console/units.lua)
     local bg = b:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(0.086, 0.086, 0.102, 1)
@@ -506,6 +507,19 @@ function ns.WatchGroupUnit(b, unit)
         watched[unit][b] = true
         ns.UpdateGroupCell(b)
     end
+end
+
+-- every cell watching a unit, drawn again (an option changed)
+function ns.UpdateGroupCells()
+    for _, list in pairs(watched) do
+        for b in pairs(list) do ns.UpdateGroupCell(b) end
+    end
+    -- (the party's cells: the console's units)
+    for _, b in pairs(ns.units or {}) do
+        if b.groupCell and b.unit and (b.stub or UnitExists(b.unit)) then ns.UpdateGroupCell(b) end
+    end
+    local me = ns.partyPlayer
+    if me and me.groupCell and me.inBox then ns.UpdateGroupCell(me) end
 end
 
 local events = CreateFrame("Frame")

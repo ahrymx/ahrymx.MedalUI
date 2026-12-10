@@ -642,6 +642,31 @@ local function CreateDispelGlow(btn, side, window)
 end
 ns.EdgeGlow = CreateDispelGlow
 
+-- (2026-12-10, the user's pick from PugUnitFrames' Threat.lua) the aggro
+-- glow in a fight, where the threat level comes back secret: an unseen bar
+-- from 1 to 2 is handed the level, and the glow is clipped to its fill, so
+-- the client shows it from 2 (tanking) up. Out of a fight the bar is kept
+-- full and the glow shown or hidden as the level is read.
+local function ThreatGlow(btn, side, window)
+    local g = CreateDispelGlow(btn, side, window)
+    local gauge = CreateFrame("StatusBar", nil, btn)
+    gauge:SetAllPoints(btn)
+    gauge:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    gauge:SetStatusBarColor(0, 0, 0, 0)
+    gauge:SetMinMaxValues(1, 2)
+    gauge:SetValue(2)
+    local clip = CreateFrame("Frame", nil, btn)
+    clip:SetClipsChildren(true)
+    clip:SetPoint("TOPLEFT", btn, "TOPLEFT", 0, 0)
+    clip:SetPoint("BOTTOMRIGHT", gauge:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
+    local level = g:GetFrameLevel()
+    g:SetParent(clip)
+    g:SetAllPoints(btn)
+    g:SetFrameLevel(level)
+    g.gauge, g.clip = gauge, clip
+    return g
+end
+
 -- CC Centerpiece widget
 local function CreateCCWidget(parent, size)
     local f = CreateFrame("Frame", nil, parent)
@@ -929,9 +954,9 @@ for k, icon in ipairs(MINE_ICONS) do ns.STUB_ICONS.mine[k] = "Interface\\Icons\\
 local CONSOLE_KEYS = { glow = "auraGlow", threat = "auraThreat", cc = "auraCC", buffs = "auraBuffs", boss = "auraBoss",
     mine = "auraDebuffs" }
 local PARTY_KEYS = { glow = "partyGlow", threat = "partyThreat", cc = "partyCC",
-    buffs = "partyBuffs", boss = "partyBoss", mine = "partyDebuffs", sweep = "partySweep" }
--- the cell an icon is on (up through its row's frames), and its set's sweep key
-SweepKey = function(btn)
+    buffs = "partyBuffs", boss = "partyBoss", mine = "partyDebuffs", sweep = "partySweep", stack = "partyStackAt" }
+-- the cell an icon is on (up through its row's frames), and its set's keys
+local function CellOf(btn)
     local f = btn
     for _ = 1, 6 do
         f = f.GetParent and f:GetParent()
@@ -939,13 +964,74 @@ SweepKey = function(btn)
         if f.health and (f.auraKeys or type(f.unit) == "string") then
             local keys = f.auraKeys or (type(f.unit) == "string" and f.unit:match("^party%d$") and PARTY_KEYS)
             if type(keys) == "function" then keys = keys() end
-            return keys and keys.sweep
+            return f, keys
         end
+    end
+end
+SweepKey = function(btn)
+    local _, keys = CellOf(btn)
+    return keys and keys.sweep
+end
+
+-- (2026-12-10, the user's pick from CoTankAuras) a debuff's icon outlined
+-- once it has the set's "Highlight at" stacks (0: never). Read, it is this
+-- addon's to show; on the client's live icons (combat) SetApplicationBar
+-- hands the outline over, shown by the client from that many stacks on.
+local STACK_C = { 1.00, 0.55, 0.10, 1 }
+local liveStacked = setmetatable({}, { __mode = "k" })
+local function StackEdge(btn)
+    if btn.stackEdge then return btn.stackEdge end
+    local bar = CreateFrame("StatusBar", nil, btn)
+    bar:SetAllPoints(btn)
+    bar:SetFrameLevel(btn:GetFrameLevel() + 3)
+    for _, e in ipairs({ { "TOPLEFT", "TOPRIGHT", nil, 2 }, { "BOTTOMLEFT", "BOTTOMRIGHT", nil, 2 },
+        { "TOPLEFT", "BOTTOMLEFT", 2 }, { "TOPRIGHT", "BOTTOMRIGHT", 2 } }) do
+        local t = bar:CreateTexture(nil, "OVERLAY")
+        t:SetColorTexture(unpack(STACK_C))
+        t:SetPoint(e[1], bar, e[1], 0, 0)
+        t:SetPoint(e[2], bar, e[2], 0, 0)
+        if e[3] then t:SetWidth(e[3]) else t:SetHeight(e[4]) end
+    end
+    bar:Hide()
+    btn.stackEdge = bar
+    return bar
+end
+-- how many stacks light this icon: 0 for none, or not a debuff's
+local function StackAt(btn)
+    local cell, keys = CellOf(btn)
+    if not (cell and keys and keys.stack) then return 0 end
+    local row = btn.lookRow
+    local harmful = btn == cell.bossDebuff or row == cell.bossDebuff or row == cell.mineWidgets
+    for _, w in ipairs(cell.mineWidgets or {}) do if w == btn then harmful = true end end
+    if not harmful then return 0 end
+    return math.max(0, math.floor(tonumber(ns.db[keys.stack]) or 0))
+end
+ns.AuraStackAt = StackAt
+-- a read icon's outline, by the stacks read (a secret one: none)
+local function Stacked(btn, n)
+    local at = StackAt(btn)
+    local on = at > 0 and n ~= nil and not ns.IsSecret(n) and n >= at
+    if on then StackEdge(btn):Show() elseif btn.stackEdge then btn.stackEdge:Hide() end
+end
+-- a live icon's, given to the client
+local function LiveStacks(btn)
+    if not btn.SetApplicationBar then return end
+    liveStacked[btn] = true
+    local at = StackAt(btn)
+    if at > 0 then
+        pcall(btn.SetApplicationBar, btn, StackEdge(btn), { minApplications = at, maxApplications = at })
+    else
+        if btn.ClearApplicationBar then pcall(btn.ClearApplicationBar, btn) end
+        if btn.stackEdge then btn.stackEdge:Hide() end
     end
 end
 -- restyled as a set's option changes, and as a battleground comes or goes
 local function Restyle()
     for b, p in pairs(styled) do StyleIcon(b, p) end
+    for btn in pairs(liveStacked) do LiveStacks(btn) end
+end
+for _, key in ipairs({ "partyStackAt", "raidStackAt", "bgStackAt" }) do
+    ns.OnSetting(key, Restyle)
 end
 for _, key in ipairs({ "partySweep", "raidSweep", "bgSweep", "bossSweep", "arenaSweep" }) do
     ns.OnSetting(key, Restyle)
@@ -1154,6 +1240,7 @@ local function LiveIcon(row)
         -- (2026-11-22) your own buffs: a right click takes it off, as the
         -- side panel's Auras tab does (the client's, so in combat too)
         if row.cancels then pcall(btn.SetCancelAuraButtons, btn, "RightButtonUp") end
+        LiveStacks(btn)
     end
 end
 
@@ -1300,6 +1387,7 @@ local function LiveBoss(w)
             btn.live, btn.cooldown, btn.count, btn.lookRow = true, cd, count, w
             btn.timer = ns.Text(cd, 10)
             StyleIcon(btn, "boss")
+            LiveStacks(btn)
         end,
     })
     c:Hide()
@@ -1819,6 +1907,7 @@ local function ScanUnitAuras(b)
             b.bossDebuff.stubText = nil
             local n = bossAura.applications
             b.bossDebuff.count:SetText((n and not ns.IsSecret(n) and n > 1) and tostring(n) or "")
+            Stacked(b.bossDebuff, n)
             if bossAura.duration and bossAura.expirationTime and not ns.IsSecret(bossAura.duration)
                 and bossAura.duration > 0 then
                 b.bossDebuff.cooldown:SetCooldown(bossAura.expirationTime - bossAura.duration, bossAura.duration)
@@ -1852,6 +1941,7 @@ local function ScanUnitAuras(b)
                 btn.icon:SetTexture(aura.icon)
                 local stacks = aura.applications
                 btn.count:SetText((stacks and not ns.IsSecret(stacks) and stacks > 1) and tostring(stacks) or "")
+                Stacked(btn, stacks)
                 btn.stubText, btn.expires = nil, nil
                 if aura.duration and aura.expirationTime and not ns.IsSecret(aura.duration)
                     and not ns.IsSecret(aura.expirationTime) and aura.duration > 0 then
@@ -1866,14 +1956,22 @@ end
 
 -- The aggro glow: the unit is tanking something (a threat situation of 2
 -- or more), and the border is not the dispel glow's. Not in the preview
--- (the editor's canvas shows it); hidden where the game keeps it secret.
+-- (the editor's canvas shows it); where the game keeps the level secret,
+-- the client decides through the glow's gauge (ThreatGlow).
 local function UpdateThreat(b)
     local g = b.threatGlow
     if not g then return end
     local show = false
     if Shows(b, "threat") and UnitExists(b.unit) and not (b.dispelGlow and b.dispelGlow:IsShown()) then
         local s = UnitThreatSituation and UnitThreatSituation(b.unit)
-        show = s ~= nil and not ns.IsSecret(s) and s >= 2
+        if ns.IsSecret(s) then
+            -- the client's answer: the gauge's fill is where the glow shows
+            show = true
+            if g.gauge then g.gauge:SetValue(s) end
+        else
+            show = s ~= nil and s >= 2
+            if g.gauge then g.gauge:SetValue(2) end
+        end
     end
     if show then g:SetGlowColor(ns.HexColor(ns.db.threatColor)) end
     g:SetShown(show)
@@ -1983,7 +2081,7 @@ for unit, b in pairs(ns.units or {}) do
     local isParty = window ~= "unit"
 
     b.dispelGlow = CreateDispelGlow(b, side, window)
-    b.threatGlow = CreateDispelGlow(b, side, window)
+    b.threatGlow = ThreatGlow(b, side, window)
     b.ccWidget = CreateCCWidget(b.health, isParty and 24 or 32)
     b.buffWidgets = CreateBuffWidgets(b.health, side, isParty)
     b.mineWidgets = CreateUnitDebuffs(b.health, side, isParty)
@@ -1993,7 +2091,7 @@ if ns.partyPlayer then
     local b = ns.partyPlayer
     b.auraKeys = PARTY_KEYS
     b.dispelGlow = CreateDispelGlow(b, -1)
-    b.threatGlow = CreateDispelGlow(b, -1)
+    b.threatGlow = ThreatGlow(b, -1)
     b.ccWidget = CreateCCWidget(b.health, 24)
     b.buffWidgets = CreateBuffWidgets(b.health, -1, true)
     b.mineWidgets = CreateUnitDebuffs(b.health, -1, true)
@@ -2003,9 +2101,9 @@ end
 
 -- In a battleground, the raid's cells answer to the Battleground tab.
 local RAID_KEYS = { glow = "raidGlow", threat = "raidThreat", cc = "raidCC", boss = "raidBoss", mine = "raidDebuffs",
-    buffs = "raidBuffs", sweep = "raidSweep" }
+    buffs = "raidBuffs", sweep = "raidSweep", stack = "raidStackAt" }
 local BG_KEYS = { glow = "bgGlow", threat = "bgThreat", cc = "bgCC", mine = "bgDebuffs", buffs = "bgBuffs",
-    sweep = "bgSweep" }
+    sweep = "bgSweep", stack = "bgStackAt" }
 function ns.InBattleground()
     local _, kind = IsInInstance()
     return kind == "pvp"
@@ -2027,7 +2125,7 @@ function ns.AttachAuras(b, kind)
         b.auraKeys = RaidKeys
         b.dispelGlow = CreateDispelGlow(b, 1)
         Over(b.dispelGlow, 3)
-        b.threatGlow = CreateDispelGlow(b, 1)
+        b.threatGlow = ThreatGlow(b, 1)
         Over(b.threatGlow, 3)
         b.ccWidget = CreateCCWidget(b.health, 20)
         Over(b.ccWidget, 4)

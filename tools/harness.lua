@@ -1439,6 +1439,9 @@ function CreateFrame(kind, name, parent, template)
                     function btn:SetIcon(t) self.iconEl = t end
                     function btn:SetDurationCooldown(cd) self.cdEl = cd end
                     function btn:SetApplicationCount(fs) self.countEl = fs end
+                    -- (2026-12-10) the client shows the bar from min stacks on
+                    function btn:SetApplicationBar(bar, o) self.appBar, self.appOpts = bar, o end
+                    function btn:ClearApplicationBar() self.appBar, self.appOpts = nil, nil end
                     function btn:GetIcon() return self.iconEl end
                     function btn:SetSpellName(fs) self.nameEl = fs end
                     function btn:SetDurationBar(bar, o) self.barEl, self.barOpts = bar, o end
@@ -1470,6 +1473,9 @@ function CreateFrame(kind, name, parent, template)
                         if btn.nameEl then btn.nameEl.text = a.name end
                         if btn.countEl then
                             btn.countEl.text = (a.applications or 0) >= 2 and tostring(a.applications) or ""
+                        end
+                        if btn.appBar then
+                            btn.appBar.shown = (a.applications or 0) >= (btn.appOpts.minApplications or 1)
                         end
                         local left = not timeless(a) and math.max(0, a.expirationTime - GetTime()) or nil
                         if btn.barEl then btn.barEl.timer = { left and a.auraInstanceID or "zero" } end
@@ -17909,6 +17915,71 @@ if args[2] == "widgets" or args[3] == "widgets" then
             ns.SetOption("groupRoleOrder", "TANK,HEALER,DAMAGER")
             roles.party1, roles.party2, roles.party3 = nil, nil, nil
             fire("GROUP_ROSTER_UPDATE")
+            -- (2026-12-10, the user's pick from DandersFrames; off by
+            -- default) the healthy veiled: party1 read at full and at 60%,
+            -- then secret (the client's colour off a curve)
+            do
+                local c = ns.units.party1
+                local uh, uhm, uhp = UnitHealth, UnitHealthMax, UnitHealthPercent
+                local hp = 100
+                UnitHealth, UnitHealthMax = function() return hp end, function() return 100 end
+                local function veil(tag)
+                    ns.UpdateGroupCells()
+                    local v = c.healthVeil
+                    local a = v and v.tex.vertex and v.tex.vertex[4]
+                    print("health veil " .. tag, "cell=" .. tostring(c.groupCell),
+                        "shown=" .. tostring(v ~= nil and v.shown),
+                        "alpha=" .. (isSecret(a) and "secret" or tostring(a)),
+                        "over the cell=" .. tostring(v ~= nil and v:GetFrameLevel() > c:GetFrameLevel()))
+                end
+                veil("off, by default")
+                ns.SetOption("groupHealthFade", true)
+                veil("full")
+                hp = 60
+                veil("60%")
+                ns.SetOption("groupHealthFadeAt", 50)
+                veil("60%, from 50%")
+                if modern then
+                    UnitHealth, UnitHealthMax = secret, secret
+                    UnitHealthPercent = function(_, _, curve)
+                        if curve and curve.points then
+                            return { GetRGBA = function() return secret(), secret(), secret(), secret() end }
+                        end
+                        return secret()
+                    end
+                    veil("secret")
+                end
+                ns.SetOption("groupHealthFade", false)
+                ns.SetOption("groupHealthFadeAt", 100)
+                veil("off again")
+                UnitHealth, UnitHealthMax, UnitHealthPercent = uh, uhm, uhp
+            end
+            -- (2026-12-10, the user's pick from PugUnitFrames) a hunter's
+            -- pet's mood on its overhead cell
+            do
+                local pet = ns.overheadCells[1]
+                local gph, cls, ue2 = GetPetHappiness, classOf.player, UnitExists
+                local happy = 1
+                GetPetHappiness = function() return happy end
+                classOf.player = "HUNTER"
+                UnitExists = function(u) return u == "pet" or ue2(u) end
+                local function mood(tag)
+                    pet.Mood()
+                    print("pet mood " .. tag, "shown=" .. tostring(pet.mood.shown),
+                        "coords=" .. table.concat(pet.moodFace.coords or {}, ","),
+                        "art=" .. tostring(pet.moodFace.texture):match("[^\\]+$"))
+                end
+                mood("unhappy")
+                happy = 3
+                mood("happy")
+                ns.SetOption("topPetMood", false)
+                mood("option off")
+                ns.SetOption("topPetMood", true)
+                classOf.player = "MAGE"
+                mood("not a hunter")
+                GetPetHappiness, classOf.player, UnitExists = gph, cls, ue2
+                pet.Mood()
+            end
             UnitExists = ue
             ns.units.party1.inBox = inBox
         end
@@ -27961,6 +28032,69 @@ if dispelPass then
     threatOf = nil
     fire("UNIT_THREAT_SITUATION_UPDATE", "player")
     print("dispel threat gone", "aggro=" .. tostring(b.threatGlow.shown))
+    -- (2026-12-10, the user's pick from PugUnitFrames) in a fight the level
+    -- is secret: the glow shown, its clip the gauge's fill, the gauge the
+    -- client's to fill (handed the secret)
+    do
+        local g = b.threatGlow
+        local function aggro(tag)
+            print("threat gate " .. tag, "aggro=" .. tostring(g.shown),
+                "gauge=" .. (isSecret(g.gauge.value) and "secret" or tostring(g.gauge.value)),
+                "range=" .. tostring(g.gauge.min) .. "-" .. tostring(g.gauge.max),
+                "clip to fill=" .. tostring(select(2, g.clip:GetPoint(2)) == g.gauge:GetStatusBarTexture()),
+                "clips=" .. tostring(g.clip.clipsChildren), "glow in clip=" .. tostring(g:GetParent() == g.clip))
+        end
+        threatOf = 3
+        fire("UNIT_THREAT_SITUATION_UPDATE", "player")
+        aggro("tanking, read")
+        if modern then
+            threatOf = secret()
+            fire("UNIT_THREAT_SITUATION_UPDATE", "player")
+            aggro("secret")
+        end
+        threatOf = 1
+        fire("UNIT_THREAT_SITUATION_UPDATE", "player")
+        aggro("not tanking, read")
+        threatOf = nil
+        fire("UNIT_THREAT_SITUATION_UPDATE", "player")
+    end
+    -- (2026-12-10, the user's pick from CoTankAuras) a debuff of 3 or more
+    -- stacks outlined on a party cell (your own cell in the party): the
+    -- client's container (modern; the classic harness's addon has no aura
+    -- reader, so no row to outline)
+    if modern then
+        local me, stacks = ns.partyPlayer, 2
+        local wasGet = C_UnitAuras.GetAuraDataByIndex
+        C_UnitAuras.GetAuraDataByIndex = function(unit, i, filter)
+            if unit == "player" and filter and filter:find("HARMFUL") and i == 1 then
+                return { auraInstanceID = 701, icon = 136001, isHarmful = true, duration = 0, expirationTime = 0,
+                    name = "Sunder", applications = stacks }
+            end
+        end
+        local function outline(tag)
+            ns.UpdateUnitAuras(me)
+            local w = me.mineWidgets[1]
+            -- (modern: the row is the client's container; its first icon)
+            local live = me.mineWidgets.live and me.mineWidgets.live.groups
+            if live then
+                for _, g in pairs(live) do if g.frames and g.frames[1] then w = g.frames[1] end end
+            end
+            print("stack outline " .. tag, "live=" .. tostring(live ~= nil), "shown=" .. tostring(w.shown),
+                "outline=" .. tostring(w.stackEdge ~= nil and w.stackEdge.shown),
+                "handed=" .. tostring(w.appBar ~= nil and w.appBar == w.stackEdge)
+                    .. (w.appOpts and ("@" .. w.appOpts.minApplications) or ""),
+                "at=" .. ns.AuraStackAt(w), "a buff's at=" .. ns.AuraStackAt(me.buffWidgets[1]))
+        end
+        outline("two stacks")
+        stacks = 3
+        outline("three stacks")
+        stacks = 5
+        ns.SetOption("partyStackAt", 0)
+        outline("five, option 0")
+        ns.SetOption("partyStackAt", ns.OptionBase("partyStackAt"))
+        C_UnitAuras.GetAuraDataByIndex = wasGet
+        ns.UpdateUnitAuras(me)
+    end
     -- in combat the client refuses this addon every aura read (2026-11-13):
     -- the glow is the client's container's, holding the first debuff the
     -- player dispels, its edges painted from the glow's colours

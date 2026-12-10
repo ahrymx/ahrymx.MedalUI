@@ -320,6 +320,7 @@ local DEFAULTS = {
     -- page), shared by every profile
     partyPoint = false, raidPoint = false, bossPoint = false, arenaPoint = false,
     topPet = true,          -- player pet unit frame, its deck under focus and target of target
+    topPetMood = true,      -- (2026-12-10) a hunter's pet's mood on its frame (Forever)
     topFocus = true,        -- focus unit frame on the top deck
     topToT = true,          -- target of target frame on the top deck
     topPetBar = true,       -- pet action bar on the bottom tier
@@ -351,10 +352,14 @@ local DEFAULTS = {
     -- (2026-12-10, the user's) the group frames' members by role, top to
     -- bottom (groups/box.lua ns.GroupRoleOrder): the party's and the raid's
     groupRoleOrder = "TANK,HEALER,DAMAGER",
+    -- (2026-12-10) group cells veiled at or above this health (off by default)
+    groupHealthFade = false, groupHealthFadeAt = 100,
     -- (2026-12-10, the user's: "timer sweep type ... in Unit frames > [its
     -- tab] > Auras ... By default horizontal") each frame set's aura icons'
     -- sweep: "line" (across, going down) or "radial" (console/auras.lua)
     partySweep = "line", raidSweep = "line", bgSweep = "line", bossSweep = "line", arenaSweep = "line",
+    -- (2026-12-10) a debuff's icon outlined from this many stacks (0: never)
+    partyStackAt = 3, raidStackAt = 3, bgStackAt = 3,
     partyPlayer = true, partyRange = 40, partyGlow = true, partyCC = true,
     partyBuffs = true, partyBoss = true, partyThreat = true, partyDebuffs = true,
     raidRange = 40, raidGlow = true, raidCC = true, raidBoss = true, raidThreat = true, raidDebuffs = true,
@@ -584,7 +589,7 @@ local PER_PROFILE = {}
 -- what a profile held)
 local OVERHEAD_KEYS = {
     "overhead", "overheadScale", "overheadX", "overheadY", "overheadAlpha", "overheadFadeIn", "overheadFadeOut",
-    "topPet", "topFocus", "topToT", "topPetBar", "topStances", "topTotems", "overheadFlyoutTips",
+    "topPet", "topPetMood", "topFocus", "topToT", "topPetBar", "topStances", "topTotems", "overheadFlyoutTips",
     "detachPet", "detachFocus", "detachToT", "detachPetX", "detachPetY", "detachFocusX", "detachFocusY",
     "detachToTX", "detachToTY",
 }

@@ -4131,3 +4131,13 @@ L["How the time left sweeps over these frames' aura icons."] = "Как оста�
 -- the empty sound with the sweep (options/pages.lua)
 L["Repeat with the sweep"] = "Повторять со вспышкой"
 L["The empty sound again with each pass of the sweep, until a point comes back. Silent in a fight where the game hides the count."] = "Звук опустошения снова при каждом проходе вспышки, пока не вернётся хотя бы одно деление. В бою, где игра скрывает счёт, — тишина."
+L["%d stacks"] = "%d стаков"
+L["A debuff's icon gets an orange outline once it has this many stacks, in a fight too. 0: never."] = "Значок дебаффа обводится оранжевым, когда у него столько стаков, в бою тоже. 0 — никогда."
+L["A hunter's pet's mood on its frame: green when happy, yellow when content, red when unhappy and close to leaving."] = "Настроение питомца охотника на его рамке: зелёное — доволен, жёлтое — спокоен, красное — недоволен и может уйти."
+L["At 100%, only those at full health are veiled."] = "При 100% затеняются только те, у кого полное здоровье."
+L["Fade the healthy"] = "Затенять здоровых"
+L["From health"] = "От здоровья"
+L["Health fade"] = "Затенение по здоровью"
+L["Outline debuffs at"] = "Обводить дебаффы от"
+L["Party and raid members at or above the health below are veiled, so the hurt stand out. In a fight too."] = "Участники группы и рейда со здоровьем не ниже указанного затеняются, чтобы раненые выделялись. В бою тоже."
+L["Pet's mood"] = "Настроение питомца"

@@ -429,6 +429,36 @@ local function CreateCell(unit, kind, chip)
 end
 
 local petUnit = CreateCell("pet", "unit", "pet")
+
+-- (2026-12-10, the user's pick from PugUnitFrames' Mood.lua) a hunter's
+-- pet's mood on its cell's top right: the game's own face, green happy,
+-- yellow content, red unhappy. Where the game has no mood (retail), none.
+do
+    local mood = CreateFrame("Frame", nil, petUnit)
+    mood:SetSize(14, 14)
+    mood:SetPoint("CENTER", petUnit, "TOPRIGHT", -4, -4)
+    mood:SetFrameLevel(petUnit:GetFrameLevel() + 12)
+    local face = mood:CreateTexture(nil, "OVERLAY")
+    face:SetAllPoints()
+    face:SetTexture("Interface\\PetPaperDollFrame\\UI-PetHappiness")
+    mood:Hide()
+    petUnit.mood, petUnit.moodFace = mood, face
+    -- the game's: 1 unhappy, 2 content, 3 happy, across its strip
+    local CUT = { { 0.375, 0.5625 }, { 0.1875, 0.375 }, { 0, 0.1875 } }
+    local function Mood()
+        local happy = GetPetHappiness and ns.db.topPetMood and UnitExists("pet") and select(2, UnitClass("player"))
+            == "HUNTER" and GetPetHappiness()
+        local cut = type(happy) == "number" and not ns.IsSecret(happy) and CUT[happy]
+        if cut then face:SetTexCoord(cut[1], cut[2], 0, 0.359375) end
+        mood:SetShown(cut and true or false)
+    end
+    petUnit.Mood = Mood
+    ns.On("UNIT_HAPPINESS", function(_, u) if u == "pet" then Mood() end end)
+    ns.On("UNIT_PET", function(_, u) if u == "player" then Mood() end end)
+    ns.On("PET_UI_UPDATE", Mood)
+    ns.On("PLAYER_ENTERING_WORLD", Mood)
+    ns.OnSetting("topPetMood", Mood)
+end
 local focusUnit = CreateCell("focus", "unit", "focus")
 local totUnit = CreateCell("targettarget", "unit", "targettarget")
 

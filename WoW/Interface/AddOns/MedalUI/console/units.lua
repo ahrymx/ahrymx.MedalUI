@@ -114,6 +114,69 @@ local function HealthValue(self, cur, max, pct)
 end
 ns.HealthValue = HealthValue        -- the overhead's undocked cells too (console/overhead.lua)
 
+-- (2026-12-10, the user's pick from DandersFrames' HealthFade.lua; off by
+-- default) a group member's cell veiled while their health is at or above
+-- groupHealthFadeAt percent, so the hurt stand out. The veil is a leaf
+-- texture nothing reads: a secret health reaches it through a colour curve
+-- (UnitHealthPercent), never the cell's alpha, which a secret would poison
+-- for every frame under it (2026-11-15).
+local VEIL = { 0.04, 0.04, 0.05 }
+local VEIL_A = 0.55
+local veilCurves = {}
+local function VeilCurve(at)
+    if veilCurves[at] ~= nil then return veilCurves[at] end
+    local curve = false
+    if UnitHealthPercent and C_CurveUtil and C_CurveUtil.CreateColorCurve and CreateColor then
+        curve = C_CurveUtil.CreateColorCurve()
+        curve:SetType(Enum.LuaCurveType.Linear)
+        local pos = at / 100
+        local clear = CreateColor(VEIL[1], VEIL[2], VEIL[3], 0)
+        local veiled = CreateColor(VEIL[1], VEIL[2], VEIL[3], VEIL_A)
+        curve:AddPoint(0, clear)
+        if pos > 0.001 then curve:AddPoint(math.min(pos, 1) - 0.001, clear) end
+        if pos < 0.999 then curve:AddPoint(pos + 0.001, veiled) end
+        curve:AddPoint(1, veiled)
+    end
+    veilCurves[at] = curve
+    return curve
+end
+local function Veil(self, unit, cur, max, gone)
+    if not self.groupCell then return end
+    local v = self.healthVeil
+    if not ns.db.groupHealthFade or gone then
+        if v then v:Hide() end
+        return
+    end
+    if not v then
+        local f = CreateFrame("Frame", nil, self)
+        f:SetAllPoints(self)
+        f:SetFrameLevel(self:GetFrameLevel() + 12)
+        v = f:CreateTexture(nil, "OVERLAY")
+        v:SetAllPoints(f)
+        v:SetTexture("Interface\\Buttons\\WHITE8X8")
+        self.healthVeil = f
+        f.tex = v
+        v = f
+    end
+    local at = math.max(1, math.min(100, math.floor(tonumber(ns.db.groupHealthFadeAt) or 100)))
+    local a
+    if not ns.IsSecret(cur) and not ns.IsSecret(max) then
+        local whole = (max and max > 0) and cur / max * 100 or 0
+        a = (at >= 100 and cur >= (max or 0) or at < 100 and whole > at) and VEIL_A or 0
+        v.tex:SetVertexColor(VEIL[1], VEIL[2], VEIL[3], a)
+    else
+        local curve = unit and VeilCurve(at)
+        local color = curve and UnitHealthPercent(unit, true, curve)
+        if not color then v:Hide() return end
+        v.tex:SetVertexColor(color:GetRGBA())
+    end
+    v:Show()
+end
+ns.HealthVeil = Veil
+for _, key in ipairs({ "groupHealthFade", "groupHealthFadeAt" }) do
+    ns.OnSetting(key, function() if ns.UpdateGroupCells then ns.UpdateGroupCells() end end)
+end
+
 local function UpdateHealth(self)
     local stub = self.stub
     if stub then
@@ -133,6 +196,7 @@ local function UpdateHealth(self)
         end
         ns.ShowDead(self, isOffline and "offline" or (isDead and "dead"))
         ns.UpdatePrediction(self)
+        Veil(self, nil, stub.health or 0, stub.maxHealth or 1, isOffline or isDead)
         if self.value then
             if isOffline then
                 self.value:SetText(PLAYER_OFFLINE)
@@ -155,6 +219,7 @@ local function UpdateHealth(self)
     self.health:SetValue(cur)
     self.health:SetStatusBarColor(HealthColor(unit))
     ns.UpdatePrediction(self)
+    Veil(self, unit, cur, max, isOffline or isDead)
     if not self.value then return end
     if isOffline then
         self.value:SetText(PLAYER_OFFLINE)
@@ -680,8 +745,11 @@ end
 ns.units = {}
 for _, unit in ipairs({ "player", "target", "party1", "party2", "party3", "party4" }) do
     ns.units[unit] = Spawn(unit)
+    -- (the party's cells are group cells too: the health fade's)
+    if unit:match("^party%d$") then ns.units[unit].groupCell = true end
 end
 ns.partyPlayer = Spawn("player", true)
+ns.partyPlayer.groupCell = true
 
 -- (2026-12-06) a sample target for a tour's step on your target's frame
 -- (options/tutorials.lua), while you have none: a stub as the party's,

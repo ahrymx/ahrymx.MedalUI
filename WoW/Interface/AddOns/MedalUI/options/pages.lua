@@ -421,6 +421,12 @@ end
 local function Slider(key, label, min, max, step, tip, text)
     return { kind = "slider", key = key, label = label, min = min, max = max, step = step, tip = tip, text = text }
 end
+-- (2026-12-10) a debuff outlined from this many stacks, in combat too
+local function StackAt(key)
+    return Slider(key, Tr["Outline debuffs at"], 0, 10, 1,
+        Tr["A debuff's icon gets an orange outline once it has this many stacks, in a fight too. 0: never."],
+        function(v) return v == 0 and Tr["Never"] or string.format(Tr["%d stacks"], v) end)
+end
 
 -- (2026-12-07, the user's: "options for it in ... Long Resource Bar
 -- (sub-section: Class Resource)") the class resource's: buff stacks counted,
@@ -1701,6 +1707,9 @@ function ns.OptionPages()
                             Check("topPet", Tr["Player pet frame"],
                                 Tr["Player pet unit frame, on a tier of its own under the focus and target of "
                                 .. "target frames."]),
+                            Needs("topPet", Check("topPetMood", Tr["Pet's mood"],
+                                Tr["A hunter's pet's mood on its frame: green when happy, yellow when content, red "
+                                .. "when unhappy and close to leaving."])),
                             Check("topFocus", Tr["Focus frame"], Tr["Focus target unit frame on the top tier."]),
                             Check("topToT", Tr["Target of target frame"],
                                 Tr["Target's target unit frame on the top tier."]),
@@ -1773,6 +1782,14 @@ function ns.OptionPages()
                     groups = {
                         Group(Tr["Editor"], Editor(nil, Tr["Edit unit frames"])),
                         Group(Tr["Group order"], RoleOrder()),
+                        -- (2026-12-10, the user's pick from DandersFrames)
+                        Group(Tr["Health fade"],
+                            Check("groupHealthFade", Tr["Fade the healthy"],
+                                Tr["Party and raid members at or above the health below are veiled, so the hurt stand out. "
+                                .. "In a fight too."]),
+                            Needs("groupHealthFade", Slider("groupHealthFadeAt", Tr["From health"], 50, 100, 5,
+                                Tr["At 100%, only those at full health are veiled."],
+                                function(v) return string.format("%d%%", v) end))),
                         Group(Tr["Dead and offline"],
                             Color("deadColor", Tr["Dead frame colour"],
                                 Tr["A dead or offline friend's frame: the player's, the party's and the raid's. "
@@ -1812,7 +1829,7 @@ function ns.OptionPages()
                             Glow("partyGlow"), Threat("partyThreat"), CC("partyCC", "the")))),
                         On("auras", Kept(Tr["Shared"], Group(Tr["Aura rows"],
                             Buffs("partyBuffs"), Debuffs("partyDebuffs"),
-                            BossDebuffs("partyBoss"), SweepChoice("partySweep")))),
+                            BossDebuffs("partyBoss"), SweepChoice("partySweep"), StackAt("partyStackAt")))),
                     },
                 },
                 {
@@ -1824,7 +1841,7 @@ function ns.OptionPages()
                         GroupMinimal(),
                         Group(Tr["Auras"], Glow("raidGlow"), Threat("raidThreat"), CC("raidCC", "a member's"),
                             BossDebuffs("raidBoss"), Buffs("raidBuffs"),
-                            Debuffs("raidDebuffs", true), SweepChoice("raidSweep")),
+                            Debuffs("raidDebuffs", true), SweepChoice("raidSweep"), StackAt("raidStackAt")),
                         Group(Tr["Editor"], Editor("raid")),
                     },
                 },
@@ -1835,7 +1852,8 @@ function ns.OptionPages()
                         Group(Tr["Battleground"], Range("bgRange", "battleground team"),
                             Movers("bgMoverHover", "Raid")),
                         Group(Tr["Auras"], Glow("bgGlow"), Threat("bgThreat"), CC("bgCC", "a member's"),
-                            Buffs("bgBuffs"), Debuffs("bgDebuffs", true), SweepChoice("bgSweep")),
+                            Buffs("bgBuffs"), Debuffs("bgDebuffs", true), SweepChoice("bgSweep"),
+                            StackAt("bgStackAt")),
                         Group(Tr["Editor"], Editor("raid", Tr["Edit the raid frames"])),
                     },
                 },
