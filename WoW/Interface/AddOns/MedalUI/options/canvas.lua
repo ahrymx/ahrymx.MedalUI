@@ -105,8 +105,17 @@ local function Icon(p)
     top:SetFrameLevel(bar:GetFrameLevel() + 1)
     f.timer = UI.Plain(top, 11, { 1, 0.9, 0.2 })
     f.timer:SetPoint("CENTER", 0, 0)
+    -- (2026-12-10, the user's: "also preview stack count texts") a
+    -- previewed aura's stacks, white with an outline as the frames' are
+    f.count = UI.Plain(top, 9, { 1, 1, 1 })
+    local face = f.count:GetFont()
+    f.count:SetFont(face or ns.font, 9, "OUTLINE")
+    f.count:Hide()
     return f
 end
+
+-- The count a previewed icon shows: a few stacks, the k-th of a row its own
+local STACKS = { 3, 2, 5, 4, 2, 3, 6, 2 }
 
 -- A piece's sweep on the copy: its frame set's own (Unit Frames' tabs:
 -- partySweep, raidSweep...), else the shared look's for its piece
@@ -463,6 +472,21 @@ local function Mirror(frame, b, p, k)
                     dst.timer:SetFont(face, size, flags)
                     ns.AuraTimerSpot(dst.timer, dst, spot)
                 end
+                -- its stacks, where and as large as the frame's editor has
+                -- them, off the countdown's place as on the frames
+                local stacked = stub ~= nil and E.PIECES[id].stacked
+                if stacked then
+                    local spot, size = E.StacksOf(frame, id)
+                    local tspot = E.TimerOf(frame, id)
+                    if timed and spot == tspot then
+                        spot = spot == "topright" and "bottomright" or "topright"
+                    end
+                    local face, _, flags = dst.count:GetFont()
+                    dst.count:SetFont(face, size, flags)
+                    ns.AuraTimerSpot(dst.count, dst, spot)
+                    dst.count:SetText(STACKS[pr[4] or 1] or 2)
+                end
+                dst.count:SetShown(stacked or false)
                 dst:SetShown(stub ~= nil or id == chosen or src:IsShown() or real ~= nil)
             end
         end

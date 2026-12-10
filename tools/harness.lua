@@ -21617,6 +21617,28 @@ local function EditorPass()
         swept("party radial")
         ns.SetOption("partySweep", "line")
     end
+    -- (2026-12-10, the user's) previewed auras show their stacks: the
+    -- rows' and the boss debuff's, at their place on the icon; crowd
+    -- control counts none
+    do
+        local was = { buffs = E.preview.buffs, boss = E.preview.boss, mine = E.preview.mine }
+        E.preview.buffs, E.preview.boss, E.preview.mine = true, true, true
+        if E.onPreview then E.onPreview() end
+        local p = cv.proxies[1]
+        local function count(f)
+            if not f then return "-" end
+            local c = f.count
+            local pt = c.points and next(c.points)
+            return tostring(c.shown) .. ":" .. tostring(c.text) .. "@" .. tostring(pt) .. "/"
+                .. tostring(select(2, c:GetFont()))
+        end
+        local buffs = p.pieces.buffs
+        print("  preview stacks", "buffs " .. count(buffs and buffs[1]) .. " " .. count(buffs and buffs[2]),
+            "mine " .. count(p.pieces.mine and p.pieces.mine[1]), "boss " .. count(p.pieces.boss),
+            "cc " .. count(p.pieces.cc))
+        E.preview.buffs, E.preview.boss, E.preview.mine = was.buffs, was.boss, was.mine
+        if E.onPreview then E.onPreview() end
+    end
     chip("Poison")
     chip("threat")
     previews("threat, cc")
