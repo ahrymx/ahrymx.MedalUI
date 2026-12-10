@@ -1242,8 +1242,10 @@ function UI.Order(parent, spec, width)
         r.label:SetWordWrap(false)
         local across = spec.side == "left" and -math.pi / 2 or math.pi / 2
         r.off = OrderKey(r, MEDIA .. "cross", nil, Tr["Off"], function() Off(r.i) end)
-        r.across = OrderKey(r, MEDIA .. "arrow", across, format(Tr["Move to the %s"], spec.across),
-            function() Across(r.i) end)
+        -- (a fixed list has no other: its label would format nothing, which
+        -- the game's format refuses)
+        r.across = OrderKey(r, MEDIA .. "arrow", across,
+            spec.across and format(Tr["Move to the %s"], spec.across) or "", function() Across(r.i) end)
         r.down = OrderKey(r, ns.media .. "strips\\chevron-down", nil, Tr["Move down"], function() Move(r.i, 1) end)
         r.up = OrderKey(r, ns.media .. "strips\\chevron-up", nil, Tr["Move up"], function() Move(r.i, -1) end)
         r.off:SetPoint("RIGHT", 0, 0)
