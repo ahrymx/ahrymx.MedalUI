@@ -390,6 +390,26 @@ local function StripOrder(side)
             if left then ns.SetStripCells(mine, other) else ns.SetStripCells(other, mine) end
         end }
 end
+-- (2026-12-10, the user's: "sort by role (top to bottom). Options: Tanks,
+-- Healers, DPS") the group frames' members by role (groupRoleOrder;
+-- groups/box.lua ns.GroupRoleOrder): the three always there, moved up and down
+local function RoleOrder()
+    local GLYPH = { TANK = "role-tank", HEALER = "role-healer", DAMAGER = "role-damage" }
+    local NAME = { TANK = Tr["Tanks"], HEALER = Tr["Healers"], DAMAGER = Tr["DPS"] }
+    return { kind = "order", fixed = true, label = Tr["Order by role"],
+        tip = Tr["The party's and each raid group's members, top to bottom, by role. Those with no role "
+            .. "come last."],
+        items = function()
+            local out = {}
+            for _, id in ipairs({ "TANK", "HEALER", "DAMAGER" }) do
+                out[#out + 1] = { id = id, label = NAME[id], icon = ns.media .. "strips\\" .. GLYPH[id],
+                    whole = true, tint = ns.gold.light }
+            end
+            return out
+        end,
+        lists = function() return ns.GroupRoleOrder(), {} end,
+        set = function(mine) ns.SetOption("groupRoleOrder", table.concat(mine, ",")) end }
+end
 local function Slider(key, label, min, max, step, tip, text)
     return { kind = "slider", key = key, label = label, min = min, max = max, step = step, tip = tip, text = text }
 end
@@ -1740,6 +1760,7 @@ function ns.OptionPages()
                     intro = Tr["Shared by every profile."],
                     groups = {
                         Group(Tr["Editor"], Editor(nil, Tr["Edit unit frames"])),
+                        Group(Tr["Group order"], RoleOrder()),
                         Group(Tr["Dead and offline"],
                             Color("deadColor", Tr["Dead frame colour"],
                                 Tr["A dead or offline friend's frame: the player's, the party's and the raid's. "

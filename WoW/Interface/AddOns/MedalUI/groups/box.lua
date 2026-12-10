@@ -188,6 +188,28 @@ function ns.GroupBox(name, key, default, hover, minimal)
 end
 
 -- The left of column i, from the box's left.
+-- (2026-12-10, the user's: "sort by role (top to bottom). Options: Tanks,
+-- Healers, DPS") the roles in the player's order (groupRoleOrder), each
+-- once, any missing after; and a role's place in it (none chosen: last)
+local ROLE_IDS = { "TANK", "HEALER", "DAMAGER" }
+function ns.GroupRoleOrder()
+    local out, seen = {}, {}
+    for id in tostring(ns.db.groupRoleOrder or ""):gmatch("[A-Z]+") do
+        for _, r in ipairs(ROLE_IDS) do
+            if r == id and not seen[id] then
+                seen[id] = true
+                out[#out + 1] = id
+            end
+        end
+    end
+    for _, r in ipairs(ROLE_IDS) do if not seen[r] then out[#out + 1] = r end end
+    return out
+end
+function ns.GroupRoleRank(role)
+    for i, r in ipairs(ns.GroupRoleOrder()) do if r == role then return i end end
+    return #ROLE_IDS + 1
+end
+
 function ns.GroupColumnX(i, width)
     return W.edge + W.pad + (i - 1) * (width + W.gap)
 end

@@ -1249,6 +1249,13 @@ function UI.Order(parent, spec, width)
         r.off:SetPoint("RIGHT", 0, 0)
         r.across:SetPoint("RIGHT", r.off, "LEFT", -4, 0)
         r.down:SetPoint("RIGHT", r.across, "LEFT", -4, 0)
+        -- (spec.fixed: every item always there, only their order changes)
+        if spec.fixed then
+            r.off:Hide()
+            r.across:Hide()
+            r.down:ClearAllPoints()
+            r.down:SetPoint("RIGHT", 0, 0)
+        end
         r.up:SetPoint("RIGHT", r.down, "LEFT", -4, 0)
         r.label:SetPoint("RIGHT", r.up, "LEFT", -8, 0)
         r:SetScript("OnEnter", function(self) if self.item then UI.Tip(self, self.item.label, self.item.tip) end end)
@@ -1297,6 +1304,10 @@ function UI.Order(parent, spec, width)
             r.down:Refresh(enabled and i < #mine)
             r.across:Refresh(enabled)
             r.off:Refresh(enabled)
+            r.icon:SetTexCoord(e and e.whole and 0 or 0.08, e and e.whole and 1 or 0.92,
+                e and e.whole and 0 or 0.08, e and e.whole and 1 or 0.92)
+            if e and e.tint then r.icon:SetVertexColor(e.tint[1], e.tint[2], e.tint[3])
+            else r.icon:SetVertexColor(1, 1, 1) end
             r:Show()
             y = y - UI.ORDER_ROW
         end
@@ -1306,7 +1317,7 @@ function UI.Order(parent, spec, width)
         self.none:SetShown(#mine == 0)
         if #mine == 0 then y = y - 20 end
         add:Refresh(enabled)
-        local left = #add.spec.list() > 0
+        local left = not spec.fixed and #add.spec.list() > 0
         add:SetShown(left)
         add.button.value:SetText(Tr["Add..."])
         if left then

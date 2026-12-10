@@ -33,13 +33,39 @@ local function Show()
     ns.OutOfCombat(function() ns.GroupVisibility(box, Conditional()) end)
 end
 
+-- (2026-12-10, the user's) the members' rows by role, in the player's
+-- order (groupRoleOrder; none chosen last), then as the game numbers them.
+-- Sorted out of combat (Resort); a fight keeps the rows it began with.
+local rowOf = { 1, 2, 3, 4 }
+local function Order()
+    local list, rank = {}, {}
+    for i = 1, 4 do
+        local role = UnitGroupRolesAssigned and UnitGroupRolesAssigned("party" .. i)
+        if ns.IsSecret(role) or type(role) ~= "string" then role = "NONE" end
+        rank[i] = ns.GroupRoleRank(role)
+        list[i] = i
+    end
+    -- the ones there first: an empty slot never takes a row above a member
+    local there = {}
+    for i = 1, 4 do there[i] = UnitExists("party" .. i) and 0 or 1 end
+    table.sort(list, function(a, b)
+        if there[a] ~= there[b] then return there[a] < there[b] end
+        if rank[a] ~= rank[b] then return rank[a] < rank[b] end
+        return a < b
+    end)
+    local out = {}
+    for row, i in ipairs(list) do out[i] = row end
+    return out
+end
+ns.PartyRows = function() return rowOf end
+
 -- The skin to the last member shown.
 local function Skin()
     if not ns.units.party1.inBox then return end
     local CELL_W, UNIT_H = ns.CellSize("party")
     local last
     for i = 1, 4 do
-        if ns.units["party" .. i]:IsShown() then last = i end
+        if ns.units["party" .. i]:IsShown() then last = math.max(last or 0, rowOf[i]) end
     end
     -- no party: the box hides; the player's cell alone until it does
     if ns.db.partyPlayer then last = (last or 0) + 1 end
@@ -108,8 +134,9 @@ function ns.LayoutPartyGroup()
             end
         end
         local offset = withPlayer and 1 or 0
+        rowOf = Order()
         for i = 1, 4 do
-            LayCell(ns.units["party" .. i], i + offset, CELL_W, UNIT_H, step)
+            LayCell(ns.units["party" .. i], rowOf[i] + offset, CELL_W, UNIT_H, step)
         end
         Skin()
     end)
@@ -125,6 +152,32 @@ local function Relayout()
 end
 
 ns.OnSetting("partyPlayer", Relayout)
+
+-- the rows sorted again as the party or its roles change, out of combat:
+-- only the cells' places (the rest of LayCell stays as it is)
+local function Resort()
+    if not ns.units.party1.inBox then return end
+    ns.OutOfCombat(function()
+        local rows = Order()
+        local same = true
+        for i = 1, 4 do if rows[i] ~= rowOf[i] then same = false end end
+        if same then return end
+        rowOf = rows
+        local CELL_W = ns.CellSize("party")
+        local step, offset = Step(), ns.db.partyPlayer and 1 or 0
+        for i = 1, 4 do
+            local b = ns.units["party" .. i]
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", box, "TOPLEFT", ns.GroupColumnX(1, CELL_W), ns.GroupRowY(rowOf[i] + offset, step))
+        end
+        Skin()
+    end)
+end
+ns.PartyResort = Resort
+for _, e in ipairs({ "GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED", "ROLE_CHANGED_INFORM", "PLAYER_REGEN_ENABLED" }) do
+    ns.On(e, Resort)
+end
+ns.OnSetting("groupRoleOrder", Resort)
 -- the editor's cell size: the box laid again only when that changed (its
 -- pieces follow the editor at once, in combat too)
 local laidSize

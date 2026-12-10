@@ -17794,6 +17794,42 @@ if args[2] == "widgets" or args[3] == "widgets" then
         roles.raid1 = nil
         fire("ROLE_CHANGED_INFORM", "A")
         roled("raid1's dropped")
+        -- (2026-12-10, the user's) the group frames by role, in the player's
+        -- order: each raid header groups by assigned role (those with none
+        -- last); the party's rows sorted out of combat, the player's first
+        do
+            local function sorted(tag)
+                local h = ns.raidHeaders[1]
+                local rows = ns.PartyRows and ns.PartyRows() or {}
+                local o = {}
+                for i = 1, 4 do
+                    local u = ns.units["party" .. i]
+                    local _, _, _, _, y = u:GetPoint(1)
+                    o[#o + 1] = "party" .. i .. "(" .. tostring(UnitGroupRolesAssigned("party" .. i)) .. ")=row "
+                        .. tostring(rows[i]) .. "@" .. tostring(y)
+                end
+                print("group order " .. tag, "option=" .. tostring(ns.db.groupRoleOrder),
+                    "raid by=" .. tostring(h:GetAttribute("groupBy")) .. " " .. tostring(h:GetAttribute("groupingOrder")),
+                    "header8=" .. tostring(ns.raidHeaders[8]:GetAttribute("groupingOrder")), table.concat(o, " "))
+            end
+            local inBox = ns.units.party1.inBox
+            ns.units.party1.inBox = true
+            local ue = UnitExists
+            UnitExists = function(u) if u:match("^party%d$") then return u ~= "party4" end return ue(u) end
+            roles.party1, roles.party2, roles.party3 = "DAMAGER", "HEALER", "TANK"
+            fire("GROUP_ROSTER_UPDATE")
+            sorted("as it comes")
+            ns.SetOption("groupRoleOrder", "HEALER,TANK,DAMAGER")
+            sorted("healers first")
+            roles.party1 = nil
+            fire("PLAYER_ROLES_ASSIGNED")
+            sorted("party1's role dropped")
+            ns.SetOption("groupRoleOrder", "TANK,HEALER,DAMAGER")
+            roles.party1, roles.party2, roles.party3 = nil, nil, nil
+            fire("GROUP_ROSTER_UPDATE")
+            UnitExists = ue
+            ns.units.party1.inBox = inBox
+        end
         UnitGroupRolesAssigned = ugra
         held.raid1 = { ["HELPFUL|PLAYER"] = { { id = 909, icon = "renew", spellId = 139 } },
             HELPFUL = { { id = 909, icon = "renew", spellId = 139 } } }

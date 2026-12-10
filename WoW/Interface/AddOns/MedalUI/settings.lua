@@ -344,6 +344,9 @@ local DEFAULTS = {
     -- Arena tabs; console/auras.lua), shared by every profile: the party's
     -- range and auras, the raid's out of battlegrounds and in one, the boss
     -- frames' and the arena's
+    -- (2026-12-10, the user's) the group frames' members by role, top to
+    -- bottom (groups/box.lua ns.GroupRoleOrder): the party's and the raid's
+    groupRoleOrder = "TANK,HEALER,DAMAGER",
     partyPlayer = true, partyRange = 40, partyGlow = true, partyCC = true,
     partyBuffs = true, partyBoss = true, partyThreat = true, partyDebuffs = true,
     raidRange = 40, raidGlow = true, raidCC = true, raidBoss = true, raidThreat = true, raidDebuffs = true,

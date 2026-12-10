@@ -70,6 +70,22 @@ for g = 1, 8 do
     headers[g] = h
 end
 ns.raidHeaders = headers
+-- (2026-12-10, the user's) each group's members by role, in the player's
+-- order (groupRoleOrder), those with none last; the header sorts them
+-- itself, a member joining in combat too. Set out of combat.
+local function Sorted()
+    if not UnitGroupRolesAssigned then return end
+    local order = table.concat(ns.GroupRoleOrder(), ",") .. ",NONE"
+    ns.OutOfCombat(function()
+        for _, h in ipairs(headers) do
+            h:SetAttribute("groupBy", "ASSIGNEDROLE")
+            h:SetAttribute("groupingOrder", order)
+        end
+    end)
+end
+Sorted()
+ns.On("PLAYER_LOGIN", Sorted)
+ns.OnSetting("groupRoleOrder", Sorted)
 
 -- The preview's raid: the simulation panel's groups of five (simulate.lua),
 -- plain frames (a header shows only real members), in the Raid set's state.
@@ -160,10 +176,22 @@ local function Update()
     end
     -- out of range shows only while the raid's range fade is on
     local fade = ns.RaidRange() ~= 0
+    -- (the preview's groups sorted by role as the headers sort theirs)
+    local rowOf = {}
+    for first = 1, n, ROWS do
+        local list = {}
+        for i = first, math.min(n, first + ROWS - 1) do list[#list + 1] = i end
+        table.sort(list, function(a, b)
+            local ra, rb = ns.GroupRoleRank(STUBS[a].role), ns.GroupRoleRank(STUBS[b].role)
+            if ra ~= rb then return ra < rb end
+            return a < b
+        end)
+        for k, i in ipairs(list) do rowOf[i] = k end
+    end
     for i = 1, n do
         local b = Preview(i)
         ns.SimApply(b.stub, "raid", i, n)
-        local col, row = math.floor((i - 1) / ROWS) + 1, (i - 1) % ROWS + 1
+        local col, row = math.floor((i - 1) / ROWS) + 1, rowOf[i]
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", box, "TOPLEFT", ns.GroupColumnX(col, CELL_W), ns.GroupRowY(row, CELL_H + W.gap))
         Fit(b, CELL_W, CELL_H)
@@ -198,6 +226,7 @@ local function Update()
     ns.GroupSkin(box, Titles(groups, preview), CELL_W, Height(rows))
 end
 ns.OnGroupUpdate(Update)
+ns.OnSetting("groupRoleOrder", function() if ns.db.simParty then Update() end end)
 -- the preview's out-of-range cells fade by the range that counts
 for _, key in ipairs({ "raidRange", "bgRange" }) do
     ns.OnSetting(key, function() if ns.db.simParty then Update() end end)
