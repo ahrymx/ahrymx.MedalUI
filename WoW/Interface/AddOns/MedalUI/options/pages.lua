@@ -530,9 +530,9 @@ local function ClassResource()
         { kind = "tab", title = Tr["Class resource"],
             tip = Tr["While the row shows your class resource (Shows above)."] },
         -- (2026-12-07, the user's) bars/spare.lua's Instanced
-        Check("barKeepInInstance", Tr["Keep it in instances"],
-            Tr["In a dungeon, raid, battleground or arena your class resource stays on the row out of combat "
-                .. "too, instead of the spare row's food, flights and the rest."]),
+        Check("barKeepInInstance", Tr["Prioritise resource in instances"],
+            Tr["In instances your class resource stays on the row out of combat too, except while you eat "
+                .. "or drink."]),
         -- (2026-12-10, the user's pick B of /workspace/resource-empty-mockup.gif)
         Check("barEmptySweep", Tr["Sweep when empty"], Tr["While the class resource is at 0, a soft light "
             .. "sweeps along the empty row, in its colour."]),

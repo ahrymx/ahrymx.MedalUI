@@ -4042,10 +4042,10 @@ L["The buffs whose stacks count as your class resource, ticked for each talent g
     .. "Your own buffs come first when ticked. Kept for this character."] =
     "Баффы, чьи стаки считаются ресурсом класса, отмеченные для каждого набора талантов (или "
     .. "специализации). Свои баффы, если отмечены, идут первыми. Хранится для этого персонажа."
-L["Keep it in instances"] = "Оставлять в подземельях"
-L["In a dungeon, raid, battleground or arena your class resource stays on the row out of combat "
-    .. "too, instead of the spare row's food, flights and the rest."] = "В подземелье, рейде, на поле боя или "
-    .. "арене ресурс класса остаётся на полосе и вне боя, а не уступает её еде, полётам и прочему с запасной полосы."
+L["Prioritise resource in instances"] = "Ресурс важнее в подземельях"
+L["In instances your class resource stays on the row out of combat too, except while you eat "
+    .. "or drink."] = "В подземельях ресурс класса остаётся на полосе и вне боя, кроме как пока вы едите "
+    .. "или пьёте."
 -- the player's own buffs: added on the Cooldown Manager's Resource bar tray
 -- (options/pages.lua, cooldowns/stacktray.lua)
 L["Your own buffs"] = "Свои баффы"

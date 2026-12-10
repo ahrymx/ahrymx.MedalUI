@@ -8943,6 +8943,9 @@ if barPass then
                 kind = "party"
                 only("quest", thing)
                 spare("instance: in a dungeon")
+                -- (2026-12-10, the user's) eating and drinking still take it
+                only("food", function() return { label = "Drink", right = "0:18", value = 0.5, color = { 1, 1, 1 } } end)
+                spare("instance: in a dungeon, drinking")
                 kind = "raid"
                 page.settings.barKeepInInstance:Set(false)
                 only("quest", thing)

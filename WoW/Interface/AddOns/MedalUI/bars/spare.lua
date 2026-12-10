@@ -322,13 +322,19 @@ local function Instanced()
     return inside == true and kind ~= "none"
 end
 -- whether the row's own has something to say (then it keeps the row): the
--- class resource out of combat too while Instanced
+-- class resource out of combat too while Instanced. Its second answer: it
+-- is kept only by Instanced, so eating and drinking still take the row
+-- (2026-12-10, the user's: "make drinking/eating appear even with 'keep it
+-- in instances' enabled")
 local function Busy()
     local power = ns.barPower
     if power and power.vigor then return true end
     local row = ns.LowRow and ns.LowRow() or "resource"
     local resource = row == "resource" and power ~= nil and power.Count ~= nil and power.Count() > 0
-    if not Fighting() then return resource and Instanced() end
+    if not Fighting() then
+        local held = resource and Instanced()
+        return held, held
+    end
     if row == "resource" then return resource end
     if row == "swing" then return true end
     local max = UnitPowerMax("player", MANA)
@@ -372,9 +378,10 @@ function ns.BuildSpare(tray)
     local watcher
     local function Draw()
         local thing, key
-        if not Busy() then
+        local busy, instanced = Busy()
+        if not busy or instanced then
             for _, k in ipairs(ORDER) do
-                if ns.db[KEYS[k]] ~= false then
+                if ns.db[KEYS[k]] ~= false and (not busy or k == "food") then
                     thing = Things[k]()
                     if thing then
                         key = k
