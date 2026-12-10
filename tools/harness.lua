@@ -1421,7 +1421,11 @@ function CreateFrame(kind, name, parent, template)
                         table.sort(all, function(x, y) if reverse then return before(y, x) end return before(x, y) end)
                     end
                     for _, a in ipairs(all) do
-                        if #got < g.max and not (g.cand and g.cand.maxDuration and timeless(a)) then
+                        -- (isBossOrRoleAura: the debuffs the game calls a
+                        -- boss's or the unit's role's, 2026-12-10)
+                        local wantBoss = g.cand and g.cand.isBossOrRoleAura
+                        if #got < g.max and not (g.cand and g.cand.maxDuration and timeless(a))
+                            and not (wantBoss and not (a.isBossAura or a.isRoleAura)) then
                             got[#got + 1] = a
                         end
                     end
@@ -17809,6 +17813,65 @@ if args[2] == "widgets" or args[3] == "widgets" then
         roles.raid1 = nil
         fire("ROLE_CHANGED_INFORM", "A")
         roled("raid1's dropped")
+        -- (2026-12-10, the user's: no boss aura on the tanks in a fight)
+        -- where this addon's reads are refused, the boss icon is the
+        -- client's container, one icon, the boss's or role's debuffs
+        -- (isBossOrRoleAura); with none to be had, what showed is held
+        do
+            local cell = ns.units.party1
+            local wasExists, wasRead, wasBoss = UnitExists, C_UnitAuras.GetAuraDataByIndex, ns.db.partyBoss
+            ns.db.partyBoss = true
+            UnitExists = function(u) return u == "party1" or wasExists(u) end
+            local blind, auras = false, {}
+            C_UnitAuras.GetAuraDataByIndex = function(u, i, filter)
+                if u ~= "party1" then return wasRead(u, i, filter) end
+                -- (the client's container reads; this addon is refused)
+                if blind and not harnessAuraSecure then error("Auras cannot be accessed when secret") end
+                return filter == "HARMFUL" and auras[i] or nil
+            end
+            local bd = cell.bossDebuff
+            local function boss(tag)
+                ns.UpdateUnitAuras(cell, true)
+                local c, shown = nil, "-"
+                for _, x in pairs(bd.liveBossAt or {}) do if x then c = x end end
+                if c then
+                    local g = c.groups.boss
+                    local f = g and g.frames[1]
+                    shown = tostring(c.shown ~= false and c:IsShown()) .. " cand=" .. tostring(g and g.cand
+                        and g.cand.isBossOrRoleAura) .. " max=" .. tostring(g and g.max) .. " aura="
+                        .. tostring(f and f.shown and f.aura and f.aura.name)
+                end
+                print("boss aura " .. tag, "own=" .. tostring(bd.shown ~= false and bd:IsShown()),
+                    "held=" .. tostring(bd.held), "icon=" .. tostring(bd.icon.texture), "client's=" .. shown)
+            end
+            auras[1] = { auraInstanceID = 91, name = "Sated", icon = "sated", duration = 600,
+                expirationTime = GetTime() + 500 }
+            auras[2] = { auraInstanceID = 90, name = "Mangle", icon = "mangle", isBossAura = true, applications = 2,
+                duration = 30, expirationTime = GetTime() + 20 }
+            boss("seen")
+            blind = true
+            boss("in the fight")
+            auras[2] = nil
+            boss("fight, gone")
+            auras[2] = { auraInstanceID = 92, name = "Overpower", icon = "overpower", isRoleAura = true,
+                duration = 10, expirationTime = GetTime() + 8 }
+            boss("fight, a role's")
+            -- where the client's container is refused: the last seen held
+            auras[2] = { auraInstanceID = 90, name = "Mangle", icon = "mangle", isBossAura = true, applications = 2,
+                duration = 30, expirationTime = GetTime() + 20 }
+            blind = false
+            local had = bd.liveBossAt
+            bd.liveBossAt = { [math.floor(bd:GetWidth() + 0.5)] = false }
+            boss("no container, seen")
+            blind = true
+            boss("no container, fight")
+            bd.expires = GetTime() - 1
+            boss("no container, its time up")
+            bd.liveBossAt = had
+            UnitExists, C_UnitAuras.GetAuraDataByIndex, ns.db.partyBoss = wasExists, wasRead, wasBoss
+            blind = false
+            ns.UpdateUnitAuras(cell, true)
+        end
         -- (2026-12-10, the user's) the group frames by role, in the player's
         -- order: each raid header groups by assigned role (those with none
         -- last); the party's rows sorted out of combat, the player's first

@@ -1248,6 +1248,82 @@ end
 -- A real unit's row: its container, shown (on) with the auras of filter,
 -- at most max, the timeless left out (timeless). false where the row has
 -- no container, so reads them itself.
+-- (2026-12-10, the user's: the boss's debuff on the tanks, in a fight) the
+-- boss aura where this addon may not read: one icon on the client's
+-- container, the debuffs the game calls a boss's or the unit's role's
+-- (isBossOrRoleAura: DandersFrames' and CoTankAuras' way, the game testing
+-- each). Made out of combat only, a container a size (its icons keep the
+-- size they are made at); refused, said once, and the last seen held instead.
+local BOSS_CANDIDATES = { isBossOrRoleAura = true }
+local bossRefusalSaid = false
+local function LiveBoss(w)
+    local size = math.floor((w:GetWidth() or 20) + 0.5)
+    w.liveBossAt = w.liveBossAt or {}
+    local c = w.liveBossAt[size]
+    if c ~= nil then return c end
+    if InCombatLockdown() then return nil end
+    local ok, made = pcall(CreateFrame, "AuraContainer", nil, w:GetParent(), LIVE)
+    if not ok or not made then
+        w.liveBossAt[size] = false
+        return false
+    end
+    c = made
+    c:SetFrameLevel(w:GetFrameLevel())
+    c:SetPoint("TOPLEFT", w, "TOPLEFT", 0, 0)
+    if c.SetFlowLayoutAnchorPoint then c:SetFlowLayoutAnchorPoint("TOPLEFT") end
+    local added, err = pcall(c.AddAuraGroup, c, "boss", "HARMFUL", {
+        maxFrameCount = 1,
+        candidateFilters = BOSS_CANDIDATES,
+        layout = { elementWidth = size, elementHeight = size },
+        initializeFrame = function(btn)
+            btn:SetSize(size, size)
+            local rim = btn:CreateTexture(nil, "BACKGROUND")
+            rim:SetAllPoints()
+            rim:SetColorTexture(0.90, 0.15, 0.15, 1)
+            local ink = btn:CreateTexture(nil, "BACKGROUND", nil, 1)
+            ink:SetPoint("TOPLEFT", 1, -1)
+            ink:SetPoint("BOTTOMRIGHT", -1, 1)
+            ink:SetColorTexture(unpack(ns.colors.ink))
+            local icon = btn:CreateTexture(nil, "ARTWORK")
+            icon:SetPoint("TOPLEFT", 1.5, -1.5)
+            icon:SetPoint("BOTTOMRIGHT", -1.5, 1.5)
+            icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            btn:SetIcon(icon)
+            local cd = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate")
+            cd:SetAllPoints(icon)
+            if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(true) end
+            btn:SetDurationCooldown(cd)
+            local count = ns.Text(btn, 10)
+            count:SetTextColor(1, 1, 1)
+            btn:SetApplicationCount(count)
+            -- its look as the boss icon's, placed as the frame's editor has it
+            btn.live, btn.cooldown, btn.count, btn.lookRow = true, cd, count, w
+            btn.timer = ns.Text(cd, 10)
+            StyleIcon(btn, "boss")
+        end,
+    })
+    c:Hide()
+    if not added then
+        w.liveBossAt[size] = false
+        if not bossRefusalSaid then
+            bossRefusalSaid = true
+            print("|cffe0b84aMedalUI|r the game refused the boss-aura filter (" .. tostring(err)
+                .. "); boss auras show from out of combat only.")
+        end
+        return false
+    end
+    w.liveBossAt[size] = c
+    w.liveBossState = {}
+    return c
+end
+
+-- The boss icon's containers all hidden, or all but c.
+local function HideLiveBoss(w, c)
+    for _, other in pairs(w and w.liveBossAt or {}) do
+        if other and other ~= c then other:Hide() end
+    end
+end
+
 local function Live(b, row, on, filter, max, timeless)
     -- (2026-11-22) the player's buffs cancel on a right click (the
     -- Player · Target buffs' Right-click to cancel): a row whose frame is
@@ -1690,21 +1766,54 @@ local function ScanUnitAuras(b)
     end
 
     -- 4. Boss Debuffs (shares the center threat slot with CC; P0 is CC, P1 is Boss Debuff)
-    local bossAura, bossIndex = nil, nil
+    local bossAura, bossIndex, bossBlind = nil, nil, false
     if b.bossDebuff and Shows(b, "boss") and not ccAura and Auras and Auras.GetAuraDataByIndex then
         local i = 1
         while true do
-            local aura = Read(unit, i, "HARMFUL")
+            local ok, aura = pcall(Auras.GetAuraDataByIndex, unit, i, "HARMFUL")
+            if not ok or ns.IsSecret(aura) then
+                refused, bossBlind = true, true
+                break
+            end
             if not aura then break end
-            if not ns.IsSecret(aura.isBossAura) and aura.isBossAura then
+            if ns.IsSecret(aura.isBossAura) then bossBlind = true
+            elseif aura.isBossAura then
                 bossAura, bossIndex = aura, i
                 break
             end
             i = i + 1
         end
     end
-    if b.bossDebuff then
-        if bossAura and not ccAura then
+    -- (made while it can be, out of combat; shown where the reads failed)
+    local liveBoss = b.bossDebuff and Shows(b, "boss") and LiveBoss(b.bossDebuff) or nil
+    if liveBoss and bossBlind and not ccAura then
+        -- the client's: it reads what this addon may not
+        b.bossDebuff.held = nil
+        b.bossDebuff:Hide()
+        HideLiveBoss(b.bossDebuff, liveBoss)
+        local st = b.bossDebuff.liveBossState
+        if st[liveBoss] ~= unit then
+            liveBoss:SetUnit(unit)
+            st[liveBoss] = unit
+        end
+        liveBoss:UpdateAllAuras()
+        liveBoss:Show()
+    elseif b.bossDebuff then
+        HideLiveBoss(b.bossDebuff)
+    end
+    if b.bossDebuff and liveBoss and bossBlind and not ccAura then
+        -- (shown by the client's above)
+    elseif b.bossDebuff then
+        -- (2026-12-10, the user's: no boss debuff on the tanks in a fight)
+        -- where the client's container could not be had: what showed stays
+        -- through the refused reads, till its time is up (its expiry, when
+        -- known) or the fight ends (PLAYER_REGEN_ENABLED scans again)
+        local held = bossBlind and not bossAura and not ccAura and b.bossDebuff:IsShown()
+            and not (b.bossDebuff.expires and b.bossDebuff.expires <= GetTime())
+        if held then
+            b.bossDebuff.held = true
+        elseif bossAura and not ccAura then
+            b.bossDebuff.held = nil
             Holds(b.bossDebuff, unit, bossAura, "HARMFUL", bossIndex)
             b.bossDebuff.icon:SetTexture(bossAura.icon)
             b.bossDebuff.stubText = nil
@@ -1720,6 +1829,7 @@ local function ScanUnitAuras(b)
             end
             b.bossDebuff:Show()
         else
+            b.bossDebuff.held = nil
             b.bossDebuff:Hide()
         end
     end
@@ -1775,7 +1885,10 @@ local function HideAuras(b)
     Tint(b, nil)
     if b.threatGlow then b.threatGlow:Hide() end
     if b.ccWidget then b.ccWidget:Hide() end
-    if b.bossDebuff then b.bossDebuff:Hide() end
+    if b.bossDebuff then
+        b.bossDebuff:Hide()
+        HideLiveBoss(b.bossDebuff)
+    end
     for _, btn in ipairs(b.buffWidgets or {}) do btn:Hide() end
     for _, btn in ipairs(b.mineWidgets or {}) do btn:Hide() end
     HideLive(b)
