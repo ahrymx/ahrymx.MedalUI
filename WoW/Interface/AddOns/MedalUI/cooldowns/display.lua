@@ -566,23 +566,17 @@ local function DressIcon(item, key)
             if not Opt(key, "Tips") or Claimed(self) then tip:Hide() return end
             -- (2026-12-06, the user's: hidden icons "have their tooltips appear
             -- when I mouseover them") put out of sight by Only while cooling
-            -- down: none. In combat whether it cools is a secret: the tooltip
-            -- faded by it, as the icon is (whole again on leaving)
+            -- down: none. In combat whether it cools is a secret, and then
+            -- none at all (the user's call, 2026-12-11).
+            -- (2026-12-11) never SetAlphaFromBoolean on the tooltip: a
+            -- secret alpha sticks to GameTooltip, SetAlpha(1) does not clear
+            -- it, and every tooltip after drew undressed, its comparison
+            -- adrift, until a reload (found with /mdltip trace: "alpha secret")
             if not d.only then return end
             local cooling = d.cooling
             if cooling == nil then cooling = false end
             -- (a secret boolean's type is "boolean" too: asked first)
-            if not ns.IsSecret(cooling) then
-                if not cooling then tip:Hide() end
-            elseif tip.SetAlphaFromBoolean and pcall(tip.SetAlphaFromBoolean, tip, cooling, 1, 0) then
-                d.tipFaded = true
-            end
-        end)
-        item:HookScript("OnLeave", function()
-            if d.tipFaded then
-                d.tipFaded = nil
-                if GameTooltip then GameTooltip:SetAlpha(1) end
-            end
+            if ns.IsSecret(cooling) or not cooling then tip:Hide() end
         end)
         -- a buff coming or going: the others close ranks
         local function Moved() if Opt(key, "Gaps") then Arrange(key) end end

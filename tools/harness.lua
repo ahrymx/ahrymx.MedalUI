@@ -40830,7 +40830,7 @@ if cdmPass then (function()
         -- (2026-12-06, the user's: hidden icons "have their tooltips appear
         -- when I mouseover them") the pointer on one: the game's tooltip
         -- shown, then ours on it: gone while it is out of sight, kept while
-        -- it cools; in combat faded by the secret, whole again on leaving
+        -- it cools; in combat (the secret) none, and never a secret alpha on it
         local function hover(tag)
             GameTooltip:SetOwner(e1, "ANCHOR_RIGHT")
             GameTooltip:Show()
