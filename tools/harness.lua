@@ -23938,6 +23938,26 @@ if lightPass then
         "bar7Slot1=" .. tostring(ns.bar7Buttons[1].action),
         "bar7Slot10=" .. tostring(ns.bar7Buttons[10].action),
         "stateDriver=" .. tostring(ns.bar7Frame.stateDrivers and ns.bar7Frame.stateDrivers.page))
+    -- (2026-12-11) the lower row 14 tall, its words 12
+    print("low row", "window=" .. table.concat(ns.barLow, ","),
+        "cast=" .. tostring(ns.barCast and ns.barCast.name.madeSize),
+        "spare=" .. tostring(ns.barSpare and ns.barSpare.clock.madeSize),
+        "hybrid=" .. tostring(ns.barArt.hybridHeight) .. "/" .. tostring(ns.barArt.hybridTexHeight))
+    -- (2026-12-11, pick A) lacquered: its fill, the spent part's ghost in
+    -- its colour, the glow, the words outlined over it, the points too
+    ;(function()
+        local sp = ns.barSpare
+        local L = sp and sp.lacquer
+        sp:SetStatusBarColor(0.5, 0.3, 0.8)
+        local gv, wv = L and L.ghost.vertex or {}, L and L.glow.vertex or {}
+        local _, _, flags = sp.clock:GetFont()
+        print("low row lacquer", "spare=" .. tostring(L ~= nil),
+            string.format("ghost=%.2f,%.2f,%.2f glow=%.2f,%.2f,%.2f@%.2f", gv[1] or -1, gv[2] or -1, gv[3] or -1,
+                wv[1] or -1, wv[2] or -1, wv[3] or -1, wv[4] or -1),
+            "words over=" .. tostring(sp.clock:GetParent() == sp.words), "outline=" .. tostring(flags),
+            "cast=" .. tostring(ns.barCast.lacquer ~= nil) .. " spark=" .. tostring(ns.barCast.lacquer.spark ~= nil),
+            "point sheen=" .. tostring(ns.barPower.segments[1].sheen ~= nil))
+    end)()
     -- (2026-12-01) in the corner from the load
     print("minimap at load", "corner=" .. tostring(Minimap.points.CENTER[1] == _G.MedalUIMinimapBezel))
     print("bar7 buttons", ns.bar7Buttons[1]:GetName(), "parent=" .. tostring(ns.bar7Buttons[1].parent == ns.bar7Frame),

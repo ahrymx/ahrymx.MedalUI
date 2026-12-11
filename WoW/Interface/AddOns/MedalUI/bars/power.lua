@@ -912,9 +912,18 @@ function ns.BuildPower(tray)
     strip.under = under
 
     local c = p and p[3] or mine[1] and mine[1].color or VIGOR_COLOR
+    -- (2026-12-11, the user's pick A of /workspace/lowrow-mockup.png) each
+    -- point lacquered as the row's fills are (core.lua's ns.Lacquer): lit at
+    -- its top, deep at its foot, a 1 px light along its top
     local function Segment(parent)
         local bar = CreateFrame("StatusBar", nil, parent)
-        bar:SetStatusBarTexture(ns.bar)
+        bar:SetStatusBarTexture(ns.media .. "bar-lacquer")
+        local sheen = bar:CreateTexture(nil, "ARTWORK", nil, 2)
+        sheen:SetColorTexture(1, 1, 1, 0.35)
+        sheen:SetHeight(1)
+        sheen:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, -1)
+        sheen:SetPoint("TOPRIGHT", bar:GetStatusBarTexture(), "TOPRIGHT", 0, -1)
+        bar.sheen = sheen
         local back = bar:CreateTexture(nil, "BACKGROUND")
         back:SetAllPoints()
         bar.back = back

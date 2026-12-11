@@ -612,6 +612,89 @@ end
 function ns.Tick(color, size) return Mark("tick", color, size) end
 function ns.Cross(color, size) return Mark("cross", color, size) end
 
+-- (2026-12-11, the user's pick A of /workspace/lowrow-mockup.png) the lower
+-- row lacquered: a fill lit at its top and deep at its foot (bar-lacquer),
+-- a 1 px light along its top, the spent part a faint ghost of its colour
+-- over the ink, and at the fill's edge a soft glow in its colour (with a
+-- bright line, spark). The ghost and the glow follow SetStatusBarColor.
+-- Unbound's vial puts it away (bars/free.lua: ns.Unlacquer).
+local LACQUER = ns.media .. "bar-lacquer"
+local LACQUER_GLOW = ns.media .. "character\\glow"
+local GHOST, GLOW_A = 0.22, 0.55
+function ns.Lacquer(bar, spark)
+    if bar.lacquer then return bar.lacquer end
+    local L = {}
+    bar.lacquer = L
+    bar:SetStatusBarTexture(LACQUER)
+    local fill = bar:GetStatusBarTexture()
+    -- the spent part: the colour, faint, over the ink
+    L.ghost = bar:CreateTexture(nil, "BACKGROUND", nil, 1)
+    L.ghost:SetAllPoints()
+    L.ghost:SetTexture(LACQUER)
+    -- the lit top
+    L.sheen = bar:CreateTexture(nil, "ARTWORK", nil, 2)
+    L.sheen:SetColorTexture(1, 1, 1, 0.35)
+    L.sheen:SetHeight(1)
+    L.sheen:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, -1)
+    L.sheen:SetPoint("TOPRIGHT", fill, "TOPRIGHT", 0, -1)
+    -- the edge's glow, kept inside the row
+    local clip = CreateFrame("Frame", nil, bar)
+    clip:SetAllPoints()
+    clip:SetClipsChildren(true)
+    clip:SetFrameLevel(bar:GetFrameLevel())
+    local over = CreateFrame("Frame", nil, clip)
+    over:SetAllPoints()
+    L.clip = clip
+    L.glow = over:CreateTexture(nil, "OVERLAY")
+    L.glow:SetTexture(LACQUER_GLOW)
+    L.glow:SetBlendMode("ADD")
+    L.glow:SetPoint("TOP", fill, "TOPRIGHT", 0, 4)
+    L.glow:SetPoint("BOTTOM", fill, "BOTTOMRIGHT", 0, -4)
+    L.glow:SetWidth(22)
+    if spark then
+        L.spark = over:CreateTexture(nil, "OVERLAY", nil, 1)
+        L.spark:SetColorTexture(1, 0.98, 0.92, 0.85)
+        L.spark:SetWidth(1)
+        L.spark:SetPoint("TOP", fill, "TOPRIGHT", 0, -1)
+        L.spark:SetPoint("BOTTOM", fill, "BOTTOMRIGHT", 0, 1)
+    end
+    local function Tint(_, r, g, b)
+        if type(r) ~= "number" or ns.IsSecret(r) then return end
+        L.ghost:SetVertexColor(r * GHOST, g * GHOST, b * GHOST, 1)
+        L.glow:SetVertexColor(math.min(1, r * 1.4), math.min(1, g * 1.4), math.min(1, b * 1.4), GLOW_A)
+    end
+    hooksecurefunc(bar, "SetStatusBarColor", Tint)
+    if bar.GetStatusBarColor then Tint(nil, bar:GetStatusBarColor()) end
+    return L
+end
+-- put away (Unbound's vial draws its own)
+function ns.Unlacquer(bar)
+    local L = bar.lacquer
+    if not L then return end
+    L.ghost:Hide()
+    L.sheen:Hide()
+    L.clip:Hide()
+end
+-- the row's words on a layer of their own over the glow (a bar's own
+-- regions would sit under its child frames)
+function ns.Words(bar)
+    if bar.words then return bar.words end
+    local words = CreateFrame("Frame", nil, bar)
+    words:SetAllPoints()
+    words:SetFrameLevel(bar:GetFrameLevel() + 2)
+    bar.words = words
+    return words
+end
+-- the row's words outlined, as the lacquered row's are
+function ns.Outlined(fs)
+    local path, size = fs:GetFont()
+    fs:SetFont(path or ns.font, (size and size > 0) and size or fs.madeSize or 10, "OUTLINE")
+    return fs
+end
+
+-- the lower row's words (the cast, the class resource's spare row): the
+-- profile's lowFont (the Reticule's 12, 2026-12-11), else 10
+function ns.LowFont() return ns.barArt and tonumber(ns.barArt.lowFont) or 10 end
 function ns.Text(parent, size)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     fs:SetFont(ns.font, size, "")

@@ -131,7 +131,11 @@ BAR1_SLOTS_W = 12 * BAR_BTN + 11 * BAR_GAP          # 393
 BAR1_TOP_W = BAR1_SLOTS_W + 2 * END_PANEL_W + 11    # 468 (even)
 BAR1_TOP_PAD = 4
 BAR1_MID_GAP = 3
-HYBRID_H = 10                                       # trapezoid hybrid castbar / class power row
+# (2026-12-11, the user's: "The text on the long resource bar is a little
+# too small. Make the long resource bar taller on the reticule profile")
+# 10 -> 14, its text 10 -> 12 (LOW_FONT); Bar 1's plate 4 taller with it
+HYBRID_H = 14                                       # trapezoid hybrid castbar / class power row
+LOW_FONT = 12                                       # the row's words (bars/cast.lua, spare.lua, lowrow.lua)
 BAR1_BOT_PAD = 2
 BAR1_H = BAR1_TOP_PAD + BAR_BTN + BAR1_MID_GAP + HYBRID_H + BAR1_BOT_PAD  # 49
 SLOPE_ANGLE = 70
@@ -420,14 +424,14 @@ def render_bar1_piece(bg_only=False):
 def render_hybrid_piece(bg_only=False):
     """Render the 504x14 standalone trapezoid hybrid castbar/power bezel (/-------------\\)
     so it can stand alone atop the console when Action Bar 1 is hidden."""
-    bw, bh = BAR1_W, 14
+    bw, bh = BAR1_W, HYBRID_H + 4
     cx = bw / 2
     hyb_tl_x = cx - HYBRID_TOP_W / 2                   # 26.0
     hyb_tr_x = cx + HYBRID_TOP_W / 2                   # 478.0
     hyb_bl_x = hyb_tl_x - HYBRID_DX                    # 22.36
     hyb_br_x = hyb_tr_x + HYBRID_DX                    # 481.64
     hyb_top_y = 2.0                                    # matches y=37 in 49px plate (37 - 35 = 2)
-    hyb_bot_y = 12.0                                   # matches y=47 in 49px plate (47 - 35 = 12)
+    hyb_bot_y = hyb_top_y + HYBRID_H                   # the plate's row, its top 2 in
     hyb_poly = f"{hyb_tl_x:.1f},{hyb_top_y:.1f} {hyb_tr_x:.1f},{hyb_top_y:.1f} {hyb_br_x:.1f},{hyb_bot_y:.1f} {hyb_bl_x:.1f},{hyb_bot_y:.1f}"
 
     out_tl_x = hyb_tl_x - 1.5
@@ -667,7 +671,8 @@ ns.lightProfile = {{
         bgFile = "actionbar-light-bg",
         hybridFile = "hybrid-light",
         hybridBgFile = "hybrid-light-bg",
-        hybridHeight = 14, hybridTexHeight = {hyb_h_tex},
+        hybridHeight = {HYBRID_H + 4}, hybridTexHeight = {hyb_h_tex},
+        lowFont = {LOW_FONT},
         wingFile = "bar-wing-light",
         wingWidth = {WING_W}, wingHeight = {BAR23_H}, wingTexWidth = {ww_tex}, wingTexHeight = {wh_tex},
         wingBoxes = {{

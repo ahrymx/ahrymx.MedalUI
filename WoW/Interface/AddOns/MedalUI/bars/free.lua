@@ -429,6 +429,7 @@ local function Dress(shape)
     end
     local function Liquid(bar)
         if not Once(bar) then return end
+        ns.Unlacquer(bar)
         bar:SetStatusBarTexture(LIQUID)
         if bar.ink then
             bar.ink:SetTexture(LIQUID)
@@ -444,9 +445,16 @@ local function Dress(shape)
             power.ink:SetTexture(LIQUID)
             power.ink:SetVertexColor(VIAL.empty[1], VIAL.empty[2], VIAL.empty[3], 1)
         end
-        for _, seg in ipairs(power.segments or {}) do seg:SetStatusBarTexture(LIQUID) end
-        for _, seg in ipairs(power.tinted or {}) do seg:SetStatusBarTexture(LIQUID) end
-        for _, seg in ipairs(power.swung or {}) do seg:SetStatusBarTexture(LIQUID) end
+        for _, seg in ipairs(power.segments or {}) do
+            seg:SetStatusBarTexture(LIQUID)
+            if seg.sheen then seg.sheen:Hide() end
+        end
+        for _, list in ipairs({ power.tinted or {}, power.swung or {} }) do
+            for _, seg in ipairs(list) do
+                seg:SetStatusBarTexture(LIQUID)
+                if seg.sheen then seg.sheen:Hide() end
+            end
+        end
         -- (2026-12-07, the user's pick C of /workspace/resource-palette-sheet.png)
         -- while the row shows the class resource's points, the glass over
         -- it with a third of its shine: the full one greyed their colour

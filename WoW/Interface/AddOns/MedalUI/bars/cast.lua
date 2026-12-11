@@ -18,6 +18,7 @@ function ns.BuildCast(tray)
     local ink = bar:CreateTexture(nil, "BACKGROUND")
     ink:SetAllPoints()
     ink:SetColorTexture(unpack(ns.colors.ink))
+    ns.Lacquer(bar)             -- (its own spark below)
     ns.barCast = bar
     bar.ink = ink               -- (Unbound's vial: bars/free.lua)
 
@@ -25,7 +26,7 @@ function ns.BuildCast(tray)
     -- the class resource's tint while it shows over the cast (bars/power.lua)
     local words = CreateFrame("Frame", nil, bar)
     words:SetAllPoints()
-    words:SetFrameLevel(bar:GetFrameLevel() + 1)
+    words:SetFrameLevel(bar:GetFrameLevel() + 2)
     bar.words = words
 
     -- the spark rides the fill's leading edge, wherever the value came from
@@ -35,7 +36,7 @@ function ns.BuildCast(tray)
     spark:SetPoint("CENTER", bar:GetStatusBarTexture(), "RIGHT")
     bar.spark = spark
 
-    local name, clock = ns.Text(words, 10), ns.Text(words, 10)
+    local name, clock = ns.Outlined(ns.Text(words, ns.LowFont())), ns.Outlined(ns.Text(words, ns.LowFont()))
     -- clear of the window's gold edge
     name:SetPoint("LEFT", 8, 0)
     clock:SetPoint("RIGHT", -8, 0)
