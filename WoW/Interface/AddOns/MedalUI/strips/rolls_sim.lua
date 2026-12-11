@@ -1,5 +1,5 @@
--- The Rolls window's simulation: while "Simulate rolls" is on (with the
--- Roll window), simulated items drop and the window pops up as for a real
+-- The rolls' simulation: while "Simulate rolls" is on (with the
+-- roll cards), simulated items drop and their cards pop up as for a real
 -- roll. Its choices work, and the group rolls on the items too: a member
 -- answers every STEP seconds, the log tallying them, a leader then a winner.
 -- A small panel on the right sets what drops:
@@ -332,9 +332,10 @@ local function Build()
     panel:SetHeight(top - y + 6 + K.ROW + K.PAD - 4)
 end
 
--- on with the Roll window, which it shows
+-- on with the roll cards, which it shows
 local function Allowed()
-    return ns.db and ns.db.simRolls and ns.db.rollFrame and ns.rolls.frame ~= nil and true or false
+    return ns.db and ns.db.simRolls and ns.db.rollFrame and ns.rollcards ~= nil
+        and ns.rollcards.frame ~= nil and true or false
 end
 
 local function Shown()

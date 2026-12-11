@@ -183,7 +183,7 @@ local function Specs()
         -- (2026-12-01, the user's) its stacks, this frame's
         spos = { kind = "choice", label = Tr["Stacks at"], choices = E.TIMER_SPOTS,
             get = function() return (E.StacksOf(frame, piece)) end,
-            set = function(v) SetField("spos", v ~= E.STACK_SPOT and v or E.NIL) end,
+            set = function(v) SetField("spos", v ~= E.StackSpotDefault(frame, piece) and v or E.NIL) end,
             tip = Tr["Where the count of an aura's stacks stands on the icon. Where the countdown stands there "
                 .. "too, the stacks move to the top right."] },
         ssize = { kind = "slider", label = Tr["Stacks size"], min = E.TIMER_MIN, max = E.TIMER_MAX,

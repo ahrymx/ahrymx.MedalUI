@@ -460,6 +460,7 @@ local MAP_PRIORITY = 1100
 local function Id(v)
     if type(v) == "number" and not ns.IsSecret(v) and v > 0 then return v end
 end
+local OFFER_KEYS = { "questOffer", "questInfo", "info", "poiInfo" }
 local function QuestOf(f)
     for _ = 1, 5 do
         if type(f) ~= "table" then return nil end
@@ -486,6 +487,16 @@ local function QuestOf(f)
         local field = Id(rawget(f, "questID")) or Id(rawget(f, "questId"))
             or type(data) == "table" and (Id(rawget(data, "questID")) or Id(rawget(data, "questId")))
         if field then return field end
+        -- (2026-12-11, the user's: "not for quests that can be picked up")
+        -- the game's offer pins keep the quest in a table of their own
+        -- (questOffer, questInfo, info, poiInfo), not on the pin
+        for _, k in ipairs(OFFER_KEYS) do
+            local t = rawget(f, k)
+            if type(t) == "table" then
+                local id = Id(rawget(t, "questID")) or Id(rawget(t, "questId"))
+                if id then return id end
+            end
+        end
         f = f.GetParent and f:GetParent()
     end
 end
@@ -581,6 +592,19 @@ function Q.TraceMapFocus()
                     end
                 end
                 parts[#parts + 1] = "data{" .. table.concat(keys, " ") .. "}"
+            end
+            for _, k in ipairs(OFFER_KEYS) do
+                local t = rawget(f, k)
+                if type(t) == "table" then
+                    local keys = {}
+                    for kk, v in pairs(t) do
+                        if type(kk) == "string" and #keys < 8 then
+                            keys[#keys + 1] = kk .. ((type(v) == "number" or type(v) == "string") and not ns.IsSecret(v)
+                                and ("=" .. tostring(v)) or "")
+                        end
+                    end
+                    parts[#parts + 1] = k .. "{" .. table.concat(keys, " ") .. "}"
+                end
             end
             for _, k in ipairs({ "questID", "questId", "Id", "id" }) do
                 local v = rawget(f, k)

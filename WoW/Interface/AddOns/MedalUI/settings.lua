@@ -198,13 +198,11 @@ local DEFAULTS = {
     altRecipesFolded = false, -- and the professions folded there: { [profession] = true } (not on the page)
     altRecipesHide = false, -- and the recipes hidden there: { grey = true, level = true } (its Hide menu)
     chatLogPlace = false,   -- the chat log's box: { point, relative, x, y, w, h, scale } (not on the page)
-    rollFrame = true,       -- the Rolls window (strips/rolls.lua) instead of the game's roll frames
-    rollsPlace = false,     -- its place: { point, relative, x, y } (not on the page)
-    rollsFolded = false,    -- its log folded (not on the page)
-    rollsScale = 1,         -- its scale
-    rollsTextSize = 1.15,   -- its texts' size, a share of their own (Normal)
-    rollsAutoClose = false, -- it closes by itself once all is decided (2026-11-28: off by default)
-    rollsCloseAfter = 8,    -- and after how many seconds
+    rollFrame = true,       -- the roll cards (strips/rollcards.lua) instead of the game's roll frames
+    rollsPlace = false,     -- their place: { point, relative, x, y } (not on the page)
+    rollsFolded = false,    -- the Loot tab's rolls' log folded (not on the page)
+    rollsScale = 1,         -- the cards' scale
+    rollsTextSize = 1.15,   -- their texts' size, a share of their own (Normal)
     rollsSoundOpen = true,  -- a sound when a roll pops it up
     rollsSoundLate = true,  -- a clock ticking when a roll not chosen runs short of time
     rollsSoundChannel = "Master",   -- (2026-11-29, the user's) the channel both play on: Master, so
@@ -1009,7 +1007,9 @@ local function Migrate(fresh)
     -- the spellbook lists a spell's ranks under it, folded, not all at once;
     -- (2026-12-08) the settings sections fold by default, the open ones kept
     -- (optionsOpen): the old list of folded ones says nothing of them
-    local gone = { "bankDetails", "characterDetails", "spellbookDetails", "spellbookAllRanks", "optionsFolded" }
+    -- (2026-12-11) the Roll window's Close when decided, gone with it: its cards leave as they are chosen
+    local gone = { "bankDetails", "characterDetails", "spellbookDetails", "spellbookAllRanks", "optionsFolded",
+        "rollsAutoClose", "rollsCloseAfter" }
     for _, store in ipairs(stores) do
         for _, key in ipairs(gone) do store[key] = nil end
     end

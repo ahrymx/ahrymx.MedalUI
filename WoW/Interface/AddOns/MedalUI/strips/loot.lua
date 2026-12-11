@@ -417,8 +417,25 @@ local function Says()
 end
 
 local empty, status
+local view                      -- the tab (below)
+local rollsView                 -- (2026-12-11) the Rolls view (strips/rolls.lua), built into the body
+
 local function Refresh()
     if not body then return end
+    -- (2026-12-11, the user's: the Rolls window moved into this tab) the
+    -- Rolls view in the log's place, while the die has it
+    local rollsOn = view.rolls == true and rollsView ~= nil
+    if rollsView then rollsView:SetShown(rollsOn) end
+    status:SetShown(not rollsOn)
+    if rollsOn then
+        for _, f in ipairs(heads) do f:Hide() end
+        for _, r in ipairs(rows) do r:Hide(); r.item = nil end
+        empty:Hide()
+        shown = 0
+        if ns.rolls and ns.rolls.Draw then ns.rolls.Draw() end
+        ns.side.Changed()
+        return
+    end
     status:SetText(Says())
     lines = Lines()
     if first > 0 and first >= #lines then first = math.max(0, #lines - 1) end
@@ -467,7 +484,7 @@ local function Update()
 end
 
 -- ------------------------------------------------------------- the view
-local view = {
+view = {
     key = "loot", label = Tr["Loot"], option = "sideLoot",
     Available = function() return true end,
 }
@@ -514,16 +531,26 @@ function view.Build(f)
     -- an item's quality and icon arrive after its line, the first time it is seen
     ns.On("GET_ITEM_INFO_RECEIVED", Update)
     for _, key in ipairs({ "lootWho", "lootQuality", "lootMoney" }) do ns.OnSetting(key, Refresh) end
+    if ns.rolls and ns.rolls.Attach then rollsView = ns.rolls.Attach(f) end
+end
+
+-- (2026-12-11) the log or the Rolls view (for the session; the log at a load)
+function view.SetRolls(on)
+    view.rolls = on and rollsView ~= nil or false
+    first = 0
+    if ns.side.IsCurrent(view) then Refresh() else ns.side.Changed() end
 end
 
 view.Refresh = Refresh
 
 function view.Scroll(by)
+    if view.rolls then return end
     first = math.max(0, math.min(first + by, #(lines or {}) - shown))
     Refresh()
 end
 
 function view.Thumb()
+    if view.rolls then return 0, 1, 1 end
     return first, shown, #(lines or {})
 end
 
@@ -557,16 +584,19 @@ view.buttons = {
         end,
     },
 }
--- the Rolls window (strips/rolls.lua), under whose: only where the client
--- keeps the loot history its rolls are read from (the ladder stays last)
+-- the Rolls view (strips/rolls.lua), under whose: only where the client
+-- keeps the loot history its rolls are read from (the ladder stays last).
+-- (2026-12-11) it switches this tab between the log and everyone's rolls
 if HISTORY then
     table.insert(view.buttons, 2, {
         glyph = function() return "side-roll" end,
-        lit = function() return ns.RollsShown and ns.RollsShown() or false end,
-        click = function() if ns.ToggleRolls then ns.ToggleRolls() end end,
+        lit = function() return view.rolls == true end,
+        click = function() view.SetRolls(not view.rolls) end,
         tip = function()
-            return Tr["Rolls"], Tr["Need, greed or pass on what drops, and everyone's roll on it. Click to show or "
-                .. "hide it."]
+            if view.rolls then
+                return Tr["Rolls"], Tr["Everyone's rolls on what dropped, boss by boss. Click for the loot log."]
+            end
+            return Tr["Rolls"], Tr["Everyone's rolls on what dropped, boss by boss. Click to show them here."]
         end,
     })
 end

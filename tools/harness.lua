@@ -12582,15 +12582,28 @@ if sidePass then
     page.settings.lootMoney:Set(true)
 
     -- ---------------------------------------------------------- rolls
-    -- The Rolls window (strips/rolls.lua): the game's roll frames as a card
-    -- (the item at length, its choices, its time), the other rolls owed as
-    -- chips, the ones chosen as stamps, and the log of the item rolled on;
-    -- the Loot tab's die shows it by hand
-    if not (ns.rolls and ns.rolls.frame) then
+    -- (2026-12-11, split) the roll cards (strips/rollcards.lua): a card a
+    -- roll owed, in place of the game's roll frames; everyone's rolls in the
+    -- Loot tab's Rolls view (strips/rolls.lua), the die switching it
+    if not (ns.rolls and ns.rolls.frame and ns.rollcards and ns.rollcards.frame) then
         print("rolls none")
     else
         local R = ns.rolls
+        local C = ns.rollcards
         local win = R.frame
+        local cardsF = C.frame
+        -- the card of the roll a tab picked, else the first
+        local function cardOf()
+            local want = R.pick()
+            local first
+            for _, c in ipairs(C.cards) do
+                if c:IsShown() and c.roll then
+                    first = first or c
+                    if want and c.roll.id == want then return c end
+                end
+            end
+            return first
+        end
         -- the items: their kind (instant), their level (once cached), and
         -- what the player wears
         local ITEMS = {
@@ -12633,7 +12646,8 @@ if sidePass then
             local pts = GameTooltip.points or {}
             local p = pts.TOPLEFT or pts.TOPRIGHT
             if GameTooltip.anchor ~= "ANCHOR_NONE" or not p then return "tip " .. tostring(GameTooltip.anchor) end
-            local rel = p[1] == win and "window" or (R.menu and p[1] == R.menu()) and "menu" or tostring(p[1])
+            local rel = p[1] == cardsF and "cards" or (R.menu and p[1] == R.menu()) and "menu"
+                or (ns.side and p[1] == ns.side.panel) and "panel" or tostring(p[1])
             return string.format("tip %s of the %s x=%.0f y=%.0f", pts.TOPLEFT and "right" or "left",
                 rel, p[3] or 0, p[4] or 0)
         end
@@ -12642,7 +12656,10 @@ if sidePass then
                 if b.glyph and tostring(b.glyph.texture):match("side%-roll") then return i end
             end
         end
-        local function update(dt) win.scripts.OnUpdate(win, dt or 0.2) end
+        local function update(dt)
+            if win:IsShown() then win.scripts.OnUpdate(win, dt or 0.2) end
+            if cardsF:IsShown() then cardsF.scripts.OnUpdate(cardsF, dt or 0.2) end
+        end
         local function game()
             return string.format("game frames start=%s cancel=%s container start=%s cancel=%s dialog=%s",
                 tostring(UIParent.gameRolls.START_LOOT_ROLL), tostring(UIParent.gameRolls.CANCEL_LOOT_ROLL),
@@ -12669,8 +12686,10 @@ if sidePass then
             table.insert(played, tostring(path):match("([^\\/]+)%.ogg$") .. ":" .. tostring(channel))
         end
         local function rolls(tag)
-            if win:IsShown() then update() end
-            print(tag, win:IsShown() and "shown" or "hidden", string.format("h=%.0f", win:GetHeight()),
+            update()
+            print(tag, "view " .. (win:IsShown() and "shown" or "hidden"),
+                "cards " .. (cardsF:IsShown() and string.format("shown h=%.0f w=%.0f ground=%s", cardsF:GetHeight(),
+                    cardsF:GetWidth(), tostring(cardsF.ink ~= nil and cardsF.ink:IsShown())) or "hidden"),
                 "owed=" .. #R.owed(), "chosen=" .. #R.chosen(), "rolled=" .. table.concat(loot.rolled, ","))
             if #played > 0 then print("", "sounds", table.concat(played, ",")); played = {} end
             -- (2026-11-28) the kinds' buttons, the title line, the open menu
@@ -12684,12 +12703,11 @@ if sidePass then
                             b.fill.color and b.fill.color[1] or -1), b.under.shown and "under" or "")
                 end
             end
-            -- (2026-11-28) the title band: the name alone, the boxed cross
-            print("", "top", plain(R.top.title.text), string.format("band=%.0f close=%dx%d",
-                R.top.band:GetHeight(), R.top.close:GetWidth(), R.top.close:GetHeight()))
+            -- (2026-12-11) the title line: the source's name, how long ago
+            print("", "top", plain(R.top.title.text), plain(R.top.ago.text))
             local menu = R.menu()
             if menu and menu:IsShown() then
-                local mp = menu.points.TOPRIGHT
+                local mp = menu.points.TOPLEFT
                 print("", "menu", plain(menu.word.text), plain(menu.note.text),
                     string.format("h=%.0f at=%.0f,%.0f", menu:GetHeight(), mp and mp[3] or 0, mp and mp[4] or 0),
                     menu.more.shown and plain(menu.more.text) or "")
@@ -12703,20 +12721,50 @@ if sidePass then
                 end
             end
             print("", "top h=" .. string.format("%.0f", R.top:GetHeight()))
-            local c = R.card
-            if c:IsShown() then
-                local bs = {}
-                for _, b in ipairs(c.buttons) do
-                    if b:IsShown() then
-                        table.insert(bs, string.format("%s%s(%.0f)", b.choice.word, b:IsEnabled() and "+" or "-",
-                            b:GetWidth()))
+            for _, c in ipairs(C.cards) do
+                if c:IsShown() and c.roll then
+                    local bs = {}
+                    for _, b in ipairs(c.buttons) do
+                        if b:IsShown() then
+                            local p = b.points.BOTTOMLEFT
+                            table.insert(bs, string.format("%s%s@%.0f", b.choice.word, b:IsEnabled() and "+" or "-",
+                                p and p[3] or -1))
+                        end
                     end
+                    print("", "card" .. y(c), c.link.text, "|", c.meta.text, "|", tostring(c.way), c.up.text,
+                        c.arrow:IsShown() and tostring(c.arrow.texture):match("[^\\]+$") or "-",
+                        c == cardOf() and "(picked)" or "")
+                    local tileTop
+                    for _, b in ipairs(c.buttons) do
+                        if b:IsShown() and b:GetTop() then tileTop = math.max(tileTop or -1e9, b:GetTop()) end
+                    end
+                    -- a text placed by its top has no height here: the name's top less
+                    -- its size, the gap, the meta's size (as the game draws them)
+                    local lt = c.link:GetTop()
+                    local mb = lt and (lt - select(2, c.link:GetFont()) - 3 - select(2, c.meta:GetFont()))
+                    local firstKey = 1e9
+                    for _, b in ipairs(c.buttons) do
+                        if b:IsShown() and b:GetLeft() then firstKey = math.min(firstKey, b:GetLeft()) end
+                    end
+                    local laneTop = c.lane:GetTop()
+                    -- (2026-12-11) the clock and the keys in the lane, the lane under the meta,
+                    -- the time line the plate's width
+                    table.insert(bs, string.format("meta over lane=%s clock in lane=%s keys in lane=%s line=%.0f/%.0f",
+                        tostring(mb ~= nil and laneTop ~= nil and mb >= laneTop),
+                        tostring((c.sec:GetLeft() or 0) >= (c.lane:GetLeft() or 1e9)
+                            and (c.sec:GetRight() or 1e9) <= firstKey),
+                        tostring(firstKey >= (c.lane:GetLeft() or 1e9) and (tileTop or 1e9) <= (laneTop or -1e9)),
+                        (c.track:GetRight() or 0) - (c.track:GetLeft() or 0), c:GetWidth()))
+                    -- (2026-12-11) the meta on its own line, a long one drawn smaller; the
+                    -- comparison under the icon, clear of the lane
+                    table.insert(bs, string.format("meta size=%.1f w=%.0f up clear=%s",
+                        select(2, c.meta:GetFont()), c.meta:GetWidth(),
+                        tostring(c.up.text == "" or (c.up:GetRight() or 1e9) <= (c.lane:GetLeft() or -1e9))))
+                    print("", "", table.concat(bs, " "), c.sec.text, red(c.sec),
+                        string.format("bar=%.0f/%.0f", c.bar:GetWidth(), c.barW or 0), barRed(c.bar) and "red bar" or "")
                 end
-                print("", "card" .. y(c), c.link.text, "|", c.meta.text, "|", tostring(c.way), c.up.text,
-                    c.arrow:IsShown() and tostring(c.arrow.texture):match("[^\\]+$") or "-")
-                print("", "", table.concat(bs, " "), c.sec.text, red(c.sec), string.format("bar=%.0f", c.bar:GetWidth()),
-                    barRed(c.bar) and "red bar" or "")
             end
+            if C.more and C.more:IsShown() then print("", "cards more", C.more.text) end
             for _, tb in ipairs(R.tabs) do
                 if tb:IsShown() and tb.item then
                     local it = tb.item
@@ -12731,11 +12779,6 @@ if sidePass then
                         tb.bar:IsShown() and string.format("bar=%.1f", tb.bar:GetWidth()) or "",
                         "icon=" .. tostring(tb.icon.texture),
                         "time=" .. tostring(tb.age.text) .. (tb.ageLate and " red" or ""))
-                end
-            end
-            for _, s in ipairs(R.stamps) do
-                if s:IsShown() and s.roll then
-                    print("", "stamp" .. y(s), s.link.text, plain(s.line.text), s.sec.text, red(s.sec))
                 end
             end
             local h = R.head
@@ -12759,7 +12802,6 @@ if sidePass then
             print("", "head" .. y(h), string.format("h=%.0f", h:GetHeight()),
                 R.foot:IsShown() and string.format("fold rot=%.2f", R.foot.fold.arrow.rotation or 0) or "-",
                 R.empty:IsShown() and "empty" or "", h.drop and tostring(h.drop.itemHyperlink):match("%[(.-)%]") or "")
-            if R.pane:IsShown() then print("", "pane" .. y(R.pane), string.format("h=%.0f", R.pane:GetHeight())) end
             -- the log: a heading per choice, then its rows: the roll as a bar
             -- (gold for the leader or winner), or what they are doing
             local drawn = {}
@@ -12788,7 +12830,6 @@ if sidePass then
                 print("", "foot" .. y(R.foot), plain(R.foot.text.text), "|", plain(R.foot.state.text),
                     "| fold " .. string.format("%dx%d", R.foot.fold:GetWidth(), R.foot.fold:GetHeight()))
             end
-            if R.linger:IsShown() then print("", "linger" .. y(R.linger), string.format("w=%.0f", R.linger:GetWidth())) end
         end
         -- a choice button on the card
         -- (2026-12-08, the user's) two taps: the first arms it (gold, its
@@ -12796,23 +12837,25 @@ if sidePass then
         -- the armed state, and an arm moving to another choice
         local armedShown
         local function choose(word)
-            for _, b in ipairs(R.card.buttons) do
+            local card = cardOf()
+            for _, b in ipairs(card and card.buttons or {}) do
                 if b.choice.word == word and b:IsShown() then
-                    local r = R.card.roll
+                    local r = card.roll
                     b.scripts.OnClick(b)
                     if not armedShown then
                         armedShown = true
                         local other
-                        for _, o in ipairs(R.card.buttons) do
+                        for _, o in ipairs(card.buttons) do
                             if o ~= b and o:IsShown() and o:IsEnabled() then other = o; break end
                         end
-                        local one = string.format("word=%s edge=(%.2f,%.2f,%.2f) still=%s", b.word.text,
-                            b.edge.color[1], b.edge.color[2], b.edge.color[3], tostring(R.card.roll == r))
+                        local function glyph(t) return string.format("glyph=%.0f", t.glyph:GetWidth()) end
+                        local one = string.format("%s ring=%.2f wash=%.2f still=%s", glyph(b),
+                            b.ring[1].color[4] or 1, b.wash.color[4] or 1, tostring(card.roll == r))
                         local moved = "-"
                         if other then
                             other.scripts.OnClick(other)
-                            moved = string.format("%s=%s %s=%s still=%s", other.choice.word, other.word.text,
-                                word, b.word.text, tostring(R.card.roll == r))
+                            moved = string.format("%s=%s %s=%s still=%s", other.choice.word, glyph(other),
+                                word, glyph(b), tostring(card.roll == r))
                             b.scripts.OnClick(b)
                         end
                         print("rolls armed " .. word, one, "other tapped: " .. moved)
@@ -12823,40 +12866,18 @@ if sidePass then
             print("no " .. word .. " on the card")
         end
         local function hover(word)
-            for _, b in ipairs(R.card.buttons) do
+            local card = cardOf()
+            for _, b in ipairs(card and card.buttons or {}) do
                 if b.choice.word == word and b:IsShown() then
                     b.scripts.OnEnter(b)
                     print("rolls tip " .. word, table.concat(tip, " / "),
-                        string.format("edge=(%.2f,%.2f,%.2f)", b.edge.color[1], b.edge.color[2], b.edge.color[3]))
+                        string.format("ring=%.2f wash=%.2f", b.ring[1].color[4] or 1, b.wash.color[4] or 1))
                     b.scripts.OnLeave(b)
                     return
                 end
             end
         end
         print("rolls at load", game())
-        -- (2026-12-08, the user's) idle with Close when decided off: faded,
-        -- the pointer bringing it back; Close when decided on: never faded
-        do
-            local f = R.frame
-            local function steps(n) for _ = 1, n do f.scripts.OnUpdate(f, 0.25) end end
-            local was = mouseOver
-            mouseOver = false
-            steps(8)
-            local idle = string.format("%.2f", f:GetAlpha())
-            mouseOver = f
-            steps(8)
-            local over = string.format("%.2f", f:GetAlpha())
-            mouseOver = false
-            ns.SetOption("rollsAutoClose", true)
-            steps(8)
-            local closing = string.format("%.2f", f:GetAlpha())
-            ns.SetOption("rollsAutoClose", false)
-            steps(8)
-            print("rolls fade", "idle=" .. idle, "pointer over=" .. over, "close when decided=" .. closing,
-                "idle again=" .. string.format("%.2f", f:GetAlpha()), "glow=" .. tostring(select(2, R.glow())))
-            mouseOver = was
-            f:SetAlpha(1)
-        end
         rolls("rolls at load")
         -- shown by hand: the latest item's log, nothing owed
         click(L, rollDie())
@@ -12913,6 +12934,19 @@ if sidePass then
         fire("START_LOOT_ROLL", 11, 30000)
         column(L)
         rolls("rolls a roll owed, its level not cached")
+        -- (2026-12-11) its card's key: the Loot tab's Rolls view on its item, the die lit
+        do
+            local k = C.cards[1].key
+            tip = {}
+            k.scripts.OnEnter(k)
+            print("rolls the card's key tip", table.concat(tip, " / "), place())
+            k.scripts.OnLeave(k)
+            k.scripts.OnClick(k)
+            column(L)
+            print("rolls the card's key clicked", "view " .. (win:IsShown() and "shown" or "hidden"),
+                "loot current=" .. tostring(ns.side.IsCurrent(L)), "rolls=" .. tostring(L.rolls),
+                "viewed=" .. tostring(R.pick()), "shown by RollsShown=" .. tostring(ns.RollsShown()))
+        end
         -- a client without the loot history: tabs for the rolls owed, no log,
         -- and no "No rolls yet." over the tabs
         ns.rolls.GAME.history = false
@@ -12943,8 +12977,8 @@ if sidePass then
         -- one ring slot empty: a ring fills it
         local ring = worn[12]
         worn[12] = nil
-        R.Draw()
-        print("rolls a ring slot empty", R.card.way, R.card.up.text)
+        R.Redraw()
+        print("rolls a ring slot empty", cardOf().way, cardOf().up.text)
         worn[12] = ring
         -- the blade's chip back; greed on it: a stamp, the card the signet's
         R.tabs[1].scripts.OnClick(R.tabs[1])
@@ -12965,25 +12999,9 @@ if sidePass then
         loot.rolls[11].left = 0
         fire("LOOT_HISTORY_UPDATE_DROP", 603, 1)
         rolls("rolls the blade won")
-        -- (2026-11-28) by default it stays: no closing, no bar running out
-        now = now + 20
-        update()
-        print("rolls 20s after, closing off (the default)", win:IsShown() and "shown" or "hidden",
-            "linger=" .. tostring(R.linger:IsShown()))
-        -- ticked: the timer starts from the tick, rollsCloseAfter long (8)
-        ns.SetOption("rollsAutoClose", true)
-        now = now + 5
-        update()
-        print("rolls 5s after", win:IsShown() and "shown" or "hidden", string.format("linger=%.0f", R.linger:GetWidth()))
-        now = now + 4
-        update()
-        print("rolls 9s after", win:IsShown() and "shown" or "hidden")
-        column(L)
-        -- shown by hand, it stays, no linger rule
-        ns.ToggleRolls()
-        now = now + 30
-        update()
-        print("rolls by hand, 30s on", win:IsShown() and "shown" or "hidden", R.linger:IsShown() and "linger" or "")
+        -- (2026-12-11) nothing owed: the cards hide; the view stays as the die left it
+        print("rolls nothing owed", "cards " .. (cardsF:IsShown() and "shown" or "hidden"),
+            "view " .. (win:IsShown() and "shown" or "hidden"))
         -- (2026-11-28) the head folds nothing now; the log folds by the
         -- foot's button, and stays folded
         R.head.scripts.OnClick(R.head, "LeftButton")
@@ -12996,10 +13014,12 @@ if sidePass then
         print("rolls fold tip", table.concat(tip, " / "), place())
         R.foot.fold.scripts.OnLeave(R.foot.fold)
         R.foot.fold.scripts.OnClick(R.foot.fold, "LeftButton")
-        -- the title band's cross closes it; the die goes out
-        R.top.close.scripts.OnClick(R.top.close)
-        print("rolls closed by its cross", win:IsShown() and "shown" or "hidden")
+        -- (2026-12-11) the die again: back to the loot log
+        click(L, rollDie())
+        print("rolls the die again: the log", win:IsShown() and "shown" or "hidden", "rolls=" .. tostring(L.rolls))
         column(L)
+        -- and once more: everyone's rolls for the cases below
+        click(L, rollDie())
         -- (2026-11-28) both sounds ticked off: a roll pops the window up
         -- with its time already short, and nothing plays
         ns.SetOption("rollsSoundOpen", false)
@@ -13010,7 +13030,6 @@ if sidePass then
         rolls("rolls popped, 8s left, both sounds off: silent")
         loot.rolls[14] = nil
         fire("CANCEL_LOOT_ROLL", 14)
-        R.top.close.scripts.OnClick(R.top.close)
         ns.SetOption("rollsSoundOpen", true)
         ns.SetOption("rollsSoundLate", true)
         -- (2026-11-29, the user's) the sounds' channel: Master by default,
@@ -13023,7 +13042,6 @@ if sidePass then
         rolls("rolls popped, 8s left, on the SFX channel")
         loot.rolls[14] = nil
         fire("CANCEL_LOOT_ROLL", 14)
-        R.top.close.scripts.OnClick(R.top.close)
         ns.SetOption("rollsSoundChannel", "Master")
         -- a greed-only roll, no reason given: need greyed, the game's
         -- sentence missing, ours; 8 s left: red. Cancelled by the game: gone
@@ -13076,7 +13094,7 @@ if sidePass then
         choose("Greed")
         fire("CANCEL_ALL_LOOT_ROLLS")
         print("rolls all cancelled", "owed=" .. #R.owed(), "chosen=" .. #R.chosen())
-        win:Hide()
+        cardsF:Hide()
         -- a raid's boss: a helm under what you wear and a bar not worn at
         -- all; twelve members: under the card the list stops at nine
         table.insert(loot.encounters, { encounterID = 604, encounterName = "Illidan Stormrage", startTime = 950 })
@@ -13097,15 +13115,14 @@ if sidePass then
         fire("START_LOOT_ROLL", 14, 30000)
         fire("START_LOOT_ROLL", 15, 30000)
         rolls("rolls a raid: a helm under yours, twelve members")
-        R.tabs[2].scripts.OnClick(R.tabs[2])
-        rolls("rolls the bar on the card: not worn")
+        rolls("rolls the bar's card: not worn")
         -- a bow against the ranged slot, not the main hand
         local bow = itemLink(30007, "Bow of the Black Temple", 4)
         loot.rolls[16] = { link = bow, left = 30000,
             info = { "iconBow", "Bow of the Black Temple", 1, 4, true, true, true, false, nil, nil, nil, nil, false } }
         fire("START_LOOT_ROLL", 16, 30000)
-        R.tabs[3].scripts.OnClick(R.tabs[3])
-        print("rolls a bow", R.card.meta.text, R.card.way, R.card.up.text)
+        local bowCard = C.cards[3]
+        print("rolls a bow", bowCard.meta.text, bowCard.way, bowCard.up.text)
         fire("CANCEL_ALL_LOOT_ROLLS")
         loot.rolls[14], loot.rolls[15], loot.rolls[16] = nil, nil, nil
         -- no card: the raid's whole list
@@ -13113,7 +13130,7 @@ if sidePass then
         rolls("rolls the raid's log, no card")
         loot.drops[604] = nil
         table.remove(loot.encounters)
-        win:Hide()
+        cardsF:Hide()
         -- opened in combat; dragged by its title band: its place kept
         inCombat = true
         fire("START_LOOT_ROLL", 12, 20000)
@@ -13126,34 +13143,34 @@ if sidePass then
         do
             local screenWas = UIParent.fixed
             UIParent.fixed = { 0, 0, 1920, 1080 }       -- (a screen of the game's: the edges meant)
-            local function edges() return string.format("%.1f,%.1f", win:GetLeft() or -1, win:GetTop() or -1) end
-            R.top.scripts.OnDragStart(R.top)
-            local stop = win.StopMovingOrSizing
+            local function edges() return string.format("%.1f,%.1f", cardsF:GetLeft() or -1, cardsF:GetTop() or -1) end
+            cardsF.scripts.OnDragStart(cardsF)
+            local stop = cardsF.StopMovingOrSizing
             local dropped
-            win.StopMovingOrSizing = function(self) stop(self); dropped = edges() end
-            R.top.scripts.OnDragStop(R.top)
-            win.StopMovingOrSizing = stop
+            cardsF.StopMovingOrSizing = function(self) stop(self); dropped = edges() end
+            cardsF.scripts.OnDragStop(cardsF)
+            cardsF.StopMovingOrSizing = stop
             print("rolls dropped, stays", "let go at " .. tostring(dropped), "kept at " .. edges())
             -- a stop with no drag (another region's), and a drag whose stop
             -- never came: the button up ends it where it is
-            R.top.scripts.OnDragStop(R.top)
+            cardsF.scripts.OnDragStop(cardsF)
             print("rolls a stray stop", "at " .. edges())
-            R.top.scripts.OnDragStart(R.top)
+            cardsF.scripts.OnDragStart(cardsF)
             harnessButtonsDown.LeftButton = nil
-            win.scripts.OnUpdate(win, 0.01)
-            print("rolls a stop lost, the button up", "moving=" .. tostring(win.isMoving == true), "at " .. edges())
+            cardsF.scripts.OnUpdate(cardsF, 0.01)
+            print("rolls a stop lost, the button up", "moving=" .. tostring(cardsF.isMoving == true), "at " .. edges())
             UIParent.fixed = screenWas
         end
-        R.top.scripts.OnDragStart(R.top)
-        R.top.scripts.OnDragStop(R.top)
+        cardsF.scripts.OnDragStart(cardsF)
+        cardsF.scripts.OnDragStop(cardsF)
         local at = ns.db.rollsPlace
         print("rolls dragged", type(at) == "table" and string.format("%s %s %s %s", tostring(at.point),
             tostring(at.relative), tostring(at.x), tostring(at.y)) or tostring(at))
         -- the option off: the game's frames back, ours shut and deaf
         page.settings.rollFrame:Set(false)
-        print("rolls option off", win:IsShown() and "shown" or "hidden", game(), "chosen=" .. #R.chosen())
+        print("rolls option off", cardsF:IsShown() and "shown" or "hidden", game(), "chosen=" .. #R.chosen())
         fire("START_LOOT_ROLL", 12, 20000)
-        print("rolls option off, a roll", win:IsShown() and "shown" or "hidden", "owed=" .. #R.owed())
+        print("rolls option off, a roll", cardsF:IsShown() and "shown" or "hidden", "owed=" .. #R.owed())
         GroupLootFrame1:Show()
         print("rolls option off, the game's dialog", game())
         page.settings.rollFrame:Set(true)
@@ -13167,12 +13184,12 @@ if sidePass then
             local function size(fs) return string.format("%.1f", select(2, fs:GetFont())) end
             local function look(tag)
                 local at = {}
-                for name, p in pairs(win.points) do
+                for name, p in pairs(cardsF.points) do
                     table.insert(at, string.format("%s>%s %.1f,%.1f", name, tostring(p[2]), p[3] or 0, p[4] or 0))
                 end
                 table.sort(at)
-                print(tag, string.format("scale=%.2f", win:GetScale()), table.concat(at, " "),
-                    "title=" .. size(R.top.title), "card link=" .. size(R.card.link), "foot=" .. size(R.foot.state),
+                print(tag, string.format("scale=%.2f", cardsF:GetScale()), table.concat(at, " "),
+                    "title=" .. size(R.top.title), "card link=" .. size(C.cards[1].link), "foot=" .. size(R.foot.state),
                     "row=" .. (R.rows[1] and size(R.rows[1].who) or "-"), "empty=" .. size(R.empty))
             end
             local place = ns.db.rollsPlace
@@ -13182,8 +13199,8 @@ if sidePass then
             ns.SetOption("rollsScale", 1.25)
             look("rolls scale 125%")
             harnessDropAt = { "BOTTOM", "BOTTOM", 40, 200 }
-            R.top.scripts.OnDragStart(R.top)
-            R.top.scripts.OnDragStop(R.top)
+            cardsF.scripts.OnDragStart(cardsF)
+            cardsF.scripts.OnDragStop(cardsF)
             local at = ns.db.rollsPlace
             print("rolls dragged at 125%", string.format("%s %.1f,%.1f", at.point, at.x, at.y))
             look("rolls dragged at 125%")
@@ -13197,7 +13214,7 @@ if sidePass then
             ns.SetOption("rollsScale", 1)
             -- (2026-12-08, the user's) its top stays as it grows: it reaches
             -- down; a place kept by its middle (before) becomes its top's
-            local F = R.frame
+            local F = cardsF
             ns.SetOption("rollsPlace", { point = "CENTER", relative = "BOTTOMLEFT", x = 500, y = 600 })
             ns.SetOption("rollsScale", 1.25)            -- (placed again, as at a load)
             ns.SetOption("rollsScale", 1)
@@ -13218,7 +13235,7 @@ if sidePass then
             local Sim = ns.rollsSim
             local clock = now          -- put back after: later passes read the time
             local spb = ns.simButtons
-            win:Hide()
+            cardsF:Hide()
             local function press(id) spb[id].scripts.OnClick(spb[id]) end
             local function tick(sec)
                 for _ = 1, math.floor(sec / 0.1 + 0.5) do now = now + 0.1; Sim.Tick() end
@@ -13424,36 +13441,13 @@ if sidePass then
                 else
                     print("rolls steps", "none")
                 end
-                -- the tabs down the left: one a source, by kind; the shown
-                -- one lit and joined; a click shows another
-                local function sides()
-                    local o, lit = {}, nil
-                    for i, b in ipairs(R.side) do
-                        if b:IsShown() then
-                            local p = b.points.TOPRIGHT
-                            o[#o + 1] = (b.lit and "*" or "") .. tostring(b.name) .. "@" .. string.format("%g,%g", p[3], p[4])
-                                .. "[" .. tostring(b.ago.text) .. "]"
-                            if b.lit then lit = b end
-                        end
-                    end
-                    return table.concat(o, " "), lit
-                end
-                local list = sides()
-                print("rolls side tabs", list)
-                local other
-                for _, b in ipairs(R.side) do if b:IsShown() and not b.lit and not other then other = b end end
-                if other then
-                    other.scripts.OnClick(other)
-                    print("rolls side tab clicked", tostring(other.name), "shown=" .. tostring(R.shownId() == other.id),
-                        "lit=" .. tostring(other.lit))
-                end
-                local glow, on, q = R.glow()
-                local f = R.frame
+                local glow, on, q = C.glow()
+                local f = cardsF
                 local a0 = glow and glow[1]:GetAlpha() or -1
                 f.scripts.OnUpdate(f, 0.4)
                 print("rolls glow", "on=" .. tostring(on), "quality=" .. tostring(q), "pieces=" .. tostring(glow and #glow),
                     "shown=" .. tostring(glow and glow[1]:IsShown()), string.format("breath %.2f -> %.2f", a0,
-                        glow and glow[1]:GetAlpha() or -1), "card=" .. tostring(R.card:IsShown()))
+                        glow and glow[1]:GetAlpha() or -1), "cards=" .. tostring(cardsF:IsShown()))
             end
             local function tabOf(kind, n)
                 local k = 0
@@ -13489,7 +13483,7 @@ if sidePass then
             -- plain click does what it did (the card's icon nothing, a tab
             -- lists, the head folds), and is put back after
             do
-                local card = R.card
+                local card = cardOf()
                 harnessItemClicks("rolls card icon", function(b) card.hit.scripts.OnMouseUp(card.hit, b) end)
                 -- a right click is not an item's, Ctrl held or not
                 harnessItemClicks("rolls card icon, right button",
@@ -13497,7 +13491,7 @@ if sidePass then
                 local pickWas = card.roll and card.roll.id
                 local ot = tabOf("owed", 1)
                 harnessItemClicks("rolls owed tab", function(b) ot.scripts.OnClick(ot, b) end,
-                    function() return "card=" .. tostring(R.card.roll and R.card.roll.name) end)
+                    function() return "viewed=" .. tostring(R.pick()) end)
                 local dt = tabOf("decided", 1)
                 harnessItemClicks("rolls decided tab", function(b) dt.scripts.OnClick(dt, b) end,
                     function() return dt.lit and "listed" or nil end,
@@ -13539,17 +13533,16 @@ if sidePass then
                 -- the menu's at the menu's left; with the menu open, the
                 -- window's left ones past the menu
                 do
-                    local was = { win:GetPoint(1) }
-                    harnessBeside("rolls window tooltips, the window left", win)
-                    win:ClearAllPoints()
-                    win:SetPoint("RIGHT", UIParent, "RIGHT", -40, 0)
-                    harnessBeside("rolls window tooltips, the window right", win)
+                    local was = { cardsF:GetPoint(1) }
+                    harnessBeside("rolls card tooltips, the cards left", cardsF)
+                    cardsF:ClearAllPoints()
+                    cardsF:SetPoint("RIGHT", UIParent, "RIGHT", -40, 0)
+                    harnessBeside("rolls card tooltips, the cards right", cardsF)
                     R.Menu("boss")
                     harnessBeside("rolls menu tooltips", R.menu())
-                    harnessBeside("rolls window tooltips, past the open menu", R.menu(), nil, win)
                     R.Menu(nil)
-                    win:ClearAllPoints()
-                    win:SetPoint(unpack(was))
+                    cardsF:ClearAllPoints()
+                    cardsF:SetPoint(unpack(was))
                     ns.rolls.Redraw()
                 end
                 right(tabOf("decided", 2), "second decided item")
@@ -13605,7 +13598,7 @@ if sidePass then
             simState("rolls sim, roll window back")
             ns.SetOption("simRolls", false)
             print("rolls sim ended, nothing real owed", win:IsShown() and "shown" or "hidden", "owed=" .. #R.owed())
-            win:Hide()
+            cardsF:Hide()
             now = clock
         end
         C_Item.GetItemInfoInstant, GetDetailedItemLevelInfo, GetInventoryItemLink, ItemLocation,
@@ -21023,6 +21016,14 @@ local function EditorPass()
         stacks("matched, buffs top left 14")
         set("tmatch", false)
         stacks("unticked")
+        -- (2026-12-11, the user's) the party's debuffs over the icon untouched;
+        -- the raid's and the player's as before
+        local byId = {}
+        for _, fr in ipairs(E.FRAMES) do byId[fr.id] = fr end
+        print("  stacks frame defaults", "party debuffs=" .. tostring((E.StacksOf(byId.party, "mine"))),
+            "party buffs=" .. tostring((E.StacksOf(byId.party, "buffs"))),
+            "raid debuffs=" .. tostring(byId.raid and (E.StacksOf(byId.raid, "mine"))),
+            "unit debuffs=" .. tostring((E.StacksOf(byId.unit, "mine"))))
         print("  stacks boss default", tostring(E.StacksOf(console or E.FRAMES[1], "boss")),
             tostring(select(2, E.StacksOf(console or E.FRAMES[1], "boss"))))
         ns.SetOption("editUnit", keptUnit)
@@ -35928,6 +35929,9 @@ if questLogPass then (function()
                 local blob = new("Frame", WorldMapFrame)
                 blob.questID = 305
                 press("game pin questID", blob, true)
+                local offer = new("Frame", WorldMapFrame)
+                offer.questOffer = { questID = 307 }
+                press("game offer pin", offer, true)
                 local inner = new("Frame", new("Frame", new("Frame", new("Button", WorldMapFrame))))
                 inner:GetParent():GetParent():GetParent().data = { Id = 306, Type = "event", QuestData = {} }
                 press("questie icon's inner part", inner, true)

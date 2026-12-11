@@ -1,32 +1,19 @@
--- The Rolls window (2026-11-21; the card, the same day): the game's roll
--- frames and the log of the item rolled on, in one small box.
+-- Rolls (2026-11-21; split 2026-12-11, the user's: "moving the roll window
+-- into the loot tab. A more minimal window instead for choosing roll
+-- choice"): the rolls' state and everyone's rolls. The rolls owed are
+-- chosen on their cards (strips/rollcards.lua); everything else stands in
+-- the side panel's Loot tab, its Rolls view (loot.lua's die switches it):
 --
---   Supremus                                       [x]   <- the title band: the source, a boxed cross
 --   [Bosses 1 v] [Elites v] [Misc v]                     <- the kinds, each with its menu of sources
---   +----+ [Supremus Blade]                              <- the card: the roll owed now
---   |icon| 489 · One-Hand · One-Handed Swords · BoP
---   +----+ ^ +13 over Felsteel Edge                      <- against what you wear there
---   [Need] [Greed] [Mog] [Pass]                          <- unavailable ones greyed, in place
---   ==============---------------             0:24       <- red in the last LATE seconds
---   (icon) [Ashtongue Signet]  You chose Greed   0:18    <- a roll chosen, still running
+--   Supremus                              3m  [<][>]     <- the source shown; the steps between them
 --   (icon)[Supremus Blade] (icon)(icon)                  <- the rail: the viewed item a pill,
 --                                                           your choice on each icon's corner
 --     (dice) need · 1 -------------------------          <- the log, grouped by choice
 --      Alfa        ==================------  87             (the leader's or winner's bar gold)
---     choosing · 1 ----------------------------
---    |Ahrymx (you) choosing...                           <- your row: a pip in your colour
 --   (c) 2 greed   1 choosing                  0:12 [^]   <- the foot: the tally; the clock; the fold
---   ----------                                           <- the linger running out
 --
--- It pops up as a roll starts (in place of the game's frames, unless the
--- Roll window option is off). The card holds the first roll owed, or the
--- chip clicked; a choice turns it into a stamp until the game ends the
--- roll. It stays until closed; with "Close when decided" ticked
--- (rollsAutoClose, 2026-11-28: off by default), once every roll is chosen
--- and the item decided, a box that popped up by itself closes after
--- rollsCloseAfter seconds. The Loot tab's die (loot.lua)
--- shows and hides it by hand; shown so, it stays. Dragged anywhere, its
--- place kept in rollsPlace. No secure frame: in combat too.
+-- The game's roll frames are kept away while the Roll window option is on
+-- (rollFrame), given back as it goes off.
 local _, ns = ...
 local Tr = ns.L
 
@@ -45,16 +32,12 @@ local GAME = {
 }
 local api = GAME
 local WIDTH, PAD = 270, 6
--- (2026-11-28, look C "Scoreboard") a pane under the head that
--- holds the card and the stamps; tile buttons, glyph over word; a thick
--- timer with its clock inside; the log grouped by choice under headings,
+-- (2026-11-28, look C "Scoreboard") the log grouped by choice under headings,
 -- each roll a bar out of 100 (who leads or won reads off the bars)
-local TOP, ICON, BUTTON, BAR = 22, 40, 34, 12   -- the title band, the card's icon, a choice, the time bar
-local TAB, XW, CHIP, STAMP = 20, 8, 24, 32                -- an item's tab (its icon), its cross; a chosen roll's stamp
+local TAB, XW = 20, 8                           -- an item's tab (its icon), a source's cross
 local SEG_H, TITLE_H = 22, 24                   -- the kinds' buttons; the title band over them
 local HEAD, ROW, GROUP = 18, 19, 16             -- the log's head, a member's row, a choice's heading
 local INDENT, ROLL_W, WHO_W, BAR_H = 12, 22, 88, 7  -- a row: its name's column, its roll bar's height
-local CARD = 9 + ICON + 8 + BUTTON + 8 + BAR + 9  -- the card: its item, its buttons, its time row
 -- (2026-11-28, rail look B "Named pill") the item rail: rows of tiles that
 -- wrap when full (its chevrons removed the same day); the viewed item opens into a pill
 -- with its name; each item wears your choice as a disc on its corner
@@ -71,10 +54,8 @@ local TAB_FILL, TAB_EDGE = { 0.078, 0.067, 0.047 }, { 0.180, 0.150, 0.102 }
 local WELL = { 0.051, 0.039, 0.024 }            -- a bar's empty track
 local PLAIN_BAR = { 0.420, 0.353, 0.227 }       -- a roll's bar; the leader's is gold
 local LIGHT = { 1, 0.95, 0.80 }                 -- the clock inside the timer
-local MAX_ROWS = 10                             -- members listed while a card is up; the rest counted
 local LATE = 10                                 -- seconds left when the time turns red
 -- seconds the box stays once all is decided, when it closes by itself
-local function Linger() return math.max(1, tonumber(ns.db.rollsCloseAfter) or 8) end
 local WAIT, PASS = 4, 5                         -- Enum.EncounterLootDropRollState: not chosen, passed
 local ORDER = { [0] = 1, 2, 3, 4, 5, 6 }        -- need first, pass last
 local GOLD = ns.gold.light
@@ -120,18 +101,17 @@ local ARMOR, WEAPON = 4, 2                      -- item classes; armour subclass
 -- the head's helpers, in one table (the file is near Lua's 200 locals);
 -- H.bossSeen: "#id" or name -> true; H.mobKind: name -> "boss"/"elite"/"misc"
 local H = { bossSeen = {}, mobKind = {} }
-local frame, top, card, logHead, empty, more, foot, linger, pane
-local tabs, stamps, rows, sources, heads = {}, {}, {}, {}, {}
+local frame, top, logHead, empty, more, foot
+local tabs, rows, sources, heads = {}, {}, {}, {}
 local owed = {}                                 -- the rolls not yet chosen (Owe)
 local chosen = {}                               -- the rolls chosen, still running: { roll, kind }
-local pick                                      -- the roll id a tab brought to the card
+local pick                                      -- the roll owed a tab (or its card's key) brought to the log
 local view                                      -- the item a tab brought to the log: { key } or { link }
 local source                                    -- the boss a title tab brought up: its encounter id
 local cleared = {}                              -- decided bosses cleared from the title, by encounter id;
                                                 -- decided drops cleared from the tabs, by Key ("id:key")
 local icons = {}                                -- an item's icon by its link, kept from its roll
 local latest                                    -- the drop last updated: encounter id, lootListKey
-local byHand, decidedAt = false, nil
 
 local function Secret(v) return ns.IsSecret(v) end
 
@@ -174,11 +154,6 @@ local function Button(word)
     if word == "Need" then return Tr["Need"] elseif word == "Greed" then return Tr["Greed"]
     elseif word == "Mog" then return Tr["Mog"] elseif word == "Shard" then return Tr["Shard"] end
     return Tr["Pass"]
-end
-
-local function KindWord(kind)
-    for _, c in ipairs(CHOICES) do if c.type == kind then return Button(c.word) end end
-    return ""
 end
 
 local function Glyph(tex, size) return string.format("|T%s:%d:%d|t", tex, size, size) end
@@ -509,11 +484,11 @@ local function Outside(owner)
     local m = _G.MedalUIRollsSources
     local inMenu, p = false, owner
     while m and p and not inMenu do inMenu = p == m; p = p:GetParent() end
-    local l, r, w = frame:GetLeft(), frame:GetRight(), UIParent:GetWidth()
-    local left = inMenu or (l and r and w and w > 0
-        and (l + r) / 2 * frame:GetEffectiveScale() > w * UIParent:GetEffectiveScale() / 2)
-    local box = left and m and m:IsShown() and m or frame
-    ns.window.Beside(box, owner, left and 1 or -1)  -- its side: the half the box is in
+    -- (2026-12-11) in the side panel: the menu's beside the menu (at its
+    -- right, away from the panel), the rest as the panel's own
+    if inMenu then ns.window.Beside(m, owner, -1) return end
+    if ns.side and ns.side.Beside then ns.side.Beside(owner) return end
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
 end
 
 local function Tip(owner, link)
@@ -563,162 +538,6 @@ local function SetBar(bar, width, r, sec)
         sec:SetText(Clock(left))
         Paint(sec, left <= LATE and RED or LIGHT)
     end
-end
-
--- a choice: its glyph and word, its edge lit on hover; greyed and still
--- in place when the game refuses it, its tooltip saying why. (2026-12-08,
--- the user: "two taps to select a roll type (one tap selects, second
--- confirms)") the one tapped once is armed (card.armed, for card.armedRoll):
--- gold, its word "Confirm" until a second tap rolls it
-local function Look(b, hot, down)
-    local on = b:IsEnabled()
-    local armed = on and card and card.armed == b and card.armedRoll == card.roll
-    Fill(b.edge, not on and { 0.15, 0.13, 0.11 } or (hot or armed) and GOLD or PANE_EDGE)
-    Fill(b.fill, not on and { 0.071, 0.063, 0.051 } or down and FILL_DOWN
-        or (hot or armed) and FILL_HOT or { 0.090, 0.075, 0.051 })
-    b.word:SetText(armed and Tr["Confirm"] or Button(b.choice.word))
-    Paint(b.word, armed and GOLD or on and ns.colors.text or OFF)
-    b.glyph:SetDesaturated(not on)
-    b.glyph:SetAlpha(on and 1 or 0.45)
-end
-
-local function ChoiceButton(parent, c)
-    local b = CreateFrame("Button", nil, parent)
-    b:SetHeight(BUTTON)
-    b.choice = c
-    b.edge = b:CreateTexture(nil, "BACKGROUND", nil, 2)
-    b.edge:SetAllPoints()
-    b.fill = b:CreateTexture(nil, "BACKGROUND", nil, 3)
-    b.fill:SetPoint("TOPLEFT", 1, -1)
-    b.fill:SetPoint("BOTTOMRIGHT", -1, 1)
-    -- a tile: the glyph over the word
-    b.glyph = b:CreateTexture(nil, "ARTWORK")
-    b.glyph:SetSize(16, 16)
-    local atlas = c.atlas and b.glyph.SetAtlas and C_Texture and C_Texture.GetAtlasInfo
-    if atlas and C_Texture.GetAtlasInfo(c.atlas) then b.glyph:SetAtlas(c.atlas) else b.glyph:SetTexture(c.tex) end
-    b.glyph:SetPoint("TOP", 0, -4)
-    b.word = Text(b, 10)
-    b.word:SetText(Button(c.word))
-    b.word:SetPoint("BOTTOM", 0, 4)
-    b:SetScript("OnClick", function(self)
-        local r = card.roll
-        if card.armed == self and card.armedRoll == r then
-            card.armed, card.armedRoll = nil, nil
-            ns.rolls.Choose(r, self.choice.type)
-            return
-        end
-        local was = card.armed
-        card.armed, card.armedRoll = self, r
-        if was and was ~= self then Look(was) end
-        if self:IsMouseOver() then self:GetScript("OnEnter")(self) else Look(self) end
-    end)
-    b:SetScript("OnEnter", function(self)
-        Look(self, true)
-        Outside(self)
-        GameTooltip:SetText(Button(self.choice.word))
-        if not self:IsEnabled() and card.roll then
-            GameTooltip:AddLine(Reason(card.roll, self.choice), RED[1], RED[2], RED[3], true)
-        elseif card.armed == self and card.armedRoll == card.roll then
-            GameTooltip:AddLine(Tr["Click again to confirm."], GOLD[1], GOLD[2], GOLD[3], true)
-        end
-        GameTooltip:Show()
-    end)
-    b:SetScript("OnLeave", function(self) Look(self); GameTooltip:Hide() end)
-    b:SetScript("OnMouseDown", function(self) if self:IsEnabled() then Look(self, true, true) end end)
-    b:SetScript("OnMouseUp", function(self) Look(self, self:IsMouseOver()) end)
-    if b.SetMotionScriptsWhileDisabled then b:SetMotionScriptsWhileDisabled(true) end
-    return b
-end
-
--- the card: the roll owed now, its item at length, its choices, its time
-local function MakeCard()
-    local c = CreateFrame("Frame", nil, frame)
-    c:SetSize(WIDTH - 2, CARD)
-    c.edge, c.icon = MakeIcon(c, ICON)
-    c.edge:SetPoint("TOPLEFT", PAD + 3, -9)
-    c.hit = CreateFrame("Frame", nil, c)
-    c.hit:SetAllPoints(c.edge)
-    c.hit:EnableMouse(true)
-    c.hit:SetScript("OnEnter", function(self) Tip(self, c.roll and c.roll.link) end)
-    -- (2026-11-22) Shift links it, Ctrl tries it on
-    c.hit:SetScript("OnMouseUp", function(_, button) ns.ItemClick(c.roll and c.roll.link, button) end)
-    c.hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    c.link = Plain(c, 13)
-    c.link:SetPoint("TOPLEFT", c.edge, "TOPRIGHT", 9, 0)
-    c.link:SetPoint("RIGHT", -PAD - 3, 0)
-    c.link:SetJustifyH("LEFT")
-    c.link:SetWordWrap(false)
-    c.meta = Forum(c, 10)
-    c.meta:SetPoint("TOPLEFT", c.link, "BOTTOMLEFT", 0, -3)
-    c.meta:SetPoint("RIGHT", -PAD, 0)
-    c.meta:SetJustifyH("LEFT")
-    c.meta:SetWordWrap(false)
-    Paint(c.meta, DIM)
-    c.arrow = c:CreateTexture(nil, "ARTWORK")
-    c.arrow:SetSize(9, 9)
-    c.arrow:SetPoint("TOPLEFT", c.meta, "BOTTOMLEFT", 0, -3)
-    c.up = Forum(c, 10)
-    c.up:SetJustifyH("LEFT")
-    c.up:SetWordWrap(false)
-    c.buttons = {}
-    for n, choice in ipairs(CHOICES) do c.buttons[n] = ChoiceButton(c, choice) end
-    -- the timer: a thick well, the clock inside its right end
-    c.track = c:CreateTexture(nil, "ARTWORK")
-    c.track:SetPoint("BOTTOMLEFT", PAD + 3, 9)
-    c.track:SetPoint("BOTTOMRIGHT", -PAD - 3, 9)
-    c.track:SetHeight(BAR)
-    Fill(c.track, WELL)
-    c.bar = c:CreateTexture(nil, "ARTWORK", nil, 1)
-    c.bar:SetPoint("BOTTOMLEFT", c.track)
-    c.bar:SetHeight(BAR)
-    c.sec = Forum(c, 10)
-    c.sec:SetPoint("RIGHT", c.track, "RIGHT", -5, 0)
-    c.sec:SetJustifyH("RIGHT")
-    return c
-end
-
-local BAR_W = WIDTH - 2 - 2 * PAD - 6
-
-local function FillCard(r)
-    if card.armedRoll ~= r then card.armed, card.armedRoll = nil, nil end
-    card.roll = r
-    SetIcon(card.edge, card.icon, r)
-    card.link:SetText(r.link or r.name or "")
-    local meta, lv, equip = Meta(r)
-    card.meta:SetText(meta)
-    local way, words = Upgrade(lv, equip)
-    card.way = way
-    card.up:SetText(words or "")
-    card.arrow:SetShown(way == "up" or way == "down")
-    local tint = way == "up" and GREEN or way == "down" and RED or DIM
-    if way == "up" or way == "down" then
-        card.arrow:SetTexture(ns.media .. "strips\\chevron-" .. way)
-        card.arrow:SetVertexColor(tint[1], tint[2], tint[3])
-    end
-    Paint(card.up, tint)
-    card.up:ClearAllPoints()
-    if card.arrow:IsShown() then card.up:SetPoint("LEFT", card.arrow, "RIGHT", 2, 0)
-    else card.up:SetPoint("LEFT", card.arrow, "LEFT", 0, 0) end
-    card.up:SetPoint("RIGHT", card, "RIGHT", -PAD, 0)
-    -- the choices standing share the row evenly
-    local stand = {}
-    for n, c in ipairs(CHOICES) do
-        local can = c.can == nil or r.can[c.type]
-        local b = card.buttons[n]
-        b:SetShown((can or c.always) and true or false)
-        if b:IsShown() then
-            b:SetEnabled(can and true or false)
-            Look(b)
-            table.insert(stand, b)
-        end
-    end
-    local w = (WIDTH - 2 - 2 * PAD - 6 - 4 * (#stand - 1)) / #stand
-    for i, b in ipairs(stand) do
-        b:ClearAllPoints()
-        b:SetWidth(w)
-        b:SetPoint("TOPLEFT", PAD + 3 + (i - 1) * (w + 4), -(9 + ICON + 8))
-    end
-    SetBar(card.bar, BAR_W, r, card.sec)
 end
 
 -- A tab: an item, its icon in its quality's edge, lit while its rolls
@@ -957,7 +776,7 @@ local function More()
     m:SetScript("OnEnter", function(self)
         self.edge:SetVertexColor(1, 1, 1)
         Fill(self.edge, GOLD)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        Outside(self)
         GameTooltip:SetText(railOpen and Tr["Show two rows"] or string.format(Tr["Show all %d items"], self.total or 0))
         GameTooltip:Show()
     end)
@@ -977,109 +796,19 @@ local function FillMore(m, hidden, total)
     if hidden > 0 then m.arrow:SetPoint("RIGHT", -5, 0) else m.arrow:SetPoint("CENTER") end
 end
 
--- a stamp: a roll chosen, still running: what you chose, how many are
--- still choosing, its time
-local function Stamp(i)
-    if stamps[i] then return stamps[i] end
-    local s = CreateFrame("Frame", nil, frame)
-    s:SetSize(WIDTH - 2, STAMP)
-    s.edge, s.icon = MakeIcon(s, CHIP)
-    s.edge:SetPoint("LEFT", PAD + 3, 0)
-    s.sec = Forum(s, 11)
-    s.sec:SetPoint("RIGHT", -PAD - 3, 0)
-    s.link = Plain(s, 11)
-    s.link:SetPoint("TOPLEFT", s.edge, "TOPRIGHT", 6, 0)
-    s.link:SetPoint("RIGHT", s.sec, "LEFT", -6, 0)
-    s.link:SetJustifyH("LEFT")
-    s.link:SetWordWrap(false)
-    s.line = Forum(s, 10)
-    s.line:SetPoint("BOTTOMLEFT", s.edge, "BOTTOMRIGHT", 6, 0)
-    s.line:SetPoint("RIGHT", s.sec, "LEFT", -6, 0)
-    s.line:SetJustifyH("LEFT")
-    s.line:SetWordWrap(false)
-    Paint(s.line, DIM)
-    s:EnableMouse(true)
-    s:SetScript("OnEnter", function(self) Tip(self, self.roll and self.roll.link) end)
-    s:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    stamps[i] = s
-    return s
-end
-
-local function FillStamp(s, c)
-    s.roll = c.roll
-    SetIcon(s.edge, s.icon, c.roll)
-    s.link:SetText(c.roll.link or c.roll.name or "")
-    local line = string.format(Tr["You chose %s"], ns.GoldHex(GOLD_B) .. KindWord(c.kind) .. "|r")
-    local d = DropFor(c.roll.link)
-    local waiting = d and (Counts(d)[WAIT] or 0) or 0
-    if waiting > 0 then line = line .. " · " .. string.format(Tr["waiting on %d"], waiting) end
-    s.line:SetText(line)
-    local left = TimeLeft(c.roll)
-    s.sec:SetText(Clock(left))
-    Paint(s.sec, left <= LATE and RED or GOLD)
-end
-
--- (2026-11-28, title A/B) the window's title: a raised band across the
--- top holding the source's name and a boxed cross, a rule under it edge
--- to edge; the kinds' buttons stand under it. The top's foot is the pane's edge.
+-- The head's title line, under the kinds: the source shown (its name), how
+-- long ago, and the steps to the one before and after (H.MakeSteps).
 local function MakeTop()
     local t = CreateFrame("Frame", nil, frame)
-    t:SetSize(WIDTH - 2, TITLE_H + 1)
-    t.band = t:CreateTexture(nil, "BORDER", nil, 1)
-    t.band:SetPoint("TOPLEFT")
-    t.band:SetPoint("TOPRIGHT")
-    t.band:SetHeight(TITLE_H)
-    if t.band.SetGradient and CreateColor then
-        t.band:SetColorTexture(1, 1, 1, 1)
-        t.band:SetGradient("VERTICAL", CreateColor(0.114, 0.090, 0.059, 1), CreateColor(0.165, 0.133, 0.082, 1))
-    else
-        Fill(t.band, { 0.137, 0.110, 0.071 })
-    end
-    t.bandRule = t:CreateTexture(nil, "BORDER", nil, 2)
-    t.bandRule:SetPoint("TOPLEFT", 0, -TITLE_H)
-    t.bandRule:SetPoint("TOPRIGHT", 0, -TITLE_H)
-    t.bandRule:SetHeight(1)
-    Fill(t.bandRule, PANE_EDGE)
-    local rule = t:CreateTexture(nil, "BORDER")
-    rule:SetPoint("BOTTOMLEFT")
-    rule:SetPoint("BOTTOMRIGHT")
-    rule:SetHeight(1)
-    Fill(rule, PANE_EDGE)
-    -- the boxed cross: an edge, a dark well, the cross; gold and red under the pointer
-    t.close = CreateFrame("Button", nil, t)
-    t.close:SetSize(18, 18)
-    t.close:SetPoint("RIGHT", t, "TOPRIGHT", -4, -TITLE_H / 2)
-    t.close.edge = t.close:CreateTexture(nil, "ARTWORK", nil, 1)
-    t.close.edge:SetAllPoints()
-    Fill(t.close.edge, PANE_EDGE)
-    t.close.well = t.close:CreateTexture(nil, "ARTWORK", nil, 2)
-    t.close.well:SetPoint("TOPLEFT", 1, -1)
-    t.close.well:SetPoint("BOTTOMRIGHT", -1, 1)
-    Fill(t.close.well, { 0.071, 0.059, 0.043 })
-    t.close.icon = t.close:CreateTexture(nil, "ARTWORK", nil, 3)
-    t.close.icon:SetSize(9, 9)
-    t.close.icon:SetPoint("CENTER")
-    t.close.icon:SetTexture(ns.media .. "strips\\close")
-    t.close.icon:SetVertexColor(DIM[1], DIM[2], DIM[3])
-    t.close:SetScript("OnEnter", function(self)
-        self.icon:SetVertexColor(0.9, 0.3, 0.25)
-        Fill(self.edge, GOLD)
-    end)
-    t.close:SetScript("OnLeave", function(self)
-        self.icon:SetVertexColor(DIM[1], DIM[2], DIM[3])
-        Fill(self.edge, PANE_EDGE)
-    end)
-    t.close:SetScript("OnClick", function() ns.rolls.Close() end)
+    t:SetHeight(TITLE_H)
     t.title = Text(t, 12)
-    t.title:SetPoint("LEFT", t, "TOPLEFT", PAD + 4, -TITLE_H / 2)
-    t.title:SetPoint("RIGHT", t.close, "LEFT", -8, 0)
+    t.title:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", PAD + 2, 5)
     t.title:SetJustifyH("LEFT")
     t.title:SetWordWrap(false)
     Paint(t.title, GOLD)
-    t:EnableMouse(true)
-    t:RegisterForDrag("LeftButton")
-    t:SetScript("OnDragStart", function() ns.rolls.Drag() end)
-    t:SetScript("OnDragStop", function() ns.rolls.Dropped() end)
+    t.ago = Forum(t, 10)
+    t.ago:SetJustifyH("RIGHT")
+    Paint(t.ago, DIM)
     return t
 end
 
@@ -1239,9 +968,6 @@ function H.Cat(i)
     end)
     b:SetScript("OnEnter", function(self) self.hot = true; ns.rolls.Redraw() end)
     b:SetScript("OnLeave", function(self) self.hot = nil; ns.rolls.Redraw() end)
-    b:RegisterForDrag("LeftButton")
-    b:SetScript("OnDragStart", function() ns.rolls.Drag() end)
-    b:SetScript("OnDragStop", function() ns.rolls.Dropped() end)
     cats[i] = b
     return b
 end
@@ -1290,13 +1016,10 @@ function H.MakeSteps()
             GameTooltip:Show()
         end)
         b:HookScript("OnLeave", function() GameTooltip:Hide() end)
-        b:RegisterForDrag("LeftButton")
-        b:SetScript("OnDragStart", function() ns.rolls.Drag() end)
-        b:SetScript("OnDragStop", function() ns.rolls.Dropped() end)
         return b
     end
     H.next = One(1)
-    H.next:SetPoint("RIGHT", top.close, "LEFT", -6, 0)
+    H.next:SetPoint("BOTTOMRIGHT", top, "BOTTOMRIGHT", -PAD, 3)
     H.prev = One(-1)
     H.prev:SetPoint("RIGHT", H.next, "LEFT", -3, 0)
     -- the wheel over the band steps too: down the next, up the one before
@@ -1310,156 +1033,14 @@ function H.FillSteps(on)
     if not H.prev then return end
     H.prev:SetShown(on)
     H.next:SetShown(on)
-    top.title:SetPoint("RIGHT", on and H.prev or top.close, "LEFT", -8, 0)
+    top.ago:ClearAllPoints()
+    if on then top.ago:SetPoint("RIGHT", H.prev, "LEFT", -6, 0)
+    else top.ago:SetPoint("BOTTOMRIGHT", top, "BOTTOMRIGHT", -PAD, 5) end
+    top.title:SetPoint("RIGHT", top.ago, "LEFT", -8, 0)
     if on then
         H.NavOn(H.prev, H.StepTo(-1) ~= nil)
         H.NavOn(H.next, H.StepTo(1) ~= nil)
     end
-end
-
--- (2026-12-08, the user's pick C of /workspace/rolls-tabs-sheet.png: "tabs
--- on the left side of the window for each boss/elite/misc group. Current
--- tab viewed highlighted", "more stylised. Sloped edges. No numbers") a
--- slim tab down the window's left for each source, its kind's glyph alone
--- (its name in its tooltip), the kinds apart by a gap, in the menus'
--- order; the one shown joined to the window (it covers the window's edge
--- there), gold-edged; the rest set back, darker. As many as the window's
--- height holds; the rest stay in the menus. (art/strips/gen_rolltab.py)
--- (then: "they could be wider and less tall. Could the glow go around
--- them? Maybe they would look better starting a little lower, on the
--- current roll's icon row") from the rail's top down (H.railY, Draw's),
--- the window's glow round each too (rolltab-glow: GLOW past its top, foot
--- and outer side, open at the window's)
--- ("wider as in the y axis length": long down the side, out a little;
--- "increase the scale, theyre just too small")
-H.SIDE = { W = 30, H = 46, GAP = 2, KIND_GAP = 8, BACK = 3 }
-H.side = {}
-function H.SideTab(i)
-    if H.side[i] then return H.side[i] end
-    local b = CreateFrame("Button", nil, frame)
-    b:SetSize(H.SIDE.W, H.SIDE.H)
-    b:SetFrameLevel(frame:GetFrameLevel() + 6)
-    b.fill = b:CreateTexture(nil, "BACKGROUND", nil, 1)
-    b.fill:SetAllPoints()
-    b.fill:SetTexture(ns.media .. "strips\\rolltab")
-    b.edge = b:CreateTexture(nil, "BORDER")
-    b.edge:SetAllPoints()
-    b.edge:SetTexture(ns.media .. "strips\\rolltab-edge")
-    b.glyph = b:CreateTexture(nil, "ARTWORK")
-    b.glyph:SetPoint("CENTER", -1, 6)
-    -- ("add times since underneath") how long ago it dropped, under its glyph
-    b.ago = Forum(b, 9)
-    b.ago:SetPoint("CENTER", -1, -11)
-    -- its glow on a frame under every tab, so none lights its neighbours
-    if not H.sideGlow then
-        H.sideGlow = CreateFrame("Frame", nil, frame)
-        H.sideGlow:SetAllPoints()
-        H.sideGlow:SetFrameLevel(frame:GetFrameLevel() + 5)
-    end
-    b.glow = H.sideGlow:CreateTexture(nil, "BACKGROUND", nil, -8)
-    b.glow:SetTexture(ns.media .. "strips\\rolltab-glow")
-    b.glow:SetPoint("TOPLEFT", b, "TOPLEFT", -H.GLOW, H.GLOW)
-    b.glow:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, -H.GLOW)
-    b.glow:SetBlendMode("ADD")
-    b.glow:Hide()
-    b:SetScript("OnClick", function(self)
-        if self.id == nil or self.lit then return end
-        source, view = self.id, nil
-        ns.rolls.Menu(nil)
-    end)
-    b:SetScript("OnEnter", function(self)
-        self.hot = true
-        H.LookSide(self)
-        Outside(self)
-        GameTooltip:SetText(self.name or "")
-        if self.count then GameTooltip:AddLine(self.count, DIM[1], DIM[2], DIM[3]) end
-        GameTooltip:Show()
-    end)
-    b:SetScript("OnLeave", function(self)
-        self.hot = nil
-        H.LookSide(self)
-        GameTooltip:Hide()
-    end)
-    b:RegisterForDrag("LeftButton")
-    b:SetScript("OnDragStart", function() ns.rolls.Drag() end)
-    b:SetScript("OnDragStop", function() ns.rolls.Dropped() end)
-    H.side[i] = b
-    return b
-end
-function H.LookSide(b)
-    local lit, hot = b.lit, b.hot and not b.lit
-    local f = lit and { 0.098, 0.082, 0.059 } or hot and { 0.075, 0.063, 0.045 } or { 0.047, 0.039, 0.028 }
-    b.fill:SetVertexColor(f[1], f[2], f[3], lit and 1 or 0.96)
-    local e = lit and GOLD or hot and GOLD_D or PANE_EDGE
-    b.edge:SetVertexColor(e[1], e[2], e[3], 1)
-    local g = lit and GOLD or hot and ns.colors.text or DIM
-    b.glyph:SetVertexColor(g[1], g[2], g[3], 1)
-    Paint(b.ago, lit and GOLD or hot and ns.colors.text or DIM)
-    local c = H.glowOn and H.glowC
-    b.glow:SetShown(c and b:IsShown() and true or false)
-    if c then b.glow:SetVertexColor(c[1], c[2], c[3], 0.85) end
-    b:ClearAllPoints()
-    b:SetPoint("TOPRIGHT", frame, "TOPLEFT", lit and 1 or -H.SIDE.BACK, -b.y)
-end
-function H.FillSide()
-    local list = (api.history and Encounters()) or {}
-    local by = {}
-    for _, inf in ipairs(list) do
-        local k = H.Kind(inf)
-        by[k] = by[k] or {}
-        table.insert(by[k], inf)
-    end
-    -- the tabs in order, the kinds apart; the shown one always among those
-    -- the window's height holds (one before it given up for it)
-    local S, all = H.SIDE, {}
-    for _, k in ipairs(KINDS) do
-        for _, inf in ipairs(#list > 1 and by[k.key] or {}) do table.insert(all, { k = k, inf = inf }) end
-    end
-    local room = (frame:GetHeight() or 0) - 6
-    local function Fit()
-        local y, last, n = H.railY or (TITLE_H + 6), nil, 0
-        for _, e in ipairs(all) do
-            if last and e.k ~= last then y = y + S.KIND_GAP - S.GAP end
-            if y + S.H > room then break end
-            e.y, last, n = y, e.k, n + 1
-            y = y + S.H + S.GAP
-        end
-        return n
-    end
-    local n = Fit()
-    local at
-    for i, e in ipairs(all) do if e.inf.encounterID == H.shownId then at = i end end
-    while at and at > n and n > 0 do
-        table.remove(all, n)
-        at = at - 1
-        n = Fit()
-    end
-    for i = 1, n do
-        local e, b = all[i], H.SideTab(i)
-        local inf = e.inf
-        b.id, b.y, b.lit = inf.encounterID, e.y, inf.encounterID == H.shownId
-        b.start = H.Started(inf)
-        b.ago:SetText(H.Ago(b.start) or "")
-        local name = inf.encounterName
-        b.name = (name == nil or Secret(name)) and Tr["Rolls"] or name
-        local c = #(api.Drops(inf.encounterID) or {})
-        b.count = string.format(c == 1 and Tr["%d item"] or Tr["%d items"], c)
-        b.glyph:SetTexture(e.k.tex)
-        local gs = e.k.key == "boss" and 16 or 24     -- (the skull's art is full; the others' padded)
-        b.glyph:SetSize(gs, gs)
-        b:Show()
-        H.LookSide(b)
-    end
-    for i = n + 1, #H.side do H.side[i]:Hide(); H.side[i].glow:Hide(); H.side[i].id = nil end
-end
--- their times, kept up (Tick's)
-function H.AgeSide()
-    for _, b in ipairs(H.side) do
-        if b:IsShown() then b.ago:SetText(H.Ago(b.start) or "") end
-    end
-end
-function H.OverSide()
-    for _, b in ipairs(H.side) do if b:IsShown() and b:IsMouseOver() then return true end end
 end
 
 -- its look: on (it holds the source shown), open (its menu is), any (it
@@ -1497,7 +1078,8 @@ function H.FillCat(b, owes, any, on, open)
 end
 
 -- the menu: the window's left, a notch at its right pointing at the button
-local M = { W = 232, ROW = 22, HEAD = 26, MAX = 10, NOTCH = 14 }  -- the menu's width, row, heading; rows; notch
+-- the menu: its width, row, heading; rows; notch; off the body
+local M = { W = 232, ROW = 22, HEAD = 26, MAX = 10, NOTCH = 14, OUT = 48 }
 function H.Source(i)
     if sources[i] then return sources[i] end
     local r = CreateFrame("Button", nil, menu)
@@ -1611,7 +1193,8 @@ function H.FillSource(r, info, owes, decided, lit)
 end
 
 function H.MakeMenu()
-    local f = CreateFrame("Frame", "MedalUIRollsSources", frame)
+    -- (2026-12-11) the screen's, off the side panel; shut as the view hides
+    local f = CreateFrame("Frame", "MedalUIRollsSources", UIParent)
     f:SetFrameStrata("DIALOG")
     f:SetFrameLevel(frame:GetFrameLevel() + 20)
     f:SetWidth(M.W)
@@ -1631,11 +1214,11 @@ function H.MakeMenu()
     -- the notch: a diamond on the right edge, its inner half the menu's ink
     f.notch = f:CreateTexture(nil, "BACKGROUND", nil, 2)
     f.notch:SetSize(11, 11)
-    f.notch:SetPoint("CENTER", f, "TOPRIGHT", 0, -M.NOTCH)
+    f.notch:SetPoint("CENTER", f, "TOPLEFT", 0, -M.NOTCH)
     Fill(f.notch, PANE_EDGE)
     local fill = f:CreateTexture(nil, "BACKGROUND", nil, 4)
     fill:SetSize(9, 9)
-    fill:SetPoint("CENTER", f, "TOPRIGHT", -1, -M.NOTCH)
+    fill:SetPoint("CENTER", f, "TOPLEFT", 1, -M.NOTCH)
     Fill(fill, { 0.071, 0.059, 0.043 })
     if f.notch.SetRotation then
         f.notch:SetRotation(math.pi / 4)
@@ -1664,8 +1247,8 @@ function H.MakeMenu()
     return f
 end
 
--- the open kind's sources, the one shown lit; placed at the window's
--- left with its notch level with the button's middle
+-- the open kind's sources, the one shown lit; placed at the side panel's
+-- right with its notch level with the button's middle
 function H.FillMenu(list, decided, owes, shown)
     local k
     for _, kk in ipairs(KINDS) do if kk.key == openKind then k = kk end end
@@ -1700,11 +1283,9 @@ function H.FillMenu(list, decided, owes, shown)
         y = y + M.ROW
     end
     menu:SetHeight(y + 5)
-    -- the buttons' middle is 1 + TITLE_H + 1 + 5 + SEG_H / 2 under the window's top
     menu:ClearAllPoints()
-    -- (past the source tabs down the window's left, while they stand)
-    local tabs_ = H.side[1] and H.side[1]:IsShown() and H.SIDE.W or 0
-    menu:SetPoint("TOPRIGHT", frame, "TOPLEFT", -10 - tabs_, -(1 + TITLE_H + 1 + 5 + SEG_H / 2) + M.NOTCH)
+    -- (2026-12-11) in the side panel: at its right, past its column
+    menu:SetPoint("TOPLEFT", frame, "TOPRIGHT", M.OUT, -(SEG_H / 2) + M.NOTCH)
     menu:Show()
 end
 
@@ -1719,8 +1300,8 @@ local function Sources(info)
     if not history then
         if menu then menu:Hide() end
         openKind = nil
-        top:SetHeight(TITLE_H + 1)
-        return TITLE_H + 1
+        top:SetHeight(TITLE_H)
+        return TITLE_H
     end
     -- your rolls owed, by source
     local owes = {}
@@ -1738,13 +1319,13 @@ local function Sources(info)
     if openKind and not any[openKind] then openKind = nil end
     local onKind = info and H.Kind(info)
     -- the three, sharing the width, their edges overlapping a pixel
-    local x0, x1 = PAD, WIDTH - 2 - PAD
+    local x0, x1 = 0, WIDTH
     local w = (x1 - x0 + 2) / 3
     for i, k in ipairs(KINDS) do
         local b = H.Cat(i)
         local l, r = math.floor(x0 + (i - 1) * (w - 1)), math.floor(x0 + i * (w - 1)) + (i == 3 and 1 or 0)
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", l, -(TITLE_H + 1 + 5))
+        b:SetPoint("TOPLEFT", l, 0)
         b:SetWidth(math.min(r, x1) - l + (i < 3 and 1 or 0))
         H.FillCat(b, by[k.key] or 0, any[k.key] == true, onKind == k.key, openKind == k.key)
     end
@@ -1754,7 +1335,7 @@ local function Sources(info)
     elseif menu then
         menu:Hide()
     end
-    local h = TITLE_H + 1 + 5 + SEG_H + 5
+    local h = SEG_H + TITLE_H
     top:SetHeight(h)
     return h
 end
@@ -1764,6 +1345,8 @@ local function Title(info)
     local name = info and info.encounterName
     if name == nil or Secret(name) then name = Tr["Rolls"] end
     top.title:SetText(name)
+    top.start = info and H.Started(info)
+    top.ago:SetText(H.Ago(top.start) or "")
 end
 
 -- a square button with a chevron in it (chevron-down turned by turn): an
@@ -1801,9 +1384,6 @@ local function MakeHead()
         local link = self.drop and self.drop.itemHyperlink
         ns.ItemClick(link)
     end)
-    h:RegisterForDrag("LeftButton")
-    h:SetScript("OnDragStart", function() ns.rolls.Drag() end)
-    h:SetScript("OnDragStop", function() ns.rolls.Dropped() end)
     return h
 end
 
@@ -1890,7 +1470,8 @@ local function Row(i)
     return r
 end
 
-local TRACK_W = WIDTH - 2 - (INDENT + WHO_W + 6) - (PAD + 3 + ROLL_W + 6)
+-- a row's roll track's width at the view's width
+local function TrackW() return WIDTH - (INDENT + WHO_W + 6) - (PAD + 3 + ROLL_W + 6) end
 
 local function FillRow(r, m)
     local info = m.info
@@ -1920,7 +1501,7 @@ local function FillRow(r, m)
     r.bar:SetShown(rolled)
     r.how:SetShown(not rolled)
     if rolled then
-        r.bar:SetWidth(math.max(0.01, TRACK_W * math.max(0, math.min(100, roll)) / 100))
+        r.bar:SetWidth(math.max(0.01, TrackW() * math.max(0, math.min(100, roll)) / 100))
         -- both through Fade: a row is reused, and a flat fill would keep a gold gradient's tint
         if first then Fade(r.bar, GOLD_D, GOLD_B) else Fade(r.bar, PLAIN_BAR, PLAIN_BAR) end
     elseif secret then
@@ -1941,46 +1522,24 @@ local function FillRow(r, m)
 end
 
 -- ------------------------------------------------------------------ draw
+-- The Loot tab's Rolls view, at its width (WIDTH, the body's), from its
+-- top down: the head (the kinds, the title line), the rail, the log under
+-- its headings, as many rows as the body's height holds (the rest
+-- counted), the foot.
 local function Draw()
     if not frame then return end
-    local y = 1
+    WIDTH = math.floor(frame:GetWidth() or 0)
+    if WIDTH < 120 then WIDTH = 270 end
+    local room = frame:GetHeight() or 0
+    if room < 60 then room = 400 end
+    local y = 0
     local d, info = Logged()
-    top:ClearAllPoints()
-    top:SetPoint("TOPLEFT", 1, -y)
-    Title(info)
-    y = y + Sources(info)
-    local paneTop = y
     local r = Current()
-    if r then
-        card:ClearAllPoints()
-        card:SetPoint("TOPLEFT", 1, -y)
-        FillCard(r)
-        card:Show()
-        y = y + CARD
-    else
-        card:Hide()
-        card.roll = nil
-    end
-    local q = r and (r.quality or (r.link and not Secret(r.link) and Loot().Quality and Loot().Quality(r.link)))
-    if r and not q then q = 1 end
-    if q ~= H.glowQ or (r ~= nil) ~= (H.glowOn == true) then H.SetGlow(r and q or nil) end
-    for i, c in ipairs(chosen) do
-        local s = Stamp(i)
-        s:ClearAllPoints()
-        s:SetPoint("TOPLEFT", 1, -y)
-        FillStamp(s, c)
-        s:Show()
-        y = y + STAMP
-    end
-    for i = #chosen + 1, #stamps do stamps[i]:Hide(); stamps[i].roll = nil end
-    -- the pane behind the card and the stamps, under the boss tabs
-    pane:SetShown(y > paneTop)
-    if y > paneTop then
-        pane:ClearAllPoints()
-        pane:SetPoint("TOPLEFT", 1, -paneTop)
-        pane:SetPoint("TOPRIGHT", -1, -paneTop)
-        pane:SetHeight(y - paneTop)
-    end
+    top:ClearAllPoints()
+    top:SetPoint("TOPLEFT", 0, 0)
+    top:SetWidth(WIDTH)
+    Title(info)
+    y = y + Sources(info) + 4
     -- the head: the item rail, the tabs left to right, wrapping onto
     -- another row when full (2026-11-28: its chevrons removed); lit: the
     -- item listed below, a pill. A row stands RAIL_GAP under the last,
@@ -1989,11 +1548,12 @@ local function Draw()
     local open = not ns.db.rollsFolded
     logHead.drop, logHead.info = d, info
     logHead:ClearAllPoints()
-    logHead:SetPoint("TOPLEFT", 1, -y)
+    logHead:SetPoint("TOPLEFT", 0, -y)
+    logHead:SetWidth(WIDTH)
     H.railY = y
     -- (2026-12-05) each tile's time under it; RAIL_ROWS rows, the last
     -- slot then a "+N" tile that opens the rest (and, open, folds them)
-    local x0, x1, RAIL_GAP = PAD + 3, WIDTH - 2 - PAD, 7
+    local x0, x1, RAIL_GAP = 3, WIDTH - 2, 7
     local STEP = TAB + AGE_H + RAIL_GAP
     local litI
     local widths = {}
@@ -2004,7 +1564,6 @@ local function Draw()
         if lit and not litI then litI = i else lit = false end
         widths[i] = FillTab(Tab(i), item, lit)
     end
-    -- the rows they take all shown
     local rowsAll = 0
     do
         local x = x0
@@ -2018,8 +1577,6 @@ local function Draw()
     for i, item in ipairs(items) do
         local w = widths[i]
         if x > x0 and x + w > x1 then x, line = x0, line + 1 end
-        -- folded: on the last row, this one and the tile both must fit
-        -- (or it is the last of all); else the tile stands here
         if folding and not railOpen and (line >= RAIL_ROWS
             or (line == RAIL_ROWS - 1 and x + w + 6 + MORE_W > x1)) then
             if line >= RAIL_ROWS then x, line = x0, RAIL_ROWS - 1 end
@@ -2047,34 +1604,33 @@ local function Draw()
     logHead:SetHeight(headH)
     y = y + headH
     local n, hidden, g = 0, 0, 0
-    logHead.same = d ~= nil and r ~= nil and d.itemHyperlink ~= nil and not Secret(d.itemHyperlink)
-        and d.itemHyperlink == r.link
-    foot.same = logHead.same
+    foot.same = false
     empty:SetShown(d == nil and #items == 0)
+    -- the rows stop where the foot (and a "+ N more") would no longer fit
+    local limit = room - (d and (4 + HEAD) or 0) - ROW
     if d then
-        -- the foot's fold: up to fold the ledger away, down to open it
         if foot.fold.arrow.SetRotation then foot.fold.arrow:SetRotation(open and math.pi or 0) end
         if open then
-            -- under a card a long list stops short, the rest counted
-            local members = Members(d)
-            local cap = (r and #members > MAX_ROWS) and MAX_ROWS - 1 or #members
             -- (2026-11-28) grouped by choice, each group under its heading;
             -- the leader sorts first, and always into the best choice made
+            local members = Members(d)
             local key = function(m) return Secret(m.info.state) and "?" or (m.info.state or WAIT) end
             local count = {}
             for _, m in ipairs(members) do local k = key(m); count[k] = (count[k] or 0) + 1 end
             local last
-            for k, m in ipairs(members) do
-                if k > cap then
+            for _, m in ipairs(members) do
+                local kk = key(m)
+                local need = ROW + (kk ~= last and GROUP or 0)
+                if hidden > 0 or y + need > limit then
                     hidden = hidden + 1
                 else
-                    local kk = key(m)
                     if kk ~= last then
                         last = kk
                         g = g + 1
                         local head = Group(g)
                         head:ClearAllPoints()
-                        head:SetPoint("TOPLEFT", 1, -y)
+                        head:SetPoint("TOPLEFT", 0, -y)
+                        head:SetWidth(WIDTH)
                         FillGroup(head, kk ~= "?" and kk or nil, count[kk])
                         head:Show()
                         y = y + GROUP
@@ -2082,7 +1638,8 @@ local function Draw()
                     n = n + 1
                     local row = Row(n)
                     row:ClearAllPoints()
-                    row:SetPoint("TOPLEFT", 1, -y)
+                    row:SetPoint("TOPLEFT", 0, -y)
+                    row:SetWidth(WIDTH)
                     FillRow(row, m)
                     row:Show()
                     y = y + ROW
@@ -2102,36 +1659,22 @@ local function Draw()
     -- the foot: the tally of choices; the clock while rolling; the fold
     foot:SetShown(d ~= nil)
     if d then
+        foot:SetWidth(WIDTH)
         State(foot, d, info)
-        -- the words while they fit beside the state, else the glyphs alone
         foot.text:SetText(Tally(d))
-        local room = WIDTH - 2 - INDENT - PAD - NAV - 6 - 6 - foot.state:GetStringWidth()
-        if foot.text:GetStringWidth() > room then foot.text:SetText(Tally(d, true)) end
+        local room_ = WIDTH - INDENT - PAD - NAV - 6 - 6 - foot.state:GetStringWidth()
+        if foot.text:GetStringWidth() > room_ then foot.text:SetText(Tally(d, true)) end
         foot:ClearAllPoints()
-        foot:SetPoint("TOPLEFT", 1, -y - 4)
+        foot:SetPoint("TOPLEFT", 0, -y - 4)
         y = y + 4 + HEAD
     end
-    -- decided: nothing owed and the logged item settled
-    if #owed == 0 and not (d and Rolling(d)) then
-        decidedAt = decidedAt or GetTime()
-    else
-        decidedAt = nil
-    end
-    local lingering = decidedAt ~= nil and not byHand and ns.db.rollsAutoClose == true
-    linger:SetShown(lingering)
-    if lingering then
-        linger:ClearAllPoints()
-        linger:SetPoint("TOPLEFT", PAD, -y - 2)
-        y = y + 3
-    end
-    frame:SetHeight(y + 3)
-    H.FillSide()
+    H.drawnH = y
 end
 
--- the time bars and clocks, the stamps of rolls run out, the linger
+-- the rail's bars and times, the sources' ages, the foot's clock; the
+-- rolls chosen whose time ran out let go
 local function Tick()
-    if card:IsShown() and card.roll then SetBar(card.bar, BAR_W, card.roll, card.sec) end
-    H.AgeSide()
+    top.ago:SetText(H.Ago(top.start) or "")
     for _, c in ipairs(tabs) do
         if c:IsShown() and c.item and c.item.roll then SetBar(c.bar, TAB, c.item.roll) end
         if c:IsShown() and c.item then TabAge(c) end
@@ -2141,160 +1684,16 @@ local function Tick()
         if TimeLeft(chosen[i].roll) <= 0 then table.remove(chosen, i); ran = true end
     end
     if ran then Draw() end
-    -- a roll not chosen with WARN seconds or less left: the clock ticks once
-    -- a second, counted off the soonest such roll, until it is chosen or gone
-    local soonest, by
-    for _, o in ipairs(owed) do
-        local left = TimeLeft(o)
-        if left > 0 and left <= H.WARN and (not soonest or left < soonest) then soonest, by = left, o.id end
-    end
-    -- the second ticked is the roll's too: another roll's same second ticks
-    local second = soonest and (by .. ":" .. math.ceil(soonest))
-    if second and second ~= H.ticked and ns.db.rollsSoundLate then H.Sound("tick") end
-    H.ticked = second
-    for i, s in ipairs(stamps) do if s:IsShown() and chosen[i] then FillStamp(s, chosen[i]) end end
     if logHead.drop and Rolling(logHead.drop) then State(foot, logHead.drop, logHead.info) end
-    if decidedAt and not byHand and ns.db.rollsAutoClose == true then
-        local share = 1 - (GetTime() - decidedAt) / Linger()
-        linger:SetWidth(math.max(0.01, (WIDTH - 2 * PAD) * math.max(0, share)))
-        if share <= 0 then frame:Hide() end
-    end
 end
 
--- ----------------------------------------------------------------- place
--- (2026-12-08, the user: "when the window grows in height, the window
--- nudges up the screen. Make it so the windows head stays in place, the
--- growth extends the window down") its place is its top's middle: grown,
--- it reaches down. A place kept by its middle (before) becomes its top's,
--- once, at the height it has then.
-local function Place()
-    -- its place is kept in the screen's units; the frame's own are its scale's
-    local at, k = ns.db.rollsPlace, WindowScale()
-    frame:SetScale(k)
-    frame:ClearAllPoints()
-    if type(at) == "table" and at.point == "CENTER" then
-        at = { point = "TOP", relative = at.relative or "BOTTOMLEFT", x = at.x or 0,
-            y = (at.y or 0) + (frame:GetHeight() or 0) * k / 2 }
-        ns.SetOption("rollsPlace", at)
-    end
-    if type(at) == "table" then
-        frame:SetPoint(at.point or "TOP", UIParent, at.relative or "BOTTOM", (at.x or 0) / k, (at.y or 640) / k)
-    else
-        frame:SetPoint("TOP", UIParent, "BOTTOM", 0, 640 / k)
-    end
-end
+-- the cards (rollcards.lua, loaded after this file)
+local function Cards() return ns.rollcards or {} end
 
--- (2026-12-04, the user's: "sometimes glitches out until reload. dragging
--- it will jump the window to the opposite side of the screen") a drag kept
--- by where the window stands, its middle, not by the anchor the game hands
--- back (in some other frame's terms or corner, now and then); and a drag
--- whose stop never came (the card dragged by redrawn under the pointer, the
--- window hidden mid-drag) ended when the button is up, else the window
--- stayed "moving" and the next drop read that
-local dragging = false
-local function Drag()
-    dragging = true
-    frame:StartMoving()
-end
-local function Dropped()
-    if not dragging then return end
-    dragging = false
-    frame:StopMovingOrSizing()
-    if frame.SetUserPlaced then frame:SetUserPlaced(false) end      -- ours to keep, not the layout cache's
-    local l, r, t, b = frame:GetLeft(), frame:GetRight(), frame:GetTop(), frame:GetBottom()
-    local k = WindowScale()
-    if l and r and t and b then
-        ns.SetOption("rollsPlace", { point = "TOP", relative = "BOTTOMLEFT", x = (l + r) / 2 * k, y = t * k })
-    end
-    Place()
-end
-
-local function Lit()
-    if ns.side and ns.side.Changed then ns.side.Changed() end
-end
-
--- (2026-12-08, the user: "a flash/glowing visual effect to the window when
--- there is a item being rolled for (colour relates to item's rarity)") a
--- soft light round the window, outside its edge, in the quality's colour
--- of the roll on the card, breathing; added light (H.glow: its textures)
-H.GLOW, H.GLOW_BEAT = 14, 1.6           -- its reach past the edge; a breath's seconds
-function H.MakeGlow()
-    -- (2026-12-08, the user: "edges of glow are blocky") every piece cut
-    -- from the one round glow, so the sides fall off as the corners do: a
-    -- corner its quarter, a side the thin slice through its middle
-    local E, g = H.GLOW, {}
-    local function Piece(p1, at1, x1, y1, p2, at2, x2, y2, l, r, t, b)
-        local tx = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
-        tx:SetTexture(ns.media .. "character\\glow")
-        tx:SetTexCoord(l, r, t, b)
-        tx:SetPoint(p1, frame, at1, x1, y1)
-        tx:SetPoint(p2, frame, at2, x2, y2)
-        tx:SetBlendMode("ADD")
-        tx:Hide()
-        table.insert(g, tx)
-    end
-    local M0, M1 = 0.495, 0.505
-    Piece("BOTTOMLEFT", "TOPLEFT", 0, 0, "TOPRIGHT", "TOPRIGHT", 0, E, M0, M1, 0, 0.5)             -- over the top
-    Piece("TOPLEFT", "BOTTOMLEFT", 0, 0, "BOTTOMRIGHT", "BOTTOMRIGHT", 0, -E, M0, M1, 0.5, 1)      -- under the foot
-    Piece("TOPRIGHT", "TOPLEFT", 0, 0, "BOTTOMLEFT", "BOTTOMLEFT", -E, 0, 0, 0.5, M0, M1)          -- left
-    Piece("TOPLEFT", "TOPRIGHT", 0, 0, "BOTTOMRIGHT", "BOTTOMRIGHT", E, 0, 0.5, 1, M0, M1)         -- right
-    Piece("BOTTOMRIGHT", "TOPLEFT", 0, 0, "TOPLEFT", "TOPLEFT", -E, E, 0, 0.5, 0, 0.5)             -- the corners
-    Piece("BOTTOMLEFT", "TOPRIGHT", 0, 0, "TOPRIGHT", "TOPRIGHT", E, E, 0.5, 1, 0, 0.5)
-    Piece("TOPRIGHT", "BOTTOMLEFT", 0, 0, "BOTTOMLEFT", "BOTTOMLEFT", -E, -E, 0, 0.5, 0.5, 1)
-    Piece("TOPLEFT", "BOTTOMRIGHT", 0, 0, "BOTTOMRIGHT", "BOTTOMRIGHT", E, -E, 0.5, 1, 0.5, 1)
-    H.glow = g
-end
--- lit in the colour of quality q (nil: out)
-function H.SetGlow(q)
-    if not H.glow then H.MakeGlow() end
-    local L = Loot()
-    local c = q and L.QualityColor and { L.QualityColor(q) }
-    H.glowOn = c and true or false
-    H.glowC = c
-    for _, t in ipairs(H.glow) do
-        t:SetShown(H.glowOn)
-        if c then t:SetVertexColor(c[1], c[2], c[3], 0.85) end
-    end
-    for _, b in ipairs(H.side or {}) do H.LookSide(b) end
-    H.glowQ = q
-end
-
--- (2026-12-08, the user: "fade window out when no roll is active and the
--- window is set to not timeout. Back to full on mouseover") with Close
--- when decided off, nothing owed and nothing of yours still rolling, the
--- window fades to H.FADE; the pointer over it (or its menu), or a drag,
--- brings it back
-H.FADE, H.FADE_RATE = 0.35, 6           -- the faded alpha; how fast it goes there (a share a second)
-function H.Idle()
-    return ns.db.rollsAutoClose ~= true and #owed == 0 and #chosen == 0
-end
-function H.Breathe(elapsed)
-    local over = frame:IsMouseOver() or (menu and menu:IsShown() and menu:IsMouseOver()) or H.OverSide()
-    local want = (H.Idle() and not over and not dragging) and H.FADE or 1
-    local a = frame:GetAlpha() or 1
-    a = a + (want - a) * math.min(1, elapsed * H.FADE_RATE)
-    if math.abs(want - a) < 0.005 then a = want end
-    frame:SetAlpha(a)
-    if H.glowOn then
-        H.beat = ((H.beat or 0) + elapsed) % H.GLOW_BEAT
-        local k = 0.55 + 0.45 * math.cos(H.beat / H.GLOW_BEAT * 2 * math.pi)
-        for _, t in ipairs(H.glow) do t:SetAlpha(k) end
-        for _, b in ipairs(H.side) do b.glow:SetAlpha(k) end
-    end
-end
-
-local function Show(hand)
-    if hand then byHand = true end
-    -- popped up by a roll (not the die, not already open): a sound
-    local popped = not hand and not frame:IsShown()
-    Draw()
-    frame:Show()
-    if popped and ns.db.rollsSoundOpen then H.Sound("drop") end
-end
-
-local function Close()
-    if menu then menu:Hide() end
-    frame:Hide()
+-- the Rolls view drawn when it shows; the cards as the rolls owed stand
+local function Redraw()
+    if Cards().Draw then Cards().Draw() end
+    if frame and frame:IsVisible() then Draw() end
 end
 
 -- ----------------------------------------------------------------- rolls
@@ -2378,58 +1777,56 @@ local function Drop(id)
     end
 end
 
--- a choice: the roll leaves the card; a need or greed stays as a stamp
--- until the game ends the roll
+-- a choice: the roll leaves its card; a need or greed is kept (its tab's
+-- disc) until the game ends the roll
 local function Choose(r, kind)
     if not r then return end
     api.Roll(r.id, kind)
     Drop(r.id)
     if kind ~= 0 then table.insert(chosen, { roll = r, kind = kind }) end
-    Draw()
+    if pick == r.id then pick = nil; view = { link = r.link } end
+    Redraw()
 end
 
-local function Start()
-    frame = CreateFrame("Frame", "MedalUIRolls", UIParent)
-    frame:SetSize(WIDTH, TOP + HEAD + 4)
-    frame:SetFrameStrata("DIALOG")
-    frame:SetClampedToScreen(true)
-    frame:SetMovable(true)
-    frame:EnableMouse(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", Drag)
-    frame:SetScript("OnDragStop", Dropped)
-    -- the ground: a dark brown falling darker; a bronze edge
-    local ink = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
-    ink:SetPoint("TOPLEFT", 1, -1)
-    ink:SetPoint("BOTTOMRIGHT", -1, 1)
-    if ink.SetGradient and CreateColor then
-        ink:SetColorTexture(1, 1, 1, 1)
-        ink:SetGradient("VERTICAL", CreateColor(0.071, 0.059, 0.043, 0.96), CreateColor(0.102, 0.086, 0.063, 0.96))
-    else
-        ink:SetColorTexture(ns.colors.ink[1], ns.colors.ink[2], ns.colors.ink[3], 0.94)
-    end
-    local edge = frame:CreateTexture(nil, "BACKGROUND", nil, 0)
-    edge:SetAllPoints()
-    Fill(edge, PANE_EDGE)
-    pane = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
-    Fill(pane, PANE)
-    pane:Hide()
+-- the side panel's Loot tab in its Rolls view (loot.lua keeps which shows)
+local function Showing()
+    return ns.side ~= nil and ns.side.loot ~= nil and ns.side.IsCurrent(ns.side.loot)
+        and ns.side.loot.rolls == true
+end
+local function Open()
+    if not (ns.side and ns.side.loot) then return end
+    ns.side.loot.SetRolls(true)
+    ns.side.Show("loot")
+    ns.side.loot.SetRolls(true)
+end
+
+-- a card's key: the Rolls view on its item
+local function ViewRoll(r)
+    pick, view, source = r.id, nil, nil
+    Open()
+    if frame and frame:IsVisible() then Draw() end
+end
+
+-- The Rolls view, built once into the Loot tab's body (loot.lua's Build)
+local function Attach(parent)
+    if frame then return frame end
+    frame = CreateFrame("Frame", "MedalUIRolls", parent)
+    frame:SetAllPoints(parent)
     frame:Hide()
     top = MakeTop()
-    card = MakeCard()
-    card:Hide()
     logHead = MakeHead()
     -- the foot: a rule, the tally
     foot = CreateFrame("Frame", nil, frame)
-    foot:SetSize(WIDTH - 2, HEAD)
+    foot:SetSize(WIDTH, HEAD)
+    foot:SetPoint("TOPLEFT")
     local footRule = foot:CreateTexture(nil, "BORDER")
-    footRule:SetPoint("TOPLEFT", PAD, 0)
-    footRule:SetPoint("TOPRIGHT", -PAD, 0)
+    footRule:SetPoint("TOPLEFT", 0, 0)
+    footRule:SetPoint("TOPRIGHT", 0, 0)
     footRule:SetHeight(1)
     Fill(footRule, TAB_EDGE)
     -- (2026-11-28) the ledger's fold, at the foot's right end
     foot.fold = Square(foot, NAV)
-    foot.fold:SetPoint("RIGHT", -PAD, -1)
+    foot.fold:SetPoint("RIGHT", 0, -1)
     foot.fold:SetScript("OnClick", function()
         ns.SetOption("rollsFolded", not ns.db.rollsFolded)
         Draw()
@@ -2457,56 +1854,42 @@ local function Start()
     more = Text(frame, 10)
     Paint(more, DIM)
     more:Hide()
-    linger = frame:CreateTexture(nil, "ARTWORK")
-    linger:SetHeight(2)
-    linger:SetWidth(WIDTH - 2 * PAD)
-    if linger.SetGradient and CreateColor then
-        linger:SetColorTexture(1, 1, 1, 1)
-        linger:SetGradient("HORIZONTAL", CreateColor(GOLD[1], GOLD[2], GOLD[3], 1),
-            CreateColor(GOLD[1], GOLD[2], GOLD[3], 0.1))
-    else
-        Fill(linger, GOLD)
-    end
-    linger:Hide()
-    if UISpecialFrames then table.insert(UISpecialFrames, "MedalUIRolls") end
-    Place()
-    frame:SetScript("OnShow", Lit)
-    frame:SetScript("OnHide", function()
-        Dropped()
-        byHand, decidedAt = false, nil
-        Lit()
-    end)
+    frame:SetScript("OnShow", function() Draw() end)
+    frame:SetScript("OnHide", function() if menu then menu:Hide() end end)
+    frame:SetScript("OnSizeChanged", function() if frame:IsVisible() then Draw() end end)
     local acc = 0
     frame:SetScript("OnUpdate", function(_, elapsed)
-        if dragging and IsMouseButtonDown and not IsMouseButtonDown("LeftButton") then Dropped() end
-        H.Breathe(elapsed)
         acc = acc + elapsed
         if acc < 0.1 then return end
         acc = 0
         Tick()
     end)
+    ns.rolls.frame, ns.rolls.top, ns.rolls.head = frame, top, logHead
+    ns.rolls.empty, ns.rolls.more, ns.rolls.foot = empty, more, foot
+    return frame
+end
 
+local function Start()
     ns.On("START_LOOT_ROLL", function(_, id, total)
         if not ns.db.rollFrame then return end
         Owe(id, total)
-        Show()
+        if Cards().Show then Cards().Show() end
+        Redraw()
     end)
     ns.On("CANCEL_LOOT_ROLL", function(_, id)
         Drop(id)
-        if frame:IsShown() then Draw() end
+        Redraw()
     end)
     ns.On("CANCEL_ALL_LOOT_ROLLS", function()
         owed, chosen, pick, view, source = {}, {}, nil, nil, nil
-        if frame:IsShown() then Draw() end
+        Redraw()
     end)
     -- an item's level arrives late the first time it is seen
-    ns.On("GET_ITEM_INFO_RECEIVED", function()
-        if frame:IsShown() and card.roll then Draw() end
-    end)
+    ns.On("GET_ITEM_INFO_RECEIVED", Redraw)
     for _, event in ipairs({ "LOOT_HISTORY_UPDATE_ENCOUNTER", "LOOT_HISTORY_UPDATE_DROP" }) do
         ns.On(event, function(_, encounter, key)
             if event == "LOOT_HISTORY_UPDATE_DROP" then latest = { encounter, key } end
-            if frame:IsShown() then Draw() end
+            if frame and frame:IsVisible() then Draw() end
         end)
     end
     -- what a source is: the game's encounters, and the mobs seen
@@ -2521,31 +1904,23 @@ local function Start()
         for _, c in ipairs(cats) do if c:IsShown() and c:IsMouseOver() then return end end
         menu:Hide()
     end)
-    -- the close timer, from now: ticked over a decided box, it runs anew
-    for _, key in ipairs({ "rollsAutoClose", "rollsCloseAfter" }) do
-        ns.OnSetting(key, function()
-            decidedAt = nil
-            if frame:IsShown() then Draw() end
-        end)
-    end
-    ns.OnSetting("rollsScale", Place)
     ns.OnSetting("rollsTextSize", function()
         Resize()
-        if frame:IsShown() then Draw() end
+        if frame and frame:IsVisible() then Draw() end
     end)
     ns.OnSetting("rollFrame", function(on)
         Game(not on)
         if not on then
             owed, chosen, pick = {}, {}, nil
-            frame:Hide()
+            if Cards().Hide then Cards().Hide() end
+            Redraw()
         end
     end)
     if ns.db.rollFrame then
         Game(false)
-        -- rolls already open before a reload
+        -- rolls already open before a reload (the cards show them at their login)
         if GetActiveLootRollIDs then
             for _, id in ipairs(GetActiveLootRollIDs() or {}) do Owe(id) end
-            if #owed > 0 then Show() end
         end
     end
 end
@@ -2560,23 +1935,18 @@ local function Use(feed)
     for i = #owed, 1, -1 do if owed[i].id < 0 then table.remove(owed, i) end end
     for i = #chosen, 1, -1 do if chosen[i].roll.id < 0 then table.remove(chosen, i) end end
     if pick and pick < 0 then pick = nil end
-    if frame and frame:IsShown() then
-        if #owed == 0 and #chosen == 0 and not feed then frame:Hide() else Draw() end
-    end
+    Redraw()
 end
 
 local function SimStart(id, total)
     Owe(id, total)
-    Show()
+    if Cards().Show then Cards().Show() end
+    Redraw()
 end
 
 local function SimCancel(id)
     Drop(id)
-    if frame and frame:IsShown() then Draw() end
-end
-
-local function Redraw()
-    if frame and frame:IsShown() then Draw() end
+    Redraw()
 end
 
 -- a kind's menu opened (nil: shut)
@@ -2586,25 +1956,30 @@ local function Menu(kind)
     Draw()
 end
 
-
-ns.rolls = { tabs = tabs, stamps = stamps, rows = rows, owed = function() return owed end,
-    chosen = function() return chosen end, Draw = Draw, Close = Close, Choose = Choose, Dropped = Dropped, Drag = Drag,
+ns.rolls = { tabs = tabs, rows = rows, owed = function() return owed end,
+    chosen = function() return chosen end, Draw = Draw, Choose = Choose,
     GAME = GAME, Use = Use, Start = SimStart, Cancel = SimCancel, Redraw = Redraw,
     Menu = Menu, cats = cats, menu = function() return menu end, Kind = function(info) return H.Kind(info) end,
     steps = function() return H.prev, H.next end, shownId = function() return H.shownId end,
-    glow = function() return H.glow, H.glowOn, H.glowQ end, side = H.side,
-    rail = function() return railMore end }
-ns.On("PLAYER_LOGIN", function()
-    Start()
-    ns.rolls.frame, ns.rolls.top, ns.rolls.card, ns.rolls.head = frame, top, card, logHead
-    ns.rolls.empty, ns.rolls.more, ns.rolls.linger = empty, more, linger
-    ns.rolls.foot, ns.rolls.cleared, ns.rolls.sources = foot, cleared, sources
-    ns.rolls.heads, ns.rolls.pane = heads, pane
-end)
+    rail = function() return railMore end, Attach = Attach, Open = Open, Showing = Showing, ViewRoll = ViewRoll,
+    cleared = cleared, sources = sources, heads = heads, pick = function() return pick end }
+-- (2026-12-11) the cards' kit: what they draw with, this file's own
+ns.rolls.kit = { Text = Text, Forum = Forum, Plain = Plain, Resize = Resize, WindowScale = WindowScale,
+    Loot = Loot, CHOICES = CHOICES, Button = Button, Paint = Paint, Fill = Fill, Fade = Fade,
+    Meta = Meta, Upgrade = Upgrade, Reason = Reason, MakeIcon = MakeIcon, SetIcon = SetIcon,
+    TimeLeft = TimeLeft, SetBar = SetBar, Sound = H.Sound, WARN = H.WARN, Choose = Choose, ViewRoll = ViewRoll,
+    owed = function() return owed end,
+    GOLD = GOLD, GOLD_D = GOLD_D, GOLD_B = GOLD_B, DIM = DIM, OFF = OFF, RED = RED, GREEN = GREEN, WELL = WELL,
+    PANE = PANE, PANE_EDGE = PANE_EDGE, FILL_DOWN = FILL_DOWN, FILL_HOT = FILL_HOT }
+ns.On("PLAYER_LOGIN", Start)
 
-function ns.RollsShown() return frame ~= nil and frame:IsShown() end
+-- (2026-12-11) the Rolls view: whether it shows; shown, or back to the log
+function ns.RollsShown() return Showing() end
 
 function ns.ToggleRolls()
-    if not frame then return end
-    if frame:IsShown() then Close() else Show(true) end
+    if Showing() then
+        if ns.side.loot.SetRolls then ns.side.loot.SetRolls(false) end
+    else
+        Open()
+    end
 end

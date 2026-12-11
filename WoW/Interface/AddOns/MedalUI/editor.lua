@@ -459,12 +459,20 @@ end
 -- (stacked: the rows, the boss debuff): where on the icon, how large (spos,
 -- ssize); the buffs' where the debuffs match their text, as the countdown.
 E.STACK_SPOT = "bottomright"
+-- (2026-12-11, the user's: "move party frame debuff stacks above the icon
+-- by default") a frame's stacks untouched, where named here: the party's
+-- debuffs over the icon, off it, clear of their countdown below
+E.STACK_DEFAULTS = { party = { mine = "above" } }
 function E.StackDefault(piece) return piece == "boss" and 10 or 9 end
+function E.StackSpotDefault(frame, piece)
+    local d = E.STACK_DEFAULTS[frame.id]
+    return d and d[piece] or E.STACK_SPOT
+end
 function E.StacksOf(frame, piece)
     local e, from = E.Edits(frame, piece) or {}, piece
     if piece == "mine" and E.TextMatched(frame) then e, from = E.Edits(frame, "buffs") or {}, "buffs" end
     local size = type(e.ssize) == "number" and e.ssize >= E.TIMER_MIN and e.ssize or E.StackDefault(from)
-    return e.spos or E.STACK_SPOT, size
+    return e.spos or E.StackSpotDefault(frame, from), size
 end
 
 -- The buffs' icon size on button b: their Size, else their own.
