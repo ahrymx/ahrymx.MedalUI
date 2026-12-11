@@ -988,6 +988,24 @@ function ns.BuildPower(tray)
         if ns.sweepTrace then print(string.format("|cffe0b84aMedalUI sweep|r %.1f %s", GetTime(), text)) end
     end
     strip.Trace = Trace
+    -- (2026-12-11, the user's) the sounds only in a fight or an instance
+    -- (resourceSoundBusy, on): out of both, the bar stays quiet
+    local function Idle()
+        if ns.db.resourceSoundBusy == false then return false end
+        if (InCombatLockdown and InCombatLockdown()) or (UnitAffectingCombat and UnitAffectingCombat("player")) then
+            return false
+        end
+        local inside = IsInInstance and IsInInstance()
+        return not inside
+    end
+    strip.Idle = Idle
+    local function Sound(kind)
+        if Idle() then
+            Trace("sound " .. kind .. " held: out of combat and instances")
+            return
+        end
+        ns.PlaySound(kind)
+    end
     local function Again(mine)
         if mine ~= run or empty ~= "known" then
             Trace("repeat skipped: " .. (mine ~= run and ("put out (run " .. mine .. ", now " .. run .. ")")
@@ -996,7 +1014,7 @@ function ns.BuildPower(tray)
         end
         local why = not ns.db.resourceSound and "sounds off" or ns.db.resourceSoundEmpty == false and "empty sound off"
             or not ns.db.resourceSoundEmptyRepeat and "Repeat with the sweep off"
-            or not strip:IsShown() and "row hidden" or nil
+            or not strip:IsShown() and "row hidden" or Idle() and "out of combat and instances" or nil
         Trace("repeat " .. (why and ("skipped: " .. why) or "played"))
         if not why then ns.PlaySound("resourceEmpty") end
         -- the next, unless the repeats are off (ticked again, they start
@@ -1105,7 +1123,7 @@ function ns.BuildPower(tray)
     end
     -- full, heard (the sounds on, the row shown, not in the quiet)
     function strip.Full()
-        if ns.db.resourceSound and strip:IsShown() and GetTime() >= quietUntil then ns.PlaySound("resourceMax") end
+        if ns.db.resourceSound and strip:IsShown() and GetTime() >= quietUntil then Sound("resourceMax") end
     end
     -- (2026-12-07, the user's: "sound effect plays at full resource, but not
     -- on segment increase") a secret count says nothing either way: the
@@ -1131,16 +1149,16 @@ function ns.BuildPower(tray)
         end
         if last and v > last and n > 0 and ns.db.resourceSound and strip:IsShown() then
             if v >= n then
-                ns.PlaySound("resourceMax")
+                Sound("resourceMax")
             elseif ns.db.resourceSoundGain ~= false then
-                ns.PlaySound("resourceGain")
+                Sound("resourceGain")
             end
         -- (2026-12-07, the user's: "add a sound effect for resource deplete
         -- as well") the last point spent, the buff gone
         elseif last and last > 0 and v <= 0 and n > 0 and ns.db.resourceSound and ns.db.resourceSoundEmpty ~= false
             and strip:IsShown() then
             Trace("empty sound (" .. tostring(way) .. ")")
-            ns.PlaySound("resourceEmpty")
+            Sound("resourceEmpty")
         end
         last = v
     end

@@ -19529,6 +19529,9 @@ function UnboundPass()
             local function to(n) stacks = n; t:GetScript("OnEvent")(t, "UNIT_AURA", "player") end
             to(1)
             local off = #heard
+            -- (the sounds' own logic, everywhere: the combat-or-instance
+            -- gate has its own lines, "power sounds busy")
+            ns.SetOption("resourceSoundBusy", false)
             ns.SetOption("resourceSound", true)
             for _, n in ipairs({ 2, 4, 3, 9, 10, 10, 6 }) do to(n) end
             local all = table.concat(heard, ",")
@@ -19878,6 +19881,32 @@ function UnboundPass()
                     -- least +1 segment") two passes heard, then a point: no more
                     t.Empty(true)
                     passes("a point after two", function() t.Empty(false) end)
+                    -- (2026-12-11, the user's) only in combat or an instance
+                    -- (on by default): out of both nothing is heard, the first
+                    -- empty sound nor its repeats; in a dungeon or a fight, both
+                    ns.SetOption("resourceSoundBusy", ns.OptionBase("resourceSoundBusy"))
+                    local wasInstance = harnessInstance
+                    local function busy(tag)
+                        for k = #played, 1, -1 do played[k] = nil end
+                        t.Empty(false)
+                        t.Heard(2, "aura")
+                        t.Heard(0, "aura")
+                        t.Empty(true)
+                        local first = table.concat(played, ",")
+                        passes(tag)
+                        print("power sounds busy " .. tag, "default=" .. tostring(ns.OptionBase("resourceSoundBusy")),
+                            "heard=" .. first)
+                    end
+                    harnessInstance = "none"
+                    busy("outside")
+                    harnessInstance = "party"
+                    busy("in a dungeon")
+                    harnessInstance = "none"
+                    inCombat = true
+                    busy("in a fight")
+                    inCombat = false
+                    harnessInstance = wasInstance
+                    ns.SetOption("resourceSoundBusy", false)
                     C_Timer = wasTimer
                     ns.db.resourceSoundEmptyRepeat = false
                     t.Empty(false)

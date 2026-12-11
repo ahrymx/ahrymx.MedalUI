@@ -229,6 +229,8 @@ local DEFAULTS = {
     -- passes, at most REPEATS in all, while the count is known to be 0;
     -- on by default (the user's, after the trace showed it only off)
     resourceSoundEmptyRepeat = true,
+    -- (2026-12-11) the resource sounds only in a fight or an instance
+    resourceSoundBusy = true,
     character = true,       -- MedalUI's character window instead of Blizzard's
     inspect = true,         -- MedalUI's inspect window instead of Blizzard's
     spellbook = true,       -- MedalUI's spellbook instead of Blizzard's (Forever)

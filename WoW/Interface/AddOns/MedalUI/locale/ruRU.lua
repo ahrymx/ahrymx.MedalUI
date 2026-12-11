@@ -4152,3 +4152,5 @@ L["Only members in the healer role (with no role chosen, those who use mana)."] 
 L["Power bars on"] = "Полосы ресурса"
 L["Red below"] = "Красная ниже"
 L["Whose power shows under the party and raid frames."] = "Чей ресурс показывается под рамками группы и рейда."
+L["Only in combat or instances"] = "Только в бою или в подземельях"
+L["Out of a fight and outside dungeons, raids and battlegrounds, the resource stays quiet."] = "Вне боя и вне подземелий, рейдов и полей боя звуков ресурса нет."

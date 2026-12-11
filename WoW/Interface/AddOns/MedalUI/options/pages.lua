@@ -586,6 +586,8 @@ local function ClassResource()
         { kind = "tab", title = Tr["Sounds"] },
         Check("resourceSound", Tr["Sounds"], Tr["A sound as the class resource fills up: a short one as a point "
             .. "is gained, a fuller one as it is full, a falling one as it empties."]),
+        Needs("resourceSound", Check("resourceSoundBusy", Tr["Only in combat or instances"],
+            Tr["Out of a fight and outside dungeons, raids and battlegrounds, the resource stays quiet."])),
         Needs("resourceSound", Check("resourceSoundGain", Tr["Also as a point is gained"],
             Tr["The short sound for each point. Off: only the sound as it is full."])),
         Needs("resourceSound", SoundChoice("resourceGain", Tr["Point gained"], SOUND_TIP)),
@@ -1271,7 +1273,7 @@ local function Shared(list)
                                 C_Timer.After(2.0, function() ns.PlaySound("questComplete") end)
                             end
                         end, Tr["Hear the three, the smallest first."])),
-                    Mirror(Tr["Class resource"], { "resourceSound", "resourceSoundGain", "resourceSoundGainFile",
+                    Mirror(Tr["Class resource"], { "resourceSound", "resourceSoundBusy", "resourceSoundGain", "resourceSoundGainFile",
                         "resourceSoundMaxFile", "resourceSoundEmpty", "resourceSoundEmptyFile",
                         "resourceSoundEmptyRepeat",
                         "resourceSoundChannel" },
