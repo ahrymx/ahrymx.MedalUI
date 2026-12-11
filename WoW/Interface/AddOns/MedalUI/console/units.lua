@@ -124,8 +124,8 @@ local VEIL = { 0.04, 0.04, 0.05 }
 local VEIL_A = 0.55
 local veilCurves = {}
 local function VeilCurve(at)
-    if veilCurves[at] ~= nil then return veilCurves[at] end
-    local curve = false
+    if veilCurves[at] then return veilCurves[at] end
+    local curve
     if UnitHealthPercent and C_CurveUtil and C_CurveUtil.CreateColorCurve and CreateColor then
         curve = C_CurveUtil.CreateColorCurve()
         curve:SetType(Enum.LuaCurveType.Linear)
@@ -166,7 +166,7 @@ local function Veil(self, unit, cur, max, gone)
         v.tex:SetVertexColor(VEIL[1], VEIL[2], VEIL[3], a)
     else
         local curve = unit and VeilCurve(at)
-        local color = curve and UnitHealthPercent(unit, true, curve)
+        local color = curve and UnitHealthPercent and UnitHealthPercent(unit, true, curve)
         if not color then v:Hide() return end
         v.tex:SetVertexColor(color:GetRGBA())
     end
@@ -245,6 +245,77 @@ local function PowerValue(self, cur, pct)
     end
 end
 
+-- (2026-12-11, the user's: "ways to make mana stand out more on group
+-- frames", picks 1, 2 and 4) a group cell's power strip: shown for all,
+-- mana users or healers (groupPowerShow; a member with no role counts by
+-- their mana), mana in full colour (groupManaBright), and red below
+-- groupManaLow percent. Where the mana is secret, the red comes off a
+-- colour curve through UnitPowerPercent: the client's, never read here.
+local MANA = 0
+local LOW_C = { 0.90, 0.16, 0.12 }
+local function StripWanted(self, unit, kind, role)
+    local mode = ns.db.groupPowerShow or "mana"
+    if mode == "all" then return true end
+    local mana = ns.IsSecret(kind) or kind == MANA
+    if mode == "healers" and not ns.IsSecret(role) and role and role ~= "NONE" then return role == "HEALER" end
+    return mana
+end
+local function ManaColor(self)
+    local c = PowerBarColor[MANA] or PowerBarColor.MANA
+    if ns.db.groupManaBright ~= false then return c.r, c.g, c.b end
+    return PowerMuted(self, c.r, c.g, c.b)
+end
+local lowCurves = {}
+local function LowCurve(self, low)
+    local r, g, b = ManaColor(self)
+    local key = low .. ":" .. string.format("%.3f,%.3f,%.3f", r, g, b)
+    if lowCurves[key] then return lowCurves[key] end
+    local curve
+    if UnitPowerPercent and C_CurveUtil and C_CurveUtil.CreateColorCurve and CreateColor then
+        curve = C_CurveUtil.CreateColorCurve()
+        curve:SetType(Enum.LuaCurveType.Linear)
+        local red, blue = CreateColor(LOW_C[1], LOW_C[2], LOW_C[3], 1), CreateColor(r, g, b, 1)
+        curve:AddPoint(0, red)
+        curve:AddPoint(low / 100 - 0.001, red)
+        curve:AddPoint(low / 100 + 0.001, blue)
+        curve:AddPoint(1, blue)
+    end
+    lowCurves[key] = curve
+    return curve
+end
+-- the strip on or off (its room the health's), its shade with the dimming
+local function Strip(self, on, bright)
+    if not self.groupCell then return end
+    local off = not on
+    if self.powerOff ~= off then
+        self.powerOff = off
+        if self.powerDefault then ns.LayPower(self) end
+    end
+    if self.powerShade then self.powerShade:SetShown(not bright) end
+end
+-- a mana strip's colour: red under the line, read or the client's
+local function ManaStrip(self, unit, cur, max)
+    local low = math.floor(tonumber(ns.db.groupManaLow) or 0)
+    if low > 0 and not ns.IsSecret(cur) and not ns.IsSecret(max) then
+        if max > 0 and cur / max * 100 < low then return self.power:SetStatusBarColor(unpack(LOW_C)) end
+    elseif low > 0 and unit then
+        local curve = LowCurve(self, low)
+        local color = curve and UnitPowerPercent and UnitPowerPercent(unit, MANA, false, curve)
+        if color then return self.power:SetStatusBarColor(color:GetRGB()) end
+    end
+    self.power:SetStatusBarColor(ManaColor(self))
+end
+ns.ManaStrip = ManaStrip
+for _, key in ipairs({ "groupPowerShow", "groupManaBright", "groupManaLow" }) do
+    ns.OnSetting(key, function() if ns.UpdateGroupCells then ns.UpdateGroupCells() end end)
+end
+-- healers only: a role given or chosen redraws the strips
+for _, e in ipairs({ "PLAYER_ROLES_ASSIGNED", "ROLE_CHANGED_INFORM", "GROUP_ROSTER_UPDATE" }) do
+    ns.On(e, function()
+        if ns.db.groupPowerShow == "healers" and ns.UpdateGroupCells then ns.UpdateGroupCells() end
+    end)
+end
+
 local function UpdatePower(self)
     local stub = self.stub
     if stub then
@@ -253,6 +324,12 @@ local function UpdatePower(self)
         self.power:SetValue(stub.power)
         local c = PowerBarColor[stub.powerType] or PowerBarColor.MANA
         if c then self.power:SetStatusBarColor(PowerMuted(self, c.r, c.g, c.b)) end
+        if self.groupCell then
+            local mana = (stub.powerType or MANA) == MANA
+            Strip(self, StripWanted(self, nil, stub.powerType or MANA, stub.role), mana
+                and ns.db.groupManaBright ~= false)
+            if mana then ManaStrip(self, nil, stub.power, stub.maxPower) end
+        end
         if self.powerValue then
             PowerValue(self, FormatPower(stub.power), math.floor(stub.power / stub.maxPower * 100 + 0.5))
         end
@@ -266,8 +343,15 @@ local function UpdatePower(self)
     self.power:SetMinMaxValues(0, max)
     local cur = UnitPower(unit)
     self.power:SetValue(cur)
-    local c = PowerBarColor[UnitPowerType(unit)] or PowerBarColor.MANA
+    local kind = UnitPowerType(unit)
+    local c = (not ns.IsSecret(kind) and PowerBarColor[kind]) or PowerBarColor.MANA
     self.power:SetStatusBarColor(PowerMuted(self, c.r, c.g, c.b))
+    if self.groupCell then
+        local mana = not ns.IsSecret(kind) and kind == MANA
+        local role = UnitGroupRolesAssigned and UnitGroupRolesAssigned(unit)
+        Strip(self, StripWanted(self, unit, kind, role), mana and ns.db.groupManaBright ~= false)
+        if mana then ManaStrip(self, unit, cur, max) end
+    end
     if not self.powerValue then return end
     if not UnitIsConnected(unit) or UnitIsDeadOrGhost(unit) or not self.power:IsShown() then
         self.powerValue:SetText("")
@@ -407,6 +491,7 @@ function ns.LayPower(b, power, seam, h)
     if power then b.powerDefault, b.powerSeam, b.powerRoom = power, seam, h end
     local frame = ns.editor and ns.editor.FrameOf(b)
     local ph = frame and ns.PowerHeight(frame.id, b.powerDefault) or b.powerDefault
+    if b.powerOff then ph = 0 end           -- (a group cell's strip not wanted: groupPowerShow)
     local room = b.powerRoom or b:GetHeight()
     b.power:SetHeight(math.max(ph, 0.001))
     b.power:SetAlpha(ph > 0 and 1 or 0)

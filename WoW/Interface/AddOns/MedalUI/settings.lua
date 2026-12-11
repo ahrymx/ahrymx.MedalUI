@@ -354,6 +354,9 @@ local DEFAULTS = {
     groupRoleOrder = "TANK,HEALER,DAMAGER",
     -- (2026-12-10) group cells veiled at or above this health (off by default)
     groupHealthFade = false, groupHealthFadeAt = 100,
+    -- (2026-12-11) group cells' power strips: "all", "mana" or "healers";
+    -- mana in full colour; red under this percent (0: never)
+    groupPowerShow = "mana", groupManaBright = true, groupManaLow = 25,
     -- (2026-12-10, the user's: "timer sweep type ... in Unit frames > [its
     -- tab] > Auras ... By default horizontal") each frame set's aura icons'
     -- sweep: "line" (across, going down) or "radial" (console/auras.lua)

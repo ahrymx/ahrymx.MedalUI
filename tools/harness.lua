@@ -17954,6 +17954,62 @@ if args[2] == "widgets" or args[3] == "widgets" then
                 veil("off again")
                 UnitHealth, UnitHealthMax, UnitHealthPercent = uh, uhm, uhp
             end
+            -- (2026-12-11, the user's: mana standing out) party1's power
+            -- strip: on for mana, off for rage (its health takes the room);
+            -- healers only by role; full blue; red under 25%, read or the
+            -- client's (a colour curve through UnitPowerPercent)
+            do
+                local c = ns.units.party1
+                local upt, up, upm, upp, ugr = UnitPowerType, UnitPower, UnitPowerMax, UnitPowerPercent,
+                    UnitGroupRolesAssigned
+                local kind, mana, role = 0, 80, "DAMAGER"
+                UnitPowerType = function() return kind end
+                UnitPower, UnitPowerMax = function() return mana end, function() return 100 end
+                UnitGroupRolesAssigned = function(u) if u == "party1" then return role end return "NONE" end
+                local function strip(tag)
+                    ns.UpdateGroupCells()
+                    local col = c.power.barColor
+                    print("mana strip " .. tag, "mode=" .. tostring(ns.db.groupPowerShow),
+                        "off=" .. tostring(c.powerOff), "power h=" .. tostring(c.power:GetHeight()),
+                        "health h=" .. tostring(c.health:GetHeight()),
+                        "shade=" .. tostring(c.powerShade and c.powerShade.shown),
+                        "colour=" .. (col and (isSecret(col[1]) and "secret" or string.format("%.2f,%.2f,%.2f",
+                            col[1], col[2], col[3])) or "-"))
+                end
+                strip("mana, by default")
+                kind = 1
+                strip("rage")
+                kind = 0
+                ns.SetOption("groupPowerShow", "healers")
+                strip("healers: a damage dealer's mana")
+                role = "HEALER"
+                strip("healers: a healer")
+                role = "NONE"
+                strip("healers: no role, mana")
+                ns.SetOption("groupPowerShow", "mana")
+                mana = 10
+                strip("10% mana")
+                ns.SetOption("groupManaLow", 0)
+                strip("10%, red never")
+                ns.SetOption("groupManaLow", 25)
+                ns.SetOption("groupManaBright", false)
+                mana = 80
+                strip("dimmed")
+                ns.SetOption("groupManaBright", true)
+                if modern then
+                    UnitPower, UnitPowerMax = secret, secret
+                    UnitPowerPercent = function(_, _, _, curve)
+                        if type(curve) == "table" and curve.AddPoint then
+                            return { GetRGB = function() return secret(), secret(), secret() end }
+                        end
+                        return secret()
+                    end
+                    strip("secret")
+                end
+                UnitPowerType, UnitPower, UnitPowerMax, UnitPowerPercent, UnitGroupRolesAssigned = upt, up, upm,
+                    upp, ugr
+                ns.UpdateGroupCells()
+            end
             -- (2026-12-10, the user's pick from PugUnitFrames) a hunter's
             -- pet's mood on its overhead cell
             do

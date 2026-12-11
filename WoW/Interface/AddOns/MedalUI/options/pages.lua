@@ -1790,6 +1790,21 @@ function ns.OptionPages()
                             Needs("groupHealthFade", Slider("groupHealthFadeAt", Tr["From health"], 50, 100, 5,
                                 Tr["At 100%, only those at full health are veiled."],
                                 function(v) return string.format("%d%%", v) end))),
+                        -- (2026-12-11, the user's: mana standing out)
+                        Group(Tr["Mana"],
+                            { kind = "choice", key = "groupPowerShow", label = Tr["Power bars on"], menu = true,
+                                choices = {
+                                    { "mana", Tr["Mana users"], Tr["Only members who use mana: rage, energy and focus "
+                                        .. "bars go, and their health takes the room."] },
+                                    { "healers", Tr["Healers"], Tr["Only members in the healer role (with no role "
+                                        .. "chosen, those who use mana)."] },
+                                    { "all", Tr["Everyone"], Tr["Every member's power, as before."] },
+                                }, tip = Tr["Whose power shows under the party and raid frames."] },
+                            Check("groupManaBright", Tr["Mana in full colour"],
+                                Tr["Mana bars in a clear blue, not dimmed with the frame; other power stays muted."]),
+                            Slider("groupManaLow", Tr["Red below"], 0, 50, 5,
+                                Tr["A mana bar turns red under this much mana, in a fight too. 0: never."],
+                                function(v) return v == 0 and Tr["Never"] or string.format("%d%%", v) end)),
                         Group(Tr["Dead and offline"],
                             Color("deadColor", Tr["Dead frame colour"],
                                 Tr["A dead or offline friend's frame: the player's, the party's and the raid's. "
