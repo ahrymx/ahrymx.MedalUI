@@ -28299,7 +28299,7 @@ if dispelPass then
         local before = g.alpha
         if g.scripts and g.scripts.OnUpdate then g.scripts.OnUpdate(g, 0.4) end
         print("threat band raid", "shown=" .. tostring(g.shown), "with dispel=" .. tostring(rc.dispelGlow.shown),
-            "cap=" .. tostring(g.light:GetHeight()), "edge=" .. tostring(g.edge:GetHeight()),
+            "cap=" .. tostring(g.head:GetHeight()) .. "+" .. tostring(g.light:GetHeight()), "edge=" .. tostring(g.edge:GetHeight()),
             string.format("breath=%.2f", g.alpha or -1))
         UnitThreatSituation = function(u) if u == "raid1" then return 0 end return oldT(u) end
         fire("UNIT_THREAT_SITUATION_UPDATE", "nameplate1")
@@ -28320,7 +28320,8 @@ if dispelPass then
     for _, c in ipairs({ ns.units.party1 or false, ns.partyPlayer or false, rc, ns.units.player }) do
         local g = c and c.threatGlow
         if g then
-            local lp = g.light and select(2, g.light:GetPoint(1))
+            local top = g.head or g.light
+            local lp = top and select(2, top:GetPoint(1))
             print("threat band", tostring(c.unit), "band=" .. tostring(g.band),
                 "on health=" .. tostring(lp == c.health),
                 "under words=" .. tostring(g.level ~= nil and c.text.level ~= nil and g.level < c.text.level),

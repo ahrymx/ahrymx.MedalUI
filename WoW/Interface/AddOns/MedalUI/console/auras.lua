@@ -681,7 +681,14 @@ end
 -- (2026-12-11, the user's: "too obstructive now. give it the fade back") the
 -- player's crest instead: the aggro colour fading down from a bright line
 -- along the top to nothing half way, breathing gently; no dark line
-local CAP, EDGE_H = 1 / 2, 2
+-- (2026-12-11, the user's: "slightly stronger at the top, and blend into the
+-- health bars colour") two stops: full strength down a quarter of the
+-- health to 0.6, then a long tail to nothing at 0.7 of it, so the colour
+-- holds at the top and melts into the fill under it
+-- (2026-12-11, the user's: "run to 33%") the whole fade a third of the
+-- health deep, its strong head the top eighth
+local CAP, EDGE_H = 0.33, 2
+local HEAD, MID = 0.12, 0.6               -- the first stop: its depth (of the health), its alpha
 local BREATH = 1.6                        -- seconds a breath takes
 local LOW, HIGH = 0.75, 1
 local function ThreatBand(btn)
@@ -704,10 +711,15 @@ local function ThreatBand(btn)
     local g = CreateFrame("Frame", nil, clip)
     g:SetAllPoints(health)
     g:SetFrameLevel(health:GetFrameLevel() + 1)
+    local head = g:CreateTexture(nil, "ARTWORK")
+    head:SetPoint("TOPLEFT", health, "TOPLEFT")
+    head:SetPoint("TOPRIGHT", health, "TOPRIGHT")
+    head:SetColorTexture(1, 1, 1, 1)
     local light = g:CreateTexture(nil, "ARTWORK")
-    light:SetPoint("TOPLEFT", health, "TOPLEFT")
-    light:SetPoint("TOPRIGHT", health, "TOPRIGHT")
+    light:SetPoint("TOPLEFT", head, "BOTTOMLEFT")
+    light:SetPoint("TOPRIGHT", head, "BOTTOMRIGHT")
     light:SetColorTexture(1, 1, 1, 1)
+    g.head = head
     local edge = g:CreateTexture(nil, "ARTWORK", nil, 1)
     edge:SetPoint("TOPLEFT", health, "TOPLEFT")
     edge:SetPoint("TOPRIGHT", health, "TOPRIGHT")
@@ -718,16 +730,19 @@ local function ThreatBand(btn)
     local function Size()
         local h = health:GetHeight()
         if ns.IsSecret(h) or not h or h <= 0 then h = 30 end
-        light:SetHeight(math.max(4, math.floor(h * CAP + 0.5)))
+        local top = math.max(2, math.floor(h * HEAD + 0.5))
+        head:SetHeight(top)
+        light:SetHeight(math.max(2, math.floor(h * CAP + 0.5) - top))
     end
     Size()
     health:HookScript("OnSizeChanged", Size)
     function g:SetGlowColor(r, gr, b)
         if light.SetGradient and CreateColor then
-            light:SetColorTexture(1, 1, 1, 1)
-            light:SetGradient("VERTICAL", CreateColor(r, gr, b, 0), CreateColor(r, gr, b, 0.85))
+            head:SetGradient("VERTICAL", CreateColor(r, gr, b, MID), CreateColor(r, gr, b, 1))
+            light:SetGradient("VERTICAL", CreateColor(r, gr, b, 0), CreateColor(r, gr, b, MID))
         else
-            light:SetVertexColor(r, gr, b, 0.45)
+            head:SetVertexColor(r, gr, b, 0.8)
+            light:SetVertexColor(r, gr, b, 0.3)
         end
         -- the line: the colour lightened toward white
         edge:SetVertexColor(r + (1 - r) * 0.45, gr + (1 - gr) * 0.45, b + (1 - b) * 0.45, 1)
