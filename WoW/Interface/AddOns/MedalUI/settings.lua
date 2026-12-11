@@ -200,7 +200,6 @@ local DEFAULTS = {
     chatLogPlace = false,   -- the chat log's box: { point, relative, x, y, w, h, scale } (not on the page)
     rollFrame = true,       -- the roll cards (strips/rollcards.lua) instead of the game's roll frames
     rollsPlace = false,     -- their place: { point, relative, x, y } (not on the page)
-    rollsFolded = false,    -- the Loot tab's rolls' log folded (not on the page)
     rollsScale = 1,         -- the cards' scale
     rollsTextSize = 1.15,   -- their texts' size, a share of their own (Normal)
     rollsSoundOpen = true,  -- a sound when a roll pops it up
@@ -1009,7 +1008,7 @@ local function Migrate(fresh)
     -- (optionsOpen): the old list of folded ones says nothing of them
     -- (2026-12-11) the Roll window's Close when decided, gone with it: its cards leave as they are chosen
     local gone = { "bankDetails", "characterDetails", "spellbookDetails", "spellbookAllRanks", "optionsFolded",
-        "rollsAutoClose", "rollsCloseAfter" }
+        "rollsAutoClose", "rollsCloseAfter", "rollsFolded" }
     for _, store in ipairs(stores) do
         for _, key in ipairs(gone) do store[key] = nil end
     end

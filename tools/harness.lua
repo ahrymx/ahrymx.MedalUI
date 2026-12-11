@@ -12707,16 +12707,23 @@ if sidePass then
             print("", "top", plain(R.top.title.text), plain(R.top.ago.text))
             local menu = R.menu()
             if menu and menu:IsShown() then
-                local mp = menu.points.TOPLEFT
+                -- (2026-12-11) outside the side panel, on the side facing the middle,
+                -- its notch on that edge
+                local panel = ns.side.panel
+                local outside = menu.side == "left" and (menu:GetRight() or 1e9) <= (panel:GetLeft() or -1e9)
+                    or menu.side == "right" and (menu:GetLeft() or -1e9) >= (panel:GetRight() or 1e9)
+                local np = menu.notch.points.CENTER
                 print("", "menu", plain(menu.word.text), plain(menu.note.text),
-                    string.format("h=%.0f at=%.0f,%.0f", menu:GetHeight(), mp and mp[3] or 0, mp and mp[4] or 0),
+                    string.format("h=%.0f side=%s outside=%s notch=%s", menu:GetHeight(), tostring(menu.side),
+                        tostring(outside), np and np[2] or "-"),
                     menu.more.shown and plain(menu.more.text) or "")
                 for _, b in ipairs(R.sources) do
                     if b:IsShown() and b.id then
                         print("", "", "src " .. plain(b.text.text), plain(b.count.text),
                             b.badge.n and ("owes " .. b.badge.n) or "", plain(b.ago.text),
                             b.isLit and "lit" or "", b.decided and "x" or "x-off",
-                            string.format("name=%.0f", b.text:GetWidth()))
+                            string.format("name=%.0f x=%dx%d", b.text:GetWidth(), b.close:GetWidth(),
+                                b.close:GetHeight()))
                     end
                 end
             end
@@ -12800,7 +12807,6 @@ if sidePass then
                 end
             end
             print("", "head" .. y(h), string.format("h=%.0f", h:GetHeight()),
-                R.foot:IsShown() and string.format("fold rot=%.2f", R.foot.fold.arrow.rotation or 0) or "-",
                 R.empty:IsShown() and "empty" or "", h.drop and tostring(h.drop.itemHyperlink):match("%[(.-)%]") or "")
             -- the log: a heading per choice, then its rows: the roll as a bar
             -- (gold for the leader or winner), or what they are doing
@@ -12827,8 +12833,7 @@ if sidePass then
             for _, l in ipairs(drawn) do print(unpack(l.line)) end
             if R.more:IsShown() then print("", "more" .. y(R.more), R.more.text) end
             if R.foot:IsShown() then
-                print("", "foot" .. y(R.foot), plain(R.foot.text.text), "|", plain(R.foot.state.text),
-                    "| fold " .. string.format("%dx%d", R.foot.fold:GetWidth(), R.foot.fold:GetHeight()))
+                print("", "foot" .. y(R.foot), plain(R.foot.text.text), "|", plain(R.foot.state.text))
             end
         end
         -- a choice button on the card
@@ -13002,18 +13007,9 @@ if sidePass then
         -- (2026-12-11) nothing owed: the cards hide; the view stays as the die left it
         print("rolls nothing owed", "cards " .. (cardsF:IsShown() and "shown" or "hidden"),
             "view " .. (win:IsShown() and "shown" or "hidden"))
-        -- (2026-11-28) the head folds nothing now; the log folds by the
-        -- foot's button, and stays folded
+        -- (2026-12-11, the user's) the ledger's fold removed: the head folds nothing
         R.head.scripts.OnClick(R.head, "LeftButton")
-        print("rolls head clicked", "folded=" .. tostring(ns.db.rollsFolded))
-        R.foot.fold.scripts.OnClick(R.foot.fold, "LeftButton")
-        rolls("rolls log folded")
-        print("rollsFolded", tostring(ns.db.rollsFolded))
-        tip = {}
-        R.foot.fold.scripts.OnEnter(R.foot.fold)
-        print("rolls fold tip", table.concat(tip, " / "), place())
-        R.foot.fold.scripts.OnLeave(R.foot.fold)
-        R.foot.fold.scripts.OnClick(R.foot.fold, "LeftButton")
+        print("rolls head clicked", "fold gone=" .. tostring(R.foot.fold == nil))
         -- (2026-12-11) the die again: back to the loot log
         click(L, rollDie())
         print("rolls the die again: the log", win:IsShown() and "shown" or "hidden", "rolls=" .. tostring(L.rolls))
@@ -13498,9 +13494,8 @@ if sidePass then
                     function() click(tabOf("decided", 2), "second decided item") end)
                 local h = R.head
                 harnessItemClicks("rolls log head", function(b) h.scripts.OnClick(h, b) end,
-                    function() return "folded=" .. tostring(ns.db.rollsFolded) end,
-                    function() ns.SetOption("rollsFolded", false); ns.rolls.Draw() end)
-                ns.SetOption("rollsFolded", false)
+                    function() return nil end,
+                    function() ns.rolls.Draw() end)
                 if pickWas then
                     for _, tb in ipairs(R.tabs) do
                         if tb:IsShown() and tb.item and tb.item.roll and tb.item.roll.id == pickWas then click(tb, "first owed") end

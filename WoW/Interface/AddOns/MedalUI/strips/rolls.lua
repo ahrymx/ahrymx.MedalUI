@@ -484,9 +484,9 @@ local function Outside(owner)
     local m = _G.MedalUIRollsSources
     local inMenu, p = false, owner
     while m and p and not inMenu do inMenu = p == m; p = p:GetParent() end
-    -- (2026-12-11) in the side panel: the menu's beside the menu (at its
-    -- right, away from the panel), the rest as the panel's own
-    if inMenu then ns.window.Beside(m, owner, -1) return end
+    -- (2026-12-11) in the side panel: the menu's beside the menu, away from
+    -- the panel (1: at its left), the rest as the panel's own
+    if inMenu then ns.window.Beside(m, owner, m.side == "left" and 1 or -1) return end
     if ns.side and ns.side.Beside then ns.side.Beside(owner) return end
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
 end
@@ -1079,7 +1079,7 @@ end
 
 -- the menu: the window's left, a notch at its right pointing at the button
 -- the menu: its width, row, heading; rows; notch; off the body
-local M = { W = 232, ROW = 22, HEAD = 26, MAX = 10, NOTCH = 14, OUT = 48 }
+local M = { W = 232, ROW = 24, HEAD = 26, MAX = 10, NOTCH = 14, GAP = 10, X = 18 }
 function H.Source(i)
     if sources[i] then return sources[i] end
     local r = CreateFrame("Button", nil, menu)
@@ -1095,11 +1095,20 @@ function H.Source(i)
     r.hover:SetAllPoints()
     r.hover:SetColorTexture(1, 0.9, 0.6, 0.05)
     r.hover:Hide()
+    -- (2026-12-11, the user's: "too small, make them more apparent") the
+    -- cross a key: a square well, its edge, the cross in it
     r.close = CreateFrame("Button", nil, r)
-    r.close:SetSize(XW + 6, XW + 6)
+    r.close:SetSize(M.X, M.X)
     r.close:SetPoint("RIGHT", -6, 0)
+    r.close.edge = r.close:CreateTexture(nil, "BACKGROUND", nil, 1)
+    r.close.edge:SetAllPoints()
+    Fill(r.close.edge, PANE_EDGE)
+    r.close.well = r.close:CreateTexture(nil, "BACKGROUND", nil, 2)
+    r.close.well:SetPoint("TOPLEFT", 1, -1)
+    r.close.well:SetPoint("BOTTOMRIGHT", -1, 1)
+    Fill(r.close.well, WELL)
     r.close.icon = r.close:CreateTexture(nil, "ARTWORK")
-    r.close.icon:SetSize(XW, XW)
+    r.close.icon:SetSize(M.X - 7, M.X - 7)
     r.close.icon:SetPoint("CENTER")
     r.close.icon:SetTexture(ns.media .. "strips\\close")
     r.ago = Forum(r, 10)
@@ -1116,15 +1125,16 @@ function H.Source(i)
     r.text:SetWordWrap(false)
     r.close:SetScript("OnEnter", function(self)
         local row = self:GetParent()
-        if row.decided then self.icon:SetVertexColor(0.9, 0.3, 0.25) end
+        if row.decided then self.icon:SetVertexColor(0.9, 0.3, 0.25); Fill(self.edge, GOLD) end
         Outside(self)
         GameTooltip:SetText(row.decided and Tr["Clear this source's rolls from the list."]
             or Tr["Still rolling: it can be cleared once decided."])
         GameTooltip:Show()
     end)
     r.close:SetScript("OnLeave", function(self)
-        local c = self:GetParent().decided and DIM or OFF
+        local c = self:GetParent().decided and LIGHT or OFF
         self.icon:SetVertexColor(c[1], c[2], c[3])
+        Fill(self.edge, PANE_EDGE)
         GameTooltip:Hide()
     end)
     r.close:SetScript("OnClick", function(self)
@@ -1187,9 +1197,10 @@ function H.FillSource(r, info, owes, decided, lit)
     r.lit:SetShown(lit)
     r.bar:SetShown(lit)
     r.isLit = lit
-    local c = decided and DIM or OFF
+    local c = decided and LIGHT or OFF
     r.close.icon:SetVertexColor(c[1], c[2], c[3])
     r.close.icon:SetAlpha(decided and 1 or 0.5)
+    r.close.well:SetAlpha(decided and 1 or 0.5)
 end
 
 function H.MakeMenu()
@@ -1214,12 +1225,11 @@ function H.MakeMenu()
     -- the notch: a diamond on the right edge, its inner half the menu's ink
     f.notch = f:CreateTexture(nil, "BACKGROUND", nil, 2)
     f.notch:SetSize(11, 11)
-    f.notch:SetPoint("CENTER", f, "TOPLEFT", 0, -M.NOTCH)
     Fill(f.notch, PANE_EDGE)
     local fill = f:CreateTexture(nil, "BACKGROUND", nil, 4)
     fill:SetSize(9, 9)
-    fill:SetPoint("CENTER", f, "TOPLEFT", 1, -M.NOTCH)
     Fill(fill, { 0.071, 0.059, 0.043 })
+    f.notchFill = fill
     if f.notch.SetRotation then
         f.notch:SetRotation(math.pi / 4)
         fill:SetRotation(math.pi / 4)
@@ -1283,10 +1293,40 @@ function H.FillMenu(list, decided, owes, shown)
         y = y + M.ROW
     end
     menu:SetHeight(y + 5)
-    menu:ClearAllPoints()
-    -- (2026-12-11) in the side panel: at its right, past its column
-    menu:SetPoint("TOPLEFT", frame, "TOPRIGHT", M.OUT, -(SEG_H / 2) + M.NOTCH)
+    H.PlaceMenu()
     menu:Show()
+end
+
+-- (2026-12-11, the user's: "always outside the side panel, towards the
+-- center") the menu beside the side panel on the side facing the screen's
+-- middle, its notch on that edge level with the open kind's button
+function H.PlaceMenu()
+    local panel = ns.side and ns.side.panel
+    local b
+    for _, c in ipairs(cats) do if c.kind == openKind then b = c end end
+    menu:ClearAllPoints()
+    -- (by its edges: the harness has no GetCenter)
+    local pl, pr, bt, bb = panel and panel:GetLeft(), panel and panel:GetRight(), b and b:GetTop(), b and b:GetBottom()
+    if not (pl and pr and bt and bb and panel:GetTop()) then
+        menu:SetPoint("TOPLEFT", frame, "TOPRIGHT", M.GAP, 0)
+        return
+    end
+    local ms, ps, bs = menu:GetEffectiveScale(), panel:GetEffectiveScale(), b:GetEffectiveScale()
+    local px = (pl + pr) / 2 * ps
+    local right = px < (UIParent:GetWidth() * UIParent:GetEffectiveScale()) / 2
+    local by = (bt + bb) / 2
+    local dy = (by * bs - panel:GetTop() * ps) / ms + M.NOTCH
+    if right then
+        menu:SetPoint("TOPLEFT", panel, "TOPRIGHT", M.GAP * ms / ps, dy * ms / ps)
+    else
+        menu:SetPoint("TOPRIGHT", panel, "TOPLEFT", -M.GAP * ms / ps, dy * ms / ps)
+    end
+    local edge = right and "TOPLEFT" or "TOPRIGHT"
+    menu.notch:ClearAllPoints()
+    menu.notch:SetPoint("CENTER", menu, edge, 0, -M.NOTCH)
+    menu.notchFill:ClearAllPoints()
+    menu.notchFill:SetPoint("CENTER", menu, edge, right and 1 or -1, -M.NOTCH)
+    menu.side = right and "right" or "left"
 end
 
 -- The head: the title band; with a history, the three kinds under it.
@@ -1545,7 +1585,7 @@ local function Draw()
     -- item listed below, a pill. A row stands RAIL_GAP under the last,
     -- room for the corner discs that stand over the icons.
     local items = Items(info and info.encounterID)
-    local open = not ns.db.rollsFolded
+    local open = true               -- (2026-12-11, the user's) the ledger's fold removed
     logHead.drop, logHead.info = d, info
     logHead:ClearAllPoints()
     logHead:SetPoint("TOPLEFT", 0, -y)
@@ -1609,7 +1649,6 @@ local function Draw()
     -- the rows stop where the foot (and a "+ N more") would no longer fit
     local limit = room - (d and (4 + HEAD) or 0) - ROW
     if d then
-        if foot.fold.arrow.SetRotation then foot.fold.arrow:SetRotation(open and math.pi or 0) end
         if open then
             -- (2026-11-28) grouped by choice, each group under its heading;
             -- the leader sorts first, and always into the best choice made
@@ -1824,22 +1863,8 @@ local function Attach(parent)
     footRule:SetPoint("TOPRIGHT", 0, 0)
     footRule:SetHeight(1)
     Fill(footRule, TAB_EDGE)
-    -- (2026-11-28) the ledger's fold, at the foot's right end
-    foot.fold = Square(foot, NAV)
-    foot.fold:SetPoint("RIGHT", 0, -1)
-    foot.fold:SetScript("OnClick", function()
-        ns.SetOption("rollsFolded", not ns.db.rollsFolded)
-        Draw()
-    end)
-    foot.fold:HookScript("OnEnter", function(self)
-        Outside(self)
-        GameTooltip:SetText(ns.db.rollsFolded and Tr["Show everyone's rolls."] or Tr["Hide everyone's rolls."])
-        GameTooltip:Show()
-    end)
-    foot.fold:HookScript("OnLeave", function() GameTooltip:Hide() end)
-    NavOn(foot.fold, true)
     foot.state = Forum(foot, 10)
-    foot.state:SetPoint("RIGHT", foot.fold, "LEFT", -6, 0)
+    foot.state:SetPoint("RIGHT", foot, "RIGHT", -4, -1)
     foot.text = Forum(foot, 10)
     foot.text:SetPoint("LEFT", INDENT, -1)
     foot.text:SetPoint("RIGHT", foot.state, "LEFT", -6, 0)
