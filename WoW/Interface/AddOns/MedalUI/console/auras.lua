@@ -678,9 +678,12 @@ end
 -- "doesnt appear well over health") a solid cap over the top third of the
 -- health in the aggro colour, a dark line under it, and the whole breathing
 -- slowly: a gradient faded into a bright class fill and was lost
-local CAP, EDGE_H = 1 / 3, 1
+-- (2026-12-11, the user's: "too obstructive now. give it the fade back") the
+-- player's crest instead: the aggro colour fading down from a bright line
+-- along the top to nothing half way, breathing gently; no dark line
+local CAP, EDGE_H = 1 / 2, 2
 local BREATH = 1.6                        -- seconds a breath takes
-local LOW, HIGH = 0.6, 1
+local LOW, HIGH = 0.75, 1
 local function ThreatBand(btn)
     local gauge = CreateFrame("StatusBar", nil, btn)
     gauge:SetAllPoints(btn)
@@ -706,10 +709,10 @@ local function ThreatBand(btn)
     light:SetPoint("TOPRIGHT", health, "TOPRIGHT")
     light:SetColorTexture(1, 1, 1, 1)
     local edge = g:CreateTexture(nil, "ARTWORK", nil, 1)
-    edge:SetPoint("TOPLEFT", light, "BOTTOMLEFT")
-    edge:SetPoint("TOPRIGHT", light, "BOTTOMRIGHT")
+    edge:SetPoint("TOPLEFT", health, "TOPLEFT")
+    edge:SetPoint("TOPRIGHT", health, "TOPRIGHT")
     edge:SetHeight(EDGE_H)
-    edge:SetColorTexture(0, 0, 0, 0.85)
+    edge:SetColorTexture(1, 1, 1, 1)
     g.light, g.edge = light, edge
     -- the cap a third of the health, however tall the cell is drawn
     local function Size()
@@ -720,7 +723,14 @@ local function ThreatBand(btn)
     Size()
     health:HookScript("OnSizeChanged", Size)
     function g:SetGlowColor(r, gr, b)
-        light:SetVertexColor(r, gr, b, 1)
+        if light.SetGradient and CreateColor then
+            light:SetColorTexture(1, 1, 1, 1)
+            light:SetGradient("VERTICAL", CreateColor(r, gr, b, 0), CreateColor(r, gr, b, 0.85))
+        else
+            light:SetVertexColor(r, gr, b, 0.45)
+        end
+        -- the line: the colour lightened toward white
+        edge:SetVertexColor(r + (1 - r) * 0.45, gr + (1 - gr) * 0.45, b + (1 - b) * 0.45, 1)
     end
     g:SetScript("OnUpdate", function(self, elapsed)
         self.breath = ((self.breath or 0) + elapsed) % BREATH

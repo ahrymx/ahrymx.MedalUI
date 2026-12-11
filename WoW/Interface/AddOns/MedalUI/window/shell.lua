@@ -1628,6 +1628,10 @@ function ns.Window(spec)
             end
         end
         if current.band then current.band:SetShown(lift == 0) end
+        -- (2026-12-11, the user's: "A line appears through the medallion row
+        -- when collapsed") the margin's rule stands BAND up from the foot:
+        -- folded there is no margin, and it crossed the details' ribbon
+        if window.bandRule then window.bandRule:SetShown(lift == 0) end
         if medal then medal:SetShown(not w.Detached() and lift == 0) end
         window:SetHeight(total)
         if lift ~= (w.lift or 0) then

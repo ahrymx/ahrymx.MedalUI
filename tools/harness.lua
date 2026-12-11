@@ -27196,6 +27196,7 @@ if characterPass then
                 "off strip=" .. tostring(p and p[4]), "rows=" .. rowsShown,
                 "resist=" .. tostring(st.resist and st.resist.shown),
                 "medal=" .. tostring(w.medal and w.medal.shown), "shortcuts=" .. tostring(row.shown),
+                "margin rule=" .. tostring(w.bandRule and w.bandRule.shown ~= false),
                 -- the chat meets the window's foot, and stays dressed
                 "chat box=" .. tostring(ns.chat and ns.chat.box.h) .. " meets=" .. tostring(ns.chat and p
                     and ns.chat.box.h == p[4] - ns.stripLayout.stripHeight),
