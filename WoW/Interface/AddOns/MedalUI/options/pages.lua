@@ -538,6 +538,11 @@ local function StackBuffs()
         end,
         on = function(id, slot) return ns.StackBuffOn(id, slot) end,
         set = function(id, slot, on) ns.SetStackBuffOn(id, slot, on) end,
+        mute = {
+            on = function(id) return ns.StackMuted(id) end,
+            set = function(id, muted) ns.SetStackMuted(id, muted) end,
+            tip = Tr["Its sounds on the row: gained, full and emptied. Click to mute them for this buff "
+                .. "alone; the others still play."] },
         own = {
             most = function(id)
                 local e = ns.StackOwnOf and ns.StackOwnOf(id)

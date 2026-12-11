@@ -6903,6 +6903,21 @@ if barPass then
             end
             ns.SetOption("barStackCustom", {})
             ledger("as it comes")
+            -- (2026-12-11) the speaker box at each row's end: a buff muted
+            -- alone, its glyph struck; the add row none
+            ;(function()
+                local fr
+                for _, r in ipairs(lc.rows) do if r.row.id == "waterShield" then fr = r end end
+                local function g() return tostring(fr.mute.glyph.texture):match("[^\\]+$") end
+                local before = g()
+                fr.mute.scripts.OnClick(fr.mute)
+                local after, muted, other = g(), ns.StackMuted("waterShield"), ns.StackMuted("maelstrom")
+                fr.mute.scripts.OnClick(fr.mute)
+                print("options.cast ledger mute", "before=" .. before, "clicked=" .. after,
+                    "muted=" .. tostring(muted), "maelstrom=" .. tostring(other), "again=" .. g() .. "/"
+                    .. tostring(ns.StackMuted("waterShield")), "add row=" .. tostring(lc.rows[#lc.rows].mute ~= nil),
+                    "head=" .. tostring(lc.muteHead ~= nil))
+            end)()
             lc.rows[1].cells[2].scripts.OnClick(lc.rows[1].cells[2])
             ns.AddStackOwn("Lightning Shield")
             local own = lc.rows[3]
@@ -19536,6 +19551,26 @@ function UnboundPass()
             for _, n in ipairs({ 2, 4, 3, 9, 10, 10, 6 }) do to(n) end
             local all = table.concat(heard, ",")
             heard = {}
+            -- (2026-12-11, the user's: "a mute tickbox beside its enable
+            -- tickbox") the buff on the row muted: none of its sounds; heard
+            -- again once unmuted; another buff's mute its own
+            ;(function()
+                local id = t.entry and t.entry.id
+                ns.SetStackMuted(id, true)
+                to(8); to(10); to(0); to(3)
+                local muted = table.concat(heard, ",")
+                heard = {}
+                ns.SetStackMuted(id, false)
+                to(5); to(10)
+                local back = table.concat(heard, ",")
+                heard = {}
+                ns.SetStackMuted(id, true)
+                to(6)
+                ns.SetStackMuted(id, false)
+                heard = {}
+                print("power sounds muted", "buff=" .. tostring(id), "muted=[" .. muted .. "]", "unmuted=[" .. back .. "]",
+                    "others=" .. tostring(ns.StackMuted("waterShield")), "kept=" .. tostring(ns.db.barStackMuted))
+            end)()
             ns.SetOption("resourceSoundGain", false)
             to(7); to(10)
             local onlyMax = table.concat(heard, ",")

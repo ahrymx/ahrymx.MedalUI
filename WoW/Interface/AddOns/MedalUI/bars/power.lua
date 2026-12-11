@@ -629,6 +629,20 @@ function ns.StackOwns()
     return out
 end
 function ns.SetStackOwns(list) ns.SetOption("barStackCustom", list) end
+-- (2026-12-11, the user's: "the resource sound effect should have a mute
+-- tickbox beside its enable tickbox") a buff's sounds muted, by its id
+-- (barStackMuted: { [id] = true }), the others' still heard
+function ns.StackMuted(id)
+    local t = ns.db and ns.db.barStackMuted
+    return type(t) == "table" and id ~= nil and t[id] == true or false
+end
+function ns.SetStackMuted(id, on)
+    local t = {}
+    local old = ns.db and ns.db.barStackMuted
+    if type(old) == "table" then for k, v in pairs(old) do t[k] = v end end
+    t[id] = on and true or nil
+    ns.SetOption("barStackMuted", next(t) and t or false)
+end
 local function OwnOf(id)
     for i, e in ipairs(ns.StackOwns()) do if e.id == id then return e, i end end
 end
@@ -1008,9 +1022,16 @@ function ns.BuildPower(tray)
         return not inside
     end
     strip.Idle = Idle
+    -- (2026-12-11, the user's: "a mute tickbox beside its enable tickbox")
+    -- the buff on the row muted in the Buff stacks list
+    local function Muted() return source == "aura" and a ~= nil and ns.StackMuted(a.id) end
     local function Sound(kind)
         if Idle() then
             Trace("sound " .. kind .. " held: out of combat and instances")
+            return
+        end
+        if Muted() then
+            Trace("sound " .. kind .. " held: muted")
             return
         end
         ns.PlaySound(kind)
@@ -1023,7 +1044,8 @@ function ns.BuildPower(tray)
         end
         local why = not ns.db.resourceSound and "sounds off" or ns.db.resourceSoundEmpty == false and "empty sound off"
             or not ns.db.resourceSoundEmptyRepeat and "Repeat with the sweep off"
-            or not strip:IsShown() and "row hidden" or Idle() and "out of combat and instances" or nil
+            or not strip:IsShown() and "row hidden" or Idle() and "out of combat and instances"
+            or Muted() and "muted" or nil
         Trace("repeat " .. (why and ("skipped: " .. why) or "played"))
         if not why then ns.PlaySound("resourceEmpty") end
         -- the next, unless the repeats are off (ticked again, they start

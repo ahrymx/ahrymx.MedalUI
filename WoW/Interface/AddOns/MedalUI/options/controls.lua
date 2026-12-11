@@ -963,7 +963,12 @@ end
 -- on); own: { most(id), step(id, d), remove(id), take(spellID), mostTip,
 -- removeTip }. A row's note (text, and { label, click, tip } for a button
 -- left of the boxes) takes its line's place in gold.
+-- (2026-12-11, the user's: "a mute tickbox beside its enable tickbox. A box
+-- with a speaker glyph would work") spec.mute { on(id), set(id, muted),
+-- tip }: a box at each row's right end, a speaker in it while its sounds
+-- play, struck through while muted.
 UI.LEDGER_ROW, UI.LEDGER_COL = 34, 96
+UI.LEDGER_MUTE = 40                     -- the speaker's column
 local OWN_INSET = 110                   -- an own row's note: in from its name, past its segments
 function UI.Ledger(parent, spec, width)
     local f = CreateFrame("Frame", nil, parent)
@@ -979,7 +984,8 @@ function UI.Ledger(parent, spec, width)
     f.line:SetText(spec.line or UI.Line(spec) or "")
     local cols = spec.cols()
     local colW = UI.LEDGER_COL
-    local function X(i) return width - (#cols - i + 0.5) * colW end
+    local muteW = spec.mute and UI.LEDGER_MUTE or 0
+    local function X(i) return width - muteW - (#cols - i + 0.5) * colW end
     local room = X(1) - colW / 2 - 48
     local top = -42
     f.heads, f.rows = {}, {}
@@ -994,6 +1000,13 @@ function UI.Ledger(parent, spec, width)
         h.dot:SetSize(5, 5)
         h.dot:SetPoint("LEFT", h, "RIGHT", 5, 0)
         f.heads[i] = h
+    end
+    if spec.mute then
+        f.muteHead = f:CreateTexture(nil, "ARTWORK")
+        f.muteHead:SetTexture(ns.media .. "strips\\sound")
+        f.muteHead:SetSize(12, 12)
+        f.muteHead:SetPoint("CENTER", f, "TOPLEFT", width - muteW / 2, top - 6)
+        f.muteHead:SetVertexColor(C.goldDark[1], C.goldDark[2], C.goldDark[3])
     end
     top = top - 16
     local hair = Fill(f, "BORDER", C.lineStrong)
@@ -1083,6 +1096,35 @@ function UI.Ledger(parent, spec, width)
             fr:HookScript("OnMouseUp", Cursor)
         end
         fr.cells = {}
+        if spec.mute and not row.add then
+            local m = CreateFrame("Button", nil, fr)
+            m:SetSize(CHECK + 4, CHECK + 4)
+            m:SetPoint("CENTER", fr, "TOPLEFT", width - muteW / 2, -tall / 2)
+            local box = Fill(m, "BACKGROUND", C.lineStrong, 1)
+            box:SetSize(CHECK, CHECK)
+            box:SetPoint("CENTER")
+            local well = Fill(m, "BACKGROUND", C.well, 2)
+            well:SetPoint("TOPLEFT", box, "TOPLEFT", 1, -1)
+            well:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -1, 1)
+            m.glyph = m:CreateTexture(nil, "ARTWORK")
+            m.glyph:SetSize(CHECK - 2, CHECK - 2)
+            m.glyph:SetPoint("CENTER", box, "CENTER")
+            m:SetScript("OnClick", function()
+                spec.mute.set(row.id, not spec.mute.on(row.id))
+                f:Refresh(f.enabled)
+            end)
+            Tipped(m, row.label .. ": " .. Tr["Sounds"], spec.mute.tip)
+            function m:Refresh(enabled)
+                local muted = spec.mute.on(row.id) and true or false
+                self.muted = muted
+                self:SetEnabled(enabled and true or false)
+                self.glyph:SetTexture(ns.media .. "strips\\" .. (muted and "sound-off" or "sound"))
+                local c = muted and C.dim or C.gold
+                self.glyph:SetVertexColor(c[1], c[2], c[3])
+                self:SetAlpha(enabled and 1 or 0.55)
+            end
+            fr.mute = m
+        end
         if not row.add then
             for i, col in ipairs(cols) do
                 local cell = UI.Check(fr, { kind = "check", label = row.label .. ": " .. col.label,
@@ -1141,6 +1183,7 @@ function UI.Ledger(parent, spec, width)
             fr.icon:SetDesaturated(not enabled)
             fr.name:SetTextColor(c[1], c[2], c[3])
             for _, cell in ipairs(fr.cells) do cell:Refresh(enabled) end
+            if fr.mute then fr.mute:Refresh(enabled) end
             if fr.row.note then
                 local text, act = fr.row.note()
                 fr.act = act

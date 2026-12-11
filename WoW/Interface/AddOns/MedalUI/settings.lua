@@ -39,6 +39,7 @@ local DEFAULTS = {
     -- (bars/power.lua's ns.StackOwns): a string, kept before, is read as a
     -- list of that one with barStackCustomMax its segments
     barStackBuffs = false, barStackCustom = "", barStackCustomMax = 5,
+    barStackMuted = false,      -- (2026-12-11) { [buff id] = true }: its sounds muted (bars/power.lua)
     -- (2026-12-07) the swing timer under the class resource (Forever: bars/lowrow.lua)
     barSwingUnder = false,
     -- (2026-12-07, the user's: "keep resource in instances (on by default)")
@@ -602,7 +603,7 @@ local OVERHEAD_KEYS = {
 ns.OVERHEAD_KEYS = OVERHEAD_KEYS
 for _, key in ipairs({
     "actionBar", "rows", "bareIcons", "artColor", "hideEmpty", "barLowRow", "barCastOver", "barCastTint", "barCastSpent",
-    "barStackBuffs", "barStackCustom", "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barEmptySweep", "barStackHideCdm", "barSpareFood", "barSpareQuest",
+    "barStackBuffs", "barStackCustom", "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barEmptySweep", "barStackHideCdm", "barStackMuted", "barSpareFood", "barSpareQuest",
     "barSpareFlight", "barSpareWeapon", "barSparePet", "barSpareAmmo", "visibility", "barFade", "barFadeAlpha", "extraVisibility", "drawer",
     "hotkeySize", "cooldownText", "cooldownTextSize", "cooldownSwipe", "cooldownEdge", "cooldownBling",
     "consoleScale", "consoleX", "consoleY",
@@ -634,7 +635,7 @@ ns.PER_PROFILE = PER_PROFILE
 -- profile with none starts from the shared ones (SetOption's castOwn).
 local CAST_KEYS = {
     "barLowRow", "barCastOver", "barCastTint", "barCastSpent", "barStackBuffs", "barStackCustom",
-    "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barEmptySweep", "barStackHideCdm", "barSpareFood", "barSpareQuest", "barSpareFlight",
+    "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barEmptySweep", "barStackHideCdm", "barStackMuted", "barSpareFood", "barSpareQuest", "barSpareFlight",
     "barSpareWeapon", "barSparePet", "barSpareAmmo", "xpCast", "repCast", "unitCast",
 }
 local CAST = {}

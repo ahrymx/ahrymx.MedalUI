@@ -4156,3 +4156,4 @@ L["Only in combat or instances"] = "Только в бою или в подзе�
 L["Out of a fight and outside dungeons, raids and battlegrounds, the resource stays quiet."] = "Вне боя и вне подземелий, рейдов и полей боя звуков ресурса нет."
 L["Hide its Cooldown Manager icon"] = "Скрыть её значок в менеджере восстановления"
 L["While the row shows a buff, its icon among the Cooldown Manager's tracked buffs or bars is hidden. It stays tracked there: in combat the row reads its stacks from it."] = "Пока полоса показывает эффект, его значок среди отслеживаемых эффектов или полос менеджера восстановления скрыт. Он остаётся отслеживаемым: в бою полоса берёт из него число зарядов."
+L["Its sounds on the row: gained, full and emptied. Click to mute them for this buff alone; the others still play."] = "Его звуки на полосе: заряд получен, полно и пусто. Щелчок заглушает их только для этого эффекта; остальные звучат."
