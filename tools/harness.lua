@@ -28242,6 +28242,16 @@ if dispelPass then
         UnitThreatSituation = function(u) if u == "raid1" then return 0 end return oldT(u) end
         fire("UNIT_THREAT_SITUATION_UPDATE", "nameplate1")
         print("threat band raid gone", "shown=" .. tostring(g.shown))
+        -- in a fight the level secret: shown, the gauge the client's to fill
+        -- (the player's frame, which had this check, shows its crest instead)
+        if modern then
+            local sv = secret()
+            UnitThreatSituation = function(u) if u == "raid1" then return sv end return oldT(u) end
+            fire("UNIT_THREAT_SITUATION_UPDATE", "nameplate1")
+            print("threat band raid secret", "shown=" .. tostring(g.shown),
+                "gauge=" .. (isSecret(g.gauge.value) and "secret" or tostring(g.gauge.value)),
+                "clip to fill=" .. tostring(select(2, g.clip:GetPoint(2)) == g.gauge:GetStatusBarTexture()))
+        end
         UnitThreatSituation, UnitExists, C_Timer = oldT, oldE, oldTimer
         rc.dispelGlow:Hide()
     end
@@ -28253,6 +28263,9 @@ if dispelPass then
                 "on health=" .. tostring(lp == c.health),
                 "under words=" .. tostring(g.level ~= nil and c.text.level ~= nil and g.level < c.text.level),
                 "over fill=" .. tostring(g.level ~= nil and c.health.level ~= nil and g.level > c.health.level),
+                -- what a clip holds is drawn at the clip's level: it too over the fill
+                "clip over fill=" .. tostring(g.clip.level ~= nil and c.health.level ~= nil
+                    and g.clip.level > c.health.level and g.clip.level < c.text.level),
                 "in clip=" .. tostring(g:GetParent() == g.clip))
         end
     end
@@ -35829,6 +35842,32 @@ if questLogPass then (function()
                 mq = 201
                 press("no Alt", mpin, nil)
                 press("bare map", WorldMapFrame, true)
+                -- /mdlui mapclick: the trace, on a miss and on a hit
+                SlashCmdList.MEDALUI("mapclick")
+                local said = {}
+                local realPrint = print
+                print = function(...) table.insert(said, (select(1, ...))) end
+                press("bare map traced", WorldMapFrame, true)
+                press("game pin traced", mpin, true)
+                print = realPrint
+                SlashCmdList.MEDALUI("mapclick")
+                print("questlog map alt-left trace", #said .. " lines", tostring(said[1]):gsub("|c%x+", ""):gsub("|r", ""),
+                    tostring(said[#said]):gsub("|c%x+", ""):gsub("|r", ""))
+                -- (2026-12-11, the user's: objectives, pick-ups and turn-ins)
+                -- Questie's icons of each kind, and the game's pins that keep
+                -- their quest as a field
+                for _, kind in ipairs({ { "available", 301 }, { "complete", 302 }, { "monster", 303 },
+                    { "item", 304 } }) do
+                    local icon = new("Button", WorldMapFrame)
+                    icon.data = { Id = kind[2], Type = kind[1], QuestData = { Id = kind[2] } }
+                    press("questie " .. kind[1], icon, true)
+                end
+                local blob = new("Frame", WorldMapFrame)
+                blob.questID = 305
+                press("game pin questID", blob, true)
+                local inner = new("Frame", new("Frame", new("Frame", new("Button", WorldMapFrame))))
+                inner:GetParent():GetParent():GetParent().data = { Id = 306, Type = "event", QuestData = {} }
+                press("questie icon's inner part", inner, true)
                 WorldMapFrame:GetScript("OnHide")(WorldMapFrame)
                 print("questlog map alt-left closed", "watching=" .. tostring(watch.shown))
                 WorldMapFrame.shown, WorldMapFrame.IsMouseOver = mapShown, mapOver

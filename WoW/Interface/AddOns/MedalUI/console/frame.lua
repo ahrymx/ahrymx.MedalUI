@@ -169,9 +169,12 @@ end
 -- player's threat on its own frame, not only the console's glow, with the
 -- name in red. Made on first need: the player's frame is spawned after this
 -- file loads. Then (the user's: "same cap for player") the group cells' cap
--- (console/auras.lua's ThreatBand): solid over the top third of the health,
--- a dark line under it, breathing slowly
-local CAP, BREATH, LOW, HIGH = 1 / 3, 1.6, 0.6, 1
+-- (console/auras.lua's ThreatBand), then (the user's pick A of
+-- art/console/gen_player_cap_mockups.py) a crest: a light falling from a
+-- bright hairline at the health's top to nothing by its middle, breathing
+-- slowly. The name stays white (red on red was lost) and the frame's border
+-- glow is not drawn for the player (console/auras.lua's UpdateThreat).
+local CAP, BREATH, LOW, HIGH = 0.55, 1.6, 0.75, 1
 local band
 local function ThreatBand(on)
     local b = ns.units and ns.units.player
@@ -187,10 +190,10 @@ local function ThreatBand(on)
         light:SetPoint("TOPRIGHT", health, "TOPRIGHT")
         light:SetColorTexture(1, 1, 1, 1)
         local line = g:CreateTexture(nil, "ARTWORK", nil, 1)
-        line:SetPoint("TOPLEFT", light, "BOTTOMLEFT")
-        line:SetPoint("TOPRIGHT", light, "BOTTOMRIGHT")
-        line:SetHeight(1)
-        line:SetColorTexture(0, 0, 0, 0.85)
+        line:SetPoint("TOPLEFT", health, "TOPLEFT")
+        line:SetPoint("TOPRIGHT", health, "TOPRIGHT")
+        line:SetHeight(2)
+        line:SetColorTexture(1, 1, 1, 1)
         local function Size()
             local h = health:GetHeight()
             if ns.IsSecret(h) or not h or h <= 0 then h = 30 end
@@ -210,12 +213,16 @@ local function ThreatBand(on)
     band.on = on and true or false
     if band.on then
         local c = ns.db and ns.db.threatColor and ns.HexColor and { ns.HexColor(ns.db.threatColor) } or TINT.threat
-        band.light:SetVertexColor(c[1], c[2], c[3], 1)
+        local r, g, bl = c[1], c[2], c[3]
+        if band.light.SetGradient and CreateColor then
+            band.light:SetGradient("VERTICAL", CreateColor(r, g, bl, 0), CreateColor(r, g, bl, 1))
+        else
+            band.light:SetVertexColor(r, g, bl, 0.6)
+        end
+        -- the hairline the colour lifted toward white
+        band.line:SetVertexColor(r + (1 - r) * 0.45, g + (1 - g) * 0.45, bl + (1 - bl) * 0.45, 1)
     end
     band.frame:SetShown(band.on)
-    if b.name then
-        if band.on then b.name:SetTextColor(1, 0.36, 0.28) else b.name:SetTextColor(unpack(ns.colors.text)) end
-    end
 end
 ns.PlayerThreatBand = function() return band and band.on or false end
 

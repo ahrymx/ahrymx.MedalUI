@@ -1278,6 +1278,12 @@ local function OpenSettings(arg)
         print("|cffe0b84aMedalUI|r empty sweep trace " .. (ns.sweepTrace and "on" or "off"))
         return
     end
+    -- /mdlui mapclick: what an Alt-click on the world map found (quests/source.lua)
+    if arg == "mapclick" then
+        ns.mapClickTrace = not ns.mapClickTrace
+        print("|cffe0b84aMedalUI|r map alt-click trace " .. (ns.mapClickTrace and "on" or "off"))
+        return
+    end
     -- /mdlui probe: what the client hands this addon of the auras
     if arg == "probe" and ns.AuraProbe then
         ns.AuraProbe()

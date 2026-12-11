@@ -693,9 +693,13 @@ local function ThreatBand(btn)
     clip:SetPoint("TOPLEFT", btn, "TOPLEFT", 0, 0)
     clip:SetPoint("BOTTOMRIGHT", gauge:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
     local health = btn.health or btn
+    -- (2026-12-11, the user's: "Threat not appearing above health") what a
+    -- clipping frame holds is drawn at the clipping frame's own level: left
+    -- at the cell's +1, the health's, the cap went under its fill. Over the
+    -- health's fill, under its words (the text frame sits at +2)
+    clip:SetFrameLevel(health:GetFrameLevel() + 1)
     local g = CreateFrame("Frame", nil, clip)
     g:SetAllPoints(health)
-    -- over the health's fill, under its words (the text frame sits at +2)
     g:SetFrameLevel(health:GetFrameLevel() + 1)
     local light = g:CreateTexture(nil, "ARTWORK")
     light:SetPoint("TOPLEFT", health, "TOPLEFT")
@@ -2027,6 +2031,9 @@ local function UpdateThreat(b)
     -- (2026-12-11) a band (group cells) shows beside the dispel glow, which
     -- has the border; a glow (the player's and target's frames) shares it
     local beside = g.band or not (b.dispelGlow and b.dispelGlow:IsShown())
+    -- (2026-12-11, pick A) the player's frame shows its threat as the crest
+    -- (console/frame.lua), not this border too
+    if ns.units and b == ns.units.player then beside = false end
     if Shows(b, "threat") and UnitExists(b.unit) and beside then
         local s = UnitThreatSituation and UnitThreatSituation(b.unit)
         if ns.IsSecret(s) then

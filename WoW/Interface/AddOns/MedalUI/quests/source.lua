@@ -456,11 +456,21 @@ end
 local MAP_PRIORITY = 1100
 
 -- the quest of a frame under the mouse, or of its parents (a pin's parts)
+-- A positive, plain quest id, else nil.
+local function Id(v)
+    if type(v) == "number" and not ns.IsSecret(v) and v > 0 then return v end
+end
 local function QuestOf(f)
-    for _ = 1, 3 do
+    for _ = 1, 5 do
         if type(f) ~= "table" then return nil end
         local data = rawget(f, "data")
-        if type(data) == "table" and type(data.Id) == "number" and data.QuestData then return data.Id end
+        -- Questie's icons: pick-ups ("available"), turn-ins ("complete") and
+        -- objectives (monster, item, object, event) all carry the quest in
+        -- data.Id and its record in data.QuestData (whose Id is the same)
+        if type(data) == "table" and data.QuestData then
+            local id = Id(rawget(data, "Id")) or type(data.QuestData) == "table" and Id(rawget(data.QuestData, "Id"))
+            if id then return id end
+        end
         -- (2026-12-05) OpenMap's quest markers: its quest in data.id, a state
         -- mark over the badge that only its quests' pins have
         if type(data) == "table" and rawget(f, "questMark") ~= nil and type(rawget(data, "id")) == "number"
@@ -468,8 +478,14 @@ local function QuestOf(f)
         local get = f.GetQuestID
         if type(get) == "function" then
             local ok, id = pcall(get, f)
-            if ok and type(id) == "number" and not ns.IsSecret(id) and id > 0 then return id end
+            if ok and Id(id) then return id end
         end
+        -- (2026-12-11, the user's: objectives, pick-ups and turn-ins too) the
+        -- game's pins that keep their quest as a field: the quest pin's and
+        -- the objective area's questID, not always answered by GetQuestID
+        local field = Id(rawget(f, "questID")) or Id(rawget(f, "questId"))
+            or type(data) == "table" and (Id(rawget(data, "questID")) or Id(rawget(data, "questId")))
+        if field then return field end
         f = f.GetParent and f:GetParent()
     end
 end
@@ -532,11 +548,52 @@ function Q.MapAltClick()
     local map = WorldMapFrame
     if not (map and map:IsVisible() and map:IsMouseOver()) then return false end
     local ok, id, f = pcall(MarkerAtMouse)
-    if not (ok and id and f) then return false end
+    if not (ok and id and f) then
+        -- /mdlui mapclick: what was under the pointer, for a marker that
+        -- should have answered and did not
+        if ns.mapClickTrace then pcall(Q.TraceMapFocus) end
+        return false
+    end
+    if ns.mapClickTrace then
+        print(("|cffe0b84aMedalUI|r map alt-click: quest %d from %s"):format(id, tostring(f.GetName and f:GetName() or f)))
+    end
     ns.QuestHover(f, id)
     local shown = ns.QuestTip()
     ns.QuestHover(f, nil)
     return shown
+end
+-- Each frame under the pointer and three of its parents: its name, its
+-- data's keys and any field that looks like an id.
+function Q.TraceMapFocus()
+    local foci = GetMouseFoci and GetMouseFoci() or { GetMouseFocus and GetMouseFocus() }
+    print("|cffe0b84aMedalUI|r map alt-click: no quest found under the pointer")
+    for i, f in ipairs(foci or {}) do
+        local depth = 0
+        while type(f) == "table" and depth < 4 do
+            local parts = {}
+            local data = rawget(f, "data")
+            if type(data) == "table" then
+                local keys = {}
+                for k, v in pairs(data) do
+                    if type(k) == "string" and #keys < 12 then
+                        keys[#keys + 1] = k .. ((type(v) == "number" or type(v) == "string") and not ns.IsSecret(v)
+                            and ("=" .. tostring(v)) or "")
+                    end
+                end
+                parts[#parts + 1] = "data{" .. table.concat(keys, " ") .. "}"
+            end
+            for _, k in ipairs({ "questID", "questId", "Id", "id" }) do
+                local v = rawget(f, k)
+                if v ~= nil and not ns.IsSecret(v) then parts[#parts + 1] = k .. "=" .. tostring(v) end
+            end
+            if type(f.GetQuestID) == "function" then parts[#parts + 1] = "GetQuestID" end
+            local name = f.GetName and f:GetName()
+            print(("  %d.%d %s %s"):format(i, depth, tostring(name or f.GetObjectType and f:GetObjectType() or "?"),
+                table.concat(parts, " ")))
+            f = f.GetParent and f:GetParent()
+            depth = depth + 1
+        end
+    end
 end
 local altWatch = CreateFrame("Frame")
 altWatch:Hide()
