@@ -570,6 +570,11 @@ local function ClassResource()
         -- (2026-12-10, the user's pick B of /workspace/resource-empty-mockup.gif)
         Check("barEmptySweep", Tr["Sweep when empty"], Tr["While the class resource is at 0, a soft light "
             .. "sweeps along the empty row, in its colour."]),
+        -- (2026-12-11, the user's: "can tracked buffs usual cdm icon be
+        -- hidden if the spell/buff is on the long resource bar?")
+        Check("barStackHideCdm", Tr["Hide its Cooldown Manager icon"], Tr["While the row shows a buff, its "
+            .. "icon among the Cooldown Manager's tracked buffs or bars is hidden. It stays tracked there: "
+            .. "in combat the row reads its stacks from it."]),
         StackBuffs(),
         { kind = "tab", title = Tr["While casting"] },
         Choice("barCastOver", Tr["While casting"], {

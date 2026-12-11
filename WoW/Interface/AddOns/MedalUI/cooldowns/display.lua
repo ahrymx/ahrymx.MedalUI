@@ -399,8 +399,57 @@ local function Editing()
     local s, e = _G.CooldownViewerSettings, _G.EditModeManagerFrame
     return (s and s:IsShown()) or (e and e:IsShown()) or false
 end
+
+-- (2026-12-11, the user's: "can tracked buffs usual cdm icon be hidden if
+-- the spell/buff is on the long resource bar?") the buff the long resource
+-- bar shows (bars/power.lua's Claim) is still tracked here, for the bar
+-- reads its stacks off this icon in combat: the icon only out of sight, at
+-- an alpha of 0 (a plain one, its frame never hidden nor moved), its
+-- tooltip none, and no place kept for it in the layout. Whole while the
+-- Cooldown Manager's window or Edit Mode is open.
+local claimed, held              -- the bar's icon, and whether it is out of sight now
+local function Claimed(item) return item ~= nil and item == claimed and not Editing() end
+display.Claimed = Claimed
+local function Rearrange()
+    if Arrange then
+        Arrange("buffs")
+        Arrange(BARS)
+    end
+end
+-- given back: whole, or as Only says
+local function Release(item)
+    if not (item and item.SetAlpha) then return end
+    item:SetAlpha(1)
+    if type(deco[item]) == "table" then display.Only(item, deco[item]) end
+end
+-- out of sight while claimed, whole again while editing; the others
+-- closing ranks as it goes and comes
+local function Hold()
+    local now = Claimed(claimed)
+    if now and claimed.SetAlpha then claimed:SetAlpha(0) end
+    if now == (held or false) then return end
+    held = now
+    if not now then Release(claimed) end
+    Rearrange()
+end
+display.Hold = Hold
+function display.Claim(item)
+    if item == claimed then return Hold() end
+    local was = claimed
+    claimed, held = item, false
+    Release(was)
+    Hold()
+    Rearrange()
+end
 function display.Only(item, d)
-    if not item.SetAlpha or d.bar then return end
+    if not item.SetAlpha or d.bar then
+        if Claimed(item) then item:SetAlpha(0) end
+        return
+    end
+    if Claimed(item) then
+        item:SetAlpha(0)
+        return
+    end
     if not Opt(d.key, "OnlyCooling") or Editing() then
         if d.only then
             d.only = nil
@@ -514,7 +563,7 @@ local function DressIcon(item, key)
         item:HookScript("OnEnter", function(self)
             local tip = GameTooltip
             if not (tip and tip:GetOwner() == self) then return end
-            if not Opt(key, "Tips") then tip:Hide() return end
+            if not Opt(key, "Tips") or Claimed(self) then tip:Hide() return end
             -- (2026-12-06, the user's: hidden icons "have their tooltips appear
             -- when I mouseover them") put out of sight by Only while cooling
             -- down: none. In combat whether it cools is a secret: the tooltip
@@ -687,7 +736,7 @@ local function DressBar(item, key)
     end
     if item.HookScript then
         item:HookScript("OnEnter", function(self)
-            if not Opt(key, "Tips") and GameTooltip and GameTooltip:GetOwner() == self then GameTooltip:Hide() end
+            if (not Opt(key, "Tips") or Claimed(self)) and GameTooltip and GameTooltip:GetOwner() == self then GameTooltip:Hide() end
         end)
         local function Moved() if Opt(key, "Gaps") then Arrange(key) end end
         item:HookScript("OnShow", Moved)
@@ -737,7 +786,7 @@ local arranging = {}
 local function Ranked(key, items)
     local gaps, list = Opt(key, "Gaps"), {}
     for i, item in ipairs(items) do
-        if not gaps or item:IsShown() then table.insert(list, { item, tonumber(item.layoutIndex) or i, i }) end
+        if (not gaps or item:IsShown()) and not Claimed(item) then table.insert(list, { item, tonumber(item.layoutIndex) or i, i }) end
     end
     table.sort(list, function(a, b)
         if a[2] ~= b[2] then return a[2] < b[2] end
@@ -984,6 +1033,7 @@ local function FadeAll(now)
     for item, d in pairs(deco) do
         if type(d) == "table" then display.Only(item, d) end
     end
+    Hold()
 end
 
 -- the pointer over a viewer whose Visibility asks for it: a look each tenth

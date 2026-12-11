@@ -1201,7 +1201,25 @@ function ns.BuildPower(tray)
         end
     end
 
+    -- (2026-12-11, the user's: "can tracked buffs usual cdm icon be hidden
+    -- if the spell/buff is on the long resource bar?") the buff on the row:
+    -- its Cooldown Manager icon claimed, put out of sight there
+    -- (cooldowns/display.lua's Claim), while the row is seen and shows it
+    local function Claim()
+        local d = ns.cooldownDisplay
+        if not (d and d.Claim) then return end
+        local item = ns.db.barStackHideCdm ~= false and source == "aura" and a and a.cdm
+            and strip:IsVisible() and a.cdm or nil
+        d.Claim(item)
+    end
+    strip.Claim = Claim
+
+    local Valued
     local function Value()
+        Valued()
+        Claim()
+    end
+    function Valued()
         if not shown or shown == 0 then
             strip:SetScript("OnUpdate", nil)
             Empty(false)
@@ -1345,6 +1363,9 @@ function ns.BuildPower(tray)
     ns.OnSetting("barCastTint", Paint)
     ns.OnSetting("barCastSpent", Paint)
     ns.OnSetting("barEmptySweep", function() empty = nil; Value() end)
+    ns.OnSetting("barStackHideCdm", Claim)
+    strip:HookScript("OnShow", Claim)
+    strip:HookScript("OnHide", Claim)
     for _, key in ipairs({ "barStackBuffs", "barStackCustom", "barStackCustomMax" }) do
         ns.OnSetting(key, function() Refresh() end)
     end

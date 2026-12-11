@@ -19971,11 +19971,33 @@ function UnboundPass()
                 local item = { up = true, Applications = { Applications = count } }
                 function item:GetSpellID() return 52127 end
                 function item:IsShown() return self.up end
+                item.alpha = 1
+                function item:SetAlpha(v) self.alpha = v end
                 _G.BuffIconCooldownViewer = { GetItemFrames = function() return { item } end }
                 stacks, orbs = 0, 3
                 GetSpecialization = function() return 3 end
                 t.Refresh()
                 picks("cdm, out of combat: kept " .. tostring(ns.StackCdmItem(ns.RESOURCE_STACKS[4]) == item))
+                -- (2026-12-11) its icon out of sight while the row shows it;
+                -- whole with the option off, while the CDM's window is open,
+                -- and once the row shows something else
+                ;(function()
+                    local d, seen = ns.cooldownDisplay, {}
+                    local function at(what) seen[#seen + 1] = what .. "=" .. tostring(item.alpha) end
+                    at("shown")
+                    ns.SetOption("barStackHideCdm", false)
+                    at("off")
+                    ns.SetOption("barStackHideCdm", true)
+                    at("on")
+                    local was = _G.CooldownViewerSettings
+                    _G.CooldownViewerSettings = { IsShown = function() return true end }
+                    d.Hold()
+                    at("editing")
+                    _G.CooldownViewerSettings = was
+                    d.Hold()
+                    at("done")
+                    print("power cdm claim", table.concat(seen, " "), "claimed " .. tostring(d.Claimed(item)))
+                end)()
                 hidden = true
                 orbs = 0                        -- (the buff itself unread in combat)
                 count.text = "2"

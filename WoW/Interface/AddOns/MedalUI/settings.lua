@@ -46,6 +46,7 @@ local DEFAULTS = {
     -- row out of combat too, the spare row's things not taking it
     barKeepInInstance = true,
     barEmptySweep = true,       -- (2026-12-10) a light sweeps the empty row (bars/power.lua)
+    barStackHideCdm = true,     -- (2026-12-11) the bar's buff's Cooldown Manager icon out of sight
     -- (2026-12-07, the user's: "Make the cast bars section of Console apply
     -- to all profiles, with a opt-in over-ride checkbox") this profile keeps
     -- its own Cast Bars options (CAST_KEYS) rather than every profile's
@@ -601,7 +602,7 @@ local OVERHEAD_KEYS = {
 ns.OVERHEAD_KEYS = OVERHEAD_KEYS
 for _, key in ipairs({
     "actionBar", "rows", "bareIcons", "artColor", "hideEmpty", "barLowRow", "barCastOver", "barCastTint", "barCastSpent",
-    "barStackBuffs", "barStackCustom", "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barEmptySweep", "barSpareFood", "barSpareQuest",
+    "barStackBuffs", "barStackCustom", "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barEmptySweep", "barStackHideCdm", "barSpareFood", "barSpareQuest",
     "barSpareFlight", "barSpareWeapon", "barSparePet", "barSpareAmmo", "visibility", "barFade", "barFadeAlpha", "extraVisibility", "drawer",
     "hotkeySize", "cooldownText", "cooldownTextSize", "cooldownSwipe", "cooldownEdge", "cooldownBling",
     "consoleScale", "consoleX", "consoleY",
@@ -633,7 +634,7 @@ ns.PER_PROFILE = PER_PROFILE
 -- profile with none starts from the shared ones (SetOption's castOwn).
 local CAST_KEYS = {
     "barLowRow", "barCastOver", "barCastTint", "barCastSpent", "barStackBuffs", "barStackCustom",
-    "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barEmptySweep", "barSpareFood", "barSpareQuest", "barSpareFlight",
+    "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barEmptySweep", "barStackHideCdm", "barSpareFood", "barSpareQuest", "barSpareFlight",
     "barSpareWeapon", "barSparePet", "barSpareAmmo", "xpCast", "repCast", "unitCast",
 }
 local CAST = {}
