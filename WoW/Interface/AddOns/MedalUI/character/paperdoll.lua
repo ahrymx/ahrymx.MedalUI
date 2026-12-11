@@ -469,12 +469,38 @@ ns.character.dollJoin = { under = JOIN, height = #LEFT * PITCH + GAP + SLOT + 2 
 -- stats' (the tallest), so the window keeps its height between them. A
 -- client without titles or sets has no button for them.
 local switch                                    -- the details' switch: joined segments
+-- (2026-12-11, the user's pick A of /workspace/character-fold-mockup.png)
+-- folded on the stats: the details down to their ribbon, the window ending
+-- under it (window/shell.lua's Folded), the chat under it seen; Titles and
+-- Sets open full. The shortcuts row goes with the margin it stands over.
+local Follow                                    -- below
+local open = false                              -- the window open on this page
+local function Folded() return ns.db.characterFold == true and view == "stats" end
+-- (2026-12-11, the user's: "chat shouldnt fade. it should also fit
+-- seamlessly to the character window") while the window is open folded, the
+-- chat grows or shrinks to meet its foot, and stays dressed (held, as under
+-- a docked NPC window); put back as drawn when it unfolds or closes
+local function Seat()
+    local chat = ns.chat
+    if not (chat and chat.FitTo and chat.Hold) then return end
+    local lift = open and Folded() and ns.character.Lift and ns.character.Lift() or 0
+    chat.FitTo(lift > 0 and lift or nil)
+    chat.Hold(lift > 0, "character")
+end
+local function Fold()
+    ns.character.stats.SetFolded(Folded())
+    if Follow then Follow() end
+    if ns.character.Relayout then ns.character.Relayout() end
+    Seat()
+end
+
 local function Mark(key)
     view = key
     for k, v in pairs(views) do
         v.frame:SetShown(k == key)
         switch:Set(k, { selected = k == key })
     end
+    Fold()
 end
 
 local function Show(key)
@@ -517,6 +543,9 @@ local function Details(foot)
         frame:SetSize(ns.character.width, height)
     end
     page.footHeight = SWITCH + height
+    -- folded: the switch and the ribbon, its medallion standing over both edges
+    page.foldedFoot = SWITCH + ns.character.ribbon.height + 3
+    page.Folded = Folded
     page.views, page.switch = views, switch
     Mark(view)
 end
@@ -540,7 +569,6 @@ local SHORTCUTS = {
     { Tr["Professions"], Tr["Open your professions."], "profession", { "ProfessionMicroButton" } },
 }
 local row
-local open = false                              -- the window open on this page
 
 -- the micro button a shortcut clicks: the first this client shows, or has
 local function Target(names)
@@ -555,9 +583,9 @@ local function Target(names)
     return had
 end
 
-local function Follow()
-    if InCombatLockdown() then return end
-    if open then
+function Follow()
+    if not row or InCombatLockdown() then return end
+    if open and not Folded() then
         RegisterStateDriver(row, "visibility", "[combat] hide; show")
     else
         UnregisterStateDriver(row, "visibility")
@@ -611,6 +639,7 @@ local function Shortcuts(band)
     end
     ns.On("PLAYER_REGEN_ENABLED", Follow)
     page.shortcuts = row
+    ns.OnSetting("characterFold", Fold)
 end
 
 local function Refresh()
@@ -652,6 +681,9 @@ page = {
     Showing = function(on)
         open = on
         Follow()
+        Seat()
+        -- and once laid out: the window opening is laid out after it shows
+        if on and C_Timer and C_Timer.After then C_Timer.After(0, Seat) end
     end,
     OnEvent = function(event)
         if event == "UNIT_MODEL_CHANGED" or event == "PLAYER_EQUIPMENT_CHANGED" then doll.SetModel() end

@@ -1604,7 +1604,40 @@ function ns.Window(spec)
             footRule:SetPoint("TOPRIGHT", -(PAD + ri), -(at + height + RULE))
             current.foot:SetHeight(current.footHeight)
         end
+        -- (2026-12-11, the user's: the character's stats folded "to show the
+        -- chatbox") a docked page may fold its details to their first
+        -- foldedFoot: the page keeps its height, the window ends under what
+        -- is left of the details, its margin gone, and stands that much up
+        -- off the strip, so what is under its foot (the chat) shows
+        local lift = 0
+        if shown and current.Folded and current.foldedFoot and not w.Detached() and current.Folded() then
+            local short = at + height + current.foldedFoot + 2 * RULE + 1
+            lift = math.max(0, total - short)
+            total = short
+            current.foot:SetHeight(current.foldedFoot)
+        end
+        -- the details stand on the margin, or (folded, no margin) under the rule
+        if shown then
+            current.foot:ClearAllPoints()
+            if lift > 0 then
+                current.foot:SetPoint("TOPLEFT", PAD, -(at + height + 2 * RULE + 1))
+                current.foot:SetPoint("TOPRIGHT", -PAD, -(at + height + 2 * RULE + 1))
+            else
+                current.foot:SetPoint("BOTTOMLEFT", PAD, BOTTOM)
+                current.foot:SetPoint("BOTTOMRIGHT", -PAD, BOTTOM)
+            end
+        end
+        if current.band then current.band:SetShown(lift == 0) end
+        if medal then medal:SetShown(not w.Detached() and lift == 0) end
         window:SetHeight(total)
+        if lift ~= (w.lift or 0) then
+            w.lift = lift
+            if not w.Detached() and not (window:IsProtected() and InCombatLockdown()) then
+                window:ClearAllPoints()
+                window:SetPoint(Outer(side, "BOTTOM"), ns.strips[side], Outer(side, "BOTTOM"), 0,
+                    L.stripHeight + lift)
+            end
+        end
         dirty = true            -- a list's rows follow its height
     end
 
@@ -1837,9 +1870,9 @@ function ns.Window(spec)
         else
             window:SetScale(1)
             window:SetWidth(WIDTH)
-            window:SetPoint(Outer(side, "BOTTOM"), strip, Outer(side, "BOTTOM"), 0, L.stripHeight)
+            window:SetPoint(Outer(side, "BOTTOM"), strip, Outer(side, "BOTTOM"), 0, L.stripHeight + (w.lift or 0))
         end
-        medal:SetShown(not off)
+        medal:SetShown(not off and (w.lift or 0) == 0)
         Chrome(off)
         if grip then grip:SetShown(off) end
         if view then view.icon:SetTexture(ns.media .. "strips\\" .. (off and "view-full" or "view-minimal")) end
@@ -1853,6 +1886,8 @@ function ns.Window(spec)
         if spec.Placed then spec.Placed(off) end
     end
     w.Place = Place
+    -- (2026-12-11) laid out again: a page's fold changed (character/paperdoll.lua)
+    function w.Relayout() if window and current then Layout() end end
 
     -- The detached place, kept: the anchor as the game left it after a drag
     -- or the grip, the size and the scale, with the changes asked.

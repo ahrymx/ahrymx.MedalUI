@@ -608,14 +608,78 @@ local function Resist(foot)
     return frame
 end
 
+-- (2026-12-11, the user's: the stats "collapse to show the chatbox", the
+-- medallion the key) folded: the ribbon alone, the rows, the rule between
+-- them and the resistances out of sight (character/paperdoll.lua shortens
+-- the window under it)
+local folded = false
+local function Folding()
+    if stats.split then stats.split:SetShown(not folded) end
+    if resist then resist:SetShown(not folded) end
+    -- (2026-12-11, the user's) the medallion's chevron, beside "ilvl": up
+    -- while the stats show (a click folds them), down while folded
+    local key = badge and badge.fold
+    if key then key.glyph:SetTexture(ns.media .. "strips\\" .. (folded and "chevron-down" or "chevron-up")) end
+end
+
+-- the fold's own tooltip, on the chevron
+local function FoldTip()
+    if folded then
+        return { title = Tr["Stats folded"], { "body", Tr["The chat shows under the window."] },
+            { "key", "left", nil, Tr["Show your stats"] } }
+    end
+    return { title = Tr["Fold the stats"], { "body", Tr["Hides your stats so the chat shows under the window."] },
+        { "key", "left", nil, Tr["Fold to show the chat"] } }
+end
+
+function stats.SetFolded(on)
+    folded = on and true or false
+    if columns then stats.Refresh() end
+    Folding()
+end
+
 function stats.Build(foot)
     layout = SkillsFrame and FOREVER or RETAIL
     local cells
     ribbon, cells, badge = Ribbon(foot)
     ribbon.cells = cells
     badge:EnableMouse(true)
-    badge:SetScript("OnEnter", function(self) ns.Tip(self, ns.window.OutsideTop, ItemLevelTip()) end)
+    badge:SetScript("OnEnter", function(self)
+        local spec = ItemLevelTip()
+        table.insert(spec, { "key", "left", nil, folded and Tr["Show your stats"] or Tr["Fold to show the chat"] })
+        ns.Tip(self, ns.window.OutsideTop, spec)
+    end)
     badge:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    badge:SetScript("OnMouseUp", function(self, button)
+        if button ~= "LeftButton" then return end
+        ns.SetOption("characterFold", not folded)
+        if self:IsMouseOver() then self:GetScript("OnEnter")(self) end
+    end)
+    -- the chevron beside "ilvl", the label moved over for it; its own
+    -- tooltip, and a click on it folds as the medallion's does
+    local key = CreateFrame("Button", nil, badge)
+    key:SetSize(12, 12)
+    key:SetFrameLevel(badge:GetFrameLevel() + 2)
+    badge.label:ClearAllPoints()
+    badge.label:SetPoint("CENTER", -5, -12)
+    key:SetPoint("LEFT", badge.label, "RIGHT", 1, 0)
+    key.glyph = key:CreateTexture(nil, "OVERLAY")
+    key.glyph:SetSize(8, 8)
+    key.glyph:SetPoint("CENTER")
+    key.glyph:SetVertexColor(GOLD[1], GOLD[2], GOLD[3])
+    key:SetScript("OnEnter", function(self)
+        key.glyph:SetVertexColor(1, 1, 1)
+        ns.Tip(self, ns.window.OutsideTop, FoldTip())
+    end)
+    key:SetScript("OnLeave", function()
+        key.glyph:SetVertexColor(GOLD[1], GOLD[2], GOLD[3])
+        GameTooltip:Hide()
+    end)
+    key:SetScript("OnClick", function(self)
+        ns.SetOption("characterFold", not folded)
+        if self:IsMouseOver() then self:GetScript("OnEnter")(self) end
+    end)
+    badge.fold = key
     columns = { left = Rows(foot, layout.left, -1), right = Rows(foot, layout.right, 1) }
     local rows = math.max(#layout.left, #layout.right)
     stats.height = RIBBON + 3 + GAP + rows * ROW
@@ -629,6 +693,7 @@ function stats.Build(foot)
         stats.height = stats.height + GAP + LABEL + BOX
     end
     stats.ribbon, stats.badge, stats.columns, stats.resist = ribbon, badge, columns, resist
+    Folding()
     stats.forever = layout == FOREVER
 end
 
@@ -642,7 +707,7 @@ local function Fill(rows, entries, side)
     for i, entry in ipairs(entries) do
         local r = rows[i]
         local text = Read(entry)
-        r:SetShown(text ~= nil)
+        r:SetShown(text ~= nil and not folded)
         if text then
             k = k + 1
             r.hair:Show()

@@ -234,6 +234,9 @@ local DEFAULTS = {
     -- (2026-12-11) the resource sounds only in a fight or an instance
     resourceSoundBusy = true,
     character = true,       -- MedalUI's character window instead of Blizzard's
+    -- (2026-12-11) its stats folded to the ribbon, the chat shown under it
+    -- (the item level's medallion: character/stats.lua)
+    characterFold = false,
     inspect = true,         -- MedalUI's inspect window instead of Blizzard's
     spellbook = true,       -- MedalUI's spellbook instead of Blizzard's (Forever)
     spellbookMissing = true, -- a red edge on a spell on no action bar (nor in a macro on one)

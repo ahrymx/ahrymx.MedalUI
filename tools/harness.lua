@@ -27182,6 +27182,67 @@ if characterPass then
             table.concat(out, " "))
     end
     shortcuts("char.shortcuts")
+    -- (2026-12-11, the user's pick A) the item level's medallion folds the
+    -- stats to their ribbon: the window ends under it, standing that much
+    -- off the strip (the chat under it seen), its medallion art and the
+    -- shortcuts gone; Titles open full; a click again unfolds
+    do
+        local st = ns.character.stats
+        local function fold(tag)
+            local p = w.points and (w.points.BOTTOMLEFT or w.points.BOTTOMRIGHT)
+            local rowsShown = 0
+            for _, r in ipairs(st.columns.left) do if r.shown then rowsShown = rowsShown + 1 end end
+            print("char.fold " .. tag, "saved=" .. tostring(ns.db.characterFold), "h=" .. tostring(w.h),
+                "off strip=" .. tostring(p and p[4]), "rows=" .. rowsShown,
+                "resist=" .. tostring(st.resist and st.resist.shown),
+                "medal=" .. tostring(w.medal and w.medal.shown), "shortcuts=" .. tostring(row.shown),
+                -- the chat meets the window's foot, and stays dressed
+                "chat box=" .. tostring(ns.chat and ns.chat.box.h) .. " meets=" .. tostring(ns.chat and p
+                    and ns.chat.box.h == p[4] - ns.stripLayout.stripHeight),
+                "chat held=" .. tostring(ns.chat and ns.chat.Stood()))
+        end
+        fold("open")
+        -- the chevron beside "ilvl": up while open, its own tooltip; a click
+        -- on it folds, and it turns down
+        local key = st.badge.fold
+        local function chevron(tag)
+            local lines = {}
+            local set, add, two = GameTooltip.SetText, GameTooltip.AddLine, GameTooltip.AddDoubleLine
+            GameTooltip.SetText = function(_, t) lines = { tostring(t) } end
+            GameTooltip.AddLine = function(_, t) lines[#lines + 1] = (tostring(t):gsub("|T.-|t ", "")) end
+            GameTooltip.AddDoubleLine = function(_, l, r)
+                lines[#lines + 1] = (tostring(l):gsub("|T.-|t ", "")) .. "=" .. tostring(r) end
+            key.scripts.OnEnter(key)
+            key.scripts.OnLeave(key)
+            GameTooltip.SetText, GameTooltip.AddLine, GameTooltip.AddDoubleLine = set, add, two
+            print("char.fold chevron " .. tag, "glyph=" .. tostring(key.glyph.texture):match("[^\\]+$"),
+                "beside ilvl=" .. tostring(select(2, key:GetPoint(1)) == st.badge.label), table.concat(lines, "; "))
+        end
+        chevron("open")
+        key.scripts.OnClick(key, "LeftButton")
+        chevron("folded")
+        key.scripts.OnClick(key, "LeftButton")
+        chevron("open again")
+        st.badge.scripts.OnMouseUp(st.badge, "LeftButton")
+        fold("folded")
+        local pg
+        for _, p in ipairs(ns.character.pages) do if p.key == "character" then pg = p end end
+        local titles = pg and pg.switch
+        if titles and titles.byKey.titles then
+            titles.byKey.titles.scripts.OnClick(titles.byKey.titles, "LeftButton")
+            fold("titles, full")
+            titles.byKey.stats.scripts.OnClick(titles.byKey.stats, "LeftButton")
+            fold("stats, folded again")
+        end
+        -- closed while folded: the chat back as drawn, let go
+        if pg then
+            pg.Showing(false)
+            fold("closed folded")
+            pg.Showing(true)
+        end
+        st.badge.scripts.OnMouseUp(st.badge, "LeftButton")
+        fold("unfolded")
+    end
 
 
     charWorld.gear[1] = { 4, 22 }

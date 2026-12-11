@@ -61,6 +61,9 @@ local function Start()
     end
     if not W.Current() then W.Select(W.ByFrame("PaperDollFrame") or W.pages[1]) end
     ns.character.window, ns.character.Select, ns.character.listener = W.window, W.Select, W.listener
+    ns.character.Relayout = W.Relayout
+    -- how far the window stands off the strip: folded, the chat's room
+    ns.character.Lift = function() return W.lift or 0 end
     Sync()
 end
 

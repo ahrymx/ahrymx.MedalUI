@@ -773,6 +773,25 @@ local function Build()
     chatBox:HookScript("OnHide", function() well:Hide() end)
     ns.chat = { box = chatBox, dress = dress, panel = panel, area = area, edit = edit, head = head, top = top,
         well = well }
+    -- (2026-12-11, the user's: the chat "should also fit seamlessly to the
+    -- character window ... grow/shrink to fit") the box's height from the
+    -- strip, its messages the rest under the tabs; nil: as drawn
+    -- (L.chatHeight). The folded character window (character/paperdoll.lua)
+    -- sets it to meet its foot.
+    local LEAST = 3 * TABS
+    function ns.chat.FitTo(height)
+        local h = L.chatHeight
+        if height then h = math.max(LEAST, math.floor(height - foot - TABS + 0.5)) end
+        if h == ns.chat.height then return end
+        ns.chat.height = h
+        panel:SetHeight(h)
+        head:ClearAllPoints()
+        head:SetPoint("BOTTOMLEFT", chatBox, "BOTTOMLEFT", 0, foot + h)
+        head:SetPoint("BOTTOMRIGHT", chatBox, "BOTTOMRIGHT", 0, foot + h)
+        ns.chat.top = foot + h + TABS
+        chatBox:SetHeight(ns.chat.top)
+    end
+    ns.chat.height = L.chatHeight
 
     chatBox:SetPoint("BOTTOMLEFT", strip, "BOTTOMLEFT", 0, L.stripHeight)
     chatBox:SetHeight(top)
