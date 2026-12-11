@@ -23993,6 +23993,26 @@ if lightPass then
             "cast=" .. tostring(ns.barCast.lacquer ~= nil) .. " spark=" .. tostring(ns.barCast.lacquer.spark ~= nil),
             "point sheen=" .. tostring(ns.barPower.segments[1].sheen ~= nil))
     end)()
+    -- (2026-12-11, pick C) threat on the player's own frame: the band, its
+    -- edge and the red name come with threat and go with it
+    ;(function()
+        local b = ns.units.player
+        local function state(tag)
+            local c = b.name.textColor or {}
+            local r, g = c[1], c[2]
+            local f = b.threatCap
+            print("player threat band", tag, "on=" .. tostring(ns.PlayerThreatBand()),
+                string.format("name=%.2f,%.2f", r or -1, g or -1),
+                f and ("cap=" .. tostring(f.light:GetHeight()) .. " shown=" .. tostring(f.frame.shown)
+                    .. " under words=" .. tostring(f.frame.level < b.text.level)) or "")
+        end
+        ns.PreviewTint("combat")
+        state("combat")
+        ns.PreviewTint("threat")
+        state("threat")
+        ns.PreviewTint(nil)
+        state("out")
+    end)()
     -- (2026-12-01) in the corner from the load
     print("minimap at load", "corner=" .. tostring(Minimap.points.CENTER[1] == _G.MedalUIMinimapBezel))
     print("bar7 buttons", ns.bar7Buttons[1]:GetName(), "parent=" .. tostring(ns.bar7Buttons[1].parent == ns.bar7Frame),
@@ -28197,6 +28217,45 @@ if dispelPass then
     -- (2026-12-10, the user's pick from PugUnitFrames) in a fight the level
     -- is secret: the glow shown, its clip the gauge's fill, the gauge the
     -- client's to fill (handed the secret)
+    -- (2026-12-11, the user's "same for group frames?") a group cell's aggro
+    -- is the band over the health's top, under its words, not a border
+    -- a raid cell, built as a header's are (groups/raid.lua's Style)
+    local rc = ns.GroupCell(CreateFrame("Frame", nil, UIParent), 80, 40)
+    ns.AttachAuras(rc, "raid")
+    rc.unit = "raid1"
+    -- (2026-12-11, the user's "it's not showing all the time") the raid cell
+    -- tanking, its dispel glow up, and the event naming the member by
+    -- another token: the band still shows, solid and breathing
+    do
+        local oldT, oldE, oldTimer = UnitThreatSituation, UnitExists, C_Timer
+        UnitThreatSituation = function(u) if u == "raid1" then return 3 end return oldT(u) end
+        UnitExists = function(u) return u == "raid1" or oldE(u) end
+        C_Timer = { After = function(_, fn) fn() end }
+        rc.dispelGlow:Show()
+        fire("UNIT_THREAT_SITUATION_UPDATE", "nameplate1")
+        local g = rc.threatGlow
+        local before = g.alpha
+        if g.scripts and g.scripts.OnUpdate then g.scripts.OnUpdate(g, 0.4) end
+        print("threat band raid", "shown=" .. tostring(g.shown), "with dispel=" .. tostring(rc.dispelGlow.shown),
+            "cap=" .. tostring(g.light:GetHeight()), "edge=" .. tostring(g.edge:GetHeight()),
+            string.format("breath=%.2f", g.alpha or -1))
+        UnitThreatSituation = function(u) if u == "raid1" then return 0 end return oldT(u) end
+        fire("UNIT_THREAT_SITUATION_UPDATE", "nameplate1")
+        print("threat band raid gone", "shown=" .. tostring(g.shown))
+        UnitThreatSituation, UnitExists, C_Timer = oldT, oldE, oldTimer
+        rc.dispelGlow:Hide()
+    end
+    for _, c in ipairs({ ns.units.party1 or false, ns.partyPlayer or false, rc, ns.units.player }) do
+        local g = c and c.threatGlow
+        if g then
+            local lp = g.light and select(2, g.light:GetPoint(1))
+            print("threat band", tostring(c.unit), "band=" .. tostring(g.band),
+                "on health=" .. tostring(lp == c.health),
+                "under words=" .. tostring(g.level ~= nil and c.text.level ~= nil and g.level < c.text.level),
+                "over fill=" .. tostring(g.level ~= nil and c.health.level ~= nil and g.level > c.health.level),
+                "in clip=" .. tostring(g:GetParent() == g.clip))
+        end
+    end
     do
         local g = b.threatGlow
         local function aggro(tag)

@@ -165,6 +165,60 @@ function ns.UpdateConsoleAura()
     end
 end
 
+-- (2026-12-11, the user's pick C of art/console/gen_threat_mockups.py) the
+-- player's threat on its own frame, not only the console's glow, with the
+-- name in red. Made on first need: the player's frame is spawned after this
+-- file loads. Then (the user's: "same cap for player") the group cells' cap
+-- (console/auras.lua's ThreatBand): solid over the top third of the health,
+-- a dark line under it, breathing slowly
+local CAP, BREATH, LOW, HIGH = 1 / 3, 1.6, 0.6, 1
+local band
+local function ThreatBand(on)
+    local b = ns.units and ns.units.player
+    if not (b and b.health and b.text) then return end
+    if not band then
+        local health = b.health
+        local g = CreateFrame("Frame", nil, b)
+        g:SetAllPoints(health)
+        -- over the health's fill, under its words
+        g:SetFrameLevel(math.max(health:GetFrameLevel() + 1, b.text:GetFrameLevel() - 1))
+        local light = g:CreateTexture(nil, "ARTWORK")
+        light:SetPoint("TOPLEFT", health, "TOPLEFT")
+        light:SetPoint("TOPRIGHT", health, "TOPRIGHT")
+        light:SetColorTexture(1, 1, 1, 1)
+        local line = g:CreateTexture(nil, "ARTWORK", nil, 1)
+        line:SetPoint("TOPLEFT", light, "BOTTOMLEFT")
+        line:SetPoint("TOPRIGHT", light, "BOTTOMRIGHT")
+        line:SetHeight(1)
+        line:SetColorTexture(0, 0, 0, 0.85)
+        local function Size()
+            local h = health:GetHeight()
+            if ns.IsSecret(h) or not h or h <= 0 then h = 30 end
+            light:SetHeight(math.max(4, math.floor(h * CAP + 0.5)))
+        end
+        Size()
+        health:HookScript("OnSizeChanged", Size)
+        g:SetScript("OnUpdate", function(self, elapsed)
+            self.breath = ((self.breath or 0) + elapsed) % BREATH
+            local t = 0.5 - 0.5 * math.cos(self.breath / BREATH * 2 * math.pi)
+            self:SetAlpha(LOW + (HIGH - LOW) * t)
+        end)
+        g:Hide()
+        band = { frame = g, light = light, line = line }
+        b.threatCap = band
+    end
+    band.on = on and true or false
+    if band.on then
+        local c = ns.db and ns.db.threatColor and ns.HexColor and { ns.HexColor(ns.db.threatColor) } or TINT.threat
+        band.light:SetVertexColor(c[1], c[2], c[3], 1)
+    end
+    band.frame:SetShown(band.on)
+    if b.name then
+        if band.on then b.name:SetTextColor(1, 0.36, 0.28) else b.name:SetTextColor(unpack(ns.colors.text)) end
+    end
+end
+ns.PlayerThreatBand = function() return band and band.on or false end
+
 local function UpdateTint()
     local on = fighting or previewing ~= nil
     tint:SetShown(on)
@@ -172,6 +226,7 @@ local function UpdateTint()
         local c = Threatened() and TINT.threat or TINT.combat
         tint:SetVertexColor(c[1], c[2], c[3], TINT_ALPHA)
     end
+    ThreatBand(on and Threatened())
     -- the Reticule's art, and its aura with it
     if ns.art.exploreFile and UpdateGroup then UpdateGroup() end
 end

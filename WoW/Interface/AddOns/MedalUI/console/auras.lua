@@ -667,6 +667,68 @@ local function ThreatGlow(btn, side, window)
     return g
 end
 
+-- (2026-12-11, the user's: "same for group frames?", after pick C of
+-- art/console/gen_threat_mockups.py went on the player's frame) a group
+-- cell's aggro is no longer a pulsing border, which read as the dispel
+-- glow's: a red light down from the top of its health, under the words, and
+-- a red line along its top edge. Clipped to the same unseen gauge as the
+-- glow, so in a fight the client still decides it from the secret level.
+-- Same face as ThreatGlow's for UpdateThreat: SetGlowColor, gauge, Show/Hide.
+-- (2026-12-11, the user's: "needs to be more apparent/stronger", then
+-- "doesnt appear well over health") a solid cap over the top third of the
+-- health in the aggro colour, a dark line under it, and the whole breathing
+-- slowly: a gradient faded into a bright class fill and was lost
+local CAP, EDGE_H = 1 / 3, 1
+local BREATH = 1.6                        -- seconds a breath takes
+local LOW, HIGH = 0.6, 1
+local function ThreatBand(btn)
+    local gauge = CreateFrame("StatusBar", nil, btn)
+    gauge:SetAllPoints(btn)
+    gauge:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    gauge:SetStatusBarColor(0, 0, 0, 0)
+    gauge:SetMinMaxValues(1, 2)
+    gauge:SetValue(2)
+    local clip = CreateFrame("Frame", nil, btn)
+    clip:SetClipsChildren(true)
+    clip:SetPoint("TOPLEFT", btn, "TOPLEFT", 0, 0)
+    clip:SetPoint("BOTTOMRIGHT", gauge:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
+    local health = btn.health or btn
+    local g = CreateFrame("Frame", nil, clip)
+    g:SetAllPoints(health)
+    -- over the health's fill, under its words (the text frame sits at +2)
+    g:SetFrameLevel(health:GetFrameLevel() + 1)
+    local light = g:CreateTexture(nil, "ARTWORK")
+    light:SetPoint("TOPLEFT", health, "TOPLEFT")
+    light:SetPoint("TOPRIGHT", health, "TOPRIGHT")
+    light:SetColorTexture(1, 1, 1, 1)
+    local edge = g:CreateTexture(nil, "ARTWORK", nil, 1)
+    edge:SetPoint("TOPLEFT", light, "BOTTOMLEFT")
+    edge:SetPoint("TOPRIGHT", light, "BOTTOMRIGHT")
+    edge:SetHeight(EDGE_H)
+    edge:SetColorTexture(0, 0, 0, 0.85)
+    g.light, g.edge = light, edge
+    -- the cap a third of the health, however tall the cell is drawn
+    local function Size()
+        local h = health:GetHeight()
+        if ns.IsSecret(h) or not h or h <= 0 then h = 30 end
+        light:SetHeight(math.max(4, math.floor(h * CAP + 0.5)))
+    end
+    Size()
+    health:HookScript("OnSizeChanged", Size)
+    function g:SetGlowColor(r, gr, b)
+        light:SetVertexColor(r, gr, b, 1)
+    end
+    g:SetScript("OnUpdate", function(self, elapsed)
+        self.breath = ((self.breath or 0) + elapsed) % BREATH
+        local t = 0.5 - 0.5 * math.cos(self.breath / BREATH * 2 * math.pi)
+        self:SetAlpha(LOW + (HIGH - LOW) * t)
+    end)
+    g.band = true
+    g.gauge, g.clip = gauge, clip
+    g:Hide()
+    return g
+end
+
 -- CC Centerpiece widget
 local function CreateCCWidget(parent, size)
     local f = CreateFrame("Frame", nil, parent)
@@ -1962,7 +2024,10 @@ local function UpdateThreat(b)
     local g = b.threatGlow
     if not g then return end
     local show = false
-    if Shows(b, "threat") and UnitExists(b.unit) and not (b.dispelGlow and b.dispelGlow:IsShown()) then
+    -- (2026-12-11) a band (group cells) shows beside the dispel glow, which
+    -- has the border; a glow (the player's and target's frames) shares it
+    local beside = g.band or not (b.dispelGlow and b.dispelGlow:IsShown())
+    if Shows(b, "threat") and UnitExists(b.unit) and beside then
         local s = UnitThreatSituation and UnitThreatSituation(b.unit)
         if ns.IsSecret(s) then
             -- the client's answer: the gauge's fill is where the glow shows
@@ -2081,7 +2146,8 @@ for unit, b in pairs(ns.units or {}) do
     local isParty = window ~= "unit"
 
     b.dispelGlow = CreateDispelGlow(b, side, window)
-    b.threatGlow = ThreatGlow(b, side, window)
+    -- a party cell's aggro is the band; the player's and target's the glow
+    b.threatGlow = isParty and ThreatBand(b) or ThreatGlow(b, side, window)
     b.ccWidget = CreateCCWidget(b.health, isParty and 24 or 32)
     b.buffWidgets = CreateBuffWidgets(b.health, side, isParty)
     b.mineWidgets = CreateUnitDebuffs(b.health, side, isParty)
@@ -2091,7 +2157,7 @@ if ns.partyPlayer then
     local b = ns.partyPlayer
     b.auraKeys = PARTY_KEYS
     b.dispelGlow = CreateDispelGlow(b, -1)
-    b.threatGlow = ThreatGlow(b, -1)
+    b.threatGlow = ThreatBand(b)
     b.ccWidget = CreateCCWidget(b.health, 24)
     b.buffWidgets = CreateBuffWidgets(b.health, -1, true)
     b.mineWidgets = CreateUnitDebuffs(b.health, -1, true)
@@ -2125,8 +2191,7 @@ function ns.AttachAuras(b, kind)
         b.auraKeys = RaidKeys
         b.dispelGlow = CreateDispelGlow(b, 1)
         Over(b.dispelGlow, 3)
-        b.threatGlow = ThreatGlow(b, 1)
-        Over(b.threatGlow, 3)
+        b.threatGlow = ThreatBand(b)
         b.ccWidget = CreateCCWidget(b.health, 20)
         Over(b.ccWidget, 4)
         b.bossDebuff = CreateBossDebuffWidget(b.health, 20)
@@ -2169,7 +2234,7 @@ function ns.ShapeDispelGlows()
     for _, b in pairs(ns.units or {}) do
         -- a party button in the box is a plain rectangle (groups/party.lua)
         for _, g in ipairs({ b.dispelGlow, b.threatGlow }) do
-            if g.cut then g.cut:SetShown(cuts[g.window] and not b.inBox and true or false) end
+            if g and g.cut then g.cut:SetShown(cuts[g.window] and not b.inBox and true or false) end
         end
         -- the live glow's too: what the client is handed (DressLiveGlow)
         local lg = b.liveGlow
@@ -2228,6 +2293,19 @@ threat:SetScript("OnEvent", function(_, _, unit)
     if ns.units and ns.units[unit] then UpdateThreat(ns.units[unit]) end
     if unit == "player" and ns.partyPlayer and ns.partyPlayer.inBox then
         UpdateThreat(ns.partyPlayer)
+    end
+    -- (2026-12-11, the user's: "it's not showing all the time") a raid
+    -- cell's unit is not always the one the event names (the game may name
+    -- the member by another token), so every group cell is asked again,
+    -- once a frame however many events come
+    if not threat.queued and C_Timer and C_Timer.After then
+        threat.queued = true
+        C_Timer.After(0, function()
+            threat.queued = nil
+            for c in pairs(carriers) do
+                if c.threatGlow and c.threatGlow.band and c.unit then UpdateThreat(c) end
+            end
+        end)
     end
     for b in pairs(carriers) do if b.unit == unit then UpdateThreat(b) end end
 end)

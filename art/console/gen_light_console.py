@@ -271,8 +271,8 @@ def render_tint_piece():
 
 
 # ---------------------------------------------------------------------------
-# The combat aura: a glow round each piece of the console, full inside its
-# shape and fading to nothing AURA_FADE pixels out. White, tinted in game
+# The combat aura: a glow round each piece of the console, from its edge
+# fading to nothing AURA_FADE pixels out, none inside it. White, tinted in game
 # (yellow in combat, red with threat), and drawn under all of the console's
 # art, so only what lies outside the pieces shows. One texture per piece,
 # as the pieces come and go on their own: Bar 1 and the wings fade, the
@@ -318,7 +318,10 @@ def render_aura(polys, ss=4):
     inside = np.array(hi) > 127
     dist = distance_transform_edt(~inside) / ss
     t = np.clip(1 - dist / AURA_FADE, 0, 1)
-    a = np.where(inside, 1.0, t * t * (3 - 2 * t))   # smoothstep: soft at both ends
+    # (2026-12-11) none inside the piece: a full glow there showed through
+    # every window in the art (the health bar's empty part glowed red with
+    # threat), so only the halo round the outside is drawn
+    a = np.where(inside, 0.0, t * t * (3 - 2 * t))   # smoothstep: soft at both ends
     a = a.reshape(h, ss, w, ss).mean(axis=(1, 3))
     img = Image.new("RGBA", (w, h), (255, 255, 255, 0))
     img.putalpha(Image.fromarray(np.round(a * 255).astype(np.uint8)))
