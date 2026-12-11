@@ -513,6 +513,51 @@ end
 ns.On("PLAYER_LOGIN", MapClicks)
 ns.On("ADDON_LOADED", MapClicks)
 
+-- (2026-12-11, the user's: "allow alt-leftclick to work on map quest markers
+-- (which brings up F1 Forever quest info)") a marker's left click is its
+-- own (the game's pin, Questie's icon, OpenMap's), never the map's, so it is
+-- watched for: while the map is open, Alt held as the left button goes
+-- down over a quest's marker asks F1 Forever (or F1 Comments) for that
+-- quest, any quest, in the log or not. The marker carries the quest the
+-- way our rows do (ns.QuestHover) for the lookup, then lets it go.
+local function MarkerAtMouse()
+    local foci = GetMouseFoci and GetMouseFoci() or { GetMouseFocus and GetMouseFocus() }
+    for _, f in ipairs(foci or {}) do
+        local id = QuestOf(f)
+        if id then return id, f end
+    end
+end
+function Q.MapAltClick()
+    if not (IsAltKeyDown() and ns.QuestTipOn and ns.QuestTipOn()) then return false end
+    local map = WorldMapFrame
+    if not (map and map:IsVisible() and map:IsMouseOver()) then return false end
+    local ok, id, f = pcall(MarkerAtMouse)
+    if not (ok and id and f) then return false end
+    ns.QuestHover(f, id)
+    local shown = ns.QuestTip()
+    ns.QuestHover(f, nil)
+    return shown
+end
+local altWatch = CreateFrame("Frame")
+altWatch:Hide()
+local leftDown = false
+altWatch:SetScript("OnUpdate", function()
+    local down = IsMouseButtonDown("LeftButton") and true or false
+    if down and not leftDown then Q.MapAltClick() end
+    leftDown = down
+end)
+Q.mapAltWatch = altWatch
+local function WatchMap()
+    local map = WorldMapFrame
+    if altWatch.hooked or not (map and map.HookScript) then return end
+    altWatch.hooked = true
+    map:HookScript("OnShow", function() leftDown = IsMouseButtonDown("LeftButton") and true or false; altWatch:Show() end)
+    map:HookScript("OnHide", function() altWatch:Hide() end)
+    if map:IsShown() then altWatch:Show() end
+end
+ns.On("PLAYER_LOGIN", WatchMap)
+ns.On("ADDON_LOADED", WatchMap)
+
 -- How many quests the game lets be watched at once. (2026-11-24) Forever
 -- says neither (both nil in game, the user's) but stops at 25: so 25.
 function Q.WatchLimit()

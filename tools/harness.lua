@@ -35661,6 +35661,42 @@ if questLogPass then (function()
             GetMouseFoci = foci
             print("questlog f1 forever alt-click", "clicked=" .. table.concat(forever, ","),
                 "page=" .. tostring(QP.Current()))
+            -- (2026-12-11, the user's) Alt+left on a map marker: the map's
+            -- watch, on the left button's press, asks F1 Forever for the
+            -- marker's quest (in the log or not); the marker let go after
+            do
+                local Q, watch = ns.questSource, ns.questSource.mapAltWatch
+                local mapShown, mapOver = WorldMapFrame.shown, WorldMapFrame.IsMouseOver
+                WorldMapFrame.shown = true
+                WorldMapFrame:GetScript("OnShow")(WorldMapFrame)
+                WorldMapFrame.IsMouseOver = function() return true end
+                local mpin = new("Button", WorldMapFrame)
+                local mq = 201
+                function mpin:GetQuestID() return mq end
+                local function press(tag, f, alt)
+                    for k = #forever, 1, -1 do forever[k] = nil end
+                    GetMouseFoci = function() return { f } end
+                    modsDown.ALT = alt
+                    harnessButtonsDown.LeftButton = true
+                    watch:GetScript("OnUpdate")(watch, 0)
+                    watch:GetScript("OnUpdate")(watch, 0)          -- held: once
+                    harnessButtonsDown.LeftButton = nil
+                    watch:GetScript("OnUpdate")(watch, 0)
+                    modsDown.ALT = nil
+                    GetMouseFoci = foci
+                    print("questlog map alt-left " .. tag, "watching=" .. tostring(watch.shown),
+                        "clicked=" .. table.concat(forever, ","), "let go=" .. tostring(f.parentBlock == nil))
+                end
+                press("game pin", mpin, true)
+                mq = 999
+                press("quest not in the log", mpin, true)
+                mq = 201
+                press("no Alt", mpin, nil)
+                press("bare map", WorldMapFrame, true)
+                WorldMapFrame:GetScript("OnHide")(WorldMapFrame)
+                print("questlog map alt-left closed", "watching=" .. tostring(watch.shown))
+                WorldMapFrame.shown, WorldMapFrame.IsMouseOver = mapShown, mapOver
+            end
             _G.ForeverDBHelpButton, C_AddOns.IsAddOnLoaded = nil, was
             SlashCmdList.F1COMMENTS = slash
         end
