@@ -743,6 +743,7 @@ local function Build()
     well:SetSize(breakAt, margin + 1)
     local tint = ns.colors.ink
     local wellInk = well:CreateTexture(nil, "BACKGROUND", nil, 1)
+    well.ink = wellInk
     wellInk:SetPoint("TOPLEFT", 1, 0)
     wellInk:SetPoint("BOTTOMRIGHT", 0, 1)
     if wellInk.SetGradient and CreateColor then
@@ -815,6 +816,25 @@ local function Build()
     -- the tracker's asks kept for after. The LFG window (social/lfg.lua)
     -- holds it too: each holder by name, held while any is.
     local wanted, held, holders = { false }, false, {}
+    -- (2026-12-12, the user's: "full opacity behind chat when it is under a
+    -- side window") held, the box's ink solid across, not fading to a tenth
+    -- at its right; let go, the fade again (ns.window.Dress's, the margin's)
+    local function Ink(t, from, to)
+        if t.SetGradient and CreateColor then
+            t:SetColorTexture(1, 1, 1, 1)
+            t:SetGradient("HORIZONTAL", CreateColor(tint[1], tint[2], tint[3], from),
+                CreateColor(tint[1], tint[2], tint[3], to))
+        else
+            t:SetColorTexture(tint[1], tint[2], tint[3], (from + to) / 2)
+        end
+        t.solid = from == 1 and to == 1
+    end
+    local FADE = ns.window.FADE
+    local wellTo = 1 - 0.90 * (breakAt - 1) / (width - 2)
+    local function Solid(on)
+        Ink(dress.ink, FADE[1], on and 1 or FADE[2])
+        Ink(wellInk, 1, on and 1 or wellTo)
+    end
     function ns.chat.Reach(up, alpha)
         wanted = { up, alpha }
         if not held then Draw(up, alpha) end
@@ -822,6 +842,7 @@ local function Build()
     function ns.chat.Hold(on, who)
         holders[who or "npc"] = on and true or nil
         held = next(holders) ~= nil
+        Solid(held)
         if held then
             reach:Hide()
         else

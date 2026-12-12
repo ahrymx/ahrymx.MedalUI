@@ -27214,7 +27214,10 @@ if characterPass then
                 -- the chat meets the window's foot, and stays dressed
                 "chat box=" .. tostring(ns.chat and ns.chat.box.h) .. " meets=" .. tostring(ns.chat and p
                     and ns.chat.box.h == p[4] - ns.stripLayout.stripHeight),
-                "chat held=" .. tostring(ns.chat and ns.chat.Stood()))
+                "chat held=" .. tostring(ns.chat and ns.chat.Stood()),
+                -- (2026-12-12) held, the box's ink solid across, the margin's too
+                "ink solid=" .. tostring(ns.chat and ns.chat.dress.ink.solid) .. "/"
+                    .. tostring(ns.chat and ns.chat.well.ink.solid))
         end
         fold("open")
         -- the chevron beside "ilvl": up while open, its own tooltip; a click
