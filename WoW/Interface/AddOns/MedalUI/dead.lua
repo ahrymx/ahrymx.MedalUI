@@ -25,9 +25,8 @@ local NAMES = {
 -- light rising from the foot, breathing, and the line gold. The game's own
 -- report (UnitHasIncomingResurrection, INCOMING_RESURRECT_CHANGED): every
 -- rez spell, by anyone; gone when the cast stops or lands.
-local DAWN = { 1.0, 0.886, 0.549 }            -- the light
 local DAWN_LINE = { 0.77, 0.65, 0.34 }        -- the line, the console's gold
-local DAWN_UP, DAWN_ALPHA = 0.75, 0.5         -- how far up it rises, how strong at the foot
+local DAWN_UP = 0.75                          -- how far up it rises (media/dead-dawn: art/groups/gen_dawn.py)
 
 local looks = {}  -- every look, shown or not: a recolour reaches them all
 local shown = {}  -- dead looks on show, for the clock
@@ -144,13 +143,10 @@ function ns.DeadLook(b)
     o.dawn:SetPoint("BOTTOMLEFT", 1, 1)
     o.dawn:SetPoint("BOTTOMRIGHT", -1, 1)
     o.dawn:SetHeight(30)
-    if o.dawn.SetGradient and CreateColor then
-        o.dawn:SetColorTexture(1, 1, 1, 1)
-        o.dawn:SetGradient("VERTICAL", CreateColor(DAWN[1], DAWN[2], DAWN[3], DAWN_ALPHA),
-            CreateColor(DAWN[1], DAWN[2], DAWN[3], 0))
-    else
-        o.dawn:SetColorTexture(DAWN[1], DAWN[2], DAWN[3], DAWN_ALPHA / 2)
-    end
+    -- (2026-12-12) baked, not a vertex gradient: the client drew that as
+    -- a flat pale wash over the whole cell (the user's screenshot); the
+    -- texture keeps the mockup's curve, clear at its top
+    o.dawn:SetTexture(ns.media .. "dead-dawn")
     o.dawn:Hide()
     if o.dawn.CreateAnimationGroup then
         o.breath = o.dawn:CreateAnimationGroup()
