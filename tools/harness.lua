@@ -27196,6 +27196,36 @@ if characterPass then
             table.concat(out, " "))
     end
     shortcuts("char.shortcuts")
+    -- (2026-12-12, the user's) another addon's badge past a left slot's
+    -- outer edge (GearWise's seal) mirrored to its inner corner; a right
+    -- slot's left as it is
+    do
+        local head, wrist = _G.CharacterHeadSlot, _G.CharacterHandsSlot
+        -- (the stub slot's level field holds MedalUI's label: the child
+        -- made under UIParent, then hung on the slot)
+        local function child(of)
+            local c = CreateFrame("Button", nil, UIParent)
+            c.parent = of
+            of.all_ = of.all_ or {}
+            table.insert(of.all_, c)
+            return c
+        end
+        local left = child(head)
+        left:SetPoint("TOPLEFT", head, "TOPLEFT", -15.7, 7.7)
+        local right = wrist and child(wrist)
+        if right then right:SetPoint("TOPRIGHT", wrist, "TOPRIGHT", 15.7, 7.7) end
+        ns.character.Inward()
+        local function at(b)
+            if not b then return "-" end
+            local p, _, r, x, y = b:GetPoint(1)
+            return string.format("%s>%s(%.1f,%.1f)", p, r, x, y)
+        end
+        local was = at(left)
+        ns.character.Inward()
+        print("char.badge inward", "left=" .. was, "again=" .. at(left), "right=" .. at(right))
+        left:Hide(); left:ClearAllPoints()
+        if right then right:Hide(); right:ClearAllPoints() end
+    end
     -- (2026-12-11, the user's pick A) the item level's medallion folds the
     -- stats to their ribbon: the window ends under it, standing that much
     -- off the strip (the chat under it seen), its medallion art and the

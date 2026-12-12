@@ -421,7 +421,31 @@ function ns.character.Doll(spec)
         return format(Tr["%s · Level %d"], who, UnitLevel(unit) or 0)
     end
 
+    -- (2026-12-12, the user's) another addon's badge hung past a left
+    -- slot's outer edge (GearWise's seals: TOPLEFT, its x negative) runs
+    -- off the screen with the window docked at its left: mirrored onto the
+    -- slot's inner corner, towards the model, as the right column's are
+    -- outward. Once each; never one of ours (they hang inward already).
+    local function Inward()
+        for _, btn in ipairs(slots) do
+            if btn.side == -1 then
+                for _, c in ipairs({ btn:GetChildren() }) do
+                    if not c.mdlInward and c.GetNumPoints and c:GetNumPoints() == 1 then
+                        local p, rel, at, x, y = c:GetPoint(1)
+                        if p == "TOPLEFT" and rel == btn and at == "TOPLEFT" and (x or 0) < 0 then
+                            c:ClearAllPoints()
+                            c:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -x, y)
+                            c.mdlInward = true
+                        end
+                    end
+                end
+            end
+        end
+    end
+    d.Inward = Inward
+
     function d.Refresh()
+        Inward()
         local unit = Unit()
         name:SetText(UnitPVPName(unit) or UnitName(unit))
         line:SetText(ClassLine())
@@ -661,6 +685,7 @@ local function Build(frame, foot, band)
     end
     doll.Build(frame)
     ns.character.slots = { columns = doll.slots, weapons = doll.weapons, model = doll.model }
+    ns.character.Inward = doll.Inward
     Details(foot)
     Shortcuts(band)
 end
