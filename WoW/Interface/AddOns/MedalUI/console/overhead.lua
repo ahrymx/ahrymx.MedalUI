@@ -455,11 +455,12 @@ local function CreateCell(unit, kind, chip)
         ns.TipKeys({ DragKey() })
         GameTooltip:Show()
     end
-    -- (2026-12-12) the redraw sets the unit again but never re-anchors:
-    -- the game's UnitFrame_UpdateTooltip calls GameTooltip_SetDefaultAnchor
-    -- each tick, which from here (tainted, the tooltip owned by a secure
-    -- cell) was refused, "anchor family connection". The tooltip stays where
-    -- the entry placed it.
+    -- (2026-12-12) the entry and the redraw set the unit themselves, never
+    -- through the game's UnitFrame_OnEnter / UnitFrame_UpdateTooltip: their
+    -- GameTooltip_SetDefaultAnchor, from here (tainted, the tooltip owned by
+    -- a secure cell), was refused, "anchor family connection". SetOwner is
+    -- enough: the marks place the tooltip beside the overhead (shell.lua's
+    -- Own), and the redraw leaves it there.
     local function Redraw(self)
         if GameTooltip:GetOwner() ~= self or not GameTooltip:SetUnit(self.unit, self.hideStatusOnTooltip) then
             self.UpdateTooltip = nil
@@ -472,10 +473,15 @@ local function CreateCell(unit, kind, chip)
         if self.stub and not UnitExists(self.unit) then
             ns.Tip(self, "ANCHOR_RIGHT", { title = self.stub.name or self.unit, color = C.white,
                 { "body", Tr["Simulated"], C.grey }, DragKey() })
-        elseif UnitFrame_OnEnter then
-            UnitFrame_OnEnter(self)
-            Keys(self)
-            if self.UpdateTooltip then self.UpdateTooltip = Redraw end
+        else
+            GameTooltip:SetOwner(self, "ANCHOR_NONE")
+            if GameTooltip:SetUnit(self.unit, self.hideStatusOnTooltip) then
+                self.UpdateTooltip = Redraw
+                Keys(self)
+            else
+                self.UpdateTooltip = nil
+                GameTooltip:Show()
+            end
         end
     end)
     b:SetScript("OnLeave", function(self)

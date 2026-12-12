@@ -24790,16 +24790,16 @@ if savedSimParty then
         keyLines[#keyLines + 1] = (tostring(a):gsub("|T.-mouse%-(%a+).-|t", "(%1)"))
         return double(self, a, ...)
     end
-    tip("overhead.tip.unit", units.focus, "enter")
-    local entered = #keyLines
-    -- (2026-12-12) the redraws never re-anchor (in game refused: "anchor
-    -- family connection")
+    -- (2026-12-12) the entry and the redraws never take the default anchor
+    -- (in game refused: "anchor family connection")
     local anchors, setDefault, setUnit = 0, GameTooltip_SetDefaultAnchor, rawget(GameTooltip, "SetUnit")
     GameTooltip_SetDefaultAnchor = function(...) anchors = anchors + 1; return setDefault(...) end
     GameTooltip.SetUnit = function(self, u) self.unit = u; return true end    -- as the game's: true, a unit shown
+    tip("overhead.tip.unit", units.focus, "enter")
+    local entered = #keyLines
     for _ = 1, 3 do if units.focus.UpdateTooltip then units.focus:UpdateTooltip() end end
     GameTooltip_SetDefaultAnchor, GameTooltip.SetUnit = setDefault, setUnit
-    print("overhead.tip.unit redraw anchors", anchors)
+    print("overhead.tip.unit default anchors", anchors)
     GameTooltip.AddDoubleLine = double
     print("overhead.tip.unit redrawn", "keys at entry=" .. entered, "after 3 redraws=" .. #keyLines,
         "still ours=" .. tostring(units.focus.UpdateTooltip ~= UnitFrame_UpdateTooltip))
