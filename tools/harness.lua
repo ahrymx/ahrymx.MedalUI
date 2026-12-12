@@ -24241,6 +24241,30 @@ if savedSimParty then
     p1.stub.dead = true
     p1.scripts.OnEvent(p1, "UNIT_HEALTH")
     dead("party1.dead again")
+    -- (2026-12-12, the user's pick B) a rez cast on the dead: the light
+    -- rising from the foot, breathing, the line gold; gone as it stops
+    local function dawn(tag)
+        local d = p1.dead
+        local l = d.lines[1].color or {}
+        print(tag, "dawn=" .. tostring(d.dawn.shown), "breath=" .. tostring(d.breath and d.breath.playing),
+            "h=" .. tostring(d.dawn.h) .. "/" .. tostring(p1.h),
+            "line=" .. string.format("%.2f,%.2f,%.2f", l[1] or -1, l[2] or -1, l[3] or -1))
+    end
+    dawn("party1.dead rez none")
+    p1.stub.rez = true
+    ns.eventFrame.scripts.OnEvent(ns.eventFrame, "INCOMING_RESURRECT_CHANGED", "party1")
+    dawn("party1.dead rez cast")
+    p1.stub.rez = nil
+    ns.eventFrame.scripts.OnEvent(ns.eventFrame, "INCOMING_RESURRECT_CHANGED", "party1")
+    dawn("party1.dead rez stopped")
+    p1.stub.rez = true
+    ns.eventFrame.scripts.OnEvent(ns.eventFrame, "INCOMING_RESURRECT_CHANGED", "party1")
+    p1.stub.dead = false
+    p1.scripts.OnEvent(p1, "UNIT_HEALTH")
+    dawn("party1.dead rez landed")
+    p1.stub.rez = nil
+    p1.stub.dead = true
+    p1.scripts.OnEvent(p1, "UNIT_HEALTH")
     p1.stub.name = "Party 1b"
     p1.scripts.OnEvent(p1, "UNIT_NAME_UPDATE")
     dead("party1.dead renamed")

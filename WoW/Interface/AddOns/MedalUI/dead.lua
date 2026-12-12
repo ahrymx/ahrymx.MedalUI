@@ -21,6 +21,14 @@ local NAMES = {
     offline = { 0.80, 0.84, 0.90 },
 }
 
+-- (2026-12-12, the user's pick B) a resurrection cast on the dead: a gold
+-- light rising from the foot, breathing, and the line gold. The game's own
+-- report (UnitHasIncomingResurrection, INCOMING_RESURRECT_CHANGED): every
+-- rez spell, by anyone; gone when the cast stops or lands.
+local DAWN = { 1.0, 0.886, 0.549 }            -- the light
+local DAWN_LINE = { 0.77, 0.65, 0.34 }        -- the line, the console's gold
+local DAWN_UP, DAWN_ALPHA = 0.75, 0.5         -- how far up it rises, how strong at the foot
+
 local looks = {}  -- every look, shown or not: a recolour reaches them all
 local shown = {}  -- dead looks on show, for the clock
 local since = {}  -- when each death was first seen, by unit (see Key)
@@ -131,6 +139,29 @@ function ns.DeadLook(b)
     o.timer:SetPoint("LEFT", o.wings, "RIGHT", COL_GAP, 0)
     o.name = ns.Text(o, 10)
     o.name:SetWordWrap(false)
+    -- the rez's light: over the bar and its shade, under the line and texts
+    o.dawn = o:CreateTexture(nil, "ARTWORK", nil, -1)
+    o.dawn:SetPoint("BOTTOMLEFT", 1, 1)
+    o.dawn:SetPoint("BOTTOMRIGHT", -1, 1)
+    o.dawn:SetHeight(30)
+    if o.dawn.SetGradient and CreateColor then
+        o.dawn:SetColorTexture(1, 1, 1, 1)
+        o.dawn:SetGradient("VERTICAL", CreateColor(DAWN[1], DAWN[2], DAWN[3], DAWN_ALPHA),
+            CreateColor(DAWN[1], DAWN[2], DAWN[3], 0))
+    else
+        o.dawn:SetColorTexture(DAWN[1], DAWN[2], DAWN[3], DAWN_ALPHA / 2)
+    end
+    o.dawn:Hide()
+    if o.dawn.CreateAnimationGroup then
+        o.breath = o.dawn:CreateAnimationGroup()
+        o.breath:SetLooping("BOUNCE")
+        local a = o.breath:CreateAnimation("Alpha")
+        a:SetFromAlpha(0.55)
+        a:SetToAlpha(1)
+        a:SetDuration(0.9)
+        a:SetSmoothing("IN_OUT")
+    end
+    o.b = b
     b.dead = o
     looks[o] = true
     return o
@@ -160,7 +191,31 @@ local function Fit(o, b)
     local tw = w > 0 and w or 128
     local th = h > 0 and h or 40
     o.tex:SetTexCoord(0, math.min(1, tw / TEX_W), 0, math.min(1, th / TEX_H))
+    o.dawn:SetHeight(math.max(4, math.floor((th - 2) * DAWN_UP)))
 end
+
+-- Is a resurrection being cast on b's unit (a simulated one: its stub's rez)?
+local function Reviving(b)
+    if b.stub then return b.stub.rez and true or false end
+    if not (UnitHasIncomingResurrection and b.unit) then return false end
+    local v = UnitHasIncomingResurrection(b.unit)
+    if v == nil or ns.IsSecret(v) then return false end
+    return v and true or false
+end
+
+-- The rez's light on a dead look, or gone (offline, alive, no cast)
+local function Dawn(o)
+    local on = o.state == "dead" and Reviving(o.b)
+    local line = on and DAWN_LINE or LINES[o.state or "dead"]
+    for _, t in ipairs(o.lines) do t:SetColorTexture(line[1], line[2], line[3], 1) end
+    if on == o.reviving then return end
+    o.reviving = on
+    o.dawn:SetShown(on)
+    if o.breath then
+        if on then o.breath:Play() else o.breath:Stop() end
+    end
+end
+ns.DeadDawn = Dawn
 
 -- Show or hide b's look ("dead"/true, "offline", or false/nil). Its own
 -- texts give way while it shows.
@@ -177,6 +232,7 @@ function ns.ShowDead(b, state)
             if Key(b) == o.key then since[o.key] = nil end
             shown[o] = nil
             o.state = nil
+            Dawn(o)
             o:Hide()
             if not next(shown) then clock:Hide() end
         end
@@ -207,12 +263,19 @@ function ns.ShowDead(b, state)
     end
     o:SetFrameLevel(math.max(b.health:GetFrameLevel(), b.power:GetFrameLevel()) + 1)
     Fit(o, b)
+    Dawn(o)
     o.name:SetText(b.name:GetText())
     o:Show()
     if b.text then b.text:SetAlpha(0) end
     if b.powerValue then b.powerValue:SetAlpha(0) end
     if was ~= state and ns.UpdateUnitAuras then ns.UpdateUnitAuras(b) end
 end
+
+-- a cast begun or ended on someone: every dead look on show asks again
+-- (a member is on several buttons at once: the console's, the raid's)
+ns.On("INCOMING_RESURRECT_CHANGED", function()
+    for o in pairs(shown) do Dawn(o) end
+end)
 
 ns.OnSetting("deadColor", function()
     for o in pairs(looks) do Colour(o) end
