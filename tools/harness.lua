@@ -24457,7 +24457,8 @@ if savedSimParty then
                 table.insert(out, string.format("%d:%s half=%s y=%s wings=%d..%d top=%d piece=%s", slot,
                     d.kind .. (d.id and d.id ~= d.kind and "/" .. d.id or ""),
                     tostring(d.half), tostring(d.y), round(l), round(r), round(t),
-                    tostring(d.left.texture):match("[^\\]+$")))
+                    tostring(d.left.texture):match("[^\\]+$") .. "|" .. tostring(d.right.texture):match("[^\\]+$")
+                    .. (d.kind == "tray" and (" lane=" .. tostring(d.channel.shown)) or "")))
             else
                 table.insert(out, slot .. ":none")
             end
@@ -24487,14 +24488,38 @@ if savedSimParty then
                         local l, t, r, bt = rel(b)
                         n = n + 1
                         lo, hi = math.min(lo, l), math.max(hi, r)
-                        if l < -d.half + h or r > d.half - h or t < y0 or bt > y0 + h then inside = false end
+                        -- (2026-12-12, the metal pick A) a deck's ends are its framed sides (A.side)
+                        if l < -d.half + A.side or r > d.half - A.side or t < y0 or bt > y0 + h then
+                            inside = false
+                        end
                     end
                 end
                 local w
                 for _, b in pairs(ns.overheadUnits) do if b.shown and b.deck == d.id then w = b.w end end
+                -- (2026-12-12, the user's) a divider in each gap between cells,
+                -- the tier's height
+                local shownDiv, between = 0, true
+                local spans = {}
+                for _, b in pairs(ns.overheadUnits) do
+                    if b.shown and b.deck == d.id then
+                        local l, _, r = rel(b)
+                        table.insert(spans, { l, r })
+                    end
+                end
+                table.sort(spans, function(a, c) return a[1] < c[1] end)
+                for i, dv in ipairs(ns.overheadDividers or {}) do
+                    if dv.gold.shown then
+                        shownDiv = shownDiv + 1
+                        local a, c = spans[i], spans[i + 1]
+                        if not (a and c and a[2] <= dv.x - 1 and dv.x + 1 <= c[1]) then between = false end
+                        if dv.gold.h ~= h - 2 then between = false end
+                    end
+                end
+                print(tag .. " dividers", "shown=" .. shownDiv .. "/" .. math.max(n - 1, 0),
+                    "between=" .. tostring(between))
                 print(tag, slot .. ":" .. tostring(d.id), "cells=" .. n, "insideFloor=" .. tostring(inside),
                     "centred=" .. tostring(round(lo + hi) == 0), string.format("span=%d..%d", round(lo), round(hi)),
-                    "fills=" .. tostring(hi - lo > 2 * (d.half - h - A.margin) - 2 * n), "w=" .. tostring(w))
+                    "fills=" .. tostring(hi - lo > 2 * (d.half - A.side - A.margin) - 2 * n), "w=" .. tostring(w))
             end
         end
     end
@@ -24537,12 +24562,28 @@ if savedSimParty then
             local y0 = ns.OverheadUp() and ovh.h - tray.y - h or tray.y
             for _, btn in ipairs(row) do
                 local l, t, r, bt = rel(btn)
-                if l < cx - tray.half + h or r > cx + tray.half - h or t < y0 or bt > y0 + h then inTray = false end
+                if l < cx - tray.half + A.side or r > cx + tray.half - A.side or t < y0 or bt > y0 + h then
+                    inTray = false
+                end
             end
+            -- (2026-12-12, the user's) the pet's bar stands on the pet's
+            -- partition: flush with the row's right end, its left at the
+            -- divider before the pet, or past it toward the centre when long
             local pet = ns.overheadCells and ns.overheadCells[1]       -- { pet, focus, tot }
-            if pet and pet.shown then
-                local pl, _, pr = rel(pet)
-                over = tostring(math.abs((pl + pr) / 2 - cx) <= 1)
+            local unitDeck
+            for _, d in ipairs(decks) do if d.shown and d.kind == "unit" then unitDeck = d end end
+            if pet and pet.shown and unitDeck then
+                local pl = rel(pet)
+                local others = false
+                for _, b in ipairs(ns.overheadCells) do
+                    if b ~= pet and b.shown and b.deck == "units" then others = true end
+                end
+                local edge = others and pl - A.gap / 2 or -unitDeck.half
+                local tl, tr = cx - tray.half, cx + tray.half
+                local flush = math.abs(tr - unitDeck.half) <= 0.5
+                local need = (ns.overheadRow and #ns.overheadRow or 0) > 0
+                over = tostring(flush) .. (math.abs(tl - edge) <= 0.5 and ",fits" or tl < edge and ",spills" or ",short")
+                if not need then over = "-" end
             end
         end
         print(tag, "n=" .. #row, "stances=" .. tostring(ns.overheadRowStances),
@@ -24656,12 +24697,12 @@ if savedSimParty then
     local odd, over = 0, 0
     for _, kind in ipairs({ "unit" }) do
         for n = 1, 5 do
-            local least = n * A.cell[kind] + (n - 1) * A.gap + 2 * A.deck[kind] + 2 * A.margin
+            local least = n * A.cell[kind] + (n - 1) * A.gap + 2 * A.side + 2 * A.margin
             for w = least, least + 400, 2 do
                 local cw = ns.OverheadCellWidth(kind, n, w)
                 local total = n * cw + (n - 1) * A.gap
                 if total % 2 == 1 then odd = odd + 1 end
-                local floor = w - 2 * A.deck[kind] - 2 * A.margin
+                local floor = w - 2 * A.side - 2 * A.margin
                 if total > floor or floor - total >= 2 * n then over = over + 1 end
             end
         end
@@ -24777,6 +24818,13 @@ if savedSimParty then
     shapeshiftForms = 0
     ns.UpdateOverhead()
     rowState("overhead.simHunter.row")
+    -- (2026-12-12, the user's screenshot) seven pet slots fit the pet's
+    -- partition: the bar as wide as it, flush both sides
+    for i = 8, 10 do _G["PetActionButton" .. i].shown = false end
+    ns.UpdateOverhead()
+    rowState("overhead.pet7.row")
+    for i = 8, 10 do _G["PetActionButton" .. i].shown = true end
+    ns.UpdateOverhead()
     -- no totem bar (a hunter, a warlock): its summon and recall, adopted at
     -- login, stay hidden; Blizzard updates them only while the bar shows
     print("overhead.noTotems", "summon=" .. tostring(MultiCastSummonSpellButton.shown),
@@ -29133,7 +29181,7 @@ if args[2] == "unitrow" or args[3] == "unitrow" then
         local floor, top, dk = {}, {}, {}
         for _, d in ipairs(ns.overheadDecks) do
             if d.shown and d.kind == "unit" then
-                floor[d.id] = 2 * d.half - 2 * A.deck.unit - 2 * A.margin
+                floor[d.id] = 2 * d.half - 2 * A.side - 2 * A.margin
                 top[d.id] = d.y + A.cellTop
                 table.insert(dk, d.id .. "@" .. d.y .. ":" .. floor[d.id])
             end

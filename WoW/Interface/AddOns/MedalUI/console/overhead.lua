@@ -146,33 +146,53 @@ local function DeckSlot(slot)
     -- the dark channel the deck's keys sit in (mockup C, 2026-11-10): in by
     -- A.channel from its top, its floor and the floor's corners
     d.channel = plate:CreateTexture(nil, "OVERLAY", nil, slot)
-    d.channel:SetColorTexture(0.051, 0.043, 0.027, 0.65)
-    -- cx: the deck's centre off the overhead's (the bar's tier over the pet)
-    function d:Place(kind, y, half, id, cx)
+    d.channel:SetColorTexture(0.031, 0.024, 0.012, 0.86)
+    d.lip = plate:CreateTexture(nil, "OVERLAY", nil, slot)
+    d.lip:SetColorTexture(unpack(A.edge))
+    -- cx: the deck's centre off the overhead's (the bar's tier over the pet).
+    -- (2026-12-12, the tab pick C) flushL/flushR: a tab side meeting the
+    -- row's end runs straight on as the row's side (its flush piece), else
+    -- it slopes down into the row (its wing)
+    function d:Place(kind, y, half, id, cx, flushL, flushR)
         cx = cx or 0
         local name = kind .. "-" .. y
-        local wing = PIECES[name .. "-wing"]
-        Piece(self.left, name .. "-wing", false)
-        Piece(self.right, name .. "-wing", true)
+        local ln = name .. ((flushL and PIECES[name .. "-flush"]) and "-flush" or "-wing")
+        local rn = name .. ((flushR and PIECES[name .. "-flush"]) and "-flush" or "-wing")
+        local lw, rw = PIECES[ln], PIECES[rn]
+        Piece(self.left, ln, false)
+        Piece(self.right, rn, true)
         Piece(self.mid, name .. "-mid", false)
         self.left:ClearAllPoints()
-        self.left:SetPoint(Turn("TOPLEFT"), overhead, Turn("TOP"), cx - half + wing.dx, Dy(y + wing.dy))
+        self.left:SetPoint(Turn("TOPLEFT"), overhead, Turn("TOP"), cx - half + lw.dx, Dy(y + lw.dy))
         self.right:ClearAllPoints()
-        self.right:SetPoint(Turn("TOPRIGHT"), overhead, Turn("TOP"), cx + half - wing.dx, Dy(y + wing.dy))
+        self.right:SetPoint(Turn("TOPRIGHT"), overhead, Turn("TOP"), cx + half - rw.dx, Dy(y + rw.dy))
         self.mid:ClearAllPoints()
         self.mid:SetPoint("TOPLEFT", self.left, "TOPRIGHT")
         self.mid:SetPoint("BOTTOMRIGHT", self.right, "BOTTOMLEFT")
-        local h, c = A.deck[kind], A.channel
-        self.channel:ClearAllPoints()
-        self.channel:SetPoint(Turn("TOPLEFT"), overhead, Turn("TOP"), cx - (half - h - c), Dy(y + c))
-        self.channel:SetSize(2 * (half - h - c), h - 2 * c)
-        self.channel:Show()
+        -- (2026-12-12, the tab pick C) the tab's face a sunk lane the icons
+        -- sit in, a gold lip along its edge by the row; the row's cells sit
+        -- in wells of their own
+        if kind == "tray" then
+            local l, r = cx - half + A.side, cx + half - A.side
+            self.channel:ClearAllPoints()
+            self.channel:SetPoint(Turn("TOPLEFT"), overhead, Turn("TOP"), l, Dy(y + A.trayTop - 2))
+            self.channel:SetSize(r - l, A.icon + 4)
+            self.channel:Show()
+            self.lip:ClearAllPoints()
+            self.lip:SetPoint(Turn("TOPLEFT"), overhead, Turn("TOP"), l, Dy(y + A.trayTop - 2))
+            self.lip:SetSize(r - l, 1)
+            self.lip:Show()
+        else
+            self.channel:Hide()
+            self.lip:Hide()
+        end
+        self.flushL, self.flushR = flushL, flushR
         self.kind, self.id, self.y, self.half, self.cx, self.shown = kind, id, y, half, cx, true
         self.left:Show(); self.right:Show(); self.mid:Show()
     end
     function d:Clear()
         self.shown = false
-        self.left:Hide(); self.right:Hide(); self.mid:Hide(); self.channel:Hide()
+        self.left:Hide(); self.right:Hide(); self.mid:Hide(); self.channel:Hide(); self.lip:Hide()
     end
     d:Clear()
     return d
@@ -180,10 +200,11 @@ end
 local decks = { DeckSlot(1), DeckSlot(2), DeckSlot(3) }
 ns.overheadDecks = decks
 
--- A deck's top width for n cells: the cells fit its floor, which is two
--- heights narrower than its top, plus a margin each side.
+-- A deck's width for n cells: the cells fit its floor, a framed side
+-- (A.side) and a margin in from each end (2026-12-12, the metal pick A;
+-- the sides were the deck's height, ramps).
 local function DeckWidth(kind, n)
-    return n * A.cell[kind] + (n - 1) * A.gap + 2 * A.deck[kind] + 2 * A.margin
+    return n * A.cell[kind] + (n - 1) * A.gap + 2 * A.side + 2 * A.margin
 end
 
 -- The cells share a deck's floor less its margins, filling it: a deck the
@@ -192,7 +213,7 @@ end
 -- row is centred on whole pixels. Never under A.cell from Layout: a deck is
 -- at least DeckWidth wide.
 local function CellWidth(kind, n, w)
-    local floor = w - 2 * A.deck[kind] - 2 * A.margin
+    local floor = w - 2 * A.side - 2 * A.margin
     local cw = math.floor((floor - (n - 1) * A.gap) / n)
     if (n * cw + (n - 1) * A.gap) % 2 == 1 then cw = cw - 1 end
     return cw
@@ -318,28 +339,33 @@ local function CreateCell(unit, kind, chip)
     b:RegisterForClicks("AnyUp")
     b:SetSize(A.cell[kind], A.deck[kind] - A.cellTop - A.cellBottom)
 
-    -- a key (mockup C, 2026-11-10, as the strips' keys): the gold edge, a
-    -- brown well A.cellEdge inside it, lighter at its top, and a lit lip
+    -- a well sunk in the plate (2026-12-12, the metal pick A; was a gold-
+    -- edged key): ink, its top in shadow, a gold lip along its foot and a
+    -- fainter one up its right, as the /mui window's wells
     local e = A.cellEdge
     local edge = b:CreateTexture(nil, "BACKGROUND", nil, 0)
     edge:SetAllPoints()
-    edge:SetColorTexture(unpack(A.edge))
+    edge:SetColorTexture(0.020, 0.017, 0.012, 0.95)
     local well = b:CreateTexture(nil, "BACKGROUND", nil, 1)
     well:SetPoint("TOPLEFT", e, -e)
     well:SetPoint("BOTTOMRIGHT", -e, e)
-    if well.SetGradient and CreateColor then
-        well:SetColorTexture(1, 1, 1, 1)
-        well:SetGradient("VERTICAL", CreateColor(KEY_FOOT[1], KEY_FOOT[2], KEY_FOOT[3], 1),
-            CreateColor(KEY_TOP[1], KEY_TOP[2], KEY_TOP[3], 1))
-    else
-        well:SetColorTexture((KEY_TOP[1] + KEY_FOOT[1]) / 2, (KEY_TOP[2] + KEY_FOOT[2]) / 2,
-            (KEY_TOP[3] + KEY_FOOT[3]) / 2, 1)
-    end
+    well:SetColorTexture(0.035, 0.030, 0.021, 1)
     local lip = b:CreateTexture(nil, "BACKGROUND", nil, 2)
-    lip:SetColorTexture(1, 0.95, 0.78, 0.22)
-    lip:SetPoint("TOPLEFT", e + 1, -e)
-    lip:SetPoint("TOPRIGHT", -e - 1, -e)
+    lip:SetColorTexture(0, 0, 0, 0.6)
+    lip:SetPoint("TOPLEFT")
+    lip:SetPoint("TOPRIGHT")
     lip:SetHeight(1)
+    local foot = b:CreateTexture(nil, "BACKGROUND", nil, 2)
+    foot:SetColorTexture(A.edge[1], A.edge[2], A.edge[3], 0.95)
+    foot:SetPoint("BOTTOMLEFT")
+    foot:SetPoint("BOTTOMRIGHT")
+    foot:SetHeight(1)
+    local rim = b:CreateTexture(nil, "BACKGROUND", nil, 2)
+    rim:SetColorTexture(A.edge[1], A.edge[2], A.edge[3], 0.55)
+    rim:SetPoint("TOPRIGHT")
+    rim:SetPoint("BOTTOMRIGHT")
+    rim:SetWidth(1)
+    b.wellFoot = foot
 
     -- the icon column on the left: chip and glyph, on the key
     local c = CHIPS[chip]
@@ -1201,43 +1227,95 @@ end
 local drawn = {}
 
 -- (2026-12-12, the user's pick B) one unit tier and one bar tier. The pet's
--- cell is the row's right end; the bar's tier stands over it while it holds
--- the pet's bar, else centred (stances, totems). The unit tier grows to keep
--- a ledge each side of the bar's (the overhead's growth rule).
--- The centre of the last of n cells on a unit tier w wide.
-local function LastX(n, w)
+-- cell is the row's right end. (2026-12-12, the user's) each cell is a
+-- partition of the row, a divider between; the pet's bar stands on the pet's
+-- partition, as wide as it, flush with the row's right end, and a bar too
+-- long for it grows to the left, toward the screen's centre. Stances and
+-- totems stand centred, the unit tier a ledge wider each side.
+-- The left edge of the last of n cells' partition on a unit tier w wide:
+-- the divider before it, or the tier's left end.
+local function PetPartition(n, w)
+    if n <= 1 then return -w / 2 end
     local cw = CellWidth("unit", n, w)
     local left = -(n * cw + (n - 1) * A.gap) / 2
-    return left + (n - 1) * (cw + A.gap) + cw / 2
+    return left + (n - 1) * (cw + A.gap) - A.gap / 2
 end
--- The unit tier's width and the bar's centre for n1 others and n2 (0/1)
--- pets shown, the bar trayW wide (nil: none), over the pet or not.
+-- The unit tier's width, the bar's centre and its width for n1 others and
+-- n2 (0/1) pets shown, the bar trayW wide at least (nil: none), over the
+-- pet or not.
 local function Fit(n1, n2, trayW, overPet)
     local n = n1 + n2
     local uw = n > 0 and DeckWidth("unit", n) or nil
-    local tx = 0
+    local tx, tw, fl, fr = 0, trayW, false, false
     if trayW and uw then
-        -- a wider tier moves the pet's cell out again: until it settles
-        for _ = 1, 12 do
-            if overPet and n2 > 0 then tx = math.floor(LastX(n, uw) + 0.5) end
-            local need = 2 * (math.abs(tx) + trayW / 2) + 2 * A.deck.unit + 2 * A.ledge
-            need = need + need % 2
-            if need <= uw then break end
-            uw = need
+        if overPet and n2 > 0 then
+            -- longer than the whole row: the row grows to it
+            if trayW > uw then uw = trayW + trayW % 2 end
+            local pl = PetPartition(n, uw)
+            tw = math.max(trayW, uw / 2 - pl)
+            fr = true
+            -- (pick C) a tab whose shoulder would reach the row's cut
+            -- corner takes the whole row, flush both ends
+            if tw > uw - (A.shoulder + A.cut + 2) then tw, fl = uw, true end
+            tx = uw / 2 - tw / 2
+        else
+            local need = trayW + 2 * A.ledge
+            uw = math.max(uw, need + need % 2)
         end
     end
-    return uw, tx
+    return uw, tx, tw, fl, fr
 end
 
+-- The dividers between the cells of a unit tier w wide holding n, at the
+-- gaps; hidden past n - 1. Plain textures on the plate, so they follow the
+-- cells in combat too (CombatPlates).
+local dividers = {}
+local function Divider(i)
+    local d = dividers[i]
+    if d then return d end
+    d = {}
+    d.dark = plate:CreateTexture(nil, "OVERLAY", nil, 1)
+    d.dark:SetColorTexture(0.031, 0.024, 0.012, 0.95)
+    d.gold = plate:CreateTexture(nil, "OVERLAY", nil, 2)
+    d.gold:SetColorTexture(unpack(A.edge))
+    dividers[i] = d
+    return d
+end
+local function Dividers(n, w, y)
+    local cw = n > 1 and CellWidth("unit", n, w) or 0
+    local left = -(n * cw + (n - 1) * A.gap) / 2
+    local h = A.deck.unit
+    for i = 1, 2 do
+        local d = Divider(i)
+        if w and i < n then
+            local x = left + i * (cw + A.gap) - A.gap / 2
+            d.dark:ClearAllPoints()
+            d.dark:SetPoint(Turn("TOP"), overhead, Turn("TOP"), x, Dy(y))
+            d.dark:SetSize(A.gap, h - 2)
+            d.gold:ClearAllPoints()
+            d.gold:SetPoint(Turn("TOP"), overhead, Turn("TOP"), x, Dy(y))
+            d.gold:SetSize(2, h - 2)
+            d.dark:Show(); d.gold:Show()
+            d.x = x
+        else
+            d.dark:Hide(); d.gold:Hide()
+            d.x = nil
+        end
+    end
+end
+ns.overheadDividers = dividers
+
 -- In combat: the plates only, for the cells the watch shows now. The cells
--- and icons are secure, and unitRow has placed them; the bar's tier keeps
--- its width, moving over the pet as Fit says, as unitRow moves its icons.
-local trayDrawn, overPetDrawn
+-- and icons are secure, and unitRow has placed them; the bar's tier follows
+-- Fit, as unitRow moves its icons.
+local trayNeed, overPetDrawn
 local function CombatStack(n1, n2)
     local stack = {}
-    local uw, tx = Fit(n1, n2, trayDrawn, overPetDrawn)
-    if uw then table.insert(stack, { id = "units", kind = "unit", w = uw, cx = 0 }) end
-    if trayDrawn then table.insert(stack, { id = "tray", kind = "tray", w = trayDrawn, cx = tx }) end
+    local uw, tx, tw, fl, fr = Fit(n1, n2, trayNeed, overPetDrawn)
+    if uw then table.insert(stack, { id = "units", kind = "unit", w = uw, cx = 0, n = n1 + n2 }) end
+    if trayNeed then
+        table.insert(stack, { id = "tray", kind = "tray", w = tw, cx = tx, fl = uw and fl, fr = uw and fr })
+    end
     return stack
 end
 
@@ -1251,10 +1329,12 @@ local function CombatPlates()
     end
     local stack = CombatStack(n1, n2)
     local y = 0
+    Dividers(0)
     for slot = 1, #decks do
         local d = stack[slot]
         if d then
-            decks[slot]:Place(d.kind, y, d.w / 2, d.id, d.cx)
+            decks[slot]:Place(d.kind, y, d.w / 2, d.id, d.cx, d.fl, d.fr)
+            if d.kind == "unit" then Dividers(d.n, d.w, y) end
             y = y + A.deck[d.kind]
         else
             decks[slot]:Clear()
@@ -1821,12 +1901,12 @@ local function Layout()
     local petAway = ns.OverheadOff(petUnit) and ns.db.topPet ~= false
     local row, stances, breaks, pets = CommandRow(petAway)
     local rowW, sep = RowWidth(#row, breaks)
-    local trayW = #row > 0 and rowW + 2 * A.deck.tray + 2 * A.margin or nil
+    local trayW = #row > 0 and rowW + 2 * A.side + 2 * A.margin or nil
     local overPet = not petAway and #pets > 0 and #row > 0
-    local uw, tx = Fit(n1, pet and 1 or 0, trayW, overPet)
+    local uw, tx, tw, fl, fr = Fit(n1, pet and 1 or 0, trayW, overPet)
     local stack = {}
     if uw then table.insert(stack, { id = "units", kind = "unit", cells = cells, w = uw, cx = 0 }) end
-    if trayW then table.insert(stack, { id = "tray", kind = "tray", w = trayW, cx = tx }) end
+    if trayW then table.insert(stack, { id = "tray", kind = "tray", w = tw, cx = tx, fl = uw and fl, fr = uw and fr }) end
     -- the detached on their holders, the pet's bar in its dock; before an
     -- emptied overhead fades, so they do not fade with it
     ns.OverheadDetached(petAway and pets or nil, uw, uw and A.deck.unit or nil)
@@ -1847,10 +1927,11 @@ local function Layout()
 
     local y, widest = 0, 0
     drawn = {}
+    Dividers(0)
     for slot = 1, #decks do
         local d = stack[slot]
         if d then
-            decks[slot]:Place(d.kind, y, d.w / 2, d.id, d.cx)
+            decks[slot]:Place(d.kind, y, d.w / 2, d.id, d.cx, d.fl, d.fr)
             if d.kind == "tray" then
                 -- the icons inside the tray, centred on it
                 local x, step = -rowW / 2, A.icon + A.iconGap
@@ -1865,6 +1946,7 @@ local function Layout()
                 end
             else
                 local n = #d.cells
+                Dividers(n, d.w, y)
                 local cw = CellWidth(d.kind, n, d.w)
                 local left = -(n * cw + (n - 1) * A.gap) / 2
                 for i, b in ipairs(d.cells) do
@@ -1881,14 +1963,14 @@ local function Layout()
             decks[slot]:Clear()
         end
     end
-    trayDrawn, overPetDrawn = drawn.tray, overPet
+    trayNeed, overPetDrawn = drawn.tray and trayW, overPet
     unitRow:SetAttribute("icons", drawn.tray and #row or 0)
     -- the floor the row's cells fill in combat and the bar's centre, for
     -- every count of cells shown (unitRow): the plates CombatPlates draws
     for c1 = 0, 2 do
         for c2 = 0, 1 do
-            local w, x = Fit(c1, c2, trayDrawn, overPet)
-            unitRow:SetAttribute("floor_" .. c1 .. c2, w and w - 2 * A.deck.unit - 2 * A.margin or 0)
+            local w, x = Fit(c1, c2, trayNeed, overPet)
+            unitRow:SetAttribute("floor_" .. c1 .. c2, w and w - 2 * A.side - 2 * A.margin or 0)
             unitRow:SetAttribute("trayX_" .. c1 .. c2, x)
         end
     end

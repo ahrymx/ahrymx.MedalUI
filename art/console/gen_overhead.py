@@ -71,7 +71,13 @@ CHANNEL = 2                       # a deck's dark channel: in from its top, floo
 CELL_EDGE = 2                     # a cell's gold edge and its chip's divider (2026-11-10, was 1)
 GAP = 4                           # between keys: the channel shows through (even, so a row of two centres on whole pixels)
 MARGIN = 4                        # floor beyond the outer cells, each side
-LEDGE = 10                        # a lower deck's top corner, in from the floor above it
+LEDGE = 18                        # (pick C) a centred tab's free edge in from the row's end: its shoulder, the row's cut and 2
+SIDE = 6                          # (2026-12-12, the metal pick A) a deck's framed side: its ends
+                                  # were its height (30, the ramp), now the frame and a little more
+CUT = 6                           # a deck's floor corners, cut at 45 degrees
+FRAME = 2                         # the gold frame along a deck's sides and floor
+SHOULDER = 10                     # (2026-12-12, the tab pick C) the tab's sides slope this far out to the row
+TAB_OVERLAP = CUT + 3             # rows a tab's pieces reach down over the row: its line, its cut corner
 POWER = 4                         # the power strip under health
 OVERLAP = 4                       # rows a lower deck's pieces reach up over the deck above
 ICON, ICON_GAP, ICON_SEP = 22, 2, 8   # command icons; ICON_SEP between stances and the pet bar
@@ -88,7 +94,7 @@ TOLERANCE = 8                     # out of 255, for the check
 def deck_width(kind, n):
     """A deck's top width for n cells: the cells fit its floor, which is
     2*height narrower than its top, plus MARGIN each side. Always even."""
-    return n * CELL[kind] + (n - 1) * GAP + 2 * DECK[kind] + 2 * MARGIN
+    return n * CELL[kind] + (n - 1) * GAP + 2 * SIDE + 2 * MARGIN
 
 
 def row_width(stances, pets):
@@ -111,9 +117,9 @@ def stack(upper, pet, stances=0, pets=0):
         decks.append(["unit", 1, deck_width("unit", 1)])
     rw = row_width(stances, pets)
     if rw:
-        decks.append(["tray", rw, rw + 2 * DECK["tray"] + 2 * MARGIN])
+        decks.append(["tray", rw, rw + 2 * SIDE + 2 * MARGIN])
     for i in range(len(decks) - 2, -1, -1):
-        need = decks[i + 1][2] + 2 * DECK[decks[i][0]] + 2 * LEDGE
+        need = decks[i + 1][2] + 2 * LEDGE
         decks[i][2] = max(decks[i][2], need)
     out, y = [], 0
     for kind, n, w in decks:
@@ -126,7 +132,7 @@ def cell_width(kind, n, half):
     """Cells share the floor less its margins; the total is kept even, so the
     row stays centred on whole pixels. Never under CELL: a deck is at least
     deck_width wide."""
-    floor = 2 * half - 2 * DECK[kind] - 2 * MARGIN
+    floor = 2 * half - 2 * SIDE - 2 * MARGIN
     cw = (floor - (n - 1) * GAP) // n
     if (n * cw + (n - 1) * GAP) % 2:
         cw -= 1
@@ -153,25 +159,26 @@ def ramp(h, steps=SIDE_STEPS, r=RAMP_R, upright=RAMP_UPRIGHT):
 
 
 def deck_poly(cx, kind, y, half):
-    """A deck: its top, then each side a ramp (2026-11-10, were 45 degree
-    cuts) rising upright from the floor's corner and leaning out to the top.
-    The floor's corners are where the cut's were, so the cells and the Lua's
-    sums are unchanged; the top's corners sit in from the cut's by the
-    height less the ramp's width. The top deck's sides run on above the
-    screen's edge along the ramp's last slope."""
+    """A deck (2026-12-12, the metal pick A; were ramps leaning out to a wider
+    top, one outline for the stack): a plate of its own, upright sides, its
+    floor's corners cut at CUT. Hanging; the Lua turns it over to stand."""
     h = DECK[kind]
-    side, _ = ramp(h)
-    fl, fr = cx - half + h, cx + half - h        # the floor's corners
-    # (out, depth) from the floor's corner, up to the top
-    up = [(x, d) for x, d in side]
-    if y == 0:
-        (x1, d1), (x2, d2) = up[-2], up[-1]
-        k = (x2 - x1) / (d2 - d1)
-        up.append((x2 + 10 * k, d2 + 10))
-    left = [(fl - x, y + h - d) for x, d in up]
-    right = [(fr + x, y + h - d) for x, d in up]
-    # down the left side, along the floor, up the right; the top closes it
-    return Polygon(list(reversed(left)) + right)
+    l, r, f = cx - half, cx + half, y + h
+    return Polygon([(l, y), (r, y), (r, f - CUT), (r - CUT, f), (l + CUT, f), (l, f - CUT)])
+
+
+def frame_svg(cx, kind, y, half):
+    """The deck's frame, inside its outline: gold down the sides and along
+    the floor (lit there: standing, the floor is its top), a dark line inside."""
+    h = DECK[kind]
+    l, r, f = cx - half, cx + half, y + h
+
+    def path(k):
+        return (f"M{l + k},{y} L{l + k},{f - CUT + k * 0.41} L{l + CUT - k * 0.41},{f - k} "
+                f"L{r - CUT + k * 0.41},{f - k} L{r - k},{f - CUT + k * 0.41} L{r - k},{y}")
+    return (f'<path d="{path(FRAME / 2)}" fill="none" stroke="{GOLD}" stroke-width="{FRAME}"/>'
+            f'<path d="M{l + CUT - 0.2},{f - 0.5} L{r - CUT + 0.2},{f - 0.5}" stroke="#f0d488" stroke-width="1"/>'
+            f'<path d="{path(FRAME + 0.5)}" fill="none" stroke="#140f06" stroke-opacity="0.9" stroke-width="1"/>')
 
 
 def cells(cx, kind, n, y, half):
@@ -235,8 +242,13 @@ def chip_size(kind):
 def chip_svg(who, x, y):
     g, kind = WHO[who]
     w, h = chip_size(kind)
-    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="url(#chip)"/>'
-            + glyph(g, x + w / 2, y + h / 2, min(w, h) - 5))
+    # (2026-12-12, the metal pick A) a round gold bezel, the glyph in it
+    r = min(w, h) / 2
+    cx, cy = x + w / 2, y + h / 2
+    return (f'<circle cx="{cx}" cy="{cy}" r="{r - 0.7}" fill="#0c0a07" stroke="{GOLD}" stroke-width="1.4"/>'
+            f'<path d="M{cx - r + 2.2},{cy - 1.5} A{r - 2.2},{r - 2.2} 0 0 1 {cx + r - 2.2},{cy - 1.5}" '
+            f'fill="none" stroke="#f0d488" stroke-opacity="0.55" stroke-width="0.8"/>'
+            + glyph(g, cx, cy, min(w, h) - 7))
 
 
 # ----------------------------------------------------------------- SVG
@@ -258,11 +270,14 @@ def defs():
 
 
 def plate_svg(cx, decks):
-    if not decks:
-        return ""
-    plate = unary_union([deck_poly(cx, k, y, h) for k, _, y, h in decks])
-    # one gold edge (2026-11-10: the gold hairline RIM inside it went, it read as a double border)
-    return f'<polygon points="{pts(outline(plate))}" fill="url(#navy)" stroke="{GOLD_D}" stroke-width="1.6"/>'
+    """Each deck a plate of its own, top down, the lower drawn over the upper
+    (2026-12-12, the metal pick A); each inside its own band, so they meet
+    without one painting over the other."""
+    out = []
+    for k, _, y, h in decks:
+        out.append(f'<polygon points="{pts(outline(deck_poly(cx, k, y, h)))}" fill="url(#navy)"/>')
+        out.append(frame_svg(cx, k, y, h))
+    return "".join(out)
 
 
 def svg(width, height, body, viewbox=None, scale=1):
@@ -388,32 +403,17 @@ def placements():
 
 
 def piece_specs():
-    """name -> (the decks the source plate holds, the wing's crop box, the
-    middle column's crop box, a mask polygon or None). Boxes are (left, top,
-    right, bottom) on the source canvas; the last deck is the piece's own.
-    A lower deck is cut from the plate with the decks above it, masked to
-    itself plus the OVERLAP rows above it, so it repaints the meeting."""
+    """name -> (the deck the source plate holds, the wing's crop box, the
+    middle column's crop box). Boxes are (left, top, right, bottom) on the
+    source canvas. (2026-12-12, the metal pick A) each deck is a plate of
+    its own inside its own band, so a piece is cut from its deck drawn alone:
+    nothing above it to mask or to paint over."""
     specs = {}
-    for name, (kind, y, above) in placements().items():
+    for name, (kind, y, _) in placements().items():
         h, half = DECK[kind], 400
-        halves = [half]
-        for k in reversed(above):          # each deck above wider than its floor needs
-            halves.insert(0, halves[0] + DECK[k] + LEDGE + 60)
-        decks, yy = [], 0
-        for k, hf in zip(above + [kind], halves):
-            decks.append((k, 1, yy, hf))
-            yy += DECK[k]
         left = CX - half
-        if not above:
-            specs[name] = (decks, (left - EDGE, 0, left + h + WING, h + EDGE),
-                           (CX - MID // 2, 0, CX + MID // 2, h + EDGE), None)
-            continue
-        reach = OVERLAP + EDGE
-        mask = Polygon([(left - reach, y - OVERLAP), (CX + half + reach, y - OVERLAP),
-                        (CX + half + reach - (h + EDGE + OVERLAP), y + h + EDGE),
-                        (CX - half - reach + (h + EDGE + OVERLAP), y + h + EDGE)])
-        specs[name] = (decks, (left - reach, y - OVERLAP, left + h + WING, y + h + EDGE),
-                       (CX - MID // 2, y - OVERLAP, CX + MID // 2, y + h + EDGE), mask)
+        specs[name] = ([(kind, 1, y, half)], (left, y, left + SIDE + CUT + WING, y + h),
+                       (CX - MID // 2, y, CX + MID // 2, y + h))
     return specs
 
 
@@ -449,13 +449,10 @@ def over_solve(whole, under):
 
 def cut_pieces():
     """name -> {"wing", "mid", "dx", "dy"}: (dx, dy) take the deck's top-left
-    corner (its outline at its own top) to the wing's top-left."""
+    corner to the wing's top-left."""
     out = {}
-    for name, (decks, wing_box, mid_box, mask) in piece_specs().items():
+    for name, (decks, wing_box, mid_box) in piece_specs().items():
         src = rsvg(svg(CW, CH, plate_svg(CX, decks)))
-        if mask is not None:
-            # what the decks above already paint is subtracted, not painted twice
-            src = masked(over_solve(src, rsvg(svg(CW, CH, plate_svg(CX, decks[:-1])))), mask)
         _, _, top, half = decks[-1]
         out[name] = {"wing": src.crop(wing_box), "mid": src.crop(mid_box),
                      "dx": wing_box[0] - (CX - half), "dy": wing_box[1] - top}
@@ -531,6 +528,126 @@ def check(pieces=None):
     return bad == 0
 
 
+# ----------------------------------------------------------------- the tab (2026-12-12, pick C)
+# The unit row a plate (deck_poly); the bar a tab of it, one outline: the
+# tab's sides slope SHOULDER out to the row and the row's line under it goes,
+# or a side meeting the row's end runs straight on as the row's side (flush).
+# Hanging coordinates; the Lua turns them over. A tab's pieces reach
+# TAB_OVERLAP rows over the row, to repaint the meeting.
+def tab_poly(y, l, r, flush_l=False, flush_r=False):
+    h = DECK["tray"]
+    f = y + h
+    la = (l, y - CUT - 2) if flush_l else (l - SHOULDER, y - 0.5)
+    ra = (r, y - CUT - 2) if flush_r else (r + SHOULDER, y - 0.5)
+    return Polygon([la, ra, (r, f - CUT), (r - CUT, f), (l + CUT, f), (l, f - CUT)])
+
+
+def plate_tab(unit_half, tab):
+    """unit_half: the row's (None: no row); tab: (l, r, flush_l, flush_r) or None"""
+    polys = []
+    ty = 0
+    if unit_half:
+        polys.append(deck_poly(CX, "unit", 0, unit_half))
+        ty = DECK["unit"]
+    if tab:
+        polys.append(tab_poly(ty, *tab))
+    if not polys:
+        return ""
+    whole = unary_union(polys)
+    inner = whole.buffer(-1.4, join_style=2)
+    out = [f'<polygon points="{pts(outline(whole))}" fill="url(#navy)" stroke="{GOLD}" stroke-width="1.6"/>']
+    if not inner.is_empty and inner.geom_type == "Polygon":
+        out.append(f'<polygon points="{pts(outline(inner))}" fill="none" stroke="#f0d488" stroke-opacity="0.35" '
+                   f'stroke-width="0.6"/>')
+    return "".join(out)
+
+
+def tab_pieces():
+    """name -> {"wing", "mid", "flush", "dx", "dy", "fdx"}: (dx, dy) from the
+    deck's free-edge left corner (hanging: its top-left at its own y) to the
+    wing's top-left; fdx the flush piece's."""
+    U0, T0 = 400, 200
+    out = {}
+    unit = rsvg(svg(CW, CH, plate_tab(U0, None)))
+    l = CX - U0
+    out["unit-0"] = {"wing": unit.crop((l - EDGE, 0, l + SIDE + CUT + WING, DECK["unit"] + EDGE)),
+                     "mid": unit.crop((CX - MID // 2, 0, CX + MID // 2, DECK["unit"] + EDGE)),
+                     "dx": -EDGE, "dy": 0}
+    for y, row in ((0, None), (DECK["unit"], U0)):
+        under = unit if row else Image.new("RGBA", (CW, CH))
+        top = y - TAB_OVERLAP if row else 0
+        foot = y + DECK["tray"] + EDGE
+
+        def layer(tab):
+            whole = rsvg(svg(CW, CH, plate_tab(row, tab)))
+            return over_solve(whole, under) if row else whole
+        sym = layer((CX - T0, CX + T0, False, False))
+        l = CX - T0
+        wing = sym.crop((l - SHOULDER - EDGE, top, l + SIDE + CUT + WING, foot))
+        mid = sym.crop((CX - MID // 2, top, CX + MID // 2, foot))
+        if row:
+            # flush with the row's right end, cut there and turned to face left
+            fl = layer((CX, CX + U0, False, True))
+            r = CX + U0
+            flush = fl.crop((r - (SIDE + CUT + WING), top, r + EDGE, foot)).transpose(Image.FLIP_LEFT_RIGHT)
+        else:
+            flush = wing
+        out[f"tray-{y}"] = {"wing": wing, "mid": mid, "flush": flush,
+                            "dx": -(SHOULDER + EDGE), "dy": top - y, "fdx": -EDGE if row else -(SHOULDER + EDGE)}
+    return out
+
+
+def assemble_tab(pieces, unit_half, tab):
+    """as the Lua lays them: the row's wings and column, then the tab's, each
+    side its wing or (flush) its flush piece"""
+    canvas = Image.new("RGBA", (CW, CH))
+
+    def lay(p, left, right, y, flush_l=False, flush_r=False):
+        layer = Image.new("RGBA", canvas.size)
+        lw = p["flush"] if flush_l else p["wing"]
+        rw = (p["flush"] if flush_r else p["wing"]).transpose(Image.FLIP_LEFT_RIGHT)
+        ldx = p["fdx"] if flush_l else p["dx"]
+        rdx = p["fdx"] if flush_r else p["dx"]
+        x0, x1 = left + ldx, right - rdx - rw.width
+        layer.paste(lw, (x0, y + p["dy"]))
+        layer.paste(rw, (x1, y + p["dy"]))
+        mw = x1 - (x0 + lw.width)
+        if mw > 0:
+            layer.paste(p["mid"].resize((mw, p["mid"].height), Image.NEAREST), (x0 + lw.width, y + p["dy"]))
+        return layer
+    y = 0
+    if unit_half:
+        canvas = Image.alpha_composite(canvas, lay(pieces["unit-0"], CX - unit_half, CX + unit_half, 0))
+        y = DECK["unit"]
+    if tab:
+        l, r, fl, fr = tab
+        canvas = Image.alpha_composite(canvas, lay(pieces[f"tray-{y}"], l, r, y, fl, fr))
+    return canvas
+
+
+def check_tab(pieces):
+    bad, top = 0, 0
+    for name, p in pieces.items():
+        cols = {p["mid"].crop((x, 0, x + 1, p["mid"].height)).tobytes() for x in range(p["mid"].width)}
+        if len(cols) != 1:
+            print(f"FAIL {name}: the middle column is not flat")
+            bad += 1
+    cases = [("row alone", 300, None), ("tab centred", 300, (CX - 150, CX + 150, False, False)),
+             ("tab flush right", 300, (CX + 20, CX + 300, False, True)),
+             ("tab the whole row", 300, (CX - 300, CX + 300, True, True)),
+             ("tab alone", None, (CX - 150, CX + 150, False, False)),
+             ("narrow row, tab flush right", 120, (CX - 30, CX + 120, False, True))]
+    for what, uh, tab in cases:
+        whole = premul(rsvg(svg(CW, CH, plate_tab(uh, tab))))
+        d, where = worst(whole, premul(assemble_tab(pieces, uh, tab)), TOLERANCE)
+        top = max(top, d)
+        if where:
+            print(f"FAIL {what}: pieces differ from the whole by {d} at {where}")
+            bad += 1
+    print(f"overhead tab check: worst {top} (tolerance {TOLERANCE}), {bad} failures")
+    return bad == 0
+
+
 # ----------------------------------------------------------------- export
 def to_tga(img, path):
     """32-bit uncompressed TGA via magick, as export.py writes them."""
@@ -560,18 +677,24 @@ def rgb(hexa):
 
 
 def export():
-    pieces = cut_pieces()
-    if not check(pieces):
+    pieces = tab_pieces()
+    if not check_tab(pieces):
         sys.exit("overhead: the pieces do not rebuild the plate; nothing written")
+    for old in os.listdir(MEDIA):
+        if old.endswith(".tga") and not old.startswith("icon-") and old.rsplit("-", 1)[0] not in pieces:
+            os.remove(os.path.join(MEDIA, old))
     os.makedirs(MEDIA, exist_ok=True)
     rows = []
     for name, p in pieces.items():
-        for part in ("wing", "mid"):
+        for part in ("wing", "mid", "flush"):
+            if part not in p:
+                continue
             img = p[part]
             tex = padded(img)
             to_tga(tex, os.path.join(MEDIA, f"{name}-{part}.tga"))
+            dx = p["fdx"] if part == "flush" else p["dx"]
             rows.append(f'    ["{name}-{part}"] = {{ w = {img.width}, h = {img.height}, '
-                        f'tw = {tex.width}, th = {tex.height}, dx = {p["dx"]}, dy = {p["dy"]} }},')
+                        f'tw = {tex.width}, th = {tex.height}, dx = {dx}, dy = {p["dy"]} }},')
     chips = []
     for who, (g, kind) in WHO.items():
         w, h = chip_size(kind)
@@ -589,9 +712,10 @@ ns.overheadArt = {{
     cell = {{ unit = {CELL["unit"]} }},
     col = {{ unit = {COL["unit"]} }},
     cellTop = {CELL_TOP}, cellBottom = {CELL_BOTTOM}, cellEdge = {CELL_EDGE}, channel = {CHANNEL},
-    gap = {GAP}, margin = {MARGIN}, ledge = {LEDGE}, power = {POWER},
+    gap = {GAP}, margin = {MARGIN}, ledge = {LEDGE}, power = {POWER}, side = {SIDE}, cut = {CUT},
+    shoulder = {SHOULDER},
     icon = {ICON}, iconGap = {ICON_GAP}, iconSep = {ICON_SEP}, trayTop = {TRAY_TOP},
-    edge = {{ {rgb(GOLD_D)} }},
+    edge = ns.gold.dark,
 }}
 
 -- each piece, named for its deck's kind and the y it hangs at: the art (w x h)

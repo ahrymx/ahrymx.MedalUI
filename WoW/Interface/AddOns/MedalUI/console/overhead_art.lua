@@ -8,7 +8,8 @@ ns.overheadArt = {
     cell = { unit = 200 },
     col = { unit = 18 },
     cellTop = 4, cellBottom = 4, cellEdge = 2, channel = 2,
-    gap = 4, margin = 4, ledge = 10, power = 4,
+    gap = 4, margin = 4, ledge = 18, power = 4, side = 6, cut = 6,
+    shoulder = 10,
     icon = 22, iconGap = 2, iconSep = 8, trayTop = 3,
     edge = ns.gold.dark,
 }
@@ -17,16 +18,14 @@ ns.overheadArt = {
 -- at the top-left of a tw x th texture, and (dx, dy) from its deck's top-left
 -- corner to the art's top-left
 ns.overheadPieces = {
-    ["tray-0-wing"] = { w = 42, h = 32, tw = 64, th = 32, dx = -2, dy = 0 },
-    ["tray-0-mid"] = { w = 8, h = 32, tw = 8, th = 32, dx = -2, dy = 0 },
-    ["unit-0-wing"] = { w = 42, h = 32, tw = 64, th = 32, dx = -2, dy = 0 },
+    ["unit-0-wing"] = { w = 24, h = 32, tw = 32, th = 32, dx = -2, dy = 0 },
     ["unit-0-mid"] = { w = 8, h = 32, tw = 8, th = 32, dx = -2, dy = 0 },
-    ["tray-30-wing"] = { w = 46, h = 36, tw = 64, th = 64, dx = -6, dy = -4 },
-    ["tray-30-mid"] = { w = 8, h = 36, tw = 8, th = 64, dx = -6, dy = -4 },
-    ["unit-30-wing"] = { w = 46, h = 36, tw = 64, th = 64, dx = -6, dy = -4 },
-    ["unit-30-mid"] = { w = 8, h = 36, tw = 8, th = 64, dx = -6, dy = -4 },
-    ["tray-60-wing"] = { w = 46, h = 36, tw = 64, th = 64, dx = -6, dy = -4 },
-    ["tray-60-mid"] = { w = 8, h = 36, tw = 8, th = 64, dx = -6, dy = -4 },
+    ["tray-0-wing"] = { w = 34, h = 32, tw = 64, th = 32, dx = -12, dy = 0 },
+    ["tray-0-mid"] = { w = 8, h = 32, tw = 8, th = 32, dx = -12, dy = 0 },
+    ["tray-0-flush"] = { w = 34, h = 32, tw = 64, th = 32, dx = -12, dy = 0 },
+    ["tray-30-wing"] = { w = 34, h = 41, tw = 64, th = 64, dx = -12, dy = -9 },
+    ["tray-30-mid"] = { w = 8, h = 41, tw = 8, th = 64, dx = -12, dy = -9 },
+    ["tray-30-flush"] = { w = 24, h = 41, tw = 32, th = 64, dx = -2, dy = -9 },
 }
 
 -- each unit's icon column, chip and glyph, the same way
