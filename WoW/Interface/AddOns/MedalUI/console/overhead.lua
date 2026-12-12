@@ -26,6 +26,7 @@ local MEDIA = ns.media .. "overhead\\"
 -- a key's well, as the strips'
 local KEY_TOP, KEY_FOOT = ns.Themed({ 0.341, 0.286, 0.165 }), ns.Themed({ 0.141, 0.114, 0.055 })
 local GOLD_B = ns.Themed({ 0.910, 0.788, 0.431 })   -- the percentage
+local GOLD_LIT = ns.gold.light                         -- (2026-12-12) a cell tile's lit foot
 
 -- (2026-12-12, the user's) at the screen's foot (overheadEdge "bottom",
 -- the default) the overhead is its hanging self mirrored: each piece placed
@@ -339,32 +340,21 @@ local function CreateCell(unit, kind, chip)
     b:RegisterForClicks("AnyUp")
     b:SetSize(A.cell[kind], A.deck[kind] - A.cellTop - A.cellBottom)
 
-    -- a well sunk in the plate (2026-12-12, the metal pick A; was a gold-
-    -- edged key): ink, its top in shadow, a gold lip along its foot and a
-    -- fainter one up its right, as the /mui window's wells
+    -- (2026-12-12, the diagonal pick A; was a well sunk in the plate) a
+    -- tile inlaid in the plate: ink, its four corners cut at 45 (Corners,
+    -- below), the bars filling it to a pixel of its edge (the trough and
+    -- the window one rect: one dark ring, not two), a lit hairline along
+    -- its foot. No well, no gold foot.
     local e = A.cellEdge
     local edge = b:CreateTexture(nil, "BACKGROUND", nil, 0)
     edge:SetAllPoints()
     edge:SetColorTexture(0.020, 0.017, 0.012, 0.95)
-    local well = b:CreateTexture(nil, "BACKGROUND", nil, 1)
-    well:SetPoint("TOPLEFT", e, -e)
-    well:SetPoint("BOTTOMRIGHT", -e, e)
-    well:SetColorTexture(0.035, 0.030, 0.021, 1)
-    local lip = b:CreateTexture(nil, "BACKGROUND", nil, 2)
-    lip:SetColorTexture(0, 0, 0, 0.6)
-    lip:SetPoint("TOPLEFT")
-    lip:SetPoint("TOPRIGHT")
-    lip:SetHeight(1)
+    local K = ns.overheadCorner
     local foot = b:CreateTexture(nil, "BACKGROUND", nil, 2)
-    foot:SetColorTexture(A.edge[1], A.edge[2], A.edge[3], 0.95)
-    foot:SetPoint("BOTTOMLEFT")
-    foot:SetPoint("BOTTOMRIGHT")
+    foot:SetColorTexture(GOLD_LIT[1], GOLD_LIT[2], GOLD_LIT[3], 0.35)
+    foot:SetPoint("BOTTOMLEFT", K.size, 0)
+    foot:SetPoint("BOTTOMRIGHT", -K.size, 0)
     foot:SetHeight(1)
-    local rim = b:CreateTexture(nil, "BACKGROUND", nil, 2)
-    rim:SetColorTexture(A.edge[1], A.edge[2], A.edge[3], 0.55)
-    rim:SetPoint("TOPRIGHT")
-    rim:SetPoint("BOTTOMRIGHT")
-    rim:SetWidth(1)
     b.wellFoot = foot
 
     -- the icon column on the left: chip and glyph, on the key
@@ -385,13 +375,13 @@ local function CreateCell(unit, kind, chip)
     -- a pixel inside it
     local trough = b:CreateTexture(nil, "BACKGROUND", nil, 3)
     trough:SetColorTexture(0.043, 0.035, 0.024, 1)
-    trough:SetPoint("TOPLEFT", e + c.w + 2, -e)
-    trough:SetPoint("BOTTOMRIGHT", -e, e)
+    trough:SetPoint("TOPLEFT", e + c.w + 2, -1)
+    trough:SetPoint("BOTTOMRIGHT", -1, 1)
     b.trough = trough
     local window = CreateFrame("Frame", nil, b)
     b.window = window
-    window:SetPoint("TOPLEFT", e + c.w + 3, -e - 1)
-    window:SetPoint("BOTTOMRIGHT", -e - 1, e + 1)
+    window:SetPoint("TOPLEFT", e + c.w + 2, -1)
+    window:SetPoint("BOTTOMRIGHT", -1, 1)
     local health = CreateFrame("StatusBar", nil, window)
     health:SetStatusBarTexture(ns.bar)
     -- a gloss over the health, light at its top
@@ -423,6 +413,20 @@ local function CreateCell(unit, kind, chip)
     b.name = ns.Text(text, 10)
     b.name:SetWordWrap(false)
     LayTexts(b)
+    -- the cut corners, over the bars and the chip, under the words
+    b.corners = {}
+    for i, at in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do
+        local t = text:CreateTexture(nil, "BACKGROUND")
+        t:SetTexture(MEDIA .. K.file)
+        local u, v = K.size / K.tw, K.size / K.th
+        local l, r = at:find("RIGHT") and u or 0, at:find("RIGHT") and 0 or u
+        local tp, bt = at:find("BOTTOM") and v or 0, at:find("BOTTOM") and 0 or v
+        t:SetTexCoord(l, r, tp, bt)
+        t:SetSize(K.size, K.size)
+        t:SetPoint(at, b, at)
+        t.top = i <= 2
+        b.corners[i] = t
+    end
     CastStrip(b)
 
     -- Each button hears its own unit: RegisterUnitEvent keeps one unit per
@@ -658,6 +662,18 @@ for i, b in ipairs(unitCells) do
     b:HookScript("OnHide", LayoutSoon)
 end
 
+-- A cell's cut corners take the plate's colour where they stand (its
+-- near rows on the art, as the cell hangs; turned over at the foot); off
+-- the overhead, on no plate, the cell is square
+local function Corners(b)
+    local K, up = ns.overheadCorner, Up()
+    for _, t in ipairs(b.corners or {}) do
+        local c = (t.top ~= up) and K.near or K.far
+        t:SetVertexColor(c[1], c[2], c[3], 1)
+        t:SetShown(not b.mounted)
+    end
+end
+
 ns.overheadUnits = {
     pet = petUnit,
     focus = focusUnit,
@@ -699,8 +715,8 @@ local function Column(b, w)
     if b.column == w then return end
     b.column = w
     local e = A.cellEdge
-    b.trough:SetPoint("TOPLEFT", e + w + 2, -e)
-    b.window:SetPoint("TOPLEFT", e + w + 3, -e - 1)
+    b.trough:SetPoint("TOPLEFT", e + w + 2, -1)
+    b.window:SetPoint("TOPLEFT", e + w + 2, -1)
 end
 
 local function Circle(t, class)
@@ -824,6 +840,18 @@ local function Frame(btn)
     black:SetAllPoints()
     black:SetColorTexture(0, 0, 0, 1)
     btn.medaluiFrame = gold
+end
+
+-- (2026-12-12) an icon w wide (A.icon tall): stretched across the pet's
+-- partition, the picture cropped top and foot to keep its shape
+local function Shape(btn, w)
+    btn:SetSize(w, A.icon)
+    local icon = btn.medaluiIcon
+    if icon then
+        local k = 0.42 * A.icon / w
+        icon:SetTexCoord(0.08, 0.92, 0.5 - k, 0.5 + k)
+    end
+    btn.overheadW = w
 end
 
 local function Bare(btn)
@@ -1288,11 +1316,13 @@ local function Divider(i)
     local d = dividers[i]
     if d then return d end
     d = {}
-    -- (2026-12-12) two gold lines, '| |', the plate's own brown between
-    d.gold = plate:CreateTexture(nil, "OVERLAY", nil, 2)
-    d.gold:SetColorTexture(unpack(A.edge))
-    d.gold2 = plate:CreateTexture(nil, "OVERLAY", nil, 2)
-    d.gold2:SetColorTexture(unpack(A.edge))
+    -- (2026-12-12, the divider pick B; was a hollow pill) a stud: a faceted
+    -- gold lozenge, a hairline above and below fading out (gen_overhead.py)
+    local P = ns.overheadDivider
+    d.pill = plate:CreateTexture(nil, "OVERLAY", nil, 2)
+    d.pill:SetTexture(MEDIA .. P.file)
+    d.pill:SetTexCoord(0, P.w / P.tw, 0, P.h / P.th)
+    d.pill:SetSize(P.w, P.h)
     dividers[i] = d
     return d
 end
@@ -1304,15 +1334,12 @@ local function Dividers(n, w, y)
         local d = Divider(i)
         if w and i < n then
             local x = left + i * (cw + A.gap) - A.gap / 2
-            for k, line in ipairs({ d.gold, d.gold2 }) do
-                line:ClearAllPoints()
-                line:SetPoint(Turn("TOP"), overhead, Turn("TOP"), x + (k == 1 and -3 or 3), Dy(y))
-                line:SetSize(1, h - 2)
-            end
-            d.gold:Show(); d.gold2:Show()
+            d.pill:ClearAllPoints()
+            d.pill:SetPoint(Turn("TOP"), overhead, Turn("TOP"), x, Dy(y + ns.overheadDivider.inset))
+            d.pill:Show()
             d.x = x
         else
-            d.gold:Hide(); d.gold2:Hide()
+            d.pill:Hide()
             d.x = nil
         end
     end
@@ -1500,6 +1527,7 @@ end
 -- (Layout sets its width).
 local function Unmount(b)
     b.mounted = nil
+    Corners(b)
     if b:GetParent() ~= overhead then
         b:SetParent(overhead)
         b:SetFrameLevel(LEVELS.cells)
@@ -1550,6 +1578,7 @@ local function Mount(b, minw)
     b:SetSize(w, ht)
     local was = b.mounted
     b.mounted = true
+    Corners(b)
     b.shadow:Show()
     h:Show()
     if not was then
@@ -1583,6 +1612,7 @@ local function Dock(pets)
     local bw = n * step - A.iconGap
     dock:SetSize(bw + 2 * DOCK_PAD, A.icon + 2 * DOCK_PAD)
     for i, btn in ipairs(pets) do
+        Shape(btn, A.icon)
         if btn:GetParent() ~= dock then btn:SetParent(dock) end
         btn:SetFrameLevel(dock:GetFrameLevel() + 2)
         btn:ClearAllPoints()
@@ -1895,6 +1925,7 @@ local function Layout()
     -- the pet at its right end
     local cells, pet, attached = {}, nil, 0
     for _, b in ipairs(unitCells) do
+        Corners(b)
         local on = Present(b, b.switch)
         if not ns.OverheadOff(b) then
             if on then
@@ -1918,6 +1949,20 @@ local function Layout()
     local trayW = #row > 0 and rowW + 2 * A.side + 2 * A.margin or nil
     local overPet = not petAway and #pets > 0 and #row > 0
     local uw, tx, tw, fl, fr = Fit(n1, pet and 1 or 0, trayW, overPet)
+    -- (2026-12-12) over the pet, a bar shorter than the pet's partition: its
+    -- icons stretched across it (to A.iconWide), no dead space in the tab.
+    -- Out of combat only; a cell coming or going in combat lays the bar by
+    -- Fit as it is, until this runs again.
+    local iw = A.icon
+    if overPet and uw and tw > trayW then
+        local seps = rowW - (#row * (A.icon + A.iconGap) - A.iconGap)
+        local inner = tw - 2 * A.side - 2 * A.margin
+        iw = math.min(A.icon * A.iconWide, (inner - (#row - 1) * A.iconGap - seps) / #row)
+        iw = math.max(A.icon, iw - iw % 1)
+        rowW = #row * iw + (#row - 1) * A.iconGap + seps
+        trayW = rowW + 2 * A.side + 2 * A.margin
+        uw, tx, tw, fl, fr = Fit(n1, pet and 1 or 0, trayW, overPet)
+    end
     local stack = {}
     if uw then table.insert(stack, { id = "units", kind = "unit", cells = cells, w = uw, cx = 0 }) end
     if trayW then table.insert(stack, { id = "tray", kind = "tray", w = tw, cx = tx, fl = uw and fl, fr = uw and fr }) end
@@ -1948,9 +1993,10 @@ local function Layout()
             decks[slot]:Place(d.kind, y, d.w / 2, d.id, d.cx, d.fl, d.fr)
             if d.kind == "tray" then
                 -- the icons inside the tray, centred on it
-                local x, step = -rowW / 2, A.icon + A.iconGap
+                local x, step = -rowW / 2, iw + A.iconGap
                 for i, btn in ipairs(row) do
                     if breaks[i] then x = x + sep end
+                    Shape(btn, iw)
                     btn:ClearAllPoints()
                     btn:SetPoint(Turn("TOPLEFT"), overhead, Turn("TOP"), d.cx + x, Dy(y + A.trayTop))
                     btn:Show()

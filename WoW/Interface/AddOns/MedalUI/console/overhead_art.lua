@@ -10,7 +10,7 @@ ns.overheadArt = {
     cellTop = 4, cellBottom = 4, cellEdge = 2, channel = 2,
     gap = 10, margin = 4, ledge = 18, power = 4, side = 6, cut = 6,
     shoulder = 10,
-    icon = 22, iconGap = 2, iconSep = 8, trayTop = 3,
+    icon = 22, iconGap = 4, iconSep = 8, trayTop = 3, iconWide = 1.6,
     edge = ns.gold.dark,
 }
 
@@ -34,3 +34,11 @@ ns.overheadChips = {
     focus = { file = "icon-target", w = 18, h = 18, tw = 32, th = 32 },
     targettarget = { file = "icon-friend", w = 18, h = 18, tw = 32, th = 32 },
 }
+
+-- the divider between the unit cells, the same way
+ns.overheadDivider = { file = "divider-stud", w = 8, h = 28, inset = 1, tw = 8, th = 32 }
+
+-- a cell's cut corner: a triangle tinted the plate's colour at the cell's
+-- near rows (its top, hanging) or far rows
+ns.overheadCorner = { file = "divider-corner", size = 3, tw = 4, th = 4,
+    near = { 0.193, 0.160, 0.079 }, far = { 0.222, 0.184, 0.093 } }

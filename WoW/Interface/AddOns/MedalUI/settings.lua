@@ -70,7 +70,7 @@ local DEFAULTS = {
     -- is drawn at, and an offset from where it is drawn, in the console's own
     -- units (a 1080-high screen), so a place survives a resolution change
     consoleScale = 1, consoleX = 0, consoleY = 0,
-    overheadScale = 1, overheadX = 0, overheadY = 0,
+    overheadScale = 1.1, overheadX = 0, overheadY = 0,
     -- (2026-12-12, the user's) the screen edge it stands on: "bottom", its
     -- decks mirrored upward, the top left to enemy nameplates; or "top"
     overheadEdge = "bottom",

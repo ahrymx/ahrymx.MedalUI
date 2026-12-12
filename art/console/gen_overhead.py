@@ -80,7 +80,9 @@ SHOULDER = 10                     # (2026-12-12, the tab pick C) the tab's sides
 TAB_OVERLAP = CUT + 3             # rows a tab's pieces reach down over the row: its line, its cut corner
 POWER = 4                         # the power strip under health
 OVERLAP = 4                       # rows a lower deck's pieces reach up over the deck above
-ICON, ICON_GAP, ICON_SEP = 22, 2, 8   # command icons; ICON_SEP between stances and the pet bar
+ICON, ICON_GAP, ICON_SEP = 22, 4, 8   # command icons; ICON_SEP between stances and the pet bar
+# (2026-12-12) ICON_GAP 4: each icon's gold edge stands 1 outside it, so 2 of the plate between
+ICON_WIDE = 1.6                       # the most an icon stretches across (Lua: filling the pet's partition)
 TRAY_TOP = 3                      # a command icon's top below the tray's top
 EDGE = 2                          # pixels a piece reaches past its deck's outline, for the stroke
 WING = 10                         # floor pixels a wing carries past the diagonal's foot
@@ -250,19 +252,59 @@ def chip_svg(who, x, y):
     # along its top
     r = min(w, h) / 2
     cx, cy = x + w / 2, y + h / 2
-    q = r - 0.7
-    return (f'<rect x="{cx - q}" y="{cy - q}" width="{2 * q}" height="{2 * q}" fill="#0c0a07" '
-            f'stroke="{GOLD}" stroke-width="1.4"/>'
-            f'<line x1="{cx - q + 1.6}" y1="{cy - q + 1.5}" x2="{cx + q - 1.6}" y2="{cy - q + 1.5}" '
-            f'stroke="#f0d488" stroke-opacity="0.55" stroke-width="0.8"/>'
+    # (2026-12-12, the diagonal pick A) no bezel: the glyph straight on
+    # the cell's tile, so its left end follows the tile's cut corners
+    return (''
             + mark(who, g, cx, cy, min(w, h)))
+
+
+# (2026-12-12, the divider pick B; was a hollow pill) the divider between
+# the unit cells: a stud, a faceted gold lozenge at the gap's middle, a gold
+# hairline above and below it fading out toward the row's edges. Drawn at
+# CHIP_SCALE, symmetric, so it needs no turning at the foot.
+PILL_W, PILL_INSET = 8, 1
+
+
+def pill_svg():
+    w, h = PILL_W, DECK["unit"] - 2 * PILL_INSET
+    cx, cy = w / 2, h / 2
+    d, e = 2.6, 3.6
+    return (f'<defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">'
+            f'<stop offset="0" stop-color="{GOLD}" stop-opacity="0"/>'
+            f'<stop offset="0.5" stop-color="{GOLD}" stop-opacity="1"/>'
+            f'<stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></linearGradient></defs>'
+            f'<rect x="{cx - 0.5}" y="1" width="1" height="{h - 2}" fill="url(#fade)"/>'
+            f'<path d="M{cx},{cy - e} L{cx + d},{cy} L{cx},{cy + e} L{cx - d},{cy} Z" fill="{GOLD}" '
+            f'stroke="#120c04" stroke-width="0.5"/>'
+            f'<path d="M{cx},{cy - e} L{cx - d},{cy} L{cx},{cy} Z" fill="#f0d488"/>'
+            f'<path d="M{cx},{cy + e} L{cx + d},{cy} L{cx},{cy} Z" fill="#7a5f26"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="0.8" fill="#120c04"/>')
+
+
+# (2026-12-12, the diagonal pick A) a cell's corners cut at 45, CORNER across:
+# a triangle of the plate's own colour over each, a dark line on its cut.
+# Hanging: the plate's colour at the cell's near rows and its far rows.
+CORNER = 3
+
+
+def plate_at(y):
+    a, b = NAVY_TOP, NAVY_BOTTOM
+    k = max(0.0, min(1.0, y / 64))
+    return tuple((int(a[i:i + 2], 16) + (int(b[i:i + 2], 16) - int(a[i:i + 2], 16)) * k) / 255 for i in (1, 3, 5))
+
+
+def corner_svg():
+    c = CORNER
+    return (f'<path d="M0,0 L{c},0 L0,{c} Z" fill="#fff"/>'
+            f'<line x1="{c}" y1="0" x2="0" y2="{c}" stroke="#000" stroke-opacity="0.75" stroke-width="0.7"/>')
 
 
 def mark(who, g, cx, cy, size):
     if who in LETTERS:
-        return (f'<text x="{cx}" y="{cy + size * 0.16:.2f}" text-anchor="middle" font-family="Marcellus SC" '
-                f'font-size="{size * 0.44:.2f}" letter-spacing="-0.2" fill="url(#gold)" stroke="#1a1206" '
-                f'stroke-width="0.9" paint-order="stroke">{LETTERS[who]}</text>')
+        # (2026-12-12) Cinzel at its heaviest, for letters this small
+        return (f'<text x="{cx}" y="{cy + size * 0.14:.2f}" text-anchor="middle" font-family="Cinzel" '
+                f'font-weight="900" font-size="{size * 0.37:.2f}" letter-spacing="-0.45" fill="url(#gold)" '
+                f'stroke="#1a1206" stroke-width="1.0" paint-order="stroke">{LETTERS[who]}</text>')
     return glyph(g, cx, cy, size - 4)
 
 
@@ -696,7 +738,7 @@ def export():
     if not check_tab(pieces):
         sys.exit("overhead: the pieces do not rebuild the plate; nothing written")
     for old in os.listdir(MEDIA):
-        if old.endswith(".tga") and not old.startswith("icon-") and old.rsplit("-", 1)[0] not in pieces:
+        if old.endswith(".tga") and not old.startswith(("icon-", "divider-")) and old.rsplit("-", 1)[0] not in pieces:
             os.remove(os.path.join(MEDIA, old))
     os.makedirs(MEDIA, exist_ok=True)
     rows = []
@@ -719,6 +761,19 @@ def export():
         # tw/th in design pixels: the texture over its scale, so w/tw still crops the art
         chips.append(f'    {who} = {{ file = "icon-{g}", w = {w}, h = {h}, tw = {tex.width / k:g}, th = {tex.height / k:g} }},')
     nl = "\n"
+    k = CHIP_SCALE
+    pw, ph = PILL_W, DECK["unit"] - 2 * PILL_INSET
+    tex = padded(rsvg(svg(pw, ph, pill_svg(), viewbox=f"0 0 {pw} {ph}", scale=k)))
+    to_tga(tex, os.path.join(MEDIA, "divider-stud.tga"))
+    ctex = padded(rsvg(svg(CORNER, CORNER, corner_svg(), viewbox=f"0 0 {CORNER} {CORNER}", scale=k)))
+    to_tga(ctex, os.path.join(MEDIA, "divider-corner.tga"))
+    near = plate_at(CELL_TOP + 1.5)
+    far = plate_at(DECK["unit"] - CELL_BOTTOM - 1.5)
+    corner = (f'ns.overheadCorner = {{ file = "divider-corner", size = {CORNER}, tw = {ctex.width / k:g}, '
+              f'th = {ctex.height / k:g},{nl}    near = {{ {near[0]:.3f}, {near[1]:.3f}, {near[2]:.3f} }}, '
+              f'far = {{ {far[0]:.3f}, {far[1]:.3f}, {far[2]:.3f} }} }}')
+    pill = (f'ns.overheadDivider = {{ file = "divider-stud", w = {pw}, h = {ph}, inset = {PILL_INSET}, '
+            f'tw = {tex.width / k:g}, th = {tex.height / k:g} }}')
     lua = f"""-- GENERATED by art/console/gen_overhead.py export. Do not edit: change the
 -- generator and run it again. The overhead's geometry in design pixels (a
 -- 1080-high screen) and its art pieces in media/overhead/.
@@ -731,7 +786,7 @@ ns.overheadArt = {{
     cellTop = {CELL_TOP}, cellBottom = {CELL_BOTTOM}, cellEdge = {CELL_EDGE}, channel = {CHANNEL},
     gap = {GAP}, margin = {MARGIN}, ledge = {LEDGE}, power = {POWER}, side = {SIDE}, cut = {CUT},
     shoulder = {SHOULDER},
-    icon = {ICON}, iconGap = {ICON_GAP}, iconSep = {ICON_SEP}, trayTop = {TRAY_TOP},
+    icon = {ICON}, iconGap = {ICON_GAP}, iconSep = {ICON_SEP}, trayTop = {TRAY_TOP}, iconWide = {ICON_WIDE},
     edge = ns.gold.dark,
 }}
 
@@ -746,6 +801,13 @@ ns.overheadPieces = {{
 ns.overheadChips = {{
 {nl.join(chips)}
 }}
+
+-- the divider between the unit cells, the same way
+{pill}
+
+-- a cell's cut corner: a triangle tinted the plate's colour at the cell's
+-- near rows (its top, hanging) or far rows
+{corner}
 """
     with open(LUA, "w") as f:
         f.write(lua)

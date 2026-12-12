@@ -24508,19 +24508,37 @@ if savedSimParty then
                 end
                 table.sort(spans, function(a, c) return a[1] < c[1] end)
                 for i, dv in ipairs(ns.overheadDividers or {}) do
-                    if dv.gold.shown then
+                    if dv.pill.shown then
                         shownDiv = shownDiv + 1
                         local a, c = spans[i], spans[i + 1]
-                        if not (a and c and a[2] <= dv.x - 1 and dv.x + 1 <= c[1]) then between = false end
-                        if dv.gold.h ~= h - 2 then between = false end
-                        -- '| |': a second line, a dark gap between them
-                        if not (dv.gold2.shown and dv.gold2.h == h - 2 and dv.gold.w == 1 and dv.gold2.w == 1) then
-                            between = false
-                        end
+                        local P = ns.overheadDivider
+                        -- (2026-12-12) a pill: clear of both cells, inside the row's height
+                        if not (a and c and a[2] <= dv.x - P.w / 2 and dv.x + P.w / 2 <= c[1]) then between = false end
+                        if dv.pill.h ~= h - 2 * P.inset or dv.pill.w ~= P.w then between = false end
                     end
                 end
                 print(tag .. " dividers", "shown=" .. shownDiv .. "/" .. math.max(n - 1, 0),
                     "between=" .. tostring(between))
+                -- (2026-12-12, the diagonal pick A) each cell a tile, its four
+                -- corners cut: shown, at its corners, the plate's colour there
+                -- (its near rows on the art at the visual top, hanging; turned
+                -- over at the foot)
+                local tiles, K, up = true, ns.overheadCorner, ns.OverheadUp()
+                for _, b in pairs(ns.overheadUnits) do
+                    if b.shown and b.deck == d.id then
+                        local bl, bt2, br, bb = rel(b)
+                        for _, t in ipairs(b.corners or {}) do
+                            local tl, tt, tr, tb = rel(t)
+                            local want = (t.top ~= up) and K.near or K.far
+                            local c = t.vertex or {}
+                            local atCorner = (math.abs(tl - bl) < 0.5 or math.abs(tr - br) < 0.5)
+                                and (math.abs(tt - bt2) < 0.5 or math.abs(tb - bb) < 0.5)
+                            if not (t.shown and atCorner and c[1] == want[1]) then tiles = false end
+                        end
+                        if #(b.corners or {}) ~= 4 then tiles = false end
+                    end
+                end
+                print(tag .. " tiles", "cut=" .. tostring(tiles))
                 print(tag, slot .. ":" .. tostring(d.id), "cells=" .. n, "insideFloor=" .. tostring(inside),
                     "centred=" .. tostring(round(lo + hi) == 0), string.format("span=%d..%d", round(lo), round(hi)),
                     "fills=" .. tostring(hi - lo > 2 * (d.half - A.side - A.margin) - 2 * n), "w=" .. tostring(w))
@@ -24595,7 +24613,16 @@ if savedSimParty then
             "top=" .. round(top),
             "tray=" .. (tray and (tray.y .. "+" .. A.deck.tray) or "none"), "inTray=" .. tostring(inTray),
             "gaps=" .. table.concat(g, ","),
-            "size=" .. tostring(row[1].w), "bare=" .. tostring(row[1].icon.coords and row[1].icon.coords[1]))
+            "size=" .. tostring(row[1].w), "bare=" .. tostring(row[1].icon.coords and row[1].icon.coords[1]),
+            -- (2026-12-12) the tab's lane less the icons' span: its dead space;
+            -- a stretched icon's picture cropped top and foot to its shape
+            "spare=" .. (tray and round(2 * tray.half - 2 * A.side - 2 * A.margin - (last - first)) or "-"),
+            "shape=" .. (function()
+                local ic = row[1].medaluiIcon or row[1].icon
+                local c = ic and ic.coords
+                if not c then return "-" end
+                return string.format("%.2f", ((c[2] - c[1]) * row[1].h) / ((c[4] - c[3]) * row[1].w))
+            end)())
     end
     rowState("overhead.row")
     -- (2026-12-12, the user's) the edge: standing at the foot by default,
