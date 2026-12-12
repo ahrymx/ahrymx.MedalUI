@@ -1274,10 +1274,11 @@ local function Divider(i)
     local d = dividers[i]
     if d then return d end
     d = {}
-    d.dark = plate:CreateTexture(nil, "OVERLAY", nil, 1)
-    d.dark:SetColorTexture(0.031, 0.024, 0.012, 0.95)
+    -- (2026-12-12) two gold lines, '| |', the plate's own brown between
     d.gold = plate:CreateTexture(nil, "OVERLAY", nil, 2)
     d.gold:SetColorTexture(unpack(A.edge))
+    d.gold2 = plate:CreateTexture(nil, "OVERLAY", nil, 2)
+    d.gold2:SetColorTexture(unpack(A.edge))
     dividers[i] = d
     return d
 end
@@ -1289,16 +1290,15 @@ local function Dividers(n, w, y)
         local d = Divider(i)
         if w and i < n then
             local x = left + i * (cw + A.gap) - A.gap / 2
-            d.dark:ClearAllPoints()
-            d.dark:SetPoint(Turn("TOP"), overhead, Turn("TOP"), x, Dy(y))
-            d.dark:SetSize(A.gap, h - 2)
-            d.gold:ClearAllPoints()
-            d.gold:SetPoint(Turn("TOP"), overhead, Turn("TOP"), x, Dy(y))
-            d.gold:SetSize(2, h - 2)
-            d.dark:Show(); d.gold:Show()
+            for k, line in ipairs({ d.gold, d.gold2 }) do
+                line:ClearAllPoints()
+                line:SetPoint(Turn("TOP"), overhead, Turn("TOP"), x + (k == 1 and -3 or 3), Dy(y))
+                line:SetSize(1, h - 2)
+            end
+            d.gold:Show(); d.gold2:Show()
             d.x = x
         else
-            d.dark:Hide(); d.gold:Hide()
+            d.gold:Hide(); d.gold2:Hide()
             d.x = nil
         end
     end

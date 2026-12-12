@@ -69,7 +69,7 @@ CELL_TOP, CELL_BOTTOM = 4, 4      # a cell's top below its deck's top; its botto
                                   # (2026-11-10: keys in a channel, mockup C; were flush, before that 3 and 7)
 CHANNEL = 2                       # a deck's dark channel: in from its top, floor and the floor's corners
 CELL_EDGE = 2                     # a cell's gold edge and its chip's divider (2026-11-10, was 1)
-GAP = 4                           # between keys: the channel shows through (even, so a row of two centres on whole pixels)
+GAP = 10                          # between keys: the channel shows through (even, so a row of two centres on whole pixels)
 MARGIN = 4                        # floor beyond the outer cells, each side
 LEDGE = 18                        # (pick C) a centred tab's free edge in from the row's end: its shoulder, the row's cut and 2
 SIDE = 6                          # (2026-12-12, the metal pick A) a deck's framed side: its ends

@@ -24513,6 +24513,10 @@ if savedSimParty then
                         local a, c = spans[i], spans[i + 1]
                         if not (a and c and a[2] <= dv.x - 1 and dv.x + 1 <= c[1]) then between = false end
                         if dv.gold.h ~= h - 2 then between = false end
+                        -- '| |': a second line, a dark gap between them
+                        if not (dv.gold2.shown and dv.gold2.h == h - 2 and dv.gold.w == 1 and dv.gold2.w == 1) then
+                            between = false
+                        end
                     end
                 end
                 print(tag .. " dividers", "shown=" .. shownDiv .. "/" .. math.max(n - 1, 0),

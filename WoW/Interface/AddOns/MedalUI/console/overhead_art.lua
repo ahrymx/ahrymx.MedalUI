@@ -8,7 +8,7 @@ ns.overheadArt = {
     cell = { unit = 200 },
     col = { unit = 18 },
     cellTop = 4, cellBottom = 4, cellEdge = 2, channel = 2,
-    gap = 4, margin = 4, ledge = 18, power = 4, side = 6, cut = 6,
+    gap = 10, margin = 4, ledge = 18, power = 4, side = 6, cut = 6,
     shoulder = 10,
     icon = 22, iconGap = 2, iconSep = 8, trayTop = 3,
     edge = ns.gold.dark,
