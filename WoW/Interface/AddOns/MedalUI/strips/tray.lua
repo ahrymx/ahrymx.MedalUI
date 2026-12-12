@@ -235,8 +235,12 @@ end
 function tray.Layout()
     if not rail then return end
     wipe(used)
-    for _, tab in ipairs(TABS) do
-        if ns.db[tab.setting] and tab.Available() then table.insert(used, tab) end
+    -- (2026-12-12) the left edge's draw on its own tick (strips/traytop.lua
+    -- the top edge's)
+    if ns.db.trayLeft ~= false then
+        for _, tab in ipairs(TABS) do
+            if ns.db[tab.setting] and tab.Available() then table.insert(used, tab) end
+        end
     end
     local tall = 2 * CH - 8 + #used * SEC
     rail:SetSize(W, tall)
@@ -361,7 +365,7 @@ local function Start()
     tray.Layout()
     Place()
     for _, tab in ipairs(TABS) do ns.OnSetting(tab.setting, tray.Layout) end
-    for _, key in ipairs({ "character", "lfgWindow", "chat" }) do ns.OnSetting(key, tray.Layout) end
+    for _, key in ipairs({ "trayLeft", "character", "lfgWindow", "chat" }) do ns.OnSetting(key, tray.Layout) end
 end
 
 -- (2026-12-06) held out for a tour, where it last stood (the screen's middle

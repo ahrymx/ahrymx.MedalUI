@@ -26,7 +26,6 @@ local MEDIA = ns.media .. "overhead\\"
 -- a key's well, as the strips'
 local KEY_TOP, KEY_FOOT = ns.Themed({ 0.341, 0.286, 0.165 }), ns.Themed({ 0.141, 0.114, 0.055 })
 local GOLD_B = ns.Themed({ 0.910, 0.788, 0.431 })   -- the percentage
-local GOLD_LIT = ns.gold.light                         -- (2026-12-12) a cell tile's lit foot
 
 -- (2026-12-12, the user's) at the screen's foot (overheadEdge "bottom",
 -- the default) the overhead is its hanging self mirrored: each piece placed
@@ -343,19 +342,12 @@ local function CreateCell(unit, kind, chip)
     -- (2026-12-12, the diagonal pick A; was a well sunk in the plate) a
     -- tile inlaid in the plate: ink, its four corners cut at 45 (Corners,
     -- below), the bars filling it to a pixel of its edge (the trough and
-    -- the window one rect: one dark ring, not two), a lit hairline along
-    -- its foot. No well, no gold foot.
+    -- the window one rect: one dark ring, not two). No well, no gold foot,
+    -- no lit hairline (2026-12-12, the user's: a pale line under the bars).
     local e = A.cellEdge
     local edge = b:CreateTexture(nil, "BACKGROUND", nil, 0)
     edge:SetAllPoints()
     edge:SetColorTexture(0.020, 0.017, 0.012, 0.95)
-    local K = ns.overheadCorner
-    local foot = b:CreateTexture(nil, "BACKGROUND", nil, 2)
-    foot:SetColorTexture(GOLD_LIT[1], GOLD_LIT[2], GOLD_LIT[3], 0.35)
-    foot:SetPoint("BOTTOMLEFT", K.size, 0)
-    foot:SetPoint("BOTTOMRIGHT", -K.size, 0)
-    foot:SetHeight(1)
-    b.wellFoot = foot
 
     -- the icon column on the left: chip and glyph, on the key
     local c = CHIPS[chip]
@@ -414,6 +406,7 @@ local function CreateCell(unit, kind, chip)
     b.name:SetWordWrap(false)
     LayTexts(b)
     -- the cut corners, over the bars and the chip, under the words
+    local K = ns.overheadCorner
     b.corners = {}
     for i, at in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do
         local t = text:CreateTexture(nil, "BACKGROUND")

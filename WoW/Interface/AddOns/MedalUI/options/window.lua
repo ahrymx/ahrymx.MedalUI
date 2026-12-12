@@ -2597,6 +2597,40 @@ function ns.OptionsShown()
     return window and window:IsShown() and current or nil
 end
 
+-- (2026-12-12, the user's) the quick windows' way in (options/quick.lua): a
+-- page's spec by its key, or a button's by its label (one with no key), the
+-- very table the page draws, never a copy
+function ns.OptionSpec(key, label)
+    if not pages then return nil end
+    local found
+    local function Look(spec)
+        if found or type(spec) ~= "table" then return end
+        if key and spec.key == key or label and not spec.key and spec.label == label then found = spec end
+    end
+    Each(function(content)
+        if found then return end
+        Look(content.master)
+        for _, g in ipairs(content.groups or {}) do
+            Look(g.switch)
+            for _, spec in ipairs(g.items or {}) do
+                Look(spec)
+                Look(spec.beside)
+            end
+        end
+    end)
+    return found
+end
+
+-- A control for a spec, as a page draws it, but not filed as the page's
+-- (the window's own control for its key stays the one found by it).
+function ns.OptionControl(parent, spec, width, row)
+    local id = spec.key or spec.command
+    local keep = id and controls[id]
+    local c = Control(parent, spec, width, row)
+    if id then controls[id] = keep end
+    return c
+end
+
 -- The window's frames, made without showing it (the harness's way in).
 function ns.BuildOptions()
     Window()

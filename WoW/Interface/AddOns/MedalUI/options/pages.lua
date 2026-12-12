@@ -2432,16 +2432,20 @@ function ns.OptionPages()
         {
             id = "tray", name = Tr["Edge Draw"], intro = Tr["Shared by every profile."],
             master = Check("tray", Tr["Edge Draw"],
-                Tr["Touch the screen's left edge with the pointer, near its middle: a rail of tabs slides out, a "
-                .. "tab for each window on the left. A click opens the window, or closes it when it is open (its "
-                .. "tab lit gold). The rail goes a moment after the pointer leaves it; not while the game menu is "
-                .. "open."], true),
+                Tr["Rails of tabs that slide out from the screen's edges when the pointer rests there: the left "
+                .. "edge's for the windows on the left, the top edge's for quick settings. A click opens a "
+                .. "window, or closes it when it is open (its tab lit gold). A rail goes a moment after the "
+                .. "pointer leaves it; not while the game menu is open."], true),
             groups = {
                 Group(Tr["Appearing"],
                     Seconds("trayDelay", Tr["Time to appear"],
-                        Tr["How long the pointer rests at the edge before the rail comes out: a pass along the edge "
+                        Tr["How long the pointer rests at an edge before its rail comes out: a pass along the edge "
                         .. "on the way somewhere else does not bring it."])),
-                Group(Tr["Tabs"],
+                -- (2026-12-12, the user's) each edge its own switch and tabs
+                Switched(Check("trayLeft", Tr["Left edge"],
+                        Tr["Touch the screen's left edge, near its middle: a rail of tabs slides out there, a tab "
+                        .. "for each window on the left."]),
+                    Tr["Left edge"],
                     Check("trayCharacter", Tr["Character"], Tr["The character window."]),
                     Check("trayQuests", Tr["Quest tracker"],
                         Tr["Hides or shows the quest tracker, until its tab shows it again; the chat box comes "
@@ -2451,6 +2455,17 @@ function ns.OptionPages()
                     Check("trayCdm", Tr["Cooldown Manager"],
                         Tr["The game's Cooldown Manager, where the client has one."]),
                     Check("trayCc", Tr["Click Casting"], Tr["The game's Click Casting, where the client has it."])),
+                Switched(Check("trayTop", Tr["Top edge"],
+                        Tr["Touch the screen's top edge: a rail of tabs slides down there, a tab for each quick "
+                        .. "settings window. The top-left corner is the left edge's."]),
+                    Tr["Top edge"],
+                    Check("trayTopGroups", Tr["Group frames"],
+                        Tr["Quick settings for the party and raid frames: power bars, mana, the health fade, "
+                        .. "the editor."]),
+                    Check("trayTopOverhead", Tr["Overhead"],
+                        Tr["Quick settings for the overhead: its screen edge, frames and bars, its opacity."]),
+                    Check("trayTopResource", Tr["Resource bar"],
+                        Tr["Quick settings for the long resource bar: what it shows, its sweep and sounds."])),
             },
         },
         {

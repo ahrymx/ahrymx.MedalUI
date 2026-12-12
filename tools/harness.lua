@@ -34973,6 +34973,119 @@ if questPass and not questLogPass then
         state("tray no tabs")
         ns.SetOption("trayCharacter", true)
         ns.SetOption("trayQuests", true)
+        -- (2026-12-12) the left edge's own switch: off, no rail
+        ns.SetOption("trayLeft", false)
+        cx, cy = 1, 384
+        tick(20)
+        state("tray left edge off")
+        ns.SetOption("trayLeft", true)
+        cx = 600
+        tick(20)
+
+        -- (in a function of its own: the main chunk's locals are at Lua's limit)
+        ;(function()
+        -- the top edge's draw (strips/traytop.lua): the pointer at the top
+        -- slides it down there, centred, kept on screen; its tabs the quick
+        -- windows (options/quick.lua), each opened under its tab, lit, a
+        -- second click closing it, one at a time; the top-left corner the
+        -- left draw's; a tab unticked drops; the edge off, nothing
+        local Z, Q = ns.trayTop, ns.quick
+        local top = Z.rail
+        -- this pass's screen has no width: a 16:9 one for the top edge
+        local widthWas = UIParent.GetWidth
+        function UIParent:GetWidth() return 1365 end
+        local sh, sw = UIParent:GetHeight(), UIParent:GetWidth()
+        local function ztick(n) for _ = 1, n or 1 do Z.driver.scripts.OnUpdate(Z.driver, 0.05) end end
+        local function both(n) tick(n); ztick(n) end
+        local function zstate(tag)
+            local tabs = {}
+            for i, t in ipairs(Z.used) do tabs[i] = t.key .. (t.IsOpen() and "*" or "") end
+            local p = top.points and top.points.TOP
+            print(tag, "top=" .. tostring(top.shown) .. "@" .. (p and string.format("%.0f,%.0f", p[3], p[4]) or "-")
+                .. " " .. tostring(top.w) .. "x" .. tostring(top.h),
+                "left=" .. tostring(rail.shown), table.concat(tabs, " "),
+                "quick=" .. tostring(Q.IsOpen() and Q.window.title.text or "-"))
+        end
+        local function ztab(key)
+            for _, b in ipairs({ top:GetChildren() }) do
+                if b.tab and b.tab.key == key and b.shown then return b end
+            end
+        end
+        cx, cy = 400, sh - 1
+        both(6)
+        zstate("traytop at the top edge")
+        cx = 2
+        both(20)
+        zstate("traytop corner")
+        cx = sw - 2
+        both(20)
+        zstate("traytop near the right")
+        cx = 400
+        both(4)
+        local gb = ztab("groups")
+        gb.scripts.OnClick(gb)
+        ztick()
+        local wp = Q.window.points and Q.window.points.TOP
+        print("traytop groups opened", "lit=" .. tostring(gb.lit), "bar=" .. tostring(gb.bar.shown),
+            "window at=" .. (wp and string.format("%.0f,%.0f", wp[3], wp[4]) or "-"),
+            "tab at=" .. string.format("%.0f", Z.TabX(gb)), "h=" .. tostring(Q.window.h))
+        zstate("traytop groups open")
+        local ob = ztab("overhead")
+        ob.scripts.OnClick(ob)
+        ztick()
+        zstate("traytop overhead open")
+        ob.scripts.OnClick(ob)
+        ztick()
+        zstate("traytop overhead closed")
+        ns.SetOption("trayTopResource", false)
+        ztick()
+        zstate("traytop resource unticked")
+        ns.SetOption("trayTopResource", true)
+        ns.SetOption("trayTop", false)
+        cx = 400
+        both(20)
+        zstate("traytop edge off")
+        ns.SetOption("trayTop", true)
+        cx, cy = 600, 384
+        both(30)
+
+        -- the quick windows' rows: the pages' own specs, a click setting the
+        -- option, a change elsewhere redrawn, greyed with their part
+        for _, set in ipairs(Q.SETS) do
+            Q.Show(set.id, 400, 40)
+            local o, same = {}, true
+            for _, row in ipairs(set.rows) do
+                local spec = row.key and ns.OptionSpec(row.key) or ns.OptionSpec(nil, row.button)
+                o[#o + 1] = (row.key or row.button) .. (spec and "" or "(missing)")
+            end
+            local on = 0
+            for _, r in ipairs(Q.bodies[set.id].rows) do if r.on then on = on + 1 end end
+            print("quick " .. set.id, Q.window.title.text, Q.window.where.text, "rows=" .. table.concat(o, ","),
+                "drawn=" .. #Q.bodies[set.id].rows, "on=" .. on, "h=" .. tostring(Q.window.h))
+        end
+        Q.Show("groups", 400, 40)
+        local spec = ns.OptionSpec("groupManaBright")
+        local was = ns.db.groupManaBright
+        ns.SetOption("groupManaBright", not was)
+        print("quick set elsewhere", "db=" .. tostring(ns.db.groupManaBright), "spec same=" .. tostring(
+            spec == ns.OptionSpec("groupManaBright")))
+        ns.SetOption("groupManaBright", was)
+        -- greyed with their part: the overhead's rows hang on its page's
+        -- switch, not on needs of their own
+        Q.Show("overhead", 400, 40)
+        local wasPart = ns.db.overhead
+        ns.db.overhead = false
+        Q.Refresh("overhead")
+        local on = 0
+        for _, r in ipairs(Q.bodies.overhead.rows) do if r.on then on = on + 1 end end
+        print("quick part off", "open=" .. tostring(Q.IsOpen("overhead")), "on=" .. on)
+        ns.db.overhead = wasPart
+        Q.Refresh("overhead")
+        Q.Close()
+        print("quick closed", "open=" .. tostring(Q.IsOpen()), "lit=" .. tostring(ztab("resource")
+            and ztab("resource").lit))
+        UIParent.GetWidth = widthWas
+        end)()
         GetCursorPosition, ToggleCharacter = cursorWas, toggleWas
         if reachWas then ns.chat.Reach = reachWas end
     end
