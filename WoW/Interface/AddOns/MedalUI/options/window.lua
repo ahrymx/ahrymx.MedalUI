@@ -1746,6 +1746,28 @@ local function Item(path)
         r.dot:SetTexture(ROUND)
         r.dot:SetSize(7, 7)
         r.dot:SetPoint("RIGHT", -8, 0)
+        -- (2026-12-12, the user's) the dot says what it means: the part on
+        -- or off (the page's top switch), or its companion addon enabled
+        r.dotHit = CreateFrame("Frame", nil, r)
+        r.dotHit:SetSize(16, 16)
+        r.dotHit:SetPoint("CENTER", r.dot, "CENTER")
+        r.dotHit:EnableMouse(true)
+        r.dotHit:SetScript("OnEnter", function(self)
+            local on, addon = r.dot.on, r.addon ~= nil
+            local title = addon and (on and Tr["Addon enabled"] or Tr["Addon disabled"])
+                or (on and Tr["Switched on"] or Tr["Switched off"])
+            local body = addon and (on and Tr["Its companion addon is enabled."]
+                    or Tr["Its companion addon is disabled."])
+                or (on and Tr["This part of MedalUI is on. Its switch heads the page."]
+                    or Tr["This part of MedalUI is off. Its switch heads the page."])
+            UI.Tip(self, title, body)
+        end)
+        r.dotHit:SetScript("OnLeave", GameTooltip_Hide)
+        -- a click on the dot is a click on the row
+        r.dotHit:SetScript("OnMouseUp", function(_, button)
+            if button == "RightButton" and ns.Dashboard then return ns.Dashboard.PageMenu(r, r.path) end
+            Select(r.path)
+        end)
     end
     r:SetScript("OnEnter", function(self)
         if self.lit:IsShown() then return end
@@ -2259,6 +2281,7 @@ local function Sidebar()
             dot:SetParent(h)
             dot:ClearAllPoints()
             dot:SetPoint("RIGHT", -14, 0)
+            h.rows[1].dotHit:SetParent(h)
         end
         table.insert(side.heads, h)
     end

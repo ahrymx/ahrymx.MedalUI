@@ -7898,6 +7898,24 @@ if barPass then
         end
         ns.OpenOptions("windows#bags")
         sidebar("bags")
+        -- (2026-12-12, the user's) each dot's tooltip says what it means:
+        -- one on, one off, as each shows
+        do
+            local said, tip, last = {}, ns.Tip, nil
+            ns.Tip = function(_, _, spec) last = spec end
+            for _, h in ipairs(win.tree.heads) do
+                for _, r in ipairs(h.rows) do
+                    if r.dotHit and said[r.dot.on] == nil then
+                        last = nil
+                        r.dotHit.scripts.OnEnter(r.dotHit)
+                        said[r.dot.on] = (r.text.text or "?") .. ": " .. tostring(last and last.title)
+                            .. " / " .. tostring(last and last[1] and last[1][2])
+                    end
+                end
+            end
+            ns.Tip = tip
+            print("options.sidebar dot tips", "on=" .. tostring(said[true]), "off=" .. tostring(said[false]))
+        end
         -- the ledger: each heading's scope under its name, the hair above all
         -- but the first, the open category's rail down its pages
         do

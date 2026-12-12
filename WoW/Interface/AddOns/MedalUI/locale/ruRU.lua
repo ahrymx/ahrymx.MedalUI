@@ -2966,7 +2966,6 @@ L["The game's Cooldown Manager, where the client has one."] = "Менеджер 
 L["The game's Click Casting, where the client has it."] = "Применение по щелчку игры, если оно есть в клиенте."
 L["Every tooltip in MedalUI's ornament: items, spells, units, auras, quests, mail and world objects."] =
     "Все подсказки в оформлении MedalUI: предметы, заклинания, существа, эффекты, задания, почта и объекты мира."
-L["Reskin"] = "Оформление"
 L["Reskin tooltips"] = "Оформлять подсказки"
 L["Draws every tooltip as a MedalUI panel. Untick it to keep the game's tooltips, or to use a tooltip addon."] =
     "Рисует каждую подсказку панелью MedalUI. Снимите флажок, чтобы оставить подсказки игры или использовать "
@@ -4160,3 +4159,11 @@ L["Standing on the screen's bottom edge, its tiers rising from it. The top is le
 L["Hanging from the screen's top edge."] = "Свисает с верхнего края экрана."
 L["The edge of the screen the overhead stands on. Its position below is measured from that edge."] =
     "Край экрана, на котором стоит верхняя консоль. Её положение ниже отсчитывается от этого края."
+L["Addon enabled"] = "Аддон включён"
+L["Addon disabled"] = "Аддон отключён"
+L["Switched on"] = "Включено"
+L["Switched off"] = "Выключено"
+L["Its companion addon is enabled."] = "Его сопутствующий аддон включён."
+L["Its companion addon is disabled."] = "Его сопутствующий аддон отключён."
+L["This part of MedalUI is on. Its switch heads the page."] = "Эта часть MedalUI включена. Её переключатель — вверху страницы."
+L["This part of MedalUI is off. Its switch heads the page."] = "Эта часть MedalUI выключена. Её переключатель — вверху страницы."

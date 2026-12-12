@@ -276,7 +276,7 @@ local MODULES = {
     cdm = { "side-timeless", Tr["The game's Cooldown Manager, its spells as medallions."] },
     cc = { "mouse", Tr["The game's Click Casting, each binding with its keycaps."] },
     npc = { "social", Tr["Gossip, quests, vendors, trainers, flights and mail."] },
-    tooltips = { "help", Tr["Tooltips reskinned, with a live sample of each kind."], addon = true },
+    tooltips = { "help", Tr["Tooltips reskinned, with a live sample of each kind."] },
     radial = { "radial", Tr["Hold a key, sweep, release: radial menus of spells, items and markers."], addon = true },
 }
 -- (translated: a translation of an intro begins with them as translated)
@@ -2457,11 +2457,12 @@ function ns.OptionPages()
             id = "tooltips", name = Tr["Tooltips"],
             intro = Tr["Every tooltip in MedalUI's ornament: items, spells, units, auras, quests, mail and world "
                 .. "objects."],
+            -- (2026-12-12, the user's) the reskin is the page's switch: built
+            -- in since mdlui_Tooltips merged, no longer an addon page
+            master = Check("tooltips", Tr["Reskin tooltips"],
+                Tr["Draws every tooltip as a MedalUI panel. Untick it to keep the game's tooltips, or to use "
+                .. "a tooltip addon."], true),
             groups = {
-                Group(Tr["Reskin"],
-                    Check("tooltips", Tr["Reskin tooltips"],
-                        Tr["Draws every tooltip as a MedalUI panel. Untick it to keep the game's tooltips, or to use "
-                        .. "a tooltip addon."], true)),
                 Group(Tr["Styles"],
                     Button(Tr["Open tooltip styles"], function()
                         if SlashCmdList and SlashCmdList.MDLUI_TOOLTIPS then
