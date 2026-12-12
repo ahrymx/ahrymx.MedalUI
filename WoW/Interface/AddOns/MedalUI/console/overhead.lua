@@ -455,10 +455,18 @@ local function CreateCell(unit, kind, chip)
         ns.TipKeys({ DragKey() })
         GameTooltip:Show()
     end
+    -- (2026-12-12) the redraw sets the unit again but never re-anchors:
+    -- the game's UnitFrame_UpdateTooltip calls GameTooltip_SetDefaultAnchor
+    -- each tick, which from here (tainted, the tooltip owned by a secure
+    -- cell) was refused, "anchor family connection". The tooltip stays where
+    -- the entry placed it.
     local function Redraw(self)
-        if UnitFrame_UpdateTooltip then UnitFrame_UpdateTooltip(self) end
+        if GameTooltip:GetOwner() ~= self or not GameTooltip:SetUnit(self.unit, self.hideStatusOnTooltip) then
+            self.UpdateTooltip = nil
+            return
+        end
         Keys(self)
-        if self.UpdateTooltip then self.UpdateTooltip = Redraw end
+        self.UpdateTooltip = Redraw
     end
     b:SetScript("OnEnter", function(self)
         if self.stub and not UnitExists(self.unit) then
