@@ -6908,7 +6908,11 @@ if barPass then
             ;(function()
                 local fr
                 for _, r in ipairs(lc.rows) do if r.row.id == "waterShield" then fr = r end end
-                local function g() return tostring(fr.mute.glyph.texture):match("[^\\]+$") end
+                local function g()
+                    local w = fr.mute.well.color
+                    return tostring(fr.mute.glyph.texture):match("[^\\]+$")
+                        .. string.format("(well %.2f,%.2f,%.2f)", w[1], w[2], w[3])
+                end
                 local before = g()
                 fr.mute.scripts.OnClick(fr.mute)
                 local after, muted, other = g(), ns.StackMuted("waterShield"), ns.StackMuted("maelstrom")
@@ -6917,6 +6921,19 @@ if barPass then
                     "muted=" .. tostring(muted), "maelstrom=" .. tostring(other), "again=" .. g() .. "/"
                     .. tostring(ns.StackMuted("waterShield")), "add row=" .. tostring(lc.rows[#lc.rows].mute ~= nil),
                     "head=" .. tostring(lc.muteHead ~= nil))
+                -- (2026-12-12) the column's head tells what it mutes
+                local tip = {}
+                local st, al = GameTooltip.SetText, GameTooltip.AddLine
+                GameTooltip.SetText = function(_, t) tip = { tostring(t) } end
+                GameTooltip.AddLine = function(_, t) tip[#tip + 1] = tostring(t) end
+                if lc.muteHit then lc.muteHit.scripts.OnEnter(lc.muteHit) end
+                print("options.cast ledger mute head", table.concat(tip, " / "))
+                if lc.muteHit then lc.muteHit.scripts.OnLeave(lc.muteHit) end
+                tip = {}
+                fr.mute.scripts.OnEnter(fr.mute)
+                print("options.cast ledger mute row tip", table.concat(tip, " / "))
+                fr.mute.scripts.OnLeave(fr.mute)
+                GameTooltip.SetText, GameTooltip.AddLine = st, al
             end)()
             lc.rows[1].cells[2].scripts.OnClick(lc.rows[1].cells[2])
             ns.AddStackOwn("Lightning Shield")
@@ -19540,8 +19557,9 @@ function UnboundPass()
             local all = table.concat(heard, ",")
             heard = {}
             -- (2026-12-11, the user's: "a mute tickbox beside its enable
-            -- tickbox") the buff on the row muted: none of its sounds; heard
-            -- again once unmuted; another buff's mute its own
+            -- tickbox") the buff on the row muted; heard again once unmuted;
+            -- another buff's mute its own. (2026-12-12, the user's) the
+            -- run-out sound alone: gained and full still heard
             ;(function()
                 local id = t.entry and t.entry.id
                 ns.SetStackMuted(id, true)
@@ -19549,7 +19567,7 @@ function UnboundPass()
                 local muted = table.concat(heard, ",")
                 heard = {}
                 ns.SetStackMuted(id, false)
-                to(5); to(10)
+                to(5); to(10); to(0)
                 local back = table.concat(heard, ",")
                 heard = {}
                 ns.SetStackMuted(id, true)

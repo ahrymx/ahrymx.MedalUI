@@ -1007,6 +1007,14 @@ function UI.Ledger(parent, spec, width)
         f.muteHead:SetSize(12, 12)
         f.muteHead:SetPoint("CENTER", f, "TOPLEFT", width - muteW / 2, top - 6)
         f.muteHead:SetVertexColor(C.goldDark[1], C.goldDark[2], C.goldDark[3])
+        -- (2026-12-12, the user's) the column's head says what it mutes
+        if spec.mute.head then
+            f.muteHit = CreateFrame("Frame", nil, f)
+            f.muteHit:SetSize(muteW, 16)
+            f.muteHit:SetPoint("CENTER", f.muteHead, "CENTER")
+            f.muteHit:EnableMouse(true)
+            Tipped(f.muteHit, spec.mute.title or Tr["Sounds"], spec.mute.head)
+        end
     end
     top = top - 16
     local hair = Fill(f, "BORDER", C.lineStrong)
@@ -1106,6 +1114,7 @@ function UI.Ledger(parent, spec, width)
             local well = Fill(m, "BACKGROUND", C.well, 2)
             well:SetPoint("TOPLEFT", box, "TOPLEFT", 1, -1)
             well:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -1, 1)
+            m.box, m.well = box, well
             m.glyph = m:CreateTexture(nil, "ARTWORK")
             m.glyph:SetSize(CHECK - 2, CHECK - 2)
             m.glyph:SetPoint("CENTER", box, "CENTER")
@@ -1113,14 +1122,18 @@ function UI.Ledger(parent, spec, width)
                 spec.mute.set(row.id, not spec.mute.on(row.id))
                 f:Refresh(f.enabled)
             end)
-            Tipped(m, row.label .. ": " .. Tr["Sounds"], spec.mute.tip)
+            Tipped(m, row.label .. ": " .. (spec.mute.title or Tr["Sounds"]), spec.mute.tip)
             function m:Refresh(enabled)
                 local muted = spec.mute.on(row.id) and true or false
                 self.muted = muted
                 self:SetEnabled(enabled and true or false)
                 self.glyph:SetTexture(ns.media .. "strips\\" .. (muted and "sound-off" or "sound"))
-                local c = muted and C.dim or C.gold
+                -- (2026-12-12, the user's) off: the box red, its edge lit, the glyph light
+                local c = muted and C.text or C.gold
                 self.glyph:SetVertexColor(c[1], c[2], c[3])
+                local e, w = muted and C.redHover or C.lineStrong, muted and C.red or C.well
+                self.box:SetColorTexture(e[1], e[2], e[3], 1)
+                self.well:SetColorTexture(w[1], w[2], w[3], 1)
                 self:SetAlpha(enabled and 1 or 0.55)
             end
             fr.mute = m

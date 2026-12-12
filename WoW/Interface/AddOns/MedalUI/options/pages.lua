@@ -541,8 +541,11 @@ local function StackBuffs()
         mute = {
             on = function(id) return ns.StackMuted(id) end,
             set = function(id, muted) ns.SetStackMuted(id, muted) end,
-            tip = Tr["Its sounds on the row: gained, full and emptied. Click to mute them for this buff "
-                .. "alone; the others still play."] },
+            title = Tr["Run-out sound"],
+            tip = Tr["The sound of the sweep as this buff runs out. Click to mute it for this buff alone; "
+                .. "its gained and full sounds still play, and the other buffs' too."],
+            head = Tr["The sound of the sweep as a buff on the row runs out, buff by buff. Gained and full "
+                .. "sounds are not muted here."] },
         own = {
             most = function(id)
                 local e = ns.StackOwnOf and ns.StackOwnOf(id)

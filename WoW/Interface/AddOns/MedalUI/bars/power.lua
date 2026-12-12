@@ -1023,14 +1023,15 @@ function ns.BuildPower(tray)
     end
     strip.Idle = Idle
     -- (2026-12-11, the user's: "a mute tickbox beside its enable tickbox")
-    -- the buff on the row muted in the Buff stacks list
+    -- the buff on the row muted in the Buff stacks list; (2026-12-12, the
+    -- user's) its run-out sweep's sound alone, gained and full still heard
     local function Muted() return source == "aura" and a ~= nil and ns.StackMuted(a.id) end
     local function Sound(kind)
         if Idle() then
             Trace("sound " .. kind .. " held: out of combat and instances")
             return
         end
-        if Muted() then
+        if kind == "resourceEmpty" and Muted() then
             Trace("sound " .. kind .. " held: muted")
             return
         end
