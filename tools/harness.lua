@@ -10415,24 +10415,26 @@ if sidePass then
                 [2005] = { name = "Old Timer", spawns = { [12] = { { 76, 44.1 } } } }, -- a low zone's (49), near
                 [2006] = { name = "Deep Down", spawns = { [13] = { { 50, 50 } } } }, -- in a dungeon (50)
             }
+            -- (2026-12-12) a hand-in at the giver: since 85017945 the Guide skips
+            -- a quest QuestieDB knows only by name and giver (G.Bare)
             local quests = {
                 [201] = { questLevel = 24, objectives = { { { 1001 } } } },
                 [102] = { questLevel = 22, objectives = { { { 1002 } } } },
                 [202] = { questLevel = 25, finishedBy = { { 1003 } } },
                 [101] = { questLevel = 5 }, [203] = { questLevel = 22 },
-                [301] = { name = "Near Filler", questLevel = 22, startedBy = { { 2001 } } },
-                [302] = { name = "Big Reward", questLevel = 23, startedBy = { { 2002 } } },
-                [303] = { name = "Green Alone", questLevel = 15, startedBy = { { 2003 } } },
-                [304] = { name = "Green Opener", questLevel = 15, startedBy = { { 2003 } }, nextQuestInChain = 305 },
+                [301] = { name = "Near Filler", questLevel = 22, startedBy = { { 2001 } }, finishedBy = { { 2001 } } },
+                [302] = { name = "Big Reward", questLevel = 23, startedBy = { { 2002 } }, finishedBy = { { 2002 } } },
+                [303] = { name = "Green Alone", questLevel = 15, startedBy = { { 2003 } }, finishedBy = { { 2003 } } },
+                [304] = { name = "Green Opener", questLevel = 15, startedBy = { { 2003 } }, finishedBy = { { 2003 } }, nextQuestInChain = 305 },
                 [305] = { name = "Chain Payoff", questLevel = 24, preQuestSingle = { 304 } },
-                [306] = { name = "Locked", questLevel = 23, startedBy = { { 2003 } }, preQuestSingle = { 999 } },
-                [307] = { name = "Orcs Only", questLevel = 23, startedBy = { { 2003 } }, requiredRaces = 8589934770 },
-                [308] = { name = "Too High", questLevel = 27, startedBy = { { 2003 } } },
-                [309] = { name = "Out of Reach", questLevel = 23, startedBy = { { 2004 } } },
-                [310] = { name = "Shut Out", questLevel = 23, startedBy = { { 2003 } }, exclusiveTo = { 201 } },
-                [311] = { name = "Low Zone", questLevel = 23, startedBy = { { 2005 } } },
-                [312] = { name = "Low One", questLevel = 5, startedBy = { { 2005 } } },
-                [313] = { name = "Low Two", questLevel = 6, startedBy = { { 2005 } } },
+                [306] = { name = "Locked", questLevel = 23, startedBy = { { 2003 } }, finishedBy = { { 2003 } }, preQuestSingle = { 999 } },
+                [307] = { name = "Orcs Only", questLevel = 23, startedBy = { { 2003 } }, finishedBy = { { 2003 } }, requiredRaces = 8589934770 },
+                [308] = { name = "Too High", questLevel = 27, startedBy = { { 2003 } }, finishedBy = { { 2003 } } },
+                [309] = { name = "Out of Reach", questLevel = 23, startedBy = { { 2004 } }, finishedBy = { { 2004 } } },
+                [310] = { name = "Shut Out", questLevel = 23, startedBy = { { 2003 } }, finishedBy = { { 2003 } }, exclusiveTo = { 201 } },
+                [311] = { name = "Low Zone", questLevel = 23, startedBy = { { 2005 } }, finishedBy = { { 2005 } } },
+                [312] = { name = "Low One", questLevel = 5, startedBy = { { 2005 } }, finishedBy = { { 2005 } } },
+                [313] = { name = "Low Two", questLevel = 6, startedBy = { { 2005 } }, finishedBy = { { 2005 } } },
             }
             local xp = { [301] = { 22, 1000 }, [302] = { 23, 3000 }, [304] = { 15, 400 }, [305] = { 24, 2600 } }
             local ids = {}
@@ -11650,6 +11652,46 @@ if sidePass then
                 for _ = 1, 6 do R.Zoom(-1) end
                 print("zone route zoom", string.format("tile %.1f -> in %.1f -> walked off %.1f -> back %.1f "
                     .. "-> out %.1f (the whole zone %.1f)", w0, w1, held, back, tile.w, 256 * 190 / 1002))
+                -- (2026-12-12, the user's pick B2) the zoom bar: shown only as
+                -- the wheel turns, fading 2 s after (held while dragged);
+                -- dragged, the zone's part smooth, the minimap's in its
+                -- steps, and back to the fit
+                ;(function()
+                    local sl = R.Slider()
+                    local gt = GetTime
+                    local function bar(tag)
+                        R.frame.scripts.OnUpdate(R.frame, 0)
+                        sl.scripts.OnUpdate(sl, 0.3)
+                        print("zone route slider " .. tag, "goal=" .. sl.goal, "shown=" .. tostring(sl.shown ~= false),
+                            string.format("pos=%.2f", R.SliderPos()), string.format("tile=%.1f", tile.w),
+                            "closed=" .. tostring(R.Closed()), "mm=" .. tostring(R.MinimapZoom()))
+                    end
+                    local function later(s) local t = gt() + s GetTime = function() return t end end
+                    later(5)
+                    bar("5 s after the checks' last wheel")
+                    GetTime = gt
+                    R.Zoom(1)
+                    bar("the wheel turned")
+                    later(1.5)
+                    bar("1.5 s on")
+                    later(2.5)
+                    bar("2.5 s on")
+                    sl.dragging = true
+                    R.SliderTo(0.2)
+                    bar("dragged to 0.20, 2.5 s on")
+                    R.SliderTo(0.9)
+                    bar("dragged to 0.90")
+                    R.SliderTo(1)
+                    bar("dragged to the end")
+                    R.SliderTo(0.3)
+                    bar("dragged back to 0.30")
+                    R.SliderTo(0)
+                    sl.dragging = false
+                    bar("let go at the start")
+                    GetTime = gt
+                    R.frame.scripts.OnUpdate(R.frame, 0.3)     -- the zone's map whole again, the minimap home
+                    for _ = 1, 6 do R.Zoom(-1) end
+                end)()
                 -- (2026-12-01, the user's) close in: past the minimap's widest
                 -- scale, the minimap under the route, the zone's map fading
                 -- out over it at that very scale; its own steps in there;

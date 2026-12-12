@@ -351,6 +351,11 @@ local function Close(on)
         mmZoom = 0
         if hooks.Lend then hooks.Lend() end
         Minimap:SetZoom(mmZoom)
+    elseif blend >= 1 and hooks.Lend then
+        -- (2026-12-12) off again before the zone's map had begun to fade
+        -- (in and out within a frame: the zoom bar dragged): no fade back
+        -- to send the minimap home, so home now
+        hooks.Lend()
     end
 end
 R.Close = Close
@@ -938,11 +943,15 @@ end
 function R.StepRow() return row end
 
 -- every stop, leg, tile and the arrow, for the view as it is
+local SliderSync                -- the zoom bar (below), kept with the view
+local slider
+local SLIDER_LINGER = 2         -- seconds the zoom bar stays after the wheel's last turn
 local groups = {}               -- the badges drawn: stops close together share one
 function R.Groups() return groups end
 local function Paint()
     local v = View()
     RowPlace()
+    SliderSync()
     -- the minimap's own arrow to the waypoint gone while the marks are
     -- drawn over it (console/minimap.lua)
     if ns.RouteMinimapArrow then ns.RouteMinimapArrow(R.Marks() and v ~= nil and art ~= nil) end
@@ -1171,6 +1180,7 @@ end
 -- in view from anywhere in it; through the fit on the way
 function R.Zoom(delta)
     if not fit then return end
+    if slider then slider.till = GetTime() + SLIDER_LINGER end
     -- on the minimap: its own steps; out past its widest, the zone's map
     -- back at its scale
     if close then
@@ -1205,6 +1215,174 @@ function R.Zoom(delta)
     if math.abs(zoom - 1) < 0.01 then zoom = 1 end
     Paint()
 end
+
+-- ---------------------------------------------------------- the zoom bar
+-- (2026-12-12, the user's pick B2: art/strips/gen_zoom_slider_mockups.py) a
+-- bare bar along the map's top: its left part the zone's map, from the fit in to where the
+-- minimap takes over, its right part the minimap's steps, the gap between
+-- them the switch; gold up to a slim white knob. No words. Dragged or
+-- clicked, it zooms; the wheel on it zooms as on the map. (2026-12-12, the
+-- user's) it shows only as you wheel, and fades SLIDER_LINGER seconds after
+-- the last turn (held while dragged or under the pointer). Without the
+-- minimap to take over (CanClose), the zone's part is the whole bar.
+local SLIDER_INSET, SLIDER_TOP, SLIDER_H = 28, 12, 4
+local SLIDER_GAP, KNOB_W, KNOB_H = 3, 4, 14
+local SLIDER_SHARE = 0.4        -- the zone's part, of the bar, with the minimap's beside it
+local SLIDER_FADE = 0.2         -- seconds, in or out
+
+-- where the zone's map hands over (the wheel's rule, R.Zoom)
+local function ZoneTop()
+    local m = CanClose() and Match()
+    return m and math.min(m, ZOOM_MAX) or ZOOM_MAX
+end
+local function Share() return (CanClose() and Match()) and SLIDER_SHARE or 1 end
+
+-- the knob's place on the bar, 0 to 1, for the zoom as it stands
+local function SliderPos()
+    local share = Share()
+    if close then return share + (1 - share) * mmZoom / MM_MOST end
+    local top = ZoneTop()
+    if zoom <= 1 or top <= 1 then return 0 end
+    return share * math.min(1, math.log(zoom) / math.log(top))
+end
+R.SliderPos = SliderPos
+
+-- the zoom for a place on the bar: the zone's part smooth (as the wheel's
+-- scale grows), the minimap's in its steps
+function R.SliderTo(pos)
+    if not fit then return end
+    pos = math.max(0, math.min(1, pos))
+    local share = Share()
+    if share < 1 and pos > share then
+        local step = math.floor((pos - share) / (1 - share) * MM_MOST + 0.5)
+        if not close then
+            zoom = Match() or zoom
+            Close(true)
+        end
+        if mmZoom ~= step then
+            mmZoom = step
+            Minimap:SetZoom(mmZoom)
+        end
+    else
+        if close then
+            zoom = Match() or zoom
+            Close(false)
+        end
+        zoom = math.max(1, math.min(ZOOM_MAX, ZoneTop() ^ (pos / share)))
+        if math.abs(zoom - 1) < 0.01 then zoom = 1 end
+    end
+    Paint()
+end
+
+local function Bar(layer, sub, r, g, b, a)
+    local t = slider.bar:CreateTexture(nil, layer, nil, sub)
+    t:SetColorTexture(r, g, b, a)
+    return t
+end
+
+local function BuildSlider()
+    slider = CreateFrame("Frame", nil, frame)
+    slider:SetPoint("TOPLEFT", SLIDER_INSET - 6, -(SLIDER_TOP - KNOB_H / 2 - 2))
+    slider:SetPoint("TOPRIGHT", -(SLIDER_INSET - 6), -(SLIDER_TOP - KNOB_H / 2 - 2))
+    slider:SetHeight(KNOB_H + 4)
+    slider:SetFrameLevel(eta:GetFrameLevel() + 2)
+    slider:EnableMouse(true)
+    slider:EnableMouseWheel(true)
+    slider:SetAlpha(0)
+    slider:Hide()
+    slider.alpha, slider.goal = 0, 0
+    local bar = CreateFrame("Frame", nil, slider)
+    bar:SetPoint("LEFT", 6, 0)
+    bar:SetPoint("RIGHT", -6, 0)
+    bar:SetHeight(SLIDER_H)
+    slider.bar = bar
+    slider.zoneTrack = Bar("BACKGROUND", 0, 0, 0, 0, 0.55)
+    slider.mapTrack = Bar("BACKGROUND", 0, 0, 0, 0, 0.55)
+    slider.zoneFill = Bar("ARTWORK", 0, GOLD[1] * 0.85, GOLD[2] * 0.85, GOLD[3] * 0.85, 1)
+    slider.mapFill = Bar("ARTWORK", 0, GOLD[1], GOLD[2], GOLD[3], 1)
+    for _, t in ipairs({ slider.zoneTrack, slider.mapTrack, slider.zoneFill, slider.mapFill }) do
+        t:SetHeight(SLIDER_H)
+    end
+    slider.knobEdge = Bar("OVERLAY", 0, 0, 0, 0, 0.65)
+    slider.knobEdge:SetSize(KNOB_W + 2, KNOB_H + 2)
+    slider.knob = Bar("OVERLAY", 1, 1, 1, 1, 1)
+    slider.knob:SetSize(KNOB_W, KNOB_H)
+    slider.knob:SetPoint("CENTER", slider.knobEdge, "CENTER")
+    local function At()
+        local x = GetCursorPosition() / slider:GetEffectiveScale()
+        local left, w = bar:GetLeft(), bar:GetWidth()
+        if not (left and w and w > 0) then return end
+        return (x - left) / w
+    end
+    slider:SetScript("OnMouseDown", function(self, button)
+        if button ~= "LeftButton" then return end
+        self.dragging = true
+        local p = At()
+        if p then R.SliderTo(p) end
+    end)
+    slider:SetScript("OnMouseUp", function(self)
+        self.dragging = false
+        SliderSync()
+    end)
+    slider:SetScript("OnHide", function(self) self.dragging = false end)
+    slider:SetScript("OnMouseWheel", function(_, delta) R.Zoom(delta) end)
+    slider:SetScript("OnUpdate", function(self, elapsed)
+        if self.dragging then
+            local p = At()
+            if p and math.abs(p - (self.last or -1)) > 0.002 then
+                self.last = p
+                R.SliderTo(p)
+            end
+        end
+        -- the linger run out, the pointer gone: fading
+        local stay = self.dragging or (self.till or 0) > GetTime() or (self.alpha > 0 and self:IsMouseOver())
+        self.goal = stay and 1 or 0
+        if self.alpha ~= self.goal then
+            local step = elapsed / SLIDER_FADE
+            self.alpha = self.goal < self.alpha and math.max(self.goal, self.alpha - step)
+                or math.min(self.goal, self.alpha + step)
+            self:SetAlpha(self.alpha)
+        end
+        -- gone, never left shown at nothing (it would take the clicks)
+        if self.alpha == 0 and self.goal == 0 then self:Hide() end
+    end)
+end
+
+-- the bar laid for the zoom as it stands, shown while zoomed in past the fit
+function SliderSync()
+    if not slider then return end
+    local want = fit and art and (slider.dragging or (slider.till or 0) > GetTime()
+        or (slider:IsShown() and slider.alpha > 0 and slider:IsMouseOver())) and true or false
+    slider.goal = want and 1 or 0
+    if want and not slider:IsShown() then slider:Show() end
+    if not want and slider.alpha == 0 then slider:Hide() end
+    local w = slider.bar:GetWidth()
+    if not (w and w > 0) then return end
+    local share = Share()
+    local zoneEnd = share < 1 and share * w - SLIDER_GAP / 2 or w
+    local mapStart = share * w + SLIDER_GAP / 2
+    local kx = SliderPos() * w
+    local bar = slider.bar
+    local function lay(t, a, b)
+        if b - a < 0.5 then t:Hide() return end
+        t:ClearAllPoints()
+        t:SetPoint("LEFT", bar, "LEFT", a, 0)
+        t:SetWidth(b - a)
+        t:Show()
+    end
+    lay(slider.zoneTrack, 0, zoneEnd)
+    lay(slider.zoneFill, 0, math.min(kx, zoneEnd))
+    if share < 1 then
+        lay(slider.mapTrack, mapStart, w)
+        lay(slider.mapFill, mapStart, kx)
+    else
+        slider.mapTrack:Hide()
+        slider.mapFill:Hide()
+    end
+    slider.knobEdge:ClearAllPoints()
+    slider.knobEdge:SetPoint("CENTER", bar, "LEFT", kx, 0)
+end
+function R.Slider() return slider end
 
 -- ------------------------------------------------------------- the buttons
 local function Say(text)
@@ -1282,6 +1460,7 @@ function R.Build(well_, list_, hooks_)
     eta.text:SetShadowColor(0, 0, 0, 1)
     eta.text:SetShadowOffset(1, -1)
     eta:Hide()
+    BuildSlider()
     -- the wide map's step row (StepRow), over the list's head line:
     -- (2026-12-02, the user's) Unbound bar 1's plate, hung from the map's
     -- foot: its own textures laid as bars/free.lua lays bar 1's (the face
