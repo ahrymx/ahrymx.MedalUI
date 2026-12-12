@@ -77,6 +77,9 @@ function ns.PlaceUnbound(id)
         if k <= 0 then k = 1 end
         h:SetScale(k)
         h:ClearAllPoints()
+        -- (2026-12-12) the pieces standing on the screen's foot rise clear
+        -- of the overhead standing there, together, keeping their spacing
+        if at[2] == "BOTTOM" and ns.OverheadRoom then lift = lift + ns.OverheadRoom() end
         local x, y = at[3] + Number(id .. "X", 0), at[4] + lift + Number(id .. "Y", 0)
         h:SetPoint(at[1], UIParent, at[2], x / k, y / k)
         -- (2026-11-30, the user's: the box scaled, the frame did not) what

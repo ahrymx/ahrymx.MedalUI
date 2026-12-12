@@ -26,6 +26,21 @@ ns.levels = { bars = base + 2, art = base + 10, text = base + 12 }
 -- their own size: they undo the player's scale, and are set first, so the
 -- chat's SetScale hook (strips/chat.lua) measures them already undone.
 -- The console holds secure buttons, so it only moves out of combat.
+-- (2026-12-12, the user's) the overhead standing at the screen's foot
+-- (overheadEdge): the room it takes there and 20 over it (the user's, was 50), in design units,
+-- that the bottom consoles stand clear of. Its tallest (every tier), so a
+-- pet or a focus turning up never moves them; 0 while it hangs from the top
+-- or is off.
+local OVERHEAD_CLEAR = 20
+function ns.OverheadRoom()
+    local A = ns.overheadArt
+    if not (A and ns.db and ns.db.overhead ~= false and ns.db.overheadEdge ~= "top") then return 0 end
+    local k = tonumber(ns.db.overheadScale) or 1
+    if k <= 0 then k = 1 end
+    local y = math.max(0, tonumber(ns.db.overheadY) or 0)
+    return (2 * A.deck.unit + A.deck.tray) * k + y + OVERHEAD_CLEAR
+end
+
 local function Rescale()
     ns.OutOfCombat(function()
         local k = tonumber(ns.db.consoleScale) or 1
@@ -34,7 +49,7 @@ local function Rescale()
         console:SetScale(UIParent:GetHeight() / ns.layout.designHeight * k)
         console:ClearAllPoints()
         console:SetPoint("BOTTOM", UIParent, "BOTTOM", (tonumber(ns.db.consoleX) or 0) / k,
-            ns.art.bottomGap + (tonumber(ns.db.consoleY) or 0) / k)
+            math.max(ns.art.bottomGap, ns.OverheadRoom()) + (tonumber(ns.db.consoleY) or 0) / k)
     end)
 end
 ns.PlaceConsole = Rescale

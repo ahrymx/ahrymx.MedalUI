@@ -25,6 +25,21 @@ local MEDIA = ns.media .. "overhead\\"
 local KEY_TOP, KEY_FOOT = ns.Themed({ 0.341, 0.286, 0.165 }), ns.Themed({ 0.141, 0.114, 0.055 })
 local GOLD_B = ns.Themed({ 0.910, 0.788, 0.431 })   -- the percentage
 
+-- (2026-12-12, the user's) at the screen's foot (overheadEdge "bottom",
+-- the default) the overhead is its hanging self mirrored: each piece placed
+-- by its bottom where it was by its top, y counting up, the art turned
+-- over; the cells and icons keep their way up. Up() says which; Turn() turns a
+-- point over, Dy() the offset.
+local function Up() return not (ns.db and ns.db.overheadEdge == "top") end
+local function Turn(point)
+    if not Up() then return point end
+    if point:sub(1, 3) == "TOP" then return "BOTTOM" .. point:sub(4) end
+    if point:sub(1, 6) == "BOTTOM" then return "TOP" .. point:sub(7) end
+    return point
+end
+local function Dy(y) return Up() and y or -y end
+ns.OverheadUp = Up
+
 local function Muted(r, g, b)
     return r * ns.mute, g * ns.mute, b * ns.mute
 end
@@ -58,7 +73,7 @@ end
 
 local overhead = CreateFrame("Frame", "MedalUIOverhead", UIParent)
 overhead:SetFrameStrata("LOW")
-overhead:SetPoint("TOP", UIParent, "TOP", 0, 0)
+overhead:SetPoint(Turn("TOP"), UIParent, Turn("TOP"), 0, 0)
 -- A frame with one anchor and no size has no rectangle, and nothing anchored
 -- to it can be placed; Layout sizes it to what it holds.
 overhead:SetSize(1, 1)
@@ -83,8 +98,17 @@ local function Rescale()
         if k <= 0 then k = 1 end
         overhead:SetScale(UIParent:GetHeight() / dh * k)
         overhead:ClearAllPoints()
-        overhead:SetPoint("TOP", UIParent, "TOP", (tonumber(ns.db.overheadX) or 0) / k,
+        overhead:SetPoint(Turn("TOP"), UIParent, Turn("TOP"), (tonumber(ns.db.overheadX) or 0) / k,
             (tonumber(ns.db.overheadY) or 0) / k)
+        -- the cells' and icons' combat anchor, and the way its snippet places them
+        if ns.overheadUnitRow then
+            local row = ns.overheadUnitRow
+            row:ClearAllPoints()
+            row:SetPoint(Turn("TOP"), overhead, Turn("TOP"))
+            row:SetAttribute("pt", Turn("TOPLEFT"))
+            row:SetAttribute("rel", Turn("TOP"))
+            row:SetAttribute("sgn", Up() and 1 or -1)
+        end
     end)
 end
 ns.PlaceOverhead = Rescale
@@ -103,7 +127,9 @@ local function Piece(tex, name, mirrored)
     local p = PIECES[name]
     tex:SetTexture(MEDIA .. name)
     local u, v = p.w / p.tw, p.h / p.th
-    if mirrored then tex:SetTexCoord(u, 0, 0, v) else tex:SetTexCoord(0, u, 0, v) end
+    local top, foot = 0, v
+    if Up() then top, foot = v, 0 end
+    if mirrored then tex:SetTexCoord(u, 0, top, foot) else tex:SetTexCoord(0, u, top, foot) end
     tex:SetSize(p.w, p.h)
 end
 
@@ -126,15 +152,15 @@ local function DeckSlot(slot)
         Piece(self.right, name .. "-wing", true)
         Piece(self.mid, name .. "-mid", false)
         self.left:ClearAllPoints()
-        self.left:SetPoint("TOPLEFT", overhead, "TOP", -half + wing.dx, -(y + wing.dy))
+        self.left:SetPoint(Turn("TOPLEFT"), overhead, Turn("TOP"), -half + wing.dx, Dy(y + wing.dy))
         self.right:ClearAllPoints()
-        self.right:SetPoint("TOPRIGHT", overhead, "TOP", half - wing.dx, -(y + wing.dy))
+        self.right:SetPoint(Turn("TOPRIGHT"), overhead, Turn("TOP"), half - wing.dx, Dy(y + wing.dy))
         self.mid:ClearAllPoints()
         self.mid:SetPoint("TOPLEFT", self.left, "TOPRIGHT")
         self.mid:SetPoint("BOTTOMRIGHT", self.right, "BOTTOMLEFT")
         local h, c = A.deck[kind], A.channel
         self.channel:ClearAllPoints()
-        self.channel:SetPoint("TOPLEFT", overhead, "TOP", -(half - h - c), -(y + c))
+        self.channel:SetPoint(Turn("TOPLEFT"), overhead, Turn("TOP"), -(half - h - c), Dy(y + c))
         self.channel:SetSize(2 * (half - h - c), h - 2 * c)
         self.channel:Show()
         self.kind, self.id, self.y, self.half, self.shown = kind, id, y, half, true
@@ -488,10 +514,11 @@ end
 -- The header is the cells' anchor in combat: a restricted snippet may only
 -- anchor to a protected frame, and the overhead is not one (2026-11-02: the
 -- cells were anchored to it, refused, and vanished). It sits on the
--- overhead's top centre, where Layout anchors them.
+-- overhead's top centre (its foot's, standing: overheadEdge), where Layout
+-- anchors them.
 local unitRow = CreateFrame("Frame", nil, overhead, "SecureHandlerBaseTemplate")
 unitRow:SetSize(1, 1)
-unitRow:SetPoint("TOP", overhead, "TOP")
+unitRow:SetPoint(Turn("TOP"), overhead, Turn("TOP"))
 unitRow:SetAttribute("cell", A.cell.unit)
 unitRow:SetAttribute("gap", A.gap)
 -- floor<row>_<n1><n2>: the width row <row>'s cells fill with n1 cells
@@ -504,6 +531,10 @@ unitRow:SetAttribute("unitDeck", A.deck.unit)
 -- the cells on the rows, not detached (Layout keeps cell1.. and their
 -- row1.. to this count)
 unitRow:SetAttribute("cells", 3)
+-- how the snippet places them: Rescale sets these by the edge
+unitRow:SetAttribute("pt", Turn("TOPLEFT"))
+unitRow:SetAttribute("rel", Turn("TOP"))
+unitRow:SetAttribute("sgn", Up() and 1 or -1)
 ns.overheadUnitRow = unitRow
 -- Restricted code has no math library; everything is worked out before a
 -- cell is touched, and each keeps its point until the new one is set.
@@ -523,6 +554,7 @@ local UNIT_ROW = [=[
         end
     end
     local deck = owner:GetAttribute("unitDeck")
+    local pt, rel, sgn = owner:GetAttribute("pt"), owner:GetAttribute("rel"), owner:GetAttribute("sgn")
     -- the command row: under the unit decks with a cell shown, else in their place
     local icons = owner:GetAttribute("icons")
     if icons > 0 then
@@ -531,7 +563,7 @@ local UNIT_ROW = [=[
         if n2 > 0 then y = y + deck end
         for i = 1, icons do
             local b = owner:GetFrameRef("icon" .. i)
-            if b then b:SetPoint("TOPLEFT", owner, "TOP", owner:GetAttribute("iconX" .. i), -y) end
+            if b then b:SetPoint(pt, owner, rel, owner:GetAttribute("iconX" .. i), sgn * y) end
         end
     end
     local gap, y = owner:GetAttribute("gap"), owner:GetAttribute("top")
@@ -550,7 +582,7 @@ local UNIT_ROW = [=[
             local left = -(n * cw + (n - 1) * gap) / 2
             for i = 1, n do
                 cells[i]:SetWidth(cw)
-                cells[i]:SetPoint("TOPLEFT", owner, "TOP", left + (i - 1) * (cw + gap), -y)
+                cells[i]:SetPoint(pt, owner, rel, left + (i - 1) * (cw + gap), sgn * y)
             end
             y = y + deck
         end
@@ -890,12 +922,15 @@ local function DropCurrentCall(flyout)
     if drop and others > 0 then drop:Hide() end
 end
 
+-- (2026-12-12) standing at the screen's foot, they open upward again, as
+-- Blizzard's own: laid the same way, mirrored, their art left as drawn.
 local function FlyoutDown(flyout)
     local parent = flyout.parent
     if not (flyout:IsShown() and totems[parent]) then return end
     DropCurrentCall(flyout)
+    local up = Up()
     flyout:ClearAllPoints()
-    flyout:SetPoint("TOP", parent, "BOTTOM", 0, 0)
+    if up then flyout:SetPoint("BOTTOM", parent, "TOP", 0, 0) else flyout:SetPoint("TOP", parent, "BOTTOM", 0, 0) end
     local prev, used = nil, 0
     for _, b in ipairs(flyout.buttons or {}) do
         if b:IsShown() then
@@ -903,7 +938,13 @@ local function FlyoutDown(flyout)
             -- the empty slot's art (spellId 0, a piece of the totem bar) left whole
             if b.icon and b.spellId and b.spellId ~= 0 then b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
             b:ClearAllPoints()
-            if prev then b:SetPoint("TOP", prev, "BOTTOM", 0, -2) else b:SetPoint("TOP", flyout, "TOP", 0, -4) end
+            if up then
+                if prev then b:SetPoint("BOTTOM", prev, "TOP", 0, 2) else b:SetPoint("BOTTOM", flyout, "BOTTOM", 0, 4) end
+            elseif prev then
+                b:SetPoint("TOP", prev, "BOTTOM", 0, -2)
+            else
+                b:SetPoint("TOP", flyout, "TOP", 0, -4)
+            end
             prev = b
             used = used + (used > 0 and 2 or 4) + (b:GetHeight() or 0)
         end
@@ -912,14 +953,24 @@ local function FlyoutDown(flyout)
     local close = MultiCastFlyoutFrameCloseButton
     if close then
         close:ClearAllPoints()
-        close:SetPoint("BOTTOM", flyout, "BOTTOM", 0, 0)
-        if close.normalTexture then Flip(close.normalTexture) end
+        if up then
+            close:SetPoint("TOP", flyout, "TOP", 0, 0)
+        else
+            close:SetPoint("BOTTOM", flyout, "BOTTOM", 0, 0)
+            if close.normalTexture then Flip(close.normalTexture) end
+        end
     end
     -- (2026-12-07) as tall as the buttons shown, Blizzard's spacing (4 above
     -- the first, 2 between, 2 and the close arrow below): a call left out
     -- leaves no gap
     if used > 0 then flyout:SetHeight(used + 2 + (close and close:GetHeight() or 0)) end
-    if flyout.top and flyout.middle then
+    if flyout.top and flyout.middle and up then
+        flyout.top:ClearAllPoints()
+        flyout.top:SetPoint("TOP", flyout, "TOP", 0, -10)
+        flyout.middle:ClearAllPoints()
+        flyout.middle:SetPoint("BOTTOM", flyout, "BOTTOM", 0, 0)
+        flyout.middle:SetPoint("TOP", flyout.top, "BOTTOM", 0, 0)
+    elseif flyout.top and flyout.middle then
         flyout.top:ClearAllPoints()
         flyout.top:SetPoint("BOTTOM", flyout, "BOTTOM", 0, 10)
         Flip(flyout.top)
@@ -934,6 +985,10 @@ end
 local function ArrowDown(arrow, _, parent)
     if not (totems[parent] and arrow:IsShown()) then return end
     arrow:ClearAllPoints()
+    if Up() then
+        arrow:SetPoint("BOTTOM", parent, "TOP", 0, 0)
+        return
+    end
     arrow:SetPoint("TOP", parent, "BOTTOM", 0, 0)
     if arrow.normalTexture then Flip(arrow.normalTexture) end
 end
@@ -1784,7 +1839,7 @@ local function Layout()
                 for i, btn in ipairs(row) do
                     if breaks[i] then x = x + sep end
                     btn:ClearAllPoints()
-                    btn:SetPoint("TOPLEFT", overhead, "TOP", x, -(y + A.trayTop))
+                    btn:SetPoint(Turn("TOPLEFT"), overhead, Turn("TOP"), x, Dy(y + A.trayTop))
                     btn:Show()
                     unitRow:SetFrameRef("icon" .. i, btn)
                     unitRow:SetAttribute("iconX" .. i, x)
@@ -1797,7 +1852,7 @@ local function Layout()
                 for i, b in ipairs(d.cells) do
                     b:SetWidth(cw)
                     b:ClearAllPoints()
-                    b:SetPoint("TOPLEFT", overhead, "TOP", left + (i - 1) * (cw + A.gap), -(y + A.cellTop))
+                    b:SetPoint(Turn("TOPLEFT"), overhead, Turn("TOP"), left + (i - 1) * (cw + A.gap), Dy(y + A.cellTop))
                     b:Show()
                 end
             end
@@ -1905,7 +1960,8 @@ ns.On("PLAYER_LOGIN", AdoptCommandButtons)
 -- flyout's beside the button hovered, on the side its option says, since
 -- under the overhead they would cover the flyout opening below it
 ns.On("PLAYER_LOGIN", function()
-    ns.window.Mark(overhead, "down")
+    -- (2026-12-12) above it when it stands at the screen's foot
+    ns.window.Mark(overhead, function() return Up() and "up" or "down" end)
     if MultiCastFlyoutFrame then
         -- (2026-12-07) the calls' list: its tooltips on the left always, its
         -- right is the calls' totems
@@ -1931,6 +1987,24 @@ ns.On("PET_BAR_UPDATE", UpdateOverhead)
 ns.On("UPDATE_MULTI_CAST_ACTIONBAR", UpdateOverhead)
 
 ns.OnSetting("overhead", UpdateOverhead)
+-- the edge turned: placed again from it, and laid again (the art, its way up)
+-- (2026-12-12) and the bottom consoles, which stand clear of it at the foot
+-- (ns.OverheadRoom), placed again as its room changes
+local function Clear()
+    if ns.PlaceConsole then ns.PlaceConsole() end
+    for id in pairs(ns.UNBOUND_AT or {}) do
+        if ns.unboundHolders and ns.unboundHolders[id] then ns.PlaceUnbound(id) end
+    end
+    if ns.cooldownDisplay and ns.cooldownDisplay.Place then ns.cooldownDisplay.Place() end
+end
+ns.OnSetting("overheadEdge", function()
+    Rescale()
+    UpdateOverhead()
+    Clear()
+end)
+for _, key in ipairs({ "overhead", "overheadScale", "overheadY" }) do ns.OnSetting(key, Clear) end
+-- the overhead's art is loaded now: the console placed by its room
+Clear()
 ns.OnSetting("topPet", UpdateOverhead)
 ns.OnSetting("topFocus", UpdateOverhead)
 ns.OnSetting("topToT", UpdateOverhead)

@@ -2561,8 +2561,8 @@ L["Stance bar"] = "Панель стоек"
 L["Shapeshift forms, stealth, stances, and auras on the bottom tier."] =
     "Облики, незаметность, стойки и ауры на нижнем ярусе."
 L["Totem bar"] = "Панель тотемов"
-L["A shaman's totems on the bottom tier: each element's totem, and its choices opening below it."] =
-    "Тотемы шамана на нижнем ярусе: тотем каждой стихии и его варианты, раскрывающиеся под ним."
+L["A shaman's totems on the outer tier: each element's totem, and its choices opening from it."] =
+    "Тотемы шамана на внешнем ярусе: тотем каждой стихии и его выбор, раскрывающийся от него."
 L["Totem choices' tooltips"] = "Подсказки вариантов тотемов"
 L["Beside the totem hovered, on its right."] = "Рядом с тотемом под указателем, справа."
 L["Right"] = "Справа"
@@ -4154,3 +4154,9 @@ L["Everyone's rolls"] = "Броски всех"
 L["Opens the Loot tab's rolls on this item."] = "Открывает броски во вкладке «Добыча» на этом предмете."
 L["Everyone's rolls on what dropped, boss by boss. Click for the loot log."] = "Броски всех на выпавшее, по боссам. Щелчок — к журналу добычи."
 L["Everyone's rolls on what dropped, boss by boss. Click to show them here."] = "Броски всех на выпавшее, по боссам. Щелчок — показать их здесь."
+L["Screen edge"] = "Край экрана"
+L["Standing on the screen's bottom edge, its tiers rising from it. The top is left to enemy nameplates."] =
+    "Стоит на нижнем краю экрана, ярусы поднимаются от него. Верх остаётся для индикаторов врагов."
+L["Hanging from the screen's top edge."] = "Свисает с верхнего края экрана."
+L["The edge of the screen the overhead stands on. Its position below is measured from that edge."] =
+    "Край экрана, на котором стоит верхняя консоль. Её положение ниже отсчитывается от этого края."

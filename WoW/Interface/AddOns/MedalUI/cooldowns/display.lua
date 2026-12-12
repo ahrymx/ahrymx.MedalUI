@@ -899,7 +899,9 @@ end
 -- in the screen's).
 local function Base(key, k)
     local art = ns.art or {}
-    local top = (art.bottomGap or 0) + (art.height or 0) + GAP
+    -- (2026-12-12) over the console where it rose clear of the overhead
+    local foot = math.max(art.bottomGap or 0, ns.OverheadRoom and ns.OverheadRoom() or 0)
+    local top = foot + (art.height or 0) + GAP
     if key == "buffs" then return 0, top + (DEFAULT_SIZE.essential + GAP) / k end
     -- the tracked bars over the buffs: their first bar's foot
     if key == BARS then return 0, top + (DEFAULT_SIZE.essential + GAP + DEFAULT_SIZE.buffs + GAP) / k end

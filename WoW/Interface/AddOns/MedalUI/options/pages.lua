@@ -1757,14 +1757,25 @@ function ns.OptionPages()
                             Check("topStances", Tr["Stance bar"],
                                 Tr["Shapeshift forms, stealth, stances, and auras on the bottom tier."], true),
                             Check("topTotems", Tr["Totem bar"],
-                                Tr["A shaman's totems on the bottom tier: each element's totem, and its choices "
-                                .. "opening below it."], true),
+                                Tr["A shaman's totems on the outer tier: each element's totem, and its choices "
+                                .. "opening from it."], true),
                             Choice("overheadFlyoutTips", Tr["Totem choices' tooltips"], {
                                 { "right", Tr["Right"], Tr["Beside the totem hovered, on its right."] },
                                 { "left", Tr["Left"], Tr["Beside the totem hovered, on its left."] },
                             }, Tr["Where a tooltip stands for the totems opening below the bar. The rest of the "
                                 .. "overhead's stand under it, which would cover them."])),
-                    }), AllOn("position", Placed("overhead", Tr["Position"])), AllOn("visibility", {
+                    }), AllOn("position", (function()
+                        -- (2026-12-12, the user's) the edge it stands on, over its place
+                        local groups = Placed("overhead", Tr["Position"])
+                        table.insert(groups, 1, Group(Tr["Screen edge"],
+                            Choice("overheadEdge", Tr["Screen edge"], {
+                                { "bottom", Tr["Bottom"], Tr["Standing on the screen's bottom edge, its tiers "
+                                    .. "rising from it. The top is left to enemy nameplates."] },
+                                { "top", Tr["Top"], Tr["Hanging from the screen's top edge."] },
+                            }, Tr["The edge of the screen the overhead stands on. Its position below is "
+                                .. "measured from that edge."])))
+                        return groups
+                    end)()), AllOn("visibility", {
                         Group(Tr["Opacity"],
                             Opacity("overheadAlpha", Tr["Opacity"], Tr["How much of the overhead shows. It shows "
                                 .. "whenever it holds a frame or a bar."]),

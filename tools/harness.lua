@@ -401,6 +401,10 @@ if dispelPass or unboundPass then
             local a = { kind = kind }
             function a:SetDuration(d) self.duration = d end
             function a:SetOffset(x, y) self.offset = { x, y } end
+            -- (2026-12-12) an Alpha's (dead.lua, the rez's breath)
+            function a:SetFromAlpha(v) self.from = v end
+            function a:SetToAlpha(v) self.to = v end
+            function a:SetSmoothing(v) self.smoothing = v end
             self.anims[#self.anims + 1] = a
             return a
         end
@@ -24475,12 +24479,15 @@ if savedSimParty then
             if d.shown and d.kind ~= "tray" then
                 local h = A.deck[d.kind]
                 local inside, lo, hi, n = true, 1e9, -1e9, 0
+                -- (2026-12-12) standing at the screen's foot the decks are mirrored:
+                -- a deck's band counted from the overhead's foot
+                local y0 = ns.OverheadUp() and ovh.h - d.y - h or d.y
                 for _, b in pairs(ns.overheadUnits) do
                     if b.shown and b.deck == d.id then
                         local l, t, r, bt = rel(b)
                         n = n + 1
                         lo, hi = math.min(lo, l), math.max(hi, r)
-                        if l < -d.half + h or r > d.half - h or t < d.y or bt > d.y + h then inside = false end
+                        if l < -d.half + h or r > d.half - h or t < y0 or bt > y0 + h then inside = false end
                     end
                 end
                 local w
@@ -24524,9 +24531,10 @@ if savedSimParty then
         local inTray = tray ~= nil and decks[bottom] == tray
         if tray then
             local h = A.deck.tray
+            local y0 = ns.OverheadUp() and ovh.h - tray.y - h or tray.y
             for _, btn in ipairs(row) do
                 local l, t, r, bt = rel(btn)
-                if l < -tray.half + h or r > tray.half - h or t < tray.y or bt > tray.y + h then inTray = false end
+                if l < -tray.half + h or r > tray.half - h or t < y0 or bt > y0 + h then inTray = false end
             end
         end
         print(tag, "n=" .. #row, "stances=" .. tostring(ns.overheadRowStances),
@@ -24536,6 +24544,41 @@ if savedSimParty then
             "size=" .. tostring(row[1].w), "bare=" .. tostring(row[1].icon.coords and row[1].icon.coords[1]))
     end
     rowState("overhead.row")
+    -- (2026-12-12, the user's) the edge: standing at the foot by default,
+    -- mirrored (the widest deck at the foot, the art turned over, the combat
+    -- snippet placing by the foot, tips above); hanging from the top again
+    -- as asked, and back
+    do
+        local function edge(tag)
+            local p, at = ovh.points.BOTTOM, "BOTTOM"
+            if not p then p, at = ovh.points.TOP, "TOP" end
+            local row = ns.overheadUnitRow
+            local c = decks[1].left.coords or {}
+            print(tag, "anchor=" .. tostring(p and (at .. ">" .. tostring(p[2]) .. "(" .. tostring(p[4]) .. ")"))
+                .. " " .. tostring(p and p[1] == UIParent),
+                "art up=" .. tostring((c[3] or 0) > (c[4] or 0)),
+                "snippet=" .. tostring(row.attrs.pt) .. ">" .. tostring(row.attrs.rel) .. "*" .. tostring(row.attrs.sgn))
+            deckState(tag .. " decks")
+            cellState(tag .. " cells")
+            rowState(tag .. " row")
+            -- (2026-12-12, the user's) the console at least 20 over the
+            -- standing overhead's top tier, however many tiers show
+            -- (the passes pin the console's rectangle: read from its anchor,
+            -- in design units, both at scale 1 here)
+            local cp = ns.console.points.BOTTOM
+            local foot = cp and cp[4] * (tonumber(ns.db.consoleScale) or 1) or -1
+            local up = ovh.points.BOTTOM
+            local top = up and (up[4] + ovh.h * (tonumber(ns.db.overheadScale) or 1)) or nil
+            print(tag .. " console", string.format("room=%d consoleFoot=%d overheadTop=%s gap=%s",
+                ns.OverheadRoom(), math.floor(foot + 0.5), tostring(top),
+                top and tostring(math.floor(foot - top + 0.5)) or "hangs"))
+        end
+        edge("overhead.edge bottom")
+        ns.SetOption("overheadEdge", "top")
+        edge("overhead.edge top")
+        ns.SetOption("overheadEdge", "bottom")
+        edge("overhead.edge bottom again")
+    end
     -- each icon edged in gold outside, black inside, both behind the icon
     do
         local btn = ns.overheadRow[1]
@@ -24707,7 +24750,9 @@ if savedSimParty then
     GameTooltip:SetOwner(units.focus, "ANCHOR_NONE")
     GameTooltip:ClearAllPoints()
     GameTooltip:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -13, 64)
-    print("overhead.tip.again", "under=" .. tostring(GameTooltip.points.TOP ~= nil and GameTooltip.points.TOP[1] == ovh),
+    -- (2026-12-12) under it hanging, over it standing (overheadEdge)
+    local held = GameTooltip.points.TOP or GameTooltip.points.BOTTOM
+    print("overhead.tip.again", "under=" .. tostring(held ~= nil and held[1] == ovh),
         "corner=" .. tostring(GameTooltip.points.BOTTOMRIGHT ~= nil))
     mouseOver = false
     -- a detached cell: beside its own holder, towards the middle, not under the overhead
@@ -29118,6 +29163,38 @@ if args[2] == "unitrow" or args[3] == "unitrow" then
         end
         print("unitrow " .. tag, table.concat(out, " "), "decks=" .. table.concat(dk, ","),
             "overlap=" .. tostring(overlap), "fits=" .. tostring(fits), "fills=" .. tostring(fills))
+    end
+    -- (2026-12-12, the user's) standing at the screen's foot (the default):
+    -- the combat snippet places each cell by its foot, on its deck's band
+    -- counted from the overhead's foot; the rest of this pass hanging, as written
+    do
+        local function foot(tag)
+            local out = {}
+            for _, b in ipairs({ tot, pet }) do
+                if b.shown then
+                    local p = b.points.BOTTOMLEFT
+                    local want
+                    for _, d in ipairs(ns.overheadDecks) do
+                        if d.shown and d.id == b.deck then want = d.y + A.cellTop end
+                    end
+                    table.insert(out, string.format("%s=%s>%s,%s want %s", b.unit, p and "BOTTOMLEFT" or "-",
+                        p and tostring(p[2]) or "-", p and tostring(math.floor(p[4] + 0.5)) or "-", tostring(want)))
+                end
+            end
+            print("unitrow foot " .. tag, table.concat(out, " "))
+        end
+        ns.UpdateOverhead()
+        foot("pet alone")
+        inCombat = true
+        fireAll("PLAYER_REGEN_DISABLED")
+        exists.targettarget = true
+        harnessNextFrame()
+        foot("ToT in combat")
+        exists.targettarget = nil
+        harnessNextFrame()
+        inCombat = false
+        fireAll("PLAYER_REGEN_ENABLED")
+        ns.SetOption("overheadEdge", "top")
     end
     ns.UpdateOverhead()
     state("pet alone")

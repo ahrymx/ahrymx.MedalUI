@@ -71,6 +71,9 @@ local DEFAULTS = {
     -- units (a 1080-high screen), so a place survives a resolution change
     consoleScale = 1, consoleX = 0, consoleY = 0,
     overheadScale = 1, overheadX = 0, overheadY = 0,
+    -- (2026-12-12, the user's) the screen edge it stands on: "bottom", its
+    -- decks mirrored upward, the top left to enemy nameplates; or "top"
+    overheadEdge = "bottom",
     -- (2026-12-06) Blizzard's toasts: in the iron (window/toasts.lua), and their place
     toastSkin = true, toastsScale = 1, toastsX = 0, toastsY = 0,
     -- the minimap's corner (console/minimap.lua): its size and place, as
@@ -595,7 +598,7 @@ local PER_PROFILE = {}
 -- the overhead's: shared by every profile since 2026-11-15 (Migrate moves
 -- what a profile held)
 local OVERHEAD_KEYS = {
-    "overhead", "overheadScale", "overheadX", "overheadY", "overheadAlpha", "overheadFadeIn", "overheadFadeOut",
+    "overhead", "overheadScale", "overheadX", "overheadY", "overheadEdge", "overheadAlpha", "overheadFadeIn", "overheadFadeOut",
     "topPet", "topPetMood", "topFocus", "topToT", "topPetBar", "topStances", "topTotems", "overheadFlyoutTips",
     "detachPet", "detachFocus", "detachToT", "detachPetX", "detachPetY", "detachFocusX", "detachFocusY",
     "detachToTX", "detachToTY",
@@ -1095,6 +1098,16 @@ local function Migrate(fresh)
             db.global[old] = nil
         end
         db.groupKeys = true
+    end
+    -- (2026-12-12) the overhead's default edge became the bottom: an
+    -- install that moved it keeps it hanging from the top (its offset is
+    -- from there), once; an unmoved one takes the new default
+    if not db.overheadEdgeSet then
+        if db.global.overheadEdge == nil and ((tonumber(db.global.overheadY) or 0) ~= 0
+            or (tonumber(db.global.overheadX) or 0) ~= 0) then
+            db.global.overheadEdge = "top"
+        end
+        db.overheadEdgeSet = true
     end
     -- (2026-12-01) the minimap no longer moves: its key's keys let go, once
     -- (keybind.lua), and its switching's options gone from each profile

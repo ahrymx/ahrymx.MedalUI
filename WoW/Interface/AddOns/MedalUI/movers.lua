@@ -42,8 +42,9 @@ local CONSOLES = {
         id = "overhead", name = Tr["Overhead"],
         frame = function() return ns.overhead end,
         place = function() if ns.PlaceOverhead then ns.PlaceOverhead() end end,
-        -- the overhead hangs from the screen's top
-        minY = -REACH_Y, maxY = 200,
+        -- the overhead hangs from the screen's top, or stands on its foot
+        -- (overheadEdge): its offset from that edge either way
+        minY = -REACH_Y, maxY = REACH_Y,
         shown = function() return ns.db.overhead ~= false end,
     },
     {
