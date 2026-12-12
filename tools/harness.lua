@@ -24529,16 +24529,25 @@ if savedSimParty then
             if d.shown and d.kind == "tray" then tray = d end
         end
         local inTray = tray ~= nil and decks[bottom] == tray
+        -- (2026-12-12, pick B) the bar's tier stands over the pet while it
+        -- holds the pet's bar: centred on the tier, the tier on the pet
+        local cx, over = tray and tray.cx or 0, "-"
         if tray then
             local h = A.deck.tray
             local y0 = ns.OverheadUp() and ovh.h - tray.y - h or tray.y
             for _, btn in ipairs(row) do
                 local l, t, r, bt = rel(btn)
-                if l < -tray.half + h or r > tray.half - h or t < y0 or bt > y0 + h then inTray = false end
+                if l < cx - tray.half + h or r > cx + tray.half - h or t < y0 or bt > y0 + h then inTray = false end
+            end
+            local pet = ns.overheadCells and ns.overheadCells[1]       -- { pet, focus, tot }
+            if pet and pet.shown then
+                local pl, _, pr = rel(pet)
+                over = tostring(math.abs((pl + pr) / 2 - cx) <= 1)
             end
         end
         print(tag, "n=" .. #row, "stances=" .. tostring(ns.overheadRowStances),
-            "centred=" .. tostring(round(first + last) == 0), "top=" .. round(top),
+            "centred=" .. tostring(round(first + last - 2 * cx) == 0), "at=" .. round(cx), "overPet=" .. over,
+            "top=" .. round(top),
             "tray=" .. (tray and (tray.y .. "+" .. A.deck.tray) or "none"), "inTray=" .. tostring(inTray),
             "gaps=" .. table.concat(g, ","),
             "size=" .. tostring(row[1].w), "bare=" .. tostring(row[1].icon.coords and row[1].icon.coords[1]))
@@ -29149,17 +29158,20 @@ if args[2] == "unitrow" or args[3] == "unitrow" then
         -- the pixel kept for an even total (2026-11-23: the target of
         -- target, turned up in combat, a bare cell on a widened deck)
         local fits, fills = true, true
-        for _, id in ipairs({ "upper", "pet" }) do
-            local lo, hi, any = math.huge, -math.huge, false
+        -- (2026-12-12, pick B) one unit deck
+        for _, id in ipairs({ "units" }) do
+            local lo, hi, any, count = math.huge, -math.huge, false, 0
             for _, c in ipairs(cells) do
                 if c[4] == id then
-                    any = true
+                    any, count = true, count + 1
                     lo, hi = math.min(lo, c[1]), math.max(hi, c[2])
                     if c[3] ~= top[id] then fits = false end
                 end
             end
             if any and not (floor[id] and hi - lo <= floor[id]) then fits = false end
-            if any and floor[id] and floor[id] - (hi - lo) > 2 then fills = false end
+            -- short by the rounding: under a pixel a cell, and one a cell
+            -- for an even total (three on a row since pick B)
+            if any and floor[id] and floor[id] - (hi - lo) > 2 * count then fills = false end
         end
         print("unitrow " .. tag, table.concat(out, " "), "decks=" .. table.concat(dk, ","),
             "overlap=" .. tostring(overlap), "fits=" .. tostring(fits), "fills=" .. tostring(fills))

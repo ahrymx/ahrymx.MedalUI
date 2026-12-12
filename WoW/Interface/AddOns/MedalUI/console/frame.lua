@@ -38,7 +38,8 @@ function ns.OverheadRoom()
     local k = tonumber(ns.db.overheadScale) or 1
     if k <= 0 then k = 1 end
     local y = math.max(0, tonumber(ns.db.overheadY) or 0)
-    return (2 * A.deck.unit + A.deck.tray) * k + y + OVERHEAD_CLEAR
+    -- (2026-12-12) one unit tier and one bar tier
+    return (A.deck.unit + A.deck.tray) * k + y + OVERHEAD_CLEAR
 end
 
 local function Rescale()

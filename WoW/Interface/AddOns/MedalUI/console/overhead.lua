@@ -1,11 +1,13 @@
--- The overhead console: decks hanging from the screen's top edge, in the
--- console's brown and gold (art/console/gen_overhead.py, variant C).
---   the upper deck: focus, target of target
---   the pet's deck: the pet
---   the tray:       the stance bar, the pet bar and the totem bar, one centred row of bare icons
--- (2026-11-23: the boss deck is gone, bosses are the boss frames' alone,
--- groups/enemies.lua; focus and target of target moved up off the pet's
--- deck onto one of their own over it.)
+-- The overhead console: decks at a screen edge (overheadEdge: standing on
+-- the foot by default, else hanging from the top), in the console's brown
+-- and gold (art/console/gen_overhead.py, variant C).
+--   the unit deck: focus, target of target, and the pet at its right end
+--   the tray:      the stance bar, the pet bar and the totem bar, one row of
+--                  bare icons; over the pet while it holds the pet's bar,
+--                  else centred
+-- (2026-12-12, the user's pick B, art/console/gen_overhead_row_mockups.py:
+-- the three tiers became these two; before, focus and target of target had
+-- a deck of their own over the pet's.)
 -- Each deck is an inverted trapezoid; a lower one is narrower than the floor
 -- above it, so the stack reads as an upside-down ziggurat. When a lower deck
 -- is too wide for that, the decks above grow, and their cells stretch to fill. Every unit is one
@@ -145,25 +147,27 @@ local function DeckSlot(slot)
     -- A.channel from its top, its floor and the floor's corners
     d.channel = plate:CreateTexture(nil, "OVERLAY", nil, slot)
     d.channel:SetColorTexture(0.051, 0.043, 0.027, 0.65)
-    function d:Place(kind, y, half, id)
+    -- cx: the deck's centre off the overhead's (the bar's tier over the pet)
+    function d:Place(kind, y, half, id, cx)
+        cx = cx or 0
         local name = kind .. "-" .. y
         local wing = PIECES[name .. "-wing"]
         Piece(self.left, name .. "-wing", false)
         Piece(self.right, name .. "-wing", true)
         Piece(self.mid, name .. "-mid", false)
         self.left:ClearAllPoints()
-        self.left:SetPoint(Turn("TOPLEFT"), overhead, Turn("TOP"), -half + wing.dx, Dy(y + wing.dy))
+        self.left:SetPoint(Turn("TOPLEFT"), overhead, Turn("TOP"), cx - half + wing.dx, Dy(y + wing.dy))
         self.right:ClearAllPoints()
-        self.right:SetPoint(Turn("TOPRIGHT"), overhead, Turn("TOP"), half - wing.dx, Dy(y + wing.dy))
+        self.right:SetPoint(Turn("TOPRIGHT"), overhead, Turn("TOP"), cx + half - wing.dx, Dy(y + wing.dy))
         self.mid:ClearAllPoints()
         self.mid:SetPoint("TOPLEFT", self.left, "TOPRIGHT")
         self.mid:SetPoint("BOTTOMRIGHT", self.right, "BOTTOMLEFT")
         local h, c = A.deck[kind], A.channel
         self.channel:ClearAllPoints()
-        self.channel:SetPoint(Turn("TOPLEFT"), overhead, Turn("TOP"), -(half - h - c), Dy(y + c))
+        self.channel:SetPoint(Turn("TOPLEFT"), overhead, Turn("TOP"), cx - (half - h - c), Dy(y + c))
         self.channel:SetSize(2 * (half - h - c), h - 2 * c)
         self.channel:Show()
-        self.kind, self.id, self.y, self.half, self.shown = kind, id, y, half, true
+        self.kind, self.id, self.y, self.half, self.cx, self.shown = kind, id, y, half, cx, true
         self.left:Show(); self.right:Show(); self.mid:Show()
     end
     function d:Clear()
@@ -503,7 +507,9 @@ local totUnit = CreateCell("targettarget", "unit", "targettarget")
 local unitCells = { petUnit, focusUnit, totUnit }
 ns.overheadCells = unitCells        -- the editor's Overhead and Undocked Overhead frames (editor.lua)
 local ROW = { [petUnit] = 2, [focusUnit] = 1, [totUnit] = 1 }
-for b, r in pairs(ROW) do b.deck = r == 1 and "upper" or "pet" end
+-- (2026-12-12, the user's pick B) one unit tier: focus and target of target,
+-- the pet at its right end; ROW says only which is the pet (2)
+for b in pairs(ROW) do b.deck = "units" end
 -- each cell's switch on the Overhead page, and its name in the detach
 -- settings (console/overhead.lua's detached cells)
 for i, b in ipairs(unitCells) do
@@ -521,8 +527,8 @@ unitRow:SetSize(1, 1)
 unitRow:SetPoint(Turn("TOP"), overhead, Turn("TOP"))
 unitRow:SetAttribute("cell", A.cell.unit)
 unitRow:SetAttribute("gap", A.gap)
--- floor<row>_<n1><n2>: the width row <row>'s cells fill with n1 cells
--- shown on the upper row and n2 on the pet's (Layout's, the plates the
+-- floor_<n1><n2>: the width the row's cells fill with n1 others and n2 pets
+-- shown, trayX_<n1><n2> the bar's centre then (Layout's, the plates the
 -- combat ones draw: 0 until then, a cell each)
 unitRow:SetAttribute("top", A.cellTop)
 unitRow:SetAttribute("trayBase", A.trayTop)
@@ -540,51 +546,52 @@ ns.overheadUnitRow = unitRow
 -- cell is touched, and each keeps its point until the new one is set.
 local UNIT_ROW = [=[
     if not PlayerInCombat() then return end
-    local upper, pet, n1, n2 = newtable(), newtable(), 0, 0
+    -- one row: the others in order, the pet at the right end
+    local cells, pet, n1 = newtable(), nil, 0
     for i = 1, owner:GetAttribute("cells") do
         local c = owner:GetFrameRef("cell" .. i)
         if c and c:IsShown() then
             if owner:GetAttribute("row" .. i) == 2 then
-                n2 = n2 + 1
-                pet[n2] = c
+                pet = c
             else
                 n1 = n1 + 1
-                upper[n1] = c
+                cells[n1] = c
             end
         end
     end
+    local n2 = 0
+    if pet then
+        n2 = 1
+        cells[n1 + 1] = pet
+    end
+    local n, key = n1 + n2, n1 .. n2
     local deck = owner:GetAttribute("unitDeck")
     local pt, rel, sgn = owner:GetAttribute("pt"), owner:GetAttribute("rel"), owner:GetAttribute("sgn")
-    -- the command row: under the unit decks with a cell shown, else in their place
+    -- the bar's tier: over the unit tier with a cell shown, else in its place;
+    -- over the pet when it holds the pet's bar (trayX, Layout's for each count)
     local icons = owner:GetAttribute("icons")
     if icons > 0 then
         local y = owner:GetAttribute("trayBase")
-        if n1 > 0 then y = y + deck end
-        if n2 > 0 then y = y + deck end
+        if n > 0 then y = y + deck end
+        local tx = owner:GetAttribute("trayX_" .. key) or 0
         for i = 1, icons do
             local b = owner:GetFrameRef("icon" .. i)
-            if b then b:SetPoint(pt, owner, rel, owner:GetAttribute("iconX" .. i), sgn * y) end
+            if b then b:SetPoint(pt, owner, rel, tx + owner:GetAttribute("iconX" .. i), sgn * y) end
         end
     end
-    local gap, y = owner:GetAttribute("gap"), owner:GetAttribute("top")
-    for r = 1, 2 do
-        local cells, n = upper, n1
-        if r == 2 then cells, n = pet, n2 end
-        if n > 0 then
-            -- floor: the width of the deck drawn for it with these rows
-            -- shown, less its sides, the cells filling it (CombatStack's)
-            local cw, floor = owner:GetAttribute("cell"), owner:GetAttribute("floor" .. r .. "_" .. n1 .. n2) or 0
-            if floor > 0 then
-                cw = (floor - (n - 1) * gap) / n
-                cw = cw - cw % 1
-            end
-            if (n * cw + (n - 1) * gap) % 2 == 1 then cw = cw - 1 end
-            local left = -(n * cw + (n - 1) * gap) / 2
-            for i = 1, n do
-                cells[i]:SetWidth(cw)
-                cells[i]:SetPoint(pt, owner, rel, left + (i - 1) * (cw + gap), sgn * y)
-            end
-            y = y + deck
+    if n > 0 then
+        -- floor: the unit tier drawn for these cells, less its sides, the cells filling it
+        local gap, y = owner:GetAttribute("gap"), owner:GetAttribute("top")
+        local cw, floor = owner:GetAttribute("cell"), owner:GetAttribute("floor_" .. key) or 0
+        if floor > 0 then
+            cw = (floor - (n - 1) * gap) / n
+            cw = cw - cw % 1
+        end
+        if (n * cw + (n - 1) * gap) % 2 == 1 then cw = cw - 1 end
+        local left = -(n * cw + (n - 1) * gap) / 2
+        for i = 1, n do
+            cells[i]:SetWidth(cw)
+            cells[i]:SetPoint(pt, owner, rel, left + (i - 1) * (cw + gap), sgn * y)
         end
     end
 ]=]
@@ -939,7 +946,11 @@ local function FlyoutDown(flyout)
             if b.icon and b.spellId and b.spellId ~= 0 then b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
             b:ClearAllPoints()
             if up then
-                if prev then b:SetPoint("BOTTOM", prev, "TOP", 0, 2) else b:SetPoint("BOTTOM", flyout, "BOTTOM", 0, 4) end
+                if prev then
+                    b:SetPoint("BOTTOM", prev, "TOP", 0, 2)
+                else
+                    b:SetPoint("BOTTOM", flyout, "BOTTOM", 0, 4)
+                end
             elseif prev then
                 b:SetPoint("TOP", prev, "BOTTOM", 0, -2)
             else
@@ -1185,50 +1196,65 @@ local function CommandRow(petAway)
     return row, #stances, breaks, pets
 end
 
--- The decks the last layout drew, by id (upper, pet, tray): their widths
+-- The decks the last layout drew, by id (units, tray): their widths
 -- (nil, not drawn).
 local drawn = {}
 
-local function Widen(stack)
-    for i = #stack - 1, 1, -1 do
-        stack[i].w = math.max(stack[i].w, stack[i + 1].w + 2 * A.deck[stack[i].kind] + 2 * A.ledge)
+-- (2026-12-12, the user's pick B) one unit tier and one bar tier. The pet's
+-- cell is the row's right end; the bar's tier stands over it while it holds
+-- the pet's bar, else centred (stances, totems). The unit tier grows to keep
+-- a ledge each side of the bar's (the overhead's growth rule).
+-- The centre of the last of n cells on a unit tier w wide.
+local function LastX(n, w)
+    local cw = CellWidth("unit", n, w)
+    local left = -(n * cw + (n - 1) * A.gap) / 2
+    return left + (n - 1) * (cw + A.gap) + cw / 2
+end
+-- The unit tier's width and the bar's centre for n1 others and n2 (0/1)
+-- pets shown, the bar trayW wide (nil: none), over the pet or not.
+local function Fit(n1, n2, trayW, overPet)
+    local n = n1 + n2
+    local uw = n > 0 and DeckWidth("unit", n) or nil
+    local tx = 0
+    if trayW and uw then
+        -- a wider tier moves the pet's cell out again: until it settles
+        for _ = 1, 12 do
+            if overPet and n2 > 0 then tx = math.floor(LastX(n, uw) + 0.5) end
+            local need = 2 * (math.abs(tx) + trayW / 2) + 2 * A.deck.unit + 2 * A.ledge
+            need = need + need % 2
+            if need <= uw then break end
+            uw = need
+        end
     end
+    return uw, tx
 end
 
 -- In combat: the plates only, for the cells the watch shows now. The cells
--- and icons are secure, and unitRow has placed them; the tray keeps its
--- width, and a unit deck keeps the one it was drawn at, which is the floor
--- unitRow fits its row's cells to.
---
--- The stack in combat with n[1] cells shown on the upper row, n[2] on the
--- pet's. Layout works it out ahead for each count (unitRow's floors): a
--- deck not drawn before combat is one the deck under it widens, and its
--- cells must fill that (2026-11-23, the user's screenshot: the target of
--- target turned up in combat a bare cell on a deck widened over the pet's).
-local function CombatStack(n)
+-- and icons are secure, and unitRow has placed them; the bar's tier keeps
+-- its width, moving over the pet as Fit says, as unitRow moves its icons.
+local trayDrawn, overPetDrawn
+local function CombatStack(n1, n2)
     local stack = {}
-    for r, id in ipairs({ "upper", "pet" }) do
-        if n[r] > 0 then
-            table.insert(stack, { id = id, row = r, kind = "unit", w = drawn[id] or DeckWidth("unit", n[r]) })
-        end
-    end
-    if drawn.tray then table.insert(stack, { id = "tray", kind = "tray", w = drawn.tray }) end
-    Widen(stack)
+    local uw, tx = Fit(n1, n2, trayDrawn, overPetDrawn)
+    if uw then table.insert(stack, { id = "units", kind = "unit", w = uw, cx = 0 }) end
+    if trayDrawn then table.insert(stack, { id = "tray", kind = "tray", w = trayDrawn, cx = tx }) end
     return stack
 end
 
 local function CombatPlates()
     if not overhead:IsShown() then return end
-    local n = { 0, 0 }
+    local n1, n2 = 0, 0
     for _, b in ipairs(unitCells) do
-        if b:IsShown() and not ns.OverheadOff(b) then n[ROW[b]] = n[ROW[b]] + 1 end
+        if b:IsShown() and not ns.OverheadOff(b) then
+            if ROW[b] == 2 then n2 = 1 else n1 = n1 + 1 end
+        end
     end
-    local stack = CombatStack(n)
+    local stack = CombatStack(n1, n2)
     local y = 0
     for slot = 1, #decks do
         local d = stack[slot]
         if d then
-            decks[slot]:Place(d.kind, y, d.w / 2, d.id)
+            decks[slot]:Place(d.kind, y, d.w / 2, d.id, d.cx)
             y = y + A.deck[d.kind]
         else
             decks[slot]:Clear()
@@ -1508,7 +1534,7 @@ end
 local function ShowZone()
     zone:SetScale(overhead:GetScale())
     zone:ClearAllPoints()
-    zone:SetPoint("TOP", overhead, "TOP")
+    zone:SetPoint(Turn("TOP"), overhead, Turn("TOP"))
     zone:SetSize(zoneAt.w, zoneAt.h)
     zone:Show()
 end
@@ -1676,7 +1702,7 @@ function TintRow()
     end
     if tray then
         rowArea:ClearAllPoints()
-        rowArea:SetPoint("TOPLEFT", overhead, "TOP", -tray.half, -tray.y)
+        rowArea:SetPoint(Turn("TOPLEFT"), overhead, Turn("TOP"), (tray.cx or 0) - tray.half, Dy(tray.y))
         rowArea:SetSize(2 * tray.half, A.deck.tray)
         rowArea:Show()
     else
@@ -1771,12 +1797,15 @@ local function Layout()
     end
     laying = true
 
-    -- the cells by row: focus and target of target over the pet
-    local rows, attached = { {}, {} }, 0
+    -- (2026-12-12, the user's pick B) one row: focus and target of target,
+    -- the pet at its right end
+    local cells, pet, attached = {}, nil, 0
     for _, b in ipairs(unitCells) do
         local on = Present(b, b.switch)
         if not ns.OverheadOff(b) then
-            if on then table.insert(rows[ROW[b]], b) end
+            if on then
+                if ROW[b] == 2 then pet = b else table.insert(cells, b) end
+            end
             if ns.db[b.switch] ~= false then
                 attached = attached + 1
                 unitRow:SetFrameRef("cell" .. attached, b)
@@ -1784,34 +1813,23 @@ local function Layout()
             end
         end
     end
+    local n1 = #cells
+    if pet then table.insert(cells, pet) end
     unitRow:SetAttribute("cells", attached)
 
-    -- the command row first: it is the bottom deck, and decks grow from it
+    -- the bar: over the pet while it holds the pet's bar, else centred
     local petAway = ns.OverheadOff(petUnit) and ns.db.topPet ~= false
     local row, stances, breaks, pets = CommandRow(petAway)
     local rowW, sep = RowWidth(#row, breaks)
-
-    -- the decks, top down; bottom up, a deck grows when the one under it
-    -- would not be a ledge narrower than its floor
+    local trayW = #row > 0 and rowW + 2 * A.deck.tray + 2 * A.margin or nil
+    local overPet = not petAway and #pets > 0 and #row > 0
+    local uw, tx = Fit(n1, pet and 1 or 0, trayW, overPet)
     local stack = {}
-    for r, id in ipairs({ "upper", "pet" }) do
-        local cells = rows[r]
-        if #cells > 0 then
-            table.insert(stack, { id = id, row = r, kind = "unit", cells = cells, w = DeckWidth("unit", #cells) })
-        end
-    end
-    if #row > 0 then table.insert(stack, { id = "tray", kind = "tray", w = rowW + 2 * A.deck.tray + 2 * A.margin }) end
-    Widen(stack)
+    if uw then table.insert(stack, { id = "units", kind = "unit", cells = cells, w = uw, cx = 0 }) end
+    if trayW then table.insert(stack, { id = "tray", kind = "tray", w = trayW, cx = tx }) end
     -- the detached on their holders, the pet's bar in its dock; before an
     -- emptied overhead fades, so they do not fade with it
-    local unitW, unitH
-    for _, d in ipairs(stack) do
-        if d.kind == "unit" then
-            unitW = unitW or d.w
-            unitH = (unitH or 0) + A.deck.unit
-        end
-    end
-    ns.OverheadDetached(petAway and pets or nil, unitW, unitH)
+    ns.OverheadDetached(petAway and pets or nil, uw, uw and A.deck.unit or nil)
 
     -- emptied: the plate stays as it was while it fades out (console/fade.lua),
     -- then this runs again to clear it and hide
@@ -1832,14 +1850,14 @@ local function Layout()
     for slot = 1, #decks do
         local d = stack[slot]
         if d then
-            decks[slot]:Place(d.kind, y, d.w / 2, d.id)
+            decks[slot]:Place(d.kind, y, d.w / 2, d.id, d.cx)
             if d.kind == "tray" then
-                -- the icons inside the tray, centred
+                -- the icons inside the tray, centred on it
                 local x, step = -rowW / 2, A.icon + A.iconGap
                 for i, btn in ipairs(row) do
                     if breaks[i] then x = x + sep end
                     btn:ClearAllPoints()
-                    btn:SetPoint(Turn("TOPLEFT"), overhead, Turn("TOP"), x, Dy(y + A.trayTop))
+                    btn:SetPoint(Turn("TOPLEFT"), overhead, Turn("TOP"), d.cx + x, Dy(y + A.trayTop))
                     btn:Show()
                     unitRow:SetFrameRef("icon" .. i, btn)
                     unitRow:SetAttribute("iconX" .. i, x)
@@ -1857,22 +1875,21 @@ local function Layout()
                 end
             end
             y = y + A.deck[d.kind]
-            widest = math.max(widest, d.w)
+            widest = math.max(widest, d.w + 2 * math.abs(d.cx))
             drawn[d.id] = d.w
         else
             decks[slot]:Clear()
         end
     end
+    trayDrawn, overPetDrawn = drawn.tray, overPet
     unitRow:SetAttribute("icons", drawn.tray and #row or 0)
-    -- the floor each unit row's cells fill in combat, for every count of
-    -- cells shown on the two rows (unitRow): the plates CombatPlates draws
-    for n1 = 0, 2 do
-        for n2 = 0, 1 do
-            for _, d in ipairs(CombatStack({ n1, n2 })) do
-                if d.row then
-                    unitRow:SetAttribute("floor" .. d.row .. "_" .. n1 .. n2, d.w - 2 * A.deck.unit - 2 * A.margin)
-                end
-            end
+    -- the floor the row's cells fill in combat and the bar's centre, for
+    -- every count of cells shown (unitRow): the plates CombatPlates draws
+    for c1 = 0, 2 do
+        for c2 = 0, 1 do
+            local w, x = Fit(c1, c2, trayDrawn, overPet)
+            unitRow:SetAttribute("floor_" .. c1 .. c2, w and w - 2 * A.deck.unit - 2 * A.margin or 0)
+            unitRow:SetAttribute("trayX_" .. c1 .. c2, x)
         end
     end
 
