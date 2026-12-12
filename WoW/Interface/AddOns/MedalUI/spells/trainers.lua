@@ -3,9 +3,11 @@
 -- spellbook's Trainer tab and a profession's recipes still to learn. No
 -- list ships with MedalUI: the game's own trainers fill it.
 --
---   class   { name, rank, icon, level, cost, known } by "name|rank": every
---           trainer that is not a profession's (the class's, a weapon
---           master's), merged, never forgotten
+--   class   { name, rank, icon, level, cost, known, line } by "name|rank":
+--           every trainer that is not a profession's (the class's, a weapon
+--           master's), merged, never forgotten; line, the heading the
+--           trainer files it under (its tree: 2026-12-12, for the Trainer
+--           tab's sections), where it gives one
 --   trade   [profession] { ... skill, skillRank, item }: a profession trainer's,
 --           by the skill line each service belongs to; item, what it makes
 --           (2026-11-23), for its row's tooltip
@@ -58,6 +60,9 @@ local function Read()
                 else
                     list = nil
                 end
+            else
+                local line = GetTrainerServiceSkillLine and GetTrainerServiceSkillLine(i)
+                e.line = type(line) == "string" and line ~= "" and line or nil
             end
             if list then list[Key(name, rank)] = e end
         end

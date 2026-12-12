@@ -116,7 +116,8 @@ local SB = C_SpellBook
 -- its spells (each at its highest rank learned), and under a spell
 -- unfolded its ranks, highest first. The book's sections are its skill
 -- lines (General, then each specialisation) and the pet's last; the
--- trainer's are the skill lines a spell's name is in, Other last.
+-- trainer's are the skill lines: the one the trainer files a spell under,
+-- else the one a rank of it is in, Other last.
 local function Open(name)
     local t = MedalUICharDB and MedalUICharDB.bookOpen
     return type(t) == "table" and t[name] == true
@@ -201,11 +202,12 @@ end
 -- are on the book's; the trees share the row above.
 local OTHER_ICON = "Interface\\Icons\\INV_Misc_Book_09"
 local function Trained()
-    local lines, of = {}, {}
+    local lines, of, named = {}, {}, {}
     for l = 1, SB.GetNumSpellBookSkillLines() do
         local line = SB.GetSpellBookSkillLineInfo(l)
         if line and not line.shouldHide then
             lines[l] = { name = line.name, items = {}, role = Role(line, l), icon = line.iconID, glyph = l == 1 }
+            named[line.name] = lines[l]
             for slot = line.itemIndexOffset + 1, line.itemIndexOffset + line.numSpellBookItems do
                 local info = SB.GetSpellBookItemInfo(slot, BANK.Player)
                 if info and not of[info.name] then of[info.name] = l end
@@ -215,7 +217,11 @@ local function Trained()
     local other = { name = Tr["Other"], items = {}, icon = OTHER_ICON, glyph = true }
     for _, t in ipairs(ns.trainers.Class()) do
         local e = t.entry
-        local section = lines[of[e.name]] or other
+        -- (2026-12-12, the user's: a mage's 120 in Other) the tree the trainer
+        -- files it under first: a spell never learned has no rank in the
+        -- book to match; a list read before then has no line until the
+        -- trainer is visited again
+        local section = (e.line and named[e.line]) or lines[of[e.name]] or other
         table.insert(section.items, { trainer = e, now = t.now, info = { name = e.name, subName = e.rank or "",
             iconID = e.icon, actionID = e.name .. "|" .. (e.rank or "") } })
     end

@@ -30618,13 +30618,16 @@ if spellPass then
     -- now first, the filter put back as the box's tab had it
     tabs("book.no trainer")
     local services = {
-        { "Rockbiter Weapon", "used", 9, 1, "Rank 3", 0 }, { "Flame Shock", "available", 8, 10, "Rank 1", 800 },
-        { "Frost Shock", "unavailable", 7, 20, "Rank 1", 1500 }, { "Purge", "available", 6, 12, "", 900 },
-        { "Lightning Shield", "available", 5, 8, "", 100 }, { "Ghost Wolf", "used", 4, 10, "", 0 },
+        { "Rockbiter Weapon", "used", 9, 1, "Rank 3", 0 }, { "Flame Shock", "available", 8, 10, "Rank 1", 800, "Elemental" },
+        { "Frost Shock", "unavailable", 7, 20, "Rank 1", 1500, "Elemental" }, { "Purge", "available", 6, 12, "", 900 },
+        { "Lightning Shield", "available", 5, 8, "", 100, "Enhancement" }, { "Ghost Wolf", "used", 4, 10, "", 0 },
         { "Earth Shock", "unavailable", 3, 30, "Rank 3", 2000 }, { "Rockbiter Weapon", "available", 9, 12, "Rank 4", 600 },
         -- (2026-11-29) a General one: General and Other share the strip
         { "Attack", "unavailable", 2, 40, "Rank 2", 0 },
     }
+    -- (2026-12-12) the tree the trainer files a spell under (its 7th): Flame
+    -- Shock, Frost Shock and Lightning Shield have no rank in the book, so
+    -- only this puts them in a tree; Purge gives none and stays in Other
     -- as the game: an empty list at TRAINER_SHOW, the services with the
     -- TRAINER_UPDATE after; the filter Blizzard's window left, Available only
     local tfilter = { available = true, unavailable = false, used = false }
@@ -30637,6 +30640,7 @@ if spellPass then
     function GetNumTrainerServices() return #listed() end
     function GetTrainerServiceInfo(i) local v = listed()[i] if v then return v[1], v[2], v[3], v[4], v[5] end end
     function GetTrainerServiceCost(i) return listed()[i][6] end
+    function GetTrainerServiceSkillLine(i) return listed()[i][7] or "" end
     function GetTrainerServiceTypeFilter(t) return tfilter[t] end
     function SetTrainerServiceTypeFilter(t, on)
         if type(on) ~= "boolean" then error("Missing on/off parameter") end
@@ -30721,9 +30725,10 @@ if spellPass then
     end
     scrolled("book.trainer tall")
     local trH = tr.body.h
-    -- (one tab's spells now, Other's three: a body shorter than them)
+    -- (one tab's spells now, Elemental's three: a body shorter than them;
+    -- 2026-12-12: Other's three until the trainer's trees sorted them)
     for _, t in ipairs(tr.specs and tr.specs.cells or {}) do
-        if t.shown and t.section and t.section.name == "Other" then t.scripts.OnClick(t, "LeftButton") end
+        if t.shown and t.section and t.section.name == "Elemental" then t.scripts.OnClick(t, "LeftButton") end
     end
     -- (2026-11-27) a body that leaves the list's window 2 * 30 to scroll
     -- in: on the trainer's page one untitled window, its edges alone (2)
