@@ -185,10 +185,26 @@ local function Durability()
     local icon = slot and GetInventoryItemTexture and GetInventoryItemTexture("player", slot)
     return { id = "durability", icon = icon or DURABILITY_ICON, text = pct .. "%", share = 1.2,
         color = low < 0.2 and RED or low < 0.5 and AMBER or WHITE,
+        -- (2026-12-12, the user's) every worn item that wears, lowest first,
+        -- its percentage coloured as the cell's
         Tip = function(owner)
-            ns.Tip(owner, Outside, { title = DURABILITY or "Durability",
-                { "row", Tr["Lowest"], format("%d%%", pct) },
-                slot and { "item", icon, GetInventoryItemLink("player", slot) or "", format("%d%%", pct) } or false })
+            local worn = {}
+            for i = 1, 18 do
+                local cur, max = GetInventoryItemDurability(i)
+                if cur and max and max > 0 then worn[#worn + 1] = { slot = i, frac = cur / max } end
+            end
+            table.sort(worn, function(x, y)
+                if x.frac ~= y.frac then return x.frac < y.frac end
+                return x.slot < y.slot
+            end)
+            local spec = { title = DURABILITY or "Durability", { "row", Tr["Lowest"], format("%d%%", pct) } }
+            for _, w in ipairs(worn) do
+                local c = w.frac < 0.2 and RED or w.frac < 0.5 and AMBER or WHITE
+                spec[#spec + 1] = { "item", GetInventoryItemTexture and GetInventoryItemTexture("player", w.slot),
+                    GetInventoryItemLink("player", w.slot) or "",
+                    format("|cff%02x%02x%02x%d%%|r", c[1] * 255, c[2] * 255, c[3] * 255, math.floor(w.frac * 100)) }
+            end
+            ns.Tip(owner, Outside, spec)
         end }
 end
 

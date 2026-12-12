@@ -1963,7 +1963,12 @@ function GetContainerNumFreeSlots(bag)
     if free then return bag == 0 and math.min(free, 16) or math.max(0, free - 16) / 4, 0 end
     return bag == 0 and 4 or 8, 0
 end
-function GetInventoryItemDurability(i) if i == 5 then return 30, 100 end end
+function GetInventoryItemDurability(i)
+    if i == 5 then return 30, 100 end
+    -- (2026-12-12) two more that wear, above the chest: the cell's tooltip lists all
+    if i == 1 then return 45, 60 end
+    if i == 7 then return 72, 90 end
+end
 function GameTime_GetTime() return "11:39" end
 function UnitChannelInfo() end
 local catForm = false
