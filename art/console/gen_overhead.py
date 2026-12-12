@@ -302,8 +302,8 @@ def corner_svg():
 def mark(who, g, cx, cy, size):
     if who in LETTERS:
         # (2026-12-12) Cinzel at its heaviest, for letters this small
-        return (f'<text x="{cx}" y="{cy + size * 0.14:.2f}" text-anchor="middle" font-family="Cinzel" '
-                f'font-weight="900" font-size="{size * 0.37:.2f}" letter-spacing="-0.45" fill="url(#gold)" '
+        return (f'<text x="{cx}" y="{cy + size * 0.175:.2f}" text-anchor="middle" font-family="Cinzel" '
+                f'font-weight="900" font-size="{size * 0.47:.2f}" letter-spacing="-0.9" fill="url(#gold)" '
                 f'stroke="#1a1206" stroke-width="1.0" paint-order="stroke">{LETTERS[who]}</text>')
     return glyph(g, cx, cy, size - 4)
 
