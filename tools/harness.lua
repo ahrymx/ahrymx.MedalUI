@@ -7423,7 +7423,7 @@ if barPass then
         end
         local lit = "-"
         for _, b in ipairs(f.chips or {}) do
-            if b.shown ~= false and b.under.shown ~= false then lit = b.text.text end
+            if b.shown ~= false and b.gem.shown ~= false then lit = b.text.text end
         end
         print("options.chips", "shown=" .. table.concat(names, " "), "head=" .. f.head.h,
             "rail=" .. tostring(f.head.indexOn == true), "lit=" .. lit,
@@ -8488,7 +8488,9 @@ if barPass then
             do
                 local tb = s.trays[1].tiles[1]
                 local function face()
-                    return string.format("%.2f", tb.face.vertex[1]) .. "/glow " .. string.format("%.2f", tb.glow.vertex[4])
+                    -- (2026-12-13) no glow behind it: the tile's gold edge
+                    return string.format("%.2f", tb.face.vertex[1]) .. "/edge " .. tostring(tb.edge[1].shown ~= false)
+                        .. " glow=" .. tostring(tb.glow ~= nil)
                 end
                 local rest = face()
                 tb.scripts.OnEnter(tb)
@@ -14162,10 +14164,11 @@ if sidePass then
                 print("meter window foot", table.concat(keys, " "))
                 do
                     local d = band.byKey.damage
+                    -- (2026-12-13) the held mark a 1 px border round the key
                     local g = d.mark.glow
-                    print("meter window foot glow", "line=" .. tostring(d.mark.line), "glow shown=" .. tostring(g and g.shown)
-                        .. " " .. tostring(g and g.w) .. "x" .. tostring(g and g.h) .. " word=" .. math.ceil(d.label:GetStringWidth()),
-                        "healing's=" .. tostring(band.byKey.healing.mark.glow.shown))
+                    print("meter window foot border", "line=" .. tostring(d.mark.line), "pieces=" .. #g,
+                        "shown=" .. tostring(g[1].shown) .. "/" .. tostring(g[3].shown),
+                        "healing's=" .. tostring(band.byKey.healing.mark.glow[1].shown))
                 end
                 do
                     local at = {}
@@ -32230,22 +32233,22 @@ if talentPass then
                         tostring(b.slotUnder and b.slotUnder[1].shown)))
                 end
             end
-            -- (2026-11-29, the user's) a narrow slot (an icon's, 40 wide) keeps
-            -- its glow in from each side, not out over the corners; sized
-            -- again, the word's span comes back. (2026-12-06, the user's) the
-            -- underline a soft glow round the words: one texture, centred
+            -- (2026-12-13, the user's: "just border highlight") the held mark a
+            -- 1 px gold border round the slot: four lines, no texture, no glow
             ;(function()
                 local f = CreateFrame("Button")
                 f:SetSize(40, 28)
                 ns.reskin.Slot(f)
                 ns.reskin.Under(f, 16)
-                local g = f.slotUnder[1]
-                local narrow = g.w .. "x" .. g.h
-                f:SetWidth(200)
-                f.scripts.OnSizeChanged(f, 200, 28)
-                print("slot glow", "pieces=" .. #f.slotUnder, "narrow=" .. narrow, "wide=" .. g.w .. "x" .. g.h,
-                    "at=" .. tostring(g.points.CENTER and g.points.CENTER[1]), "tex=" .. tostring(g.texture),
-                    "blend=" .. tostring(g.blend or g.blendMode))
+                local g = f.slotUnder
+                local ws = {}
+                for _, t in ipairs(g) do table.insert(ws, tostring(t.w) .. "x" .. tostring(t.h)) end
+                ns.reskin.Held(f, true)
+                local on = g[1].shown
+                ns.reskin.Held(f, false)
+                print("slot border", "pieces=" .. #g, "sizes=" .. table.concat(ws, ","),
+                    "at=" .. tostring(g[1].points.TOPLEFT and g[1].points.TOPLEFT[1] == f),
+                    "tex=" .. tostring(g[1].texture), "held=" .. tostring(on), "let go=" .. tostring(g[1].shown))
             end)()
             print("talents.chrome engraved", "slots=" .. #(elemT.margin.buttons[1].slot or {}),
                 "recess=" .. tostring(elemT.margin.recess and #elemT.margin.recess) .. " (its gold edge: 4)",

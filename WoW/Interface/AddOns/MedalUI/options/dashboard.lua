@@ -30,7 +30,6 @@ local STRUCK = 40                       -- a tile's struck glyph
 -- a bit. Maybe a soft glow?") its face a warm brass at rest, a soft gold
 -- glow behind it; under the pointer the face gold, the glow brighter
 local WORN = { 0.82, 0.67, 0.38 }
-local GLOW_REST, GLOW_OVER = 0.22, 0.42
 local WELL_PAD, TRAY_GAP, HEAD_H = 8, 18, 24
 local HERO_H = 96
 local KOFI = "https://ko-fi.com/ahrymx"
@@ -464,12 +463,8 @@ local function Tile(parent, tileW)
         t:SetVertexColor(col[1], col[2], col[3], col[4])
         return t
     end
-    b.glow = b:CreateTexture(nil, "BORDER")
-    b.glow:SetTexture(ns.media .. "character\\glow")
-    b.glow:SetBlendMode("ADD")
-    b.glow:SetSize(STRUCK * 1.9, STRUCK * 1.6)
-    b.glow:SetPoint("CENTER", b, "TOP", 0, -32)
-    b.glow:SetVertexColor(ns.gold.light[1], ns.gold.light[2], ns.gold.light[3], GLOW_REST)
+    -- (2026-12-13, the user's: "Remove this glow effect") no light behind
+    -- the glyph: the tile's gold edge marks the pointer
     b.lip = Struck(0, -1, { 1, 0.94, 0.8, 0.22 })
     b.cut = Struck(1, 0.5, { 0, 0, 0, 0.85 })
     b.face = Struck(2, 0, { WORN[1], WORN[2], WORN[3], 1 })
@@ -480,8 +475,6 @@ local function Tile(parent, tileW)
     function b.Lit(on)
         local c = on and ns.gold.light or WORN
         b.face:SetVertexColor(c[1], c[2], c[3], 1)
-        local g = ns.gold.light
-        b.glow:SetVertexColor(g[1], g[2], g[3], on and GLOW_OVER or GLOW_REST)
     end
     b.name = Text(b, 12, C.text)
     b.name:SetPoint("TOP", 0, -58)

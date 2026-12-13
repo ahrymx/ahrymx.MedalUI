@@ -66,7 +66,6 @@ local ROUND = ns.media .. "strips\\round"
 local MEDAL, NUDGE = 46, 3              -- the head's medallion, up and out over the corner (the bags')
 local GOLD_L = ns.gold.light            -- the iron's gold
 local CUT = { 0.8, 0.77, 0.67 }         -- engraved words on a key (the shell's IRON_DIM)
-local GLOW = ns.media .. "character\\glow"
 
 -- a line cut in the iron or the ink, across owner at y down from its top
 -- (or anchored after): dark, a faint lit lip under it
@@ -87,14 +86,11 @@ local function Cut(owner, layer, sub)
     return f
 end
 
--- the held glow: a soft gold light under a word or a key, added (hidden)
-local function Glow(owner, sub)
-    local t = owner:CreateTexture(nil, "BACKGROUND", nil, sub or 4)
-    t:SetTexture(GLOW)
-    t:SetBlendMode("ADD")
-    t:SetVertexColor(GOLD_L[1], GOLD_L[2], GOLD_L[3], 0.34)
-    t:Hide()
-    return t
+-- (2026-12-13, the user's: "Remove this glow effect ... just border
+-- highlight") the held mark: a 1 px gold border round the key (region, or
+-- owner), hidden; once a soft gold light under its words
+local function Glow(owner, region)
+    return ns.reskin.Border(owner, region or owner)
 end
 
 -- a button (UI.Button's: its states, its press) as a seated iron key: its
@@ -106,8 +102,6 @@ local function IronKey(b)
     I.Keyed(b)
     I.Cut(b.text)
     b.held = Glow(b)
-    b.held:SetPoint("CENTER")
-    b.held:SetSize(b:GetWidth() + 12, math.max(8, b:GetHeight() - 6))
     local show = b.Show_
     function b:Show_(state)
         show(self, state)
@@ -372,7 +366,7 @@ local function Chips(f)
             b.text = I.Engrave(UI.Plain(b, 13, C.dim))
             b.text:SetPoint("CENTER", 0, 0)
             -- its node on the timeline (b.dot): a dot past, a ring ahead;
-            -- the one in view a jewel, a glow under it (b.under)
+            -- the one in view a jewel (2026-12-13: no glow under it)
             local function Round(size, sub)
                 local t = head:CreateTexture(nil, "ARTWORK", nil, sub)
                 t:SetTexture(ns.media .. "strips\\round")
@@ -388,8 +382,6 @@ local function Chips(f)
             b.well:SetVertexColor(0.118, 0.094, 0.055, 1)
             b.gem = Round(5, 6)
             b.gem:SetVertexColor(GOLD_L[1], GOLD_L[2], GOLD_L[3], 1)
-            b.under = Glow(head, 1)
-            b.under:SetSize(30, 16)
             b:SetScript("OnClick", function(self)
                 Choose({ path = f.path, section = self.section, control = self.section })
             end)
@@ -408,7 +400,7 @@ local function Chips(f)
         local fits = i <= fit
         b:SetShown(fits)
         b.nodeX = x + bw / 2
-        for _, t in ipairs({ b.dot, b.hole, b.ring, b.well, b.gem, b.under }) do
+        for _, t in ipairs({ b.dot, b.hole, b.ring, b.well, b.gem }) do
             t:ClearAllPoints()
             t:SetPoint("CENTER", head, "TOPLEFT", b.nodeX, -(TAB_H + INDEX_H - LINE_UP))
         end
@@ -455,7 +447,7 @@ local function Chips(f)
     for i = (on and #shown or 0) + 1, #f.chips do
         local b = f.chips[i]
         b:Hide()
-        for _, t in ipairs({ b.dot, b.hole, b.ring, b.well, b.gem, b.under }) do t:Hide() end
+        for _, t in ipairs({ b.dot, b.hole, b.ring, b.well, b.gem }) do t:Hide() end
     end
     if head.rest and head.rest:IsShown() then head.lineTo = x + head.rest:GetWidth() + 6 end
     local ly = -(TAB_H + INDEX_H - LINE_UP)
@@ -499,7 +491,6 @@ function ns.LightChips()
         local shown = b:IsShown()
         local t = on and GOLD_L or C.dim
         b.text:SetTextColor(t[1], t[2], t[3])
-        b.under:SetShown(shown and on)
         b.ring:SetShown(shown and on)
         b.well:SetShown(shown and on)
         b.gem:SetShown(shown and on)
@@ -893,9 +884,6 @@ local function TabBar(s, tabs)
         x = x + b:GetWidth()
         b.key = I.Key(b, b, "BORDER")
         b.held = Glow(b)
-        b.held:SetDrawLayer("BORDER", 7)
-        b.held:SetPoint("CENTER")
-        b.held:SetSize(b:GetWidth() + 8, TAB_KEY_H - 4)
         function b.Lit(on)
             b.on = on
             for _, tx in ipairs(b.key) do tx:SetShown(on) end
@@ -1707,17 +1695,12 @@ local function Item(path)
     r.key[1]:SetWidth((ITEM_H - 4) / 2)
     r.key[3]:SetWidth((ITEM_H - 4) / 2)
     for _, t in ipairs(r.key) do t:Hide() end
-    r.held = Glow(r, 3)
+    r.held = Glow(r, r.lit)
     function r.Lit(on)
         if r.elbow then r.elbow.Lit(on) end
         r.lit:SetShown(on)
         for _, t in ipairs(r.key) do t:SetShown(on) end
         r.held:SetShown(on)
-        if on then
-            r.held:ClearAllPoints()
-            r.held:SetPoint("CENTER", r.text, "CENTER")
-            r.held:SetSize(math.ceil(r.text:GetStringWidth() or 0) + 36, ITEM_H - 8)
-        end
     end
     r.text = I.Engrave(UI.Serif(r, 13, C.dim))
     -- a tab under another, indented below it

@@ -195,10 +195,11 @@ end
 --
 --   R.Slot(f)                  the slot on f; returns the hover glow.
 --                              f.slotHeld is the held face (a button's mark)
---   R.Under(f, width, cx)      the held glow's span (its words' or glyph's
---                              width, its middle cx right of f's)
---   R.Glow(f)                  the held glow alone, on any button (the
---                              iron keys', window/shell.lua): f.slotUnder
+--   R.Under(f, width, cx)      kept (once the held glow's span); does nothing
+--   R.Glow(f)                  the held mark alone, on any button (the
+--                              iron keys', window/shell.lua): f.slotUnder,
+--                              a 1 px gold border round f
+--   R.Border(owner, region)    a 1 px gold border round region (hidden)
 --   R.Held(f, on)              held or not
 --   R.Recess(f)                the sunk tray behind a row of them, in a
 --                              gold edge (the panel the slots fit in)
@@ -246,43 +247,40 @@ function R.Slot(f)
     return glow
 end
 
--- the held glow: a soft round light (media/character/glow) drawn out
--- round the words or the glyph, GLOW_PAD past each end, as tall as f less
--- GLOW_IN; its middle cx right of f's (0); no width: across f. Never
--- nearer f's sides than GLOW_IN (2026-11-29, the user's: not out over the
--- chamfered corners); set again when f is sized again
-local GLOW_PAD, GLOW_IN, GLOW_A = 18, 3, 0.34
+-- (2026-12-13, the user's: "Remove this glow effect ... maybe similar to
+-- C, but much more minimal (just border highlight)") the held mark: a 1 px
+-- gold border round f, no light. Once a soft round glow (media/character/
+-- glow) round the words or the glyph. R.Under is kept for its callers.
+local EDGE_A = 0.9
+-- a 1 px border round region on owner (hidden): four lines, a table of
+-- them with :SetShown, :Show, :Hide (the old glow's way of being shown)
+function R.Border(owner, region, layer, sub)
+    local e = {}
+    region = region or owner
+    for i, pt in ipairs({ { "TOPLEFT", "TOPRIGHT", false }, { "BOTTOMLEFT", "BOTTOMRIGHT", false },
+        { "TOPLEFT", "BOTTOMLEFT", true }, { "TOPRIGHT", "BOTTOMRIGHT", true } }) do
+        local t = owner:CreateTexture(nil, layer or "OVERLAY", nil, sub or 6)
+        t:SetPoint(pt[1], region, pt[1])
+        t:SetPoint(pt[2], region, pt[2])
+        if pt[3] then t:SetWidth(1) else t:SetHeight(1) end
+        t:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], EDGE_A)
+        t:Hide()
+        e[i] = t
+    end
+    function e.SetShown(_, on) for _, t in ipairs(e) do t:SetShown(on and true or false) end end
+    function e.Show(self) self:SetShown(true) end
+    function e.Hide(self) self:SetShown(false) end
+    return e
+end
+
 function R.Glow(f)
     if f.slotUnder then return f.slotUnder end
-    local t = f:CreateTexture(nil, "BACKGROUND", nil, 4)
-    t:SetTexture(ns.media .. "character\\glow")
-    t:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], GLOW_A)
-    t:SetBlendMode("ADD")
-    t:Hide()
-    f.slotUnder = { t }
-    R.Under(f)
-    if f.HookScript then
-        f:HookScript("OnSizeChanged", function(self)
-            local span = self.slotSpan
-            if span then R.Under(self, span[1], span[2]) end
-        end)
-    end
+    f.slotUnder = R.Border(f, f)
     return f.slotUnder
 end
 
 function R.Under(f, width, cx)
-    local t = f.slotUnder[1]
-    cx = cx or 0
     f.slotSpan = { width, cx }
-    local room = f.GetWidth and f:GetWidth() or 0
-    local high = f.GetHeight and f:GetHeight() or 0
-    -- (laid on its button, not measured yet: the button's)
-    if high <= 0 and f.GetParent and f:GetParent() and f:GetParent().GetHeight then high = f:GetParent():GetHeight() or 0 end
-    local w = width and width + 2 * GLOW_PAD or room
-    if room > 0 then w = math.max(8, math.min(w, room - 2 * (GLOW_IN + math.abs(cx)))) end
-    t:ClearAllPoints()
-    t:SetPoint("CENTER", f, "CENTER", cx, 0)
-    t:SetSize(math.max(w, 8), math.max(high - 2 * GLOW_IN, 8))
 end
 
 function R.Held(f, on)

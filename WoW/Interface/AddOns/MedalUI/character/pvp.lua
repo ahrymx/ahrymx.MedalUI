@@ -37,7 +37,7 @@ local OPEN, LOCKED = 0.7, 0.3                   -- a rank's insignia not yet rea
 local DARK = { 0.16, 0.14, 0.11 }               -- the season bar past the cap
 
 local page
-local season, rank, emblem, halo, bar, details
+local season, rank, emblem, bar, details
 local sections, seasonBar, legend, tiles, kills = {}, nil, {}, {}, {}
 
 local function Words(key, fallback) return _G[key] or fallback end
@@ -236,7 +236,6 @@ local function Fit(h)
     local gap = Clamp(math.floor(rest / 6), GAP, GAP_MAX)
     local y = math.max(0, math.floor((rest - 4 * gap) / 2))
     emblem:SetSize(e, e)
-    halo:SetSize(e * 1.6, e * 1.6)
     season:ClearAllPoints()
     season:SetPoint("TOP", 0, -y)
     y = y + Top(e) + gap
@@ -252,7 +251,6 @@ local function Fit(h)
         local col, row = (k - 1) % COLUMNS, math.floor((k - 1) / COLUMNS)
         t:SetSize(pitch, TileH(i))
         t.icon:SetSize(i, i)
-        t.glow:SetSize(i * 2, i * 2)
         t:ClearAllPoints()
         t:SetPoint("TOPLEFT", sections[2], "TOPLEFT", col * pitch, -(HEAD + row * (TileH(i) + 6)))
     end
@@ -276,10 +274,6 @@ local function Build(body, foot)
     emblem = body:CreateTexture(nil, "ARTWORK")
     emblem:SetSize(EMBLEM, EMBLEM)
     emblem:SetPoint("TOP", rank, "BOTTOM", 0, -12)
-    halo = body:CreateTexture(nil, "BACKGROUND")
-    halo:SetTexture(ns.media .. "character\\glow")
-    halo:SetVertexColor(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.45)
-    halo:SetPoint("CENTER", emblem)
     bar = ns.character.Bar(body, 220)
     bar:SetPoint("TOP", emblem, "BOTTOM", 0, -12)
 
@@ -324,12 +318,11 @@ local function Build(body, foot)
     Section(body, Tr["Ranks"], function(i) return ROWS * TileH(i) + 6 end)
     for k = 1, COLUMNS * ROWS do
         local t = CreateFrame("Button", nil, body)
-        t.glow = t:CreateTexture(nil, "BACKGROUND")
-        t.glow:SetTexture(ns.media .. "character\\glow")
-        t.glow:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 0.6)
         t.icon = t:CreateTexture(nil, "ARTWORK")
         t.icon:SetPoint("TOP")
-        t.glow:SetPoint("CENTER", t.icon)
+        -- (2026-12-13, the user's: "Remove this glow effect ... just border
+        -- highlight") your rank: a 1 px gold border round its insignia
+        t.glow = ns.reskin.Border(t, t.icon)
         t.number = ns.Text(t, 11)
         t.number:SetPoint("TOP", t.icon, "BOTTOM", 0, -3)
         t.pip = t:CreateTexture(nil, "OVERLAY")

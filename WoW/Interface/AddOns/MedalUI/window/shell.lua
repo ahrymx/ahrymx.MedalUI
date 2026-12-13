@@ -478,13 +478,10 @@ local SEG_PAD, SEG_MIN, BREAK = 20, 36, 4       -- a fit button's room past its 
 local ICON_PAD = 12                              -- a fit button's room past its icon
 local SLOT_GAP = 3                               -- engraved: between slots, and round them
 local IRON_GLYPH, IRON_GLYPH_GAP = 14, 5         -- iron: a key's glyph, and from it to its word (pick 3 of questfoot-type-sheet.png)
--- (iron) the held glow round what the key shows: its glyph, its word, or both
+-- (iron) the held border round the key
 local function KeyGlow(b)
     local g = b.mark.glow
     if not g then return end
-    local word = math.ceil(b.label:GetStringWidth() or 0)
-    local w = b.glyphed and (b.compact and IRON_GLYPH or IRON_GLYPH + IRON_GLYPH_GAP + word) or word
-    ns.reskin.Under(b.mark, w)
     g:SetShown(b.selected and true or false)
 end
 
@@ -674,11 +671,12 @@ local function Segments(parent, spec)
                     hl.SetAlpha(0.22)
                     b.label = I.Cut(ns.Text(face, spec.size or 12))
                     b.glow = b:CreateTexture(nil, "BACKGROUND", nil, -8)
-                    -- held: a soft gold glow round its word and glyph (the
-                    -- slots', window/reskin.lua; once a line along its foot)
+                    -- held: a 1 px gold border round the key (window/
+                    -- reskin.lua; once a soft glow round its word and glyph,
+                    -- before that a line along its foot)
                     b.mark = CreateFrame("Frame", nil, b)
                     b.mark:SetAllPoints()
-                    b.mark.glow = ns.reskin.Glow(b.mark)[1]
+                    b.mark.glow = ns.reskin.Glow(b.mark)
                 elseif spec.engraved then
                     b.label = ns.Text(face, spec.size or 12)
                     b.glow = ns.reskin.Slot(b)
