@@ -10873,6 +10873,20 @@ if sidePass then
                 C_AddOns.IsAddOnLoaded, _G.QuestObjectiveTracker, SlashCmdList.F1COMMENTS = loaded, tracker, slash
                 z.Refresh()
             end
+            -- (2026-12-13, the user's) Shift-click: the quest to take linked
+            -- in chat, not the pin
+            do
+                local Q = ns.questSource
+                local lic, imc, linked = Q.LinkInChat, IsModifiedClick, {}
+                Q.LinkInChat = function(l) linked[#linked + 1] = l end
+                IsModifiedClick = function(k) return k == "CHATLINK" end
+                pickRow = rowOf(302)
+                pickRow.scripts.OnClick(pickRow, "LeftButton")
+                IsModifiedClick = imc
+                Q.LinkInChat = lic
+                print("zone guide pick shift", "links=" .. #linked, tostring(linked[1]))
+                way("pick shift-click")
+            end
             -- (the overflow seen in game, 2026-11-23) you point the game at
             -- another quest while the Guide's pin is up: the game clears the
             -- pin first and says so, then points at the quest. The Guide

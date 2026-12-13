@@ -404,6 +404,7 @@ local function PickTip(r, q)
         table.insert(spec, { "body", Tr["Ignored: the Guide's waypoint passes it by."] })
     end
     table.insert(spec, { "key", "left", nil, Tr["Waypoint"] })
+    table.insert(spec, { "key", "left", "Shift", Tr["Link"] })
     table.insert(spec, { "key", "right", "Ctrl", ns.questGuide.Ignored(q) and Tr["Unignore"] or Tr["Ignore"] })
     table.insert(spec, { "key", "left", "Alt", Tr["Tip"] })
     ns.Tip(r, ns.side.Beside, spec)
@@ -470,6 +471,14 @@ local function ClickLine(owner, line, mouse)
             return
         end
         if mouse == "LeftButton" and IsAltKeyDown() and ns.QuestTip and ns.QuestTip() then return end
+        -- (2026-12-13, the user's) Shift-click: the quest linked in chat, as
+        -- a quest in the log's and the map's pick-up markers'
+        if ns.Linking(mouse) then
+            local Q = ns.questSource
+            local link = Q and Q.QuestLink(q.id, q.title, q.level)
+            if link then Q.LinkInChat(link) end
+            return
+        end
         local p = q.guide.where
         if mouse ~= "LeftButton" or not p then return end
         if ns.waypoint.IsPoint(p.map, p.x, p.y) then
