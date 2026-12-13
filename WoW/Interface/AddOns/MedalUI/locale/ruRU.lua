@@ -2094,7 +2094,6 @@ L["A spell's charges, a buff's stacks."] = "Заряды заклинания, �
 L["Charges and stacks at"] = "Заряды и стаки"
 L["Where the count stands."] = "Где стоит число."
 L["Sweep"] = "Затемнение"
-L["The dark sweep that winds round a cooling-down icon."] = "Тёмный сектор, обходящий восстанавливающийся значок."
 L["Grey while cooling down"] = "Серый при восстановлении"
 L["The game greys an icon while its spell cools down. Off, it keeps its colour."] =
     "Игра делает значок серым, пока заклинание восстанавливается. Если выключено, он сохраняет цвет."
@@ -2516,7 +2515,8 @@ L["The time left, on the icon. The global cooldown never shows one on bare icons
     "Оставшееся время на значке. Общее восстановление на голых значках цифр не показывает."
 L["The time left on a cooling-down button."] = "Оставшееся время на восстанавливающейся кнопке."
 L["Sweep edge"] = "Кромка затемнения"
-L["A bright line along the sweep's leading edge."] = "Яркая линия по переднему краю затемнения."
+L["A bright line along the radial sweep's leading edge."] = "Яркая линия по переднему краю кругового затемнения."
+L["How the time left sweeps over a cooling-down button."] = "Как оставшееся время проходит по восстанавливающейся кнопке."
 L["Flash when ready"] = "Вспышка при готовности"
 L["The flash a button gives as its cooldown ends."] = "Вспышка кнопки, когда восстановление заканчивается."
 L["Fading"] = "Исчезание"

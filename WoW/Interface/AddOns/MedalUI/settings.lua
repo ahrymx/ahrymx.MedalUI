@@ -64,6 +64,9 @@ local DEFAULTS = {
     cooldownText = "auto",
     cooldownTextSize = 1,   -- cooldown numbers
     cooldownSwipe = true,   -- the dark sweep over a cooling-down icon
+    -- (2026-12-13, the user's) how it sweeps: "line" (across, going down, as
+    -- the auras' Horizontal) or "radial" (round, the game's own)
+    cooldownSweep = "line",
     cooldownEdge = false,   -- the bright line on the sweep's edge
     cooldownBling = true,   -- the flash when a cooldown ends
     -- where each console sits and how big (movers.lua): a scale of the size it
@@ -612,8 +615,8 @@ for _, key in ipairs({
     "actionBar", "rows", "bareIcons", "artColor", "hideEmpty", "barLowRow", "barCastOver", "barCastTint", "barCastSpent",
     "barStackBuffs", "barStackCustom", "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barEmptySweep", "barStackHideCdm", "barStackMuted", "barSpareFood", "barSpareQuest",
     "barSpareFlight", "barSpareWeapon", "barSparePet", "barSpareAmmo", "visibility", "barFade", "barFadeAlpha", "extraVisibility", "drawer",
-    "hotkeySize", "cooldownText", "cooldownTextSize", "cooldownSwipe", "cooldownEdge", "cooldownBling",
-    "consoleScale", "consoleX", "consoleY",
+    "hotkeySize", "cooldownText", "cooldownTextSize", "cooldownSwipe", "cooldownSweep", "cooldownEdge",
+    "cooldownBling", "consoleScale", "consoleX", "consoleY",
     "playerScale", "playerX", "playerY", "targetScale", "targetX", "targetY", "castScale", "castX", "castY",
     "powerScale", "powerX", "powerY", "xpScale", "xpX", "xpY",
     "minimapScale", "minimapX", "minimapY", "minimapAreaTime", "minimapMoverHover",

@@ -259,6 +259,7 @@ local function Style(btn)
     local over = CreateFrame("Frame", nil, btn)
     over:SetAllPoints(icon)
     over:SetFrameLevel(cd:GetFrameLevel() + 1)
+    btn.medaluiOver = over
     btn.medaluiTimer = ns.Text(over, 16)
     btn.medaluiTimer:SetFont(ns.font, 16, "OUTLINE")
     btn.medaluiTimer:SetPoint("CENTER", 0, 0)
@@ -303,11 +304,94 @@ local function Scale(region, base, scale)
     if base[1] then region:SetFont(base[1], math.max(1, math.floor(base[2] * scale + 0.5)), base[3]) end
 end
 
+-- (2026-12-13, the user's: "add the horizontal sweep to action bars (the
+-- sweep option that auras use). Make it the default") the line: a vertical
+-- bar under the cooldown's frame (its numbers stay over it), filled from
+-- the bottom by the time left, its fill's top the line, as the Cooldown
+-- Manager's (cooldowns/display.lua). In combat the game's times may be
+-- secret: never read here. The button keeps a duration object the game's
+-- own calls on the cooldown set (SetTimeFromStart takes secret times), and
+-- the bar runs on it (SetTimerDuration).
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+local REMAINING = Enum and Enum.StatusBarTimerDirection and Enum.StatusBarTimerDirection.RemainingTime
+-- (a client that can't run a bar on a duration object keeps the round one)
+local timed
+local function Capable()
+    if timed == nil then
+        local probe = CreateFrame("StatusBar")
+        timed = REMAINING ~= nil and probe.SetTimerDuration ~= nil
+        probe:Hide()
+    end
+    return timed and C_DurationUtil ~= nil and C_DurationUtil.CreateDuration ~= nil
+end
+local function LineOn()
+    return ns.db.cooldownSwipe and ns.db.cooldownSweep ~= "radial" and Capable()
+end
+local function LineRun(btn)
+    local bar = btn.medaluiLine
+    if not bar then return end
+    local on = btn.medaluiCooling and LineOn() and btn.medaluiDur ~= nil and bar.SetTimerDuration ~= nil
+        and REMAINING ~= nil
+    if on then on = pcall(bar.SetTimerDuration, bar, btn.medaluiDur, 0, REMAINING) end
+    bar:SetShown(on and true or false)
+end
+local function Line(btn, cd)
+    if btn.medaluiLine then return btn.medaluiLine end
+    local bar = CreateFrame("StatusBar", nil, btn)
+    local level = cd:GetFrameLevel()
+    bar:SetFrameLevel(level)
+    cd:SetFrameLevel(level + 1)
+    if btn.medaluiOver then btn.medaluiOver:SetFrameLevel(level + 2) end   -- (the text, over both)
+    bar:SetAllPoints(cd)
+    bar:SetOrientation("VERTICAL")
+    bar:SetStatusBarTexture(WHITE)
+    bar:SetMinMaxValues(0, 1)
+    bar:SetValue(0)
+    local fill = bar:GetStatusBarTexture()
+    fill:SetVertexColor(0, 0, 0, 0.6)          -- (the round sweep's shade)
+    local line = bar:CreateTexture(nil, "OVERLAY")
+    line:SetColorTexture(1, 1, 1, 0.9)
+    line:SetHeight(1)
+    line:SetPoint("LEFT", bar, "LEFT")
+    line:SetPoint("RIGHT", bar, "RIGHT")
+    line:SetPoint("TOP", fill, "TOP")
+    bar.fill, bar.line = fill, line
+    bar:Hide()
+    btn.medaluiLine = bar
+    btn.medaluiDur = C_DurationUtil and C_DurationUtil.CreateDuration and C_DurationUtil.CreateDuration() or nil
+    local function Active(on)
+        btn.medaluiCooling = on and true or false
+        LineRun(btn)
+    end
+    hooksecurefunc(cd, "SetCooldown", function(_, start, dur, modRate)
+        if not btn.medaluiDur then return end
+        -- (a secret is never compared)
+        if not ns.IsSecret(dur) and (tonumber(dur) or 0) <= 0 then return Active(false) end
+        Active(pcall(btn.medaluiDur.SetTimeFromStart, btn.medaluiDur, start, dur, modRate or 1))
+    end)
+    if cd.SetCooldownFromDurationObject then
+        hooksecurefunc(cd, "SetCooldownFromDurationObject", function(_, obj)
+            if not btn.medaluiDur then return end
+            Active(pcall(btn.medaluiDur.Assign, btn.medaluiDur, obj))
+        end)
+    end
+    if cd.Clear then hooksecurefunc(cd, "Clear", function() Active(false) end) end
+    if cd.HasScript and cd:HasScript("OnCooldownDone") then
+        cd:HookScript("OnCooldownDone", function() Active(false) end)
+    end
+    return bar
+end
+
 local function ApplyCooldown(btn)
     local cd = Part(btn, "cooldown", "Cooldown")
     if not cd then return end
-    if cd.SetDrawSwipe then cd:SetDrawSwipe(ns.db.cooldownSwipe and true or false) end
-    if cd.SetDrawEdge then cd:SetDrawEdge(ns.db.cooldownEdge and true or false) end
+    local line = LineOn()
+    if line or btn.medaluiLine then
+        Line(btn, cd)
+        LineRun(btn)
+    end
+    if cd.SetDrawSwipe then cd:SetDrawSwipe(ns.db.cooldownSwipe and not line and true or false) end
+    if cd.SetDrawEdge then cd:SetDrawEdge(ns.db.cooldownEdge and not line and true or false) end
     -- on, the flash is left to Blizzard, which turns it off on a faded bar
     if cd.SetDrawBling and not ns.db.cooldownBling then cd:SetDrawBling(false) end
     -- the ticker's buttons draw their own number and keep the cooldown's hidden
@@ -357,7 +441,8 @@ if _G.ActionButton_UpdateCooldown then
     end)
 end
 
-for _, key in ipairs({ "hotkeySize", "cooldownText", "cooldownTextSize", "cooldownSwipe", "cooldownEdge" }) do
+for _, key in ipairs({ "hotkeySize", "cooldownText", "cooldownTextSize", "cooldownSwipe", "cooldownSweep",
+    "cooldownEdge" }) do
     ns.OnSetting(key, function()
         for _, btn in ipairs(buttons) do ApplyLook(btn) end
     end)

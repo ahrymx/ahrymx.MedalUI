@@ -29026,8 +29026,8 @@ if lookPass then
         for _, kv in ipairs(values) do page.settings[kv[1]]:Set(kv[2]) end
     end
     show("login")
-    set({ { "hotkeySize", 1.5 }, { "cooldownTextSize", 1.25 }, { "cooldownSwipe", false },
-        { "cooldownEdge", true }, { "cooldownBling", false }, { "cooldownText", "hide" } })
+    set({ { "hotkeySize", 1.5 }, { "cooldownTextSize", 1.25 }, { "cooldownEdge", true },
+        { "cooldownSwipe", false }, { "cooldownBling", false }, { "cooldownText", "hide" } })
     show("changed")
     set({ { "hotkeySize", 0 } })
     show("hidden keys")
@@ -29037,6 +29037,49 @@ if lookPass then
     set({ { "hotkeySize", 1 }, { "cooldownTextSize", 1 }, { "cooldownSwipe", true },
         { "cooldownEdge", false }, { "cooldownBling", true }, { "cooldownText", "auto" } })
     show("back")
+    -- (2026-12-13, the user's) the line sweep, the default: a cooldown
+    -- started runs the line on the button's own duration object, the round
+    -- swipe off; Radial gives the round one back and puts the line away;
+    -- a cleared cooldown takes the line away; a secret time is never compared
+    ;(function()
+        local b = ns.actionButtons[1]
+        local cd = b.cooldown or _G[b:GetName() .. "Cooldown"]
+        local function line(tag)
+            local bar = b.medaluiLine
+            print("look line " .. tag, "sweep=" .. tostring(ns.db.cooldownSweep), "swipe=" .. tostring(cd.drawSwipe),
+                "edge=" .. tostring(cd.drawEdge), "line=" .. tostring(bar and bar:IsShown()),
+                "timer=" .. tostring(bar and bar.timer and bar.timer[1] == b.medaluiDur),
+                "levels=" .. tostring(bar and (cd:GetFrameLevel() - bar:GetFrameLevel())))
+        end
+        line("login")
+        -- (the client's duration objects, where this run has none: the line
+        -- made with the next option change)
+        local du = C_DurationUtil
+        C_DurationUtil = du or { CreateDuration = function()
+            return { SetTimeFromStart = function(self, st, d) self.st, self.d = st, d end, Assign = function() end }
+        end }
+        set({ { "cooldownSweep", "radial" } })
+        set({ { "cooldownSweep", "line" } })
+        line("duration objects")
+        cd:SetCooldown(GetTime(), 12)
+        line("cooling")
+        set({ { "cooldownSweep", "radial" } })
+        line("radial")
+        set({ { "cooldownSweep", "line" } })
+        line("line again")
+        cd:Clear()
+        line("cleared")
+        local secret = ns.IsSecret
+        ns.IsSecret = function() return true end
+        -- (a secret stand-in: a number it is not, compared it would fail)
+        local hidden = setmetatable({}, { __lt = function() error("compared a secret") end,
+            __le = function() error("compared a secret") end })
+        local ok, err = pcall(cd.SetCooldown, cd, GetTime(), hidden)
+        ns.IsSecret = secret
+        line("secret " .. tostring(ok) .. (ok and "" or (" " .. tostring(err))))
+        cd:Clear()
+        C_DurationUtil = du
+    end)()
     print("look window stale=" .. optionsStale())
 end
 
