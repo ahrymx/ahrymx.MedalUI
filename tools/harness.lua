@@ -39290,6 +39290,15 @@ if lfgPass then (function()
     -- then the playstyle (its list), new players, the voice, the note
     choose(G.listme.style, "Relaxed", "lfg playstyles")
     G.listme.new.scripts.OnClick(G.listme.new)
+    -- (2026-12-13, the user's) New players on the plate's foot, the roles'
+    -- words bounded at its right: nothing runs under anything at larger text
+    ;(function()
+        local np, cp = G.listme.new.points, G.listme.chosen.points
+        local function at(p) return p and (p[2] .. " " .. p[3] .. "," .. p[4]) or "-" end
+        print("lfg listme layout", "plate h=" .. math.floor(G.listme.roles:GetHeight()),
+            "new=" .. at(np.BOTTOMLEFT) .. (np.TOPRIGHT and " topright!" or ""),
+            "words right=" .. at(cp.RIGHT), "wrap=" .. tostring(G.listme.chosen.wordWrap))
+    end)()
     choose(G.listme.voice, "Discord", "lfg voices")
     LFGListingComment.EditBox:SetText("Tank, quests for both")
     LFGListingComment.EditBox.scripts.OnTextChanged(LFGListingComment.EditBox, true)

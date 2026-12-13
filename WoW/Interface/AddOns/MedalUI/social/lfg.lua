@@ -1259,14 +1259,18 @@ local function Toggle(parent, words, tip, click)
     return b
 end
 
-local LIST_DOWN = 14                    -- (the plates) the rest under the roles' plate
+-- (2026-12-13, the user's: larger text ran "Healer · Damage" under New
+-- players welcome) New players on a foot of its own across the plate,
+-- under a hair; the roles' words the plate's width, ending in "..."
+local ROLES_FOOT = 24
+local LIST_DOWN = 14 + ROLES_FOOT       -- (the plates) the rest under the roles' plate
 function listme.Build(page)
     -- the roles: three medallions, the words of those chosen beside them,
     -- on a plate (2026-11-25, the plates) with New players at its right
     local roles = CreateFrame("Frame", nil, page)
     roles:SetPoint("TOPLEFT", 0, 0)
     roles:SetPoint("TOPRIGHT", 0, 0)
-    roles:SetHeight(MEDAL + 20)
+    roles:SetHeight(MEDAL + 20 + ROLES_FOOT)
     ns.reskin.Plate(roles)
     listme.roles = roles
     listme.medals = {}
@@ -1298,8 +1302,19 @@ function listme.Build(page)
     end
     listme.chosen = ns.Text(roles, 12)
     listme.chosen:SetPoint("TOPLEFT", 12 + 3 * (MEDAL + 10) + 4, -16)
+    listme.chosen:SetPoint("RIGHT", roles, "RIGHT", -12, 0)
+    listme.chosen:SetJustifyH("LEFT")
+    listme.chosen:SetWordWrap(false)
     listme.as = ns.Text(roles, 10)
     listme.as:SetPoint("TOPLEFT", listme.chosen, "BOTTOMLEFT", 0, -3)
+    listme.as:SetPoint("RIGHT", roles, "RIGHT", -12, 0)
+    listme.as:SetJustifyH("LEFT")
+    listme.as:SetWordWrap(false)
+    local hair = roles:CreateTexture(nil, "ARTWORK")
+    hair:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.18)
+    hair:SetHeight(1)
+    hair:SetPoint("BOTTOMLEFT", 10, ROLES_FOOT)
+    hair:SetPoint("BOTTOMRIGHT", -10, ROLES_FOOT)
     listme.as:SetTextColor(unpack(DIM))
     listme.new = Toggle(roles, Tr["New players welcome"],
         function() return Tr["Groups and players new to the game are welcome to join you."] end,
@@ -1308,7 +1323,7 @@ function listme.Build(page)
             lfg.Refresh()
         end)
     listme.new.word:SetTextColor(unpack(GREEN))
-    listme.new:SetPoint("TOPRIGHT", -12, -18)
+    listme.new:SetPoint("BOTTOMLEFT", 12, (ROLES_FOOT - 18) / 2)
     -- what for: the category, the playstyle
     listme.wants = Section(page)
     listme.wants:SetPoint("TOPLEFT", 0, -(44 + LIST_DOWN))

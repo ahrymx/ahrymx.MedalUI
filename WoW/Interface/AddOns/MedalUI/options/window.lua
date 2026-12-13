@@ -1688,9 +1688,23 @@ local function Head(cat)
     end
     h.pill = CreateFrame("Frame", nil, h)
     h.pill:SetHeight(15)
-    h.pill:SetPoint("RIGHT", -12, 0)
     h.sign = I.Engrave(UI.Plain(h.pill, 11, C.faint))
     h.sign:SetPoint("RIGHT", 0, 0)
+    -- (2026-12-13, the user's: larger text clipped "Shared by every
+    -- profile" under the count) with a note under the name, the count
+    -- stands on the name's line and the note has the row's width; each
+    -- line ends in "..." rather than running under the other
+    if h.sub then
+        h.pill:SetPoint("BOTTOMRIGHT", h, "RIGHT", -12, -1)
+        h.sub:SetPoint("RIGHT", h, "RIGHT", -12, 0)
+        h.sub:SetJustifyH("LEFT")
+        h.sub:SetWordWrap(false)
+    else
+        h.pill:SetPoint("RIGHT", -12, 0)
+    end
+    h.text:SetPoint("RIGHT", h.pill, "LEFT", -6, 0)
+    h.text:SetJustifyH("LEFT")
+    h.text:SetWordWrap(false)
     -- open, bright gold; under the pointer, lighter; else the text's colour
     function h:Paint(over)
         self.over = over
