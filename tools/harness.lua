@@ -28601,6 +28601,55 @@ function ToastPass()
     ns.SetOption("toastsY", 0)
     ns.SetOption("toastsScale", 1)
     place("back")
+    -- (2026-12-13, the user's) Alt + drag on a toast moves them, kept as the
+    -- mover keeps it; a press without Alt, or a right press, moves nothing;
+    -- the toast takes no click for the press, and the mouse back after
+    do
+        local cx, cy = 500, 400
+        local gcp = GetCursorPosition
+        GetCursorPosition = function() return cx, cy end
+        local later = {}
+        local hadTimer = C_Timer
+        C_Timer = { After = function(_, fn) later[#later + 1] = fn end }
+        local f, drv = made.money, T.dragDriver
+        local function press(alt, button)
+            modsDown.ALT = alt
+            harnessButtonsDown.LeftButton = button == "LeftButton"
+            f.scripts.OnMouseDown(f, button)
+        end
+        local function move(dx, dy)
+            cx, cy = cx + dx, cy + dy
+            if drv.shown then drv.scripts.OnUpdate(drv, 0.02) end
+        end
+        local function release()
+            harnessButtonsDown.LeftButton = nil
+            if drv.shown then drv.scripts.OnUpdate(drv, 0.02) end
+            modsDown.ALT = nil
+        end
+        local function at(tag)
+            print("toast drag " .. tag, "X=" .. tostring(ns.db.toastsX), "Y=" .. tostring(ns.db.toastsY),
+                "holder=" .. where(ns.toastHolder), "mouse=" .. tostring(f:IsMouseEnabled()),
+                "dragging=" .. tostring(drv.shown))
+        end
+        f:EnableMouse(true)
+        press(false, "LeftButton"); move(60, 30); release()
+        at("no alt")
+        press(true, "RightButton"); move(60, 30); release()
+        at("alt right")
+        press(true, "LeftButton")
+        at("alt pressed")
+        move(40, 20)
+        move(40, 20)
+        at("alt dragged")
+        release()
+        at("let go")
+        for _, fn in ipairs(later) do fn() end
+        at("next frame")
+        ns.SetOption("toastsX", 0)
+        ns.SetOption("toastsY", 0)
+        GetCursorPosition, C_Timer = gcp, hadTimer
+    end
+
     -- the look off: a toast new to it is left as the game made it
     ns.db.toastSkin = false
     local plain = Toast("recipe")

@@ -2413,8 +2413,8 @@ function ns.OptionPages()
                         Tr["Blizzard's toasts (loot, money, recipes, achievements, pets, mounts, toys, dungeons and "
                         .. "the rest) on an iron plate: the icon in a socket, the label on a band, the name under "
                         .. "it. Untick it for the game's own art."], true)),
-            }, Placed("toasts", Tr["Place"], Tr["Also in Edit Mode: drag the Toasts mover. Above the screen's middle "
-                .. "they stack down from it, below it up."]), {
+            }, Placed("toasts", Tr["Place"], Tr["Or Alt + drag a toast, or drag the Toasts mover in Edit Mode. Above the "
+                .. "screen's middle they stack down from it, below it up."]), {
                 Group(Tr["Test"],
                     Button(Tr["Show test toasts"], function() if ns.toasts then ns.toasts.Test() end end,
                         Tr["An item, money, a recipe and, where the game has achievements, an achievement, a Feat of "

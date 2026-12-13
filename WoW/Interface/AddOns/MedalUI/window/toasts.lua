@@ -16,7 +16,8 @@
 -- What a toast is comes from what it holds, not its template's name, so a
 -- toast this does not know is dressed too.
 --
--- Its place: a holder of ours (the Edit Mode mover "Toasts", movers.lua),
+-- Its place: a holder of ours (the Edit Mode mover "Toasts", movers.lua,
+-- or Alt + drag on a toast),
 -- AlertFrame kept on it. Above the screen's middle the toasts stack down
 -- from it instead of up. Its scale is the toasts'. One for every profile.
 local _, ns = ...
@@ -478,10 +479,47 @@ local function Follow(f)
     end)
 end
 
+-- (2026-12-13, the user's: "let the toasts be moveable without edit mode")
+-- Alt + drag on a toast moves them all, kept as the Edit Mode mover keeps
+-- it (movers.lua's dragger). The toast stops taking the mouse for the
+-- press, so letting go is not a click (a loot toast's opens the bags).
+local drag, held
+local driver = CreateFrame("Frame")
+driver:Hide()
+driver:SetScript("OnUpdate", function(self)
+    if not drag then self:Hide() return end
+    if IsMouseButtonDown("LeftButton") then
+        drag.Update()
+        return
+    end
+    drag.Stop()
+    drag = nil
+    self:Hide()
+    local f = held
+    held = nil
+    if f then C_Timer.After(0, function() f:EnableMouse(true) end) end
+end)
+local grabbed = {}
+local function Grab(f)
+    if grabbed[f] or not f.HookScript then return end
+    grabbed[f] = true
+    f:HookScript("OnMouseDown", function(self, button)
+        if button ~= "LeftButton" or not IsAltKeyDown() or drag then return end
+        drag = ns.ConsoleDragger and ns.ConsoleDragger("toasts")
+        if not drag then return end
+        drag.Start()
+        held = self
+        self:EnableMouse(false)
+        driver:Show()
+    end)
+end
+T.Grab, T.dragDriver = Grab, driver       -- (the harness)
+
 -- ------------------------------------------------------------ the hooks
 function T.Dress(f)
     if not f then return end
     Follow(f)
+    Grab(f)
     f:SetScale(Scale())
     if ns.db.toastSkin == false then return end
     local d = deco[f] or Build(f)
