@@ -21,6 +21,26 @@ local Channel = UnitChannelInfo or function(unit) if unit == "player" then retur
 local DurationOf = { cast = UnitCastingDuration, channel = UnitChannelDuration }
 local Timer = Enum and Enum.StatusBarTimerDirection
 
+-- (2026-12-13, the user's: "long resource bar should show the cast time of
+-- crafts for the whole amount being crafted") the player's crafts still to
+-- come after the one under way: Forever's (classic's) count still holds the
+-- one being made; retail's recasts do not
+local function CraftsAfter()
+    if GetTradeskillRepeatCount then
+        local n = GetTradeskillRepeatCount()
+        if type(n) == "number" and not ns.IsSecret(n) then return math.max(0, n - 1) end
+    end
+    local T = C_TradeSkillUI
+    if T and T.GetRemainingRecasts then
+        local n = T.GetRemainingRecasts()
+        if type(n) == "number" and not ns.IsSecret(n) then return math.max(0, n) end
+    end
+    return 0
+end
+-- how long a batch waits between one craft's end and the next one's start
+-- before it is given up as stopped
+local CRAFT_GAP = 1.0
+
 local function Same(a, b)
     if ns.IsSecret(a) or ns.IsSecret(b) then return true end
     return a == b
@@ -46,9 +66,14 @@ function ns.CastBar(bar, unit, parts)
     bar:SetMinMaxValues(0, 1)
     bar:SetAlpha(0)
 
-    -- state: "cast", "channel", "timer" (a secret cast), "fade" or nil
+    -- state: "cast", "channel", "timer" (a secret cast), "gap" (between two
+    -- crafts of a batch), "fade" or nil
     local state, castID, start, finish, fadeAt
+    -- a batch of crafts (the player's): its start and end over every craft,
+    -- the crafts made and in all, and when a gap gives up
+    local batch, gapUntil
     local channelling, shown        -- shown: the cast's name, for the poll
+    local craft                     -- the cast read last a trade skill's
     local polled = unit == "targettarget"
     local since = 0
 
@@ -67,11 +92,28 @@ function ns.CastBar(bar, unit, parts)
             if clock then clock:SetText("") end
         else
             state, start, finish = kind, s / 1000, f / 1000
+            -- a craft with more to come: the bar spans the batch, the clock
+            -- the time to its end, the name which one of how many
+            local after = craft and unit == "player" and CraftsAfter() or 0
+            if craft and unit == "player" and (after > 0 or batch) then
+                if batch and batch.waiting then
+                    batch.done = batch.done + 1
+                else
+                    batch = { first = start, done = 0 }
+                end
+                batch.waiting = nil
+                batch.total = batch.done + 1 + after
+                batch.finish = finish + (finish - start) * after
+                start, finish = batch.first, batch.finish
+                if after == 0 and batch.done == 0 then batch = nil end
+            else
+                batch = nil
+            end
         end
         -- (Unbound's bar 1: bars/free.lua's vial) its liquid's own colour
         bar:SetStatusBarColor(unpack(bar.vialFill or FILL))
         if name then
-            name:SetText(label)
+            name:SetText(batch and format("%s  %d/%d", label, batch.done + 1, batch.total) or label)
             name:SetTextColor(unpack(C.text))
         end
         if spark then spark:Show() end
@@ -86,14 +128,18 @@ function ns.CastBar(bar, unit, parts)
             if clock then clock:SetText("") end
         end
         if spark then spark:Hide() end
-        state, fadeAt = "fade", GetTime()
+        state, fadeAt, batch = "fade", GetTime(), nil
     end
 
     local function Begin()
         if not enabled then return end
         -- a cast's name can be secret too: test it for nil, never for truth
-        local label, _, _, s, f, _, id = Casting(unit)
-        if ns.Present(label) then return Show("cast", label, s, f, id) end
+        local label, _, _, s, f, tradeSkill, id = Casting(unit)
+        if ns.Present(label) then
+            craft = tradeSkill == true
+            return Show("cast", label, s, f, id)
+        end
+        craft = false
         label, _, _, s, f = Channel(unit)
         if ns.Present(label) then return Show("channel", label, s, f) end
     end
@@ -126,6 +172,9 @@ function ns.CastBar(bar, unit, parts)
             return
         elseif not state or state == "timer" then
             return
+        elseif state == "gap" and now > gapUntil then
+            Fade()
+            return
         end
         local span = finish - start
         local v = span > 0 and (now - start) / span or 1
@@ -143,6 +192,12 @@ function ns.CastBar(bar, unit, parts)
             Begin()
         elseif event == "UNIT_SPELLCAST_STOP" then
             if (state == "cast" or state == "timer" and not channelling) and Same(id, castID) then
+                -- a craft with more of its batch to come: held for the next
+                if batch and batch.done + 1 < batch.total then
+                    batch.waiting = true
+                    state, gapUntil = "gap", GetTime() + CRAFT_GAP
+                    return
+                end
                 bar:SetValue(1)
                 Fade()
             end

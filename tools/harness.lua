@@ -1947,7 +1947,9 @@ local casting, castUnit = false, "player"
 FAILED, INTERRUPTED = "Failed", "Interrupted"
 -- Frostbolt, a second into two (times in ms; GetTime is 100), cast id 7, by
 -- castUnit
+castOverride = nil      -- (a global) a check's own cast, asked before the Frostbolt
 function UnitCastingInfo(u)
+    if castOverride then return castOverride(u) end
     if casting and u == castUnit then return "Frostbolt", nil, nil, 99000, 101000, false, 7 end
 end
 function SetPortraitTexture(t, u) t.portrait = u end
@@ -9003,6 +9005,69 @@ if barPass then
         cb.scripts.OnUpdate(cb, 1)
         castState("cast done, faded")
         now = now - 1
+
+        -- (2026-12-13, the user's) a batch of three crafts, 2 s each: the bar
+        -- over all three, the clock to the batch's end, which one of three;
+        -- held between two crafts, faded after the last (Forever's count
+        -- still holds the one being made)
+        do
+            local left = 3
+            local s0 = now
+            castOverride = function(u)
+                if casting and u == "player" then
+                    local st = (s0 + (3 - left) * 2) * 1000
+                    return "Linen Bandage", nil, nil, st, st + 2000, true, 20 + left
+                end
+            end
+            GetTradeskillRepeatCount = function() return left end
+            local function at(tag)
+                print("cast craft " .. tag, string.format("value=%.2f clock=%s name=%s alpha=%s", cb.value or -1,
+                    tostring(cb.clock.text), tostring(cb.name.text), tostring(cb.alpha)))
+            end
+            casting = true
+            cast("UNIT_SPELLCAST_START", 23)
+            now = now + 1
+            cb.scripts.OnUpdate(cb, 0)
+            at("1 of 3, a second in")
+            now = now + 1
+            casting = false
+            cast("UNIT_SPELLCAST_STOP", 23)
+            left = 2
+            at("between 1 and 2")
+            casting = true
+            cast("UNIT_SPELLCAST_START", 22)
+            now = now + 1
+            cb.scripts.OnUpdate(cb, 0)
+            at("2 of 3, a second in")
+            now = now + 1
+            casting = false
+            cast("UNIT_SPELLCAST_STOP", 22)
+            left = 1
+            casting = true
+            cast("UNIT_SPELLCAST_START", 21)
+            now = now + 1
+            cb.scripts.OnUpdate(cb, 0)
+            at("3 of 3, a second in")
+            now = now + 1
+            casting = false
+            cast("UNIT_SPELLCAST_STOP", 21)
+            at("the last done")
+            -- stopped mid-batch: given up after the gap
+            left = 3
+            s0 = now
+            casting = true
+            cast("UNIT_SPELLCAST_START", 23)
+            now = now + 2
+            casting = false
+            cast("UNIT_SPELLCAST_STOP", 23)
+            now = now + 1.5
+            cb.scripts.OnUpdate(cb, 0)
+            now = now + 1
+            cb.scripts.OnUpdate(cb, 1)
+            at("stopped after 1 of 3")
+            now = now - 10.5      -- (six seconds over the batch, four and a half after)
+            castOverride, GetTradeskillRepeatCount = nil, nil
+        end
 
         -- the lower row's other two, chosen on the page: the swing timer
         -- (Forever's PLAYER_SWING) and mana; the cast bar over each

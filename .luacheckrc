@@ -79,7 +79,7 @@ read_globals = {
     "MultiCastFlyoutFrameOpenButton_Show", "MultiCastRecallSpellButton_Update", "ChangeMultiCastActionPage",
     "NUM_MULTI_CAST_BUTTONS_PER_PAGE", "NUM_MULTI_CAST_PAGES",
     "ActionButton_UpdateRangeIndicator", "UnitClassification", "GetCreatureDifficultyColor", "GetQuestDifficultyColor",
-    "UnitCastingInfo", "CastingInfo", "UnitChannelInfo", "ChannelInfo", "GetComboPoints",
+    "UnitCastingInfo", "CastingInfo", "GetTradeskillRepeatCount", "UnitChannelInfo", "ChannelInfo", "GetComboPoints",
     "SetPortraitTexture", "C_Container", "GetContainerNumSlots", "GetContainerNumFreeSlots",
     "ToggleAllBags", "OpenAllBags", "GetInventoryItemDurability", "GetInventoryItemLink", "ToggleCharacter",
     "GameTime_GetTime", "GameTime_GetLocalTime", "GameTime_GetGameTime", "LoadAddOn", "TimeManager_Toggle",
