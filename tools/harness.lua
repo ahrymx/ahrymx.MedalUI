@@ -32929,7 +32929,7 @@ if profPass then
         print(tag, d.nothing.shown and ("nothing: " .. d.nothing.text)
             or (d.title.text .. " | " .. d.sub.text .. " | " .. d.text.text:gsub("\n", "; ")
                 .. (#tree > 0 and " | " .. table.concat(tree, "; ") or "")),
-            "tick=" .. tostring(p.have.on), "count=" .. tostring(p.counter:GetText()),
+            "have=" .. tostring(C_TradeSkillUI.GetOnlyShowMakeableRecipes()), "count=" .. tostring(p.counter:GetText()),
             string.format("create=%.1f all=%.1f %q w%d", p.create.alpha or 1, p.createAll.alpha or 1,
                 tostring(p.createAll.label.text), p.createAll.w or 0),
             "calls=" .. table.concat(P.calls, ","))
@@ -33083,7 +33083,7 @@ if profPass then
     foot("prof.pants")
     -- the craft buttons along the foot's bottom, under the tree; the tick in the band
     print("prof.foot", "height=" .. smith.footHeight, "create in foot=" .. tostring(smith.create.parent == smith.foot),
-        "have in band=" .. tostring(smith.have.parent == smith.band))
+        "filter in band=" .. tostring(smith.margin.parent == smith.band))
     click(smith.create)
     for _ = 1, 3 do click(smith.more) end
     foot("prof.count 4")
@@ -33191,9 +33191,9 @@ if profPass then
     end
 
     -- 5. the filters: Have materials, the search, a heading folded
-    click(smith.have)
+    C_TradeSkillUI.SetOnlyShowMakeableRecipes(true); smith.Refresh()
     rows("prof.makeable")
-    click(smith.have)
+    C_TradeSkillUI.SetOnlyShowMakeableRecipes(false); smith.Refresh()
     smith.search:SetText("copper")
     smith.search.scripts.OnTextChanged(smith.search)
     rows("prof.search")
@@ -33315,17 +33315,40 @@ if profPass then
     rows("prof.trainer search")
     smith.search:SetText("")
     smith.search.scripts.OnTextChanged(smith.search)
-    click(smith.have)
+    -- (2026-12-13) Filter and Show: buttons opening a dialog each
+    do
+    local Wc = ns.professions
+    local function pick(pop, v)
+        local key
+        for _, k in ipairs(pop.keys) do if k.value == v then key = k end end
+        if key then click(key) else print("prof.menu no key", v) end
+    end
+    local fb, sb = smith.margin.byKey.filter, smith.margin.byKey.show
+    print("prof.menu buttons", fb and fb.label:GetText(), sb and sb.label:GetText(),
+        "ticks=" .. tostring(smith.have ~= nil or smith.unknown ~= nil))
+    click(fb)
+    local fp = Wc.craftFilter()
+    print("prof.menu filter open", tostring(fp.IsOpen()), "anchored=" .. tostring(fp.frame:GetNumPoints() > 0),
+        "keys=" .. #fp.keys, "selected=" .. tostring(fb.selected))
+    pick(fp, "have")
     rows("prof.trainer makeable")
-    print("prof.unknown makeable", "on=" .. tostring(smith.unknown.on), "enabled=" .. tostring(smith.unknown.enabled))
-    click(smith.have)
-    -- Show unknown unticked: the trainer's services go, until ticked again
-    click(smith.unknown)
+    print("prof.unknown makeable", "show enabled=" .. tostring(sb.enabled),
+        "game=" .. tostring(C_TradeSkillUI.GetOnlyShowMakeableRecipes()))
+    click(sb)
+    print("prof.unknown show while have", "open=" .. tostring(Wc.craftShow() and Wc.craftShow().IsOpen()))
+    pick(fp, "all")
+    fp.Close()
+    -- Show's Known only: the trainer's services go, until Known and unknown
+    click(sb)
+    local sp = Wc.craftShow()
+    pick(sp, "known")
     frame()
     rows("prof.unknown off")
-    print("prof.unknown off", "on=" .. tostring(smith.unknown.on), "enabled=" .. tostring(smith.unknown.enabled),
-        "kept=" .. tostring(MedalUICharDB.recipesUnknownHidden))
-    click(smith.unknown)
+    print("prof.unknown off", "show enabled=" .. tostring(sb.enabled),
+        "kept=" .. tostring(MedalUICharDB.recipesUnknownHidden), "open=" .. tostring(sp.IsOpen()))
+    pick(sp, "unknown")
+    sp.Close()
+    end
     frame()
     row("At the trainer (4)")
     rows("prof.trainer folded")
@@ -34185,7 +34208,7 @@ if profPass then
         W.Current().Refresh()
         b.scripts.OnSizeChanged(b, 240)
         print("prof.banner narrow", "bar w" .. b.bar:GetWidth())
-        beside("prof.tip tick", W.Current().have)
+        beside("prof.tip filter", W.Current().margin.byKey.filter)
         beside("prof.tip create", W.Current().create)
         local first
         for _, r in ipairs(W.Current().list.rows) do

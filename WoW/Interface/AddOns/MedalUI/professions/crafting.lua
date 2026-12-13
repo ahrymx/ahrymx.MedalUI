@@ -22,7 +22,7 @@
 --     Raptor  Hot                 You can make 9
 --   [- | 1 | +]   [Create] [Create all (9)]
 --   ---------------------------------------------------------------
---   (backpack)     [x] Have materials  [x] Show unknown
+--   (backpack)     [ Filter | Show ]                 [Overview]
 --
 -- A recipe's colour is its difficulty, as the game's (orange, yellow,
 -- green, grey), and its count how many the bags can make. The list is the
@@ -34,7 +34,7 @@
 -- category. At the trainer closes the list: the profession trainer's
 -- services as last read (spells/trainers.lua) not learned yet, those your
 -- skill and level allow first; one is read in the details, never made.
--- Have materials leaves it out, as Show unknown unticked does (per
+-- Have materials leaves it out, as Show's Known only does (per
 -- character: MedalUICharDB.recipesUnknownHidden), and the search filters
 -- it as the recipes.
 --
@@ -623,24 +623,72 @@ local function Craft(p, all)
     C_TradeSkillUI.CraftRecipe(p.chosen, n)
 end
 
+-- (2026-12-13, the user's: "instead of the have materials/show unknown
+-- buttons, replace with 'Filter' and 'Show' buttons, they open a context
+-- dialog menu (same as the "top rank" button on the spellbook)") one dialog
+-- each over the page's own button (ns.window.Choices), shared by the slots
+local function Makeable() return C_TradeSkillUI.GetOnlyShowMakeableRecipes() and "have" or "all" end
+local function Unknown() return MedalUICharDB and MedalUICharDB.recipesUnknownHidden and "known" or "unknown" end
+local filterPop, showPop
+local function Marks(p)
+    if not p or not p.margin then return end
+    p.margin:Set("filter", { selected = filterPop ~= nil and filterPop.IsOpen() })
+    -- Have materials leaves the unknown out whatever Show says
+    p.margin:Set("show", { selected = showPop ~= nil and showPop.IsOpen(), enabled = Makeable() ~= "have" })
+end
+W.craftFilter = function() return filterPop end
+W.craftShow = function() return showPop end
+
 -- The craft buttons along the foot's bottom, under the details; the band
--- holds Have materials.
+-- holds Filter and Show.
 local function Band(p, foot, band)
-    p.have = ns.character.Tick(band, { label = Tr["Have materials"],
-        tip = Tr["Only the recipes the bags hold the reagents for."], at = W.Beside,
-        click = function(on)
-            C_TradeSkillUI.SetOnlyShowMakeableRecipes(on)
-            p.Refresh()
-        end })
-    p.have:SetPoint("LEFT", 4, 0)
-    p.unknown = ns.character.Tick(band, { label = Tr["Show unknown"],
-        tip = Tr["The recipes its trainer teaches that you have not learned, at the list's end."], at = W.Beside,
-        click = function(on)
+    local function Pop(key) return W.Current() and W.Current().margin and W.Current().margin.byKey[key] end
+    filterPop = filterPop or ns.window.Choices({
+        name = "MedalUICraftFilter", title = Tr["Filter"], width = 240,
+        choices = {
+            { "all", Tr["All recipes"], Tr["Every recipe, whatever the bags hold."] },
+            { "have", Tr["Have materials"], Tr["Only the recipes the bags hold the reagents for."] },
+        },
+        Get = Makeable,
+        Set = function(v)
+            C_TradeSkillUI.SetOnlyShowMakeableRecipes(v == "have")
+            local cur = W.Current() if cur and cur.Refresh then cur.Refresh() end
+        end,
+        Anchor = function() return Pop("filter") end,
+        Opened = function() Marks(W.Current()) end,
+    })
+    showPop = showPop or ns.window.Choices({
+        name = "MedalUICraftShow", title = Tr["Show"], width = 240,
+        choices = {
+            { "unknown", Tr["Known and unknown"],
+                Tr["The recipes its trainer teaches that you have not learned, at the list's end."] },
+            { "known", Tr["Known only"], Tr["Only the recipes you have learned."] },
+        },
+        Get = Unknown,
+        Set = function(v)
             MedalUICharDB = MedalUICharDB or {}
-            MedalUICharDB.recipesUnknownHidden = not on or nil
-            p.Refresh()
-        end })
-    p.unknown:SetPoint("LEFT", p.have, "RIGHT", 12, 0)
+            MedalUICharDB.recipesUnknownHidden = v == "known" or nil
+            local cur = W.Current() if cur and cur.Refresh then cur.Refresh() end
+        end,
+        Anchor = function() return Pop("show") end,
+        Opened = function() Marks(W.Current()) end,
+    })
+    local row = ns.window.Segments(band, { height = band:GetHeight(), engraved = true, tipAt = W.Beside, items = {
+        { key = "filter", label = Tr["Filter"], click = function(button)
+            if button == "LeftButton" then filterPop.Toggle() end
+        end, tip = function()
+            return Makeable() == "have" and Tr["Only the recipes the bags hold the reagents for. Click to choose."]
+                or Tr["Every recipe. Click to choose."]
+        end },
+        { key = "show", label = Tr["Show"], click = function(button)
+            if button == "LeftButton" and Makeable() ~= "have" then showPop.Toggle() end
+        end, tip = function()
+            if Makeable() == "have" then return Tr["Have materials leaves the unknown out."] end
+            return Unknown() == "known" and Tr["Only the recipes you have learned. Click to choose."]
+                or Tr["Learned recipes, then those the trainer has still to teach. Click to choose."]
+        end },
+    } })
+    p.margin = row
     -- (2026-12-04, the user's: "a Return to Overview shortcut at the foot of
     -- every tab that isn't the overview") at the band's far end; the
     -- Overview turns our page alone
@@ -659,6 +707,8 @@ local function Band(p, foot, band)
     p.back.glyph:SetTexture(ns.media .. "strips\\undo")
     p.back.glyph:SetVertexColor(GOLD[1], GOLD[2], GOLD[3])
     p.back:SetPoint("RIGHT", -3, 0)
+    row:SetPoint("TOPLEFT")
+    row:SetPoint("BOTTOMRIGHT", p.back, "BOTTOMLEFT", -6, -3)
     p.stepper = Stepper(p, foot)
     p.stepper:SetPoint("BOTTOMLEFT", 4, 2)
     p.create = ns.window.Button(foot, 72, function() Craft(p, false) end,
@@ -708,10 +758,9 @@ local function Refresh(p)
     p.list.empty:SetText(Tr["No recipes."])
     p.list:Set(Rows(p))
     Details(p)
-    local makeable = C_TradeSkillUI.GetOnlyShowMakeableRecipes()
-    p.have:Set(makeable, true)
-    -- Have materials leaves the unknown out whatever this says
-    p.unknown:Set(not (MedalUICharDB and MedalUICharDB.recipesUnknownHidden), not makeable)
+    Marks(p)
+    if filterPop then filterPop.Mark() end
+    if showPop then showPop.Mark() end
     local can = not InCombatLockdown() and p.chosen and Count(p.chosen) > 0
     p.create:SetAlpha(can and p.count <= Count(p.chosen) and 1 or 0.4)
     p.createAll:SetAlpha(can and 1 or 0.4)
