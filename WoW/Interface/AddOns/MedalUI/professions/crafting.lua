@@ -176,6 +176,20 @@ local function LevelHidden(item)
 end
 W.LevelHidden = LevelHidden
 
+-- (2026-12-13, the user's: "add more filter options, similar to hide
+-- under/above level, but for profession level") by your skill: under it, a
+-- learned recipe grey to you (no more points); above it, a trainer's
+-- recipe that asks more skill than you have (per character:
+-- MedalUICharDB.recipesHideUnderSkill / recipesHideAboveSkill)
+local function Grey(info)
+    local db = MedalUICharDB
+    return db and db.recipesHideUnderSkill and (info.canSkillUp == false or info.relativeDifficulty == 3) or false
+end
+local function Beyond(p, e)
+    local db = MedalUICharDB
+    return db and db.recipesHideAboveSkill and p.prof and (e.skill or 0) > (p.prof.rank or 0) or false
+end
+
 -- the profession trainer's services not learned, matching the search:
 -- { key, entry, now }, those you can learn now first, then by skill
 local function Untrained(p, learned)
@@ -187,7 +201,7 @@ local function Untrained(p, learned)
     local level = UnitLevel("player")
     for key, e in pairs(ns.trainers.Trade(prof.name)) do
         if not e.known and not learned[e.name] and (text == "" or e.name:lower():find(text, 1, true))
-            and not LevelHidden(e.item) then
+            and not LevelHidden(e.item) and not Beyond(p, e) then
             table.insert(out, { key = key, entry = e,
                 now = (e.skill or 0) <= prof.rank and (e.level or 0) <= level })
         end
@@ -222,7 +236,7 @@ local function Rows(p)
         if info and info.learned then
             learned[info.name] = id
         end
-        if info and info.learned and not LevelHidden(Made(id)) then
+        if info and info.learned and not LevelHidden(Made(id)) and not Grey(info) then
             if starred[id] then
                 table.insert(favs, info)
             else
@@ -649,6 +663,9 @@ end
 local function Makeable() return C_TradeSkillUI.GetOnlyShowMakeableRecipes() and "have" or "all" end
 local function Unknown() return MedalUICharDB and MedalUICharDB.recipesUnknownHidden and "known" or "unknown" end
 local filterPop, showPop
+-- the Filter dialog's toggles and where each is kept (MedalUICharDB)
+local HIDES = { under = "recipesHideUnder", above = "recipesHideAbove",
+    underSkill = "recipesHideUnderSkill", aboveSkill = "recipesHideAboveSkill" }
 local function Marks(p)
     if not p or not p.margin then return end
     p.margin:Set("filter", { selected = filterPop ~= nil and filterPop.IsOpen() })
@@ -671,6 +688,9 @@ local function Band(p, foot, band)
         toggles = {
             { "under", Tr["Hide under level"], Tr["Hides the recipes whose item asks a level under yours."] },
             { "above", Tr["Hide above level"], Tr["Hides the recipes whose item asks a level above yours."] },
+            { "underSkill", Tr["Hide under skill"], Tr["Hides the recipes grey to you: no more points from them."] },
+            { "aboveSkill", Tr["Hide above skill"],
+                Tr["Hides the trainer's recipes that ask more skill than you have."] },
         },
         Get = Makeable,
         Set = function(v)
@@ -679,12 +699,11 @@ local function Band(p, foot, band)
         end,
         GetToggle = function(k)
             local db = MedalUICharDB
-            return db and (k == "under" and db.recipesHideUnder or k == "above" and db.recipesHideAbove) or false
+            return db and db[HIDES[k]] or false
         end,
         SetToggle = function(k, on)
             MedalUICharDB = MedalUICharDB or {}
-            if k == "under" then MedalUICharDB.recipesHideUnder = on or nil end
-            if k == "above" then MedalUICharDB.recipesHideAbove = on or nil end
+            MedalUICharDB[HIDES[k]] = on or nil
             local cur = W.Current() if cur and cur.Refresh then cur.Refresh() end
         end,
         Anchor = function() return Pop("filter") end,
@@ -717,6 +736,8 @@ local function Band(p, foot, band)
             local hid = {}
             if db.recipesHideUnder then table.insert(hid, Tr["Hide under level"]) end
             if db.recipesHideAbove then table.insert(hid, Tr["Hide above level"]) end
+            if db.recipesHideUnderSkill then table.insert(hid, Tr["Hide under skill"]) end
+            if db.recipesHideAboveSkill then table.insert(hid, Tr["Hide above skill"]) end
             return #hid > 0 and (said .. "\n" .. table.concat(hid, ", ")) or said
         end },
         { key = "show", label = Tr["Show"], click = function(button)

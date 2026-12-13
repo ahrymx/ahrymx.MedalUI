@@ -33395,6 +33395,17 @@ if profPass then
     print("prof.level above", "held=" .. tostring(fp.toggles[1].held) .. "," .. tostring(fp.toggles[2].held))
     click(fp.toggles[2])
     rows("prof.level off")
+    -- (2026-12-13) by skill: grey recipes, and the trainer's beyond your skill
+    print("prof.skill keys", #fp.toggles, fp.toggles[3] and fp.toggles[3].word:GetText(),
+        fp.toggles[4] and fp.toggles[4].word:GetText(), "rank=" .. tostring(smith.prof and smith.prof.rank))
+    click(fp.toggles[3])
+    rows("prof.skill under")
+    click(fp.toggles[3])
+    click(fp.toggles[4])
+    rows("prof.skill above")
+    print("prof.skill kept", tostring(MedalUICharDB.recipesHideUnderSkill), tostring(MedalUICharDB.recipesHideAboveSkill))
+    click(fp.toggles[4])
+    rows("prof.skill off")
     fp.Close()
     C_TradeSkillUI.GetRecipeSchematic, C_Item.GetItemInfo, UnitLevel = was[1], was[2], was[3]
     end
