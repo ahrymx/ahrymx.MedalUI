@@ -29099,6 +29099,16 @@ if lookPass then
             print("look line game's duration", "no SetCooldownFromDurationObject in this run")
         end
         local secret = ns.IsSecret
+        -- (2026-12-13, /mdlui cdtrace in combat: the client refuses secret
+        -- times to our own duration object) the game's for the action
+        local AB = C_ActionBar
+        local abd = AB and AB.GetActionCooldownDuration
+        if AB then
+            AB.GetActionCooldownDuration = function(action) return action == b.action and b.gameDur or nil end
+        end
+        if b.medaluiDur then
+            b.medaluiDur.SetTimeFromStart = function() error("Secret values are only allowed during untainted execution") end
+        end
         ns.IsSecret = function() return true end
         -- (a secret stand-in: a number it is not, compared it would fail)
         local hidden = setmetatable({}, { __lt = function() error("compared a secret") end,
@@ -29106,6 +29116,13 @@ if lookPass then
         local ok, err = pcall(cd.SetCooldown, cd, GetTime(), hidden)
         ns.IsSecret = secret
         line("secret " .. tostring(ok) .. (ok and "" or (" " .. tostring(err))))
+        -- no such call in the client: no line, and no error
+        if AB then AB.GetActionCooldownDuration = nil end
+        ns.IsSecret = function() return true end
+        local ok2 = pcall(cd.SetCooldown, cd, GetTime(), hidden)
+        ns.IsSecret = secret
+        line("secret, no game duration " .. tostring(ok2))
+        if AB then AB.GetActionCooldownDuration = abd end
         cd:Clear()
         C_DurationUtil = du
     end)()

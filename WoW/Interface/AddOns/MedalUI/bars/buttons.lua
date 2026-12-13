@@ -354,6 +354,28 @@ local function Secret(v)
     if ns.IsSecret(v) then return "secret" end
     return type(v) == "number" and ("%.2f"):format(v) or type(v)
 end
+-- the game's duration object for what the button holds: its action's
+-- cooldown, else its spell's; nil and why, without either
+local function GameDuration(btn)
+    local action = btn.action
+    if type(action) ~= "number" then return nil, "unknown: no action" end
+    local AB = C_ActionBar
+    if AB and AB.GetActionCooldownDuration then
+        local ok, d = pcall(AB.GetActionCooldownDuration, action)
+        if ok and d then return d, "from the action" end
+    end
+    local S = C_Spell
+    local info = AB and AB.GetActionInfo or GetActionInfo
+    if S and S.GetSpellCooldownDuration and info then
+        local ok, kind, id = pcall(info, action)
+        if ok and kind == "spell" and id then
+            local ok2, d = pcall(S.GetSpellCooldownDuration, id)
+            if ok2 and d then return d, "from the spell" end
+        end
+    end
+    return nil, ("none (action api %s, spell api %s)"):format(tostring(AB and AB.GetActionCooldownDuration ~= nil),
+        tostring(S and S.GetSpellCooldownDuration ~= nil))
+end
 local function Line(btn, cd)
     if btn.medaluiLine then return btn.medaluiLine end
     local bar = CreateFrame("StatusBar", nil, btn)
@@ -387,9 +409,18 @@ local function Line(btn, cd)
         if ns.cdTrace then
             ns.CdTrace(btn, ("SetCooldown(%s, %s, %s)"):format(Secret(start), Secret(dur), Secret(modRate)))
         end
-        if not btn.medaluiDur then return end
         -- (a secret is never compared)
         if not ns.IsSecret(dur) and (tonumber(dur) or 0) <= 0 then return Active(false) end
+        -- (2026-12-13, /mdlui cdtrace in combat: "Secret values are only
+        -- allowed during untainted execution" for SetTimeFromStart) secret
+        -- times, the game's own duration object for the button's action
+        -- (or its spell) instead: one it made holds them
+        if ns.IsSecret(start) or ns.IsSecret(dur) then
+            local d, how = GameDuration(btn)
+            if ns.cdTrace then ns.CdTrace(btn, "secret times: the game's duration " .. how) end
+            return Active(d ~= nil, d)
+        end
+        if not btn.medaluiDur then return end
         local ok, err = pcall(btn.medaluiDur.SetTimeFromStart, btn.medaluiDur, start, dur, modRate or 1)
         if ns.cdTrace and not ok then ns.CdTrace(btn, "SetTimeFromStart refused: " .. tostring(err)) end
         Active(ok, btn.medaluiDur)
