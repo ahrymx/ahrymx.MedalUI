@@ -49,6 +49,14 @@ local MEDIA = ns.media .. "options\\"
 local UI = { colors = C }
 ns.OptionsUI = UI
 
+-- (2026-12-13, the user's: "A lot of glyphs in the /mui options are too
+-- small") a strips glyph's art fills only the middle of its 32 px square
+-- (px 4 to 28): cut to that, it fills the size it is given
+function UI.Crop(t)
+    t:SetTexCoord(0.125, 0.875, 0.125, 0.875)
+    return t
+end
+
 local function Fill(parent, layer, color, sub)
     local t = parent:CreateTexture(nil, layer, nil, sub)
     t:SetColorTexture(color[1], color[2], color[3], color[4] or 1)
@@ -1004,7 +1012,8 @@ function UI.Ledger(parent, spec, width)
     if spec.mute then
         f.muteHead = f:CreateTexture(nil, "ARTWORK")
         f.muteHead:SetTexture(ns.media .. "strips\\sound")
-        f.muteHead:SetSize(12, 12)
+        UI.Crop(f.muteHead)
+        f.muteHead:SetSize(13, 13)
         f.muteHead:SetPoint("CENTER", f, "TOPLEFT", width - muteW / 2, top - 6)
         f.muteHead:SetVertexColor(C.goldDark[1], C.goldDark[2], C.goldDark[3])
         -- (2026-12-12, the user's) the column's head says what it mutes
@@ -1058,6 +1067,7 @@ function UI.Ledger(parent, spec, width)
             end, own.removeTip, "quiet")
             fr.off.glyph = fr.off:CreateTexture(nil, "ARTWORK")
             fr.off.glyph:SetTexture(ns.media .. "strips\\close")
+            UI.Crop(fr.off.glyph)
             fr.off.glyph:SetSize(10, 10)
             fr.off.glyph:SetPoint("CENTER")
             fr.off:SetPoint("LEFT", fr.name, "RIGHT", 6, 0)
@@ -1115,8 +1125,8 @@ function UI.Ledger(parent, spec, width)
             well:SetPoint("TOPLEFT", box, "TOPLEFT", 1, -1)
             well:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -1, 1)
             m.box, m.well = box, well
-            m.glyph = m:CreateTexture(nil, "ARTWORK")
-            m.glyph:SetSize(CHECK - 2, CHECK - 2)
+            m.glyph = UI.Crop(m:CreateTexture(nil, "ARTWORK"))
+            m.glyph:SetSize(CHECK - 4, CHECK - 4)
             m.glyph:SetPoint("CENTER", box, "CENTER")
             m:SetScript("OnClick", function()
                 spec.mute.set(row.id, not spec.mute.on(row.id))
@@ -1242,6 +1252,7 @@ local function OrderKey(parent, glyph, turn, tip, click)
     local b = UI.Button(parent, "", ORDER_KEY, 20, click, tip)
     b.glyph = b:CreateTexture(nil, "ARTWORK")
     b.glyph:SetTexture(glyph)
+    UI.Crop(b.glyph)
     b.glyph:SetSize(14, 14)
     b.glyph:SetPoint("CENTER")
     if turn then b.glyph:SetRotation(turn) end
@@ -1405,7 +1416,8 @@ function UI.Notice(parent, width, size)
     f.back:SetAllPoints()
     f.glyph = f:CreateTexture(nil, "ARTWORK")
     f.glyph:SetTexture(ns.media .. "strips\\help")
-    f.glyph:SetSize(12, 12)
+    UI.Crop(f.glyph)
+    f.glyph:SetSize(13, 13)
     f.glyph:SetPoint("TOPLEFT", 6, -NOTICE_PAD)
     f.glyph:SetVertexColor(C.goldDark[1], C.goldDark[2], C.goldDark[3], 1)
     f.text = UI.Plain(f, size or 11, C.dim)
