@@ -27285,6 +27285,18 @@ if characterPass then
                         "Defense", "Block" }) do
                         hover(name, row(name))
                     end
+                    -- (2026-12-13, the user's: Spirit 51, Base 51, Bonus +12) Forever's
+                    -- UnitStat gives the total as its base: the base worked out
+                    do
+                        local us, gmr, upt = UnitStat, GetManaRegen, UnitPowerType
+                        UnitPowerType = function() return 0, "MANA" end
+                        UnitStat = function(_, i) if i == 5 then return 51, 51, 12, 0 end return us(_, i) end
+                        GetManaRegen = function() return 1.6, 0 end
+                        hover("Spirit, a bonus", row("Spirit"))
+                        GetManaRegen = nil
+                        hover("Spirit, no regen call", row("Spirit"))
+                        UnitStat, GetManaRegen, UnitPowerType = us, gmr, upt
+                    end
                     hover("ribbon1", st.ribbon.cells[1])
                     hover("ribbon4", st.ribbon.cells[4])
                     hover("badge", st.badge)

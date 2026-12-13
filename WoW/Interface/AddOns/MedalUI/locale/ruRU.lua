@@ -253,6 +253,11 @@ L["Increases health by %d."] = "Увеличивает здоровье на %d.
 L["Increases mana by %d."] = "Увеличивает ману на %d."
 L["Increases spell critical strike chance by %.2f%%."] =
     "Увеличивает вероятность критического эффекта заклинаний на %.2f%%."
+L["Increases melee attack power, and the damage a shield's block stops."] = "Увеличивает силу атаки в ближнем бою и урон, поглощаемый блоком щита."
+L["Increases critical strike chance and the chance to dodge."] = "Увеличивает шанс критического удара и шанс уклонения."
+L["Increases spell critical strike chance."] = "Увеличивает шанс критического удара заклинаниями."
+L["Speeds health regeneration out of combat."] = "Ускоряет восстановление здоровья вне боя."
+L["Speeds mana regeneration while not casting."] = "Ускоряет восстановление маны, пока вы не произносите заклинания."
 L["Regenerates %.1f health per second out of combat."] = "Восполняет %.1f ед. здоровья в секунду вне боя."
 L["Regenerates %d mana every 5 seconds while not casting."] =
     "Восполняет %d ед. маны раз в 5 секунд, пока вы не читаете заклинания."

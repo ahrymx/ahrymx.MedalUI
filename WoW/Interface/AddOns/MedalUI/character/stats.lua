@@ -128,39 +128,58 @@ end
 local function Line(fmt, v, ...) return Num(v) and { "body", format(fmt, v, ...) } or false end
 local function Level() return Call(UnitLevel, "player") or 60 end
 
--- a primary stat: its parts, then what it gives
+-- a primary stat: its parts, then what it gives.
+-- (2026-12-13, the user's: "improve stat tooltips"; Spirit 51 showed Base
+-- 51 and Bonus +12) Forever's UnitStat gives the total as its base, so the
+-- base is worked out: the total less the bonus and the penalty, shown only
+-- when one of those is there. What it gives: the game's own figures where
+-- this client has the call, else what the stat does, in words, so no stat
+-- is left with nothing to say
 local function PrimaryTip(i, name)
     return function()
-        local base, stat, pos, neg = Call(UnitStat, "player", i)
-        stat = Num(stat) or 0
+        local _, stat, pos, neg = Call(UnitStat, "player", i)
+        stat, pos, neg = Num(stat) or 0, Num(pos) or 0, Num(neg) or 0
         local spec = { title = format("%s %s", name, Whole(stat)) }
-        if Num(base) then table.insert(spec, { "row", Tr["Base"], Whole(base) }) end
-        if Num(pos) and pos > 0 then table.insert(spec, { "row", Tr["Bonus"], GOOD .. "+" .. Whole(pos) .. "|r" }) end
-        if Num(neg) and neg < 0 then table.insert(spec, { "row", Tr["Penalty"], BAD .. Whole(neg) .. "|r" }) end
-        local _, token = Call(UnitPowerType, "player")
-        if i == 1 or i == 2 then
-            local ap = Num(Call(GetAttackPowerForStat, i, stat))
-            if ap and ap > 0 then table.insert(spec, Line(Tr["Increases attack power by %d."], ap)) end
+        if pos > 0 or neg < 0 then
+            table.insert(spec, { "row", Tr["Base"], Whole(stat - pos - neg) })
+            if pos > 0 then table.insert(spec, { "row", Tr["Bonus"], GOOD .. "+" .. Whole(pos) .. "|r" }) end
+            if neg < 0 then table.insert(spec, { "row", Tr["Penalty"], BAD .. Whole(neg) .. "|r" }) end
         end
-        if i == 2 then
-            table.insert(spec, Line(Tr["Increases critical strike chance by %.2f%%."],
-                Num(Call(GetCritChanceFromAgility, "player"))))
+        local _, token = Call(UnitPowerType, "player")
+        local mana = token == "MANA"
+        local function Or(line, words)
+            table.insert(spec, line or { "body", words })
+        end
+        if i == 1 then
+            local ap = Num(Call(GetAttackPowerForStat, 1, stat))
+            Or(ap and ap > 0 and Line(Tr["Increases attack power by %d."], ap),
+                Tr["Increases melee attack power, and the damage a shield's block stops."])
+        elseif i == 2 then
+            local ap = Num(Call(GetAttackPowerForStat, 2, stat))
+            if ap and ap > 0 then table.insert(spec, Line(Tr["Increases attack power by %d."], ap)) end
+            local crit = Num(Call(GetCritChanceFromAgility, "player"))
+            Or(crit and Line(Tr["Increases critical strike chance by %.2f%%."], crit),
+                Tr["Increases critical strike chance and the chance to dodge."])
             table.insert(spec, Line(Tr["Increases armor by %d."], stat * 2))
         elseif i == 3 then
             table.insert(spec, Line(Tr["Increases health by %d."], math.max(0, stat - 20) * 10 + math.min(stat, 20)))
         elseif i == 4 then
-            if token == "MANA" then
+            if mana then
                 table.insert(spec, Line(Tr["Increases mana by %d."], math.max(0, stat - 20) * 15 + math.min(stat, 20)))
             end
-            table.insert(spec, Line(Tr["Increases spell critical strike chance by %.2f%%."],
-                Num(Call(GetSpellCritChanceFromIntellect, "player"))))
+            local crit = Num(Call(GetSpellCritChanceFromIntellect, "player"))
+            Or(crit and Line(Tr["Increases spell critical strike chance by %.2f%%."], crit),
+                Tr["Increases spell critical strike chance."])
         elseif i == 5 then
-            table.insert(spec, Line(Tr["Regenerates %.1f health per second out of combat."],
-                Num(Call(GetUnitHealthRegenRateFromSpirit, "player"))))
-            if token == "MANA" then
-                local regen = Num(Call(GetUnitManaRegenRateFromSpirit, "player"))
-                table.insert(spec, Line(Tr["Regenerates %d mana every 5 seconds while not casting."],
-                    regen and regen * 5))
+            local hp = Num(Call(GetUnitHealthRegenRateFromSpirit, "player"))
+            Or(hp and Line(Tr["Regenerates %.1f health per second out of combat."], hp),
+                Tr["Speeds health regeneration out of combat."])
+            if mana then
+                -- (the spirit's own figure, else the game's regeneration
+                -- while not casting, which spirit makes)
+                local regen = Num(Call(GetUnitManaRegenRateFromSpirit, "player")) or Num(Call(GetManaRegen))
+                Or(regen and Line(Tr["Regenerates %d mana every 5 seconds while not casting."], regen * 5),
+                    Tr["Speeds mana regeneration while not casting."])
             end
         end
         return spec
