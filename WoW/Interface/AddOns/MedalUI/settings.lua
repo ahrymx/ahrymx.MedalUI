@@ -320,6 +320,7 @@ local DEFAULTS = {
     questsObjectiveFont = "marcellus", questsObjectiveSize = 12,
     optionsPoint = false,   -- where the settings window was dragged to, the same way (options/window.lua)
     optionsScale = 1,       -- the settings window's scale (Overview > General; options/window.lua)
+    textSize = "normal",    -- the UI font scale: "normal", "large" or "larger" (core.lua's ns.TextSize)
     optionsHeight = false,  -- its height, by the grip in its corner (false: the usual)
     optionsOpen = false,    -- the settings sections open, by page and title; the rest folded (options/window.lua)
     optionsTabs = false,    -- the tab held in a tabbed settings section, by its fold key (options/window.lua)
@@ -1219,6 +1220,7 @@ ns.On("ADDON_LOADED", function(_, name)
     Migrate(fresh)
     ns.db = layered
     ns.SettleFace(ns.db.medaluiFace)
+    ns.SettleTextScale()
     ns.ApplyTheme()
     -- the console built, until the next reload: a switch asks for one, and
     -- the settings window describes this one until it is

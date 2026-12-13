@@ -121,7 +121,7 @@ local function Button(i)
     btn.tile = tile
     btn.soft = { Rounded(3, 2.5, 1.5, 0, 0, 0, 0.25), Rounded(4, 1, 1.5, 0, 0, 0, 0.45),
         Rounded(5, 1, 0, 1, 0.94, 0.78, 0.22), tile }
-    btn.count = ns.Text(btn, 10)
+    btn.count = ns.UnitText(btn, 10)
     btn.count:SetPoint("BOTTOMRIGHT", -1, 2)
     btn:RegisterForClicks("RightButtonUp")
     btn:SetScript("OnClick", function(self)

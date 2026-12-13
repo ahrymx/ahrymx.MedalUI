@@ -331,7 +331,9 @@ local function Chips(f)
             table.insert(shown, sec)
         end
     end
-    local on = #shown >= 3
+    -- (2026-12-13, the user's rule) a page laid out as cards of its own
+    -- (f.cardLayout: General, Modules, the Dashboard, Tutorials) has no index
+    local on = #shown >= 3 and not f.cardLayout
     local y = -(TAB_H + 11)             -- the names' middle, over the timeline
     head.indexOn = on
     head.rule:SetShown(on)
@@ -1322,7 +1324,7 @@ local function Modules(content, path, page, width)
     f.path = path
     f.controls = {}
     f.sections = {}
-    f.cards = {}
+    f.cards, f.cardLayout = {}, true
     -- the parts, and the names of those another needs
     local names = {}
     local function Parts(cat)
@@ -1420,7 +1422,7 @@ end
 local function Tutorials(content, path, page, width)
     local f = CreateFrame("Frame", nil, scroll)
     f:SetWidth(width)
-    f.path, f.controls, f.sections = path, {}, {}
+    f.path, f.controls, f.sections, f.cardLayout = path, {}, {}, true
     Header(f, content, path, page, nil)
     f.y0 = -4
     local s = CreateFrame("Frame", nil, f)
@@ -1447,7 +1449,7 @@ end
 local function Dashboard(content, path, page, width)
     local f = CreateFrame("Frame", nil, scroll)
     f:SetWidth(width)
-    f.path, f.controls, f.sections = path, {}, {}
+    f.path, f.controls, f.sections, f.cardLayout = path, {}, {}, true
     Header(f, content, path, page, nil)
     f.y0 = -4
     local s = CreateFrame("Frame", nil, f)
@@ -1462,6 +1464,32 @@ local function Dashboard(content, path, page, width)
         if current == path then Thumb() end
     end)
     ready = true
+    Strip(f)
+    Layout(f)
+    f:Hide()
+    return f
+end
+
+-- (2026-12-13, the user's pick B of /workspace/general-mockup.png)
+-- Overview > General as cards (options/general.lua): its three sections
+-- made there, each control filed here (refreshed with the others, found by
+-- search, and by its key)
+local function General(content, path, page, width)
+    local f = CreateFrame("Frame", nil, scroll)
+    f:SetWidth(width)
+    f.path, f.controls, f.sections, f.cardLayout = path, {}, {}, true
+    Header(f, content, path, page, nil)
+    f.y0 = -4
+    ns.GeneralPage.Build(f, width, function(s, label, c, key)
+        table.insert(f.controls, c)
+        if key then controls[key] = c end
+        if label then
+            table.insert(index, { label = label, path = path, section = s, control = c, where = Where(path) })
+        end
+    end)
+    for _, s in ipairs(f.sections) do
+        table.insert(index, { label = s.chipName, path = path, section = s, where = Where(path) })
+    end
     Strip(f)
     Layout(f)
     f:Hide()
@@ -2553,6 +2581,7 @@ local function Window()
         built[path] = content.modules and Modules(content, path, page, width)
             or content.tutorials and Tutorials(content, path, page, width)
             or content.dashboard and Dashboard(content, path, page, width)
+            or content.general and ns.GeneralPage and General(content, path, page, width)
             or Build(content, path, page, tab, width)
     end)
     Select(current or "dashboard")

@@ -6802,7 +6802,103 @@ if barPass then
     end
     print("window", "size=" .. win.w .. "x" .. win.h, "strata=" .. tostring(win.strata),
         "esc=" .. tostring(UISpecialFrames[1]), "title=" .. win.title.text)
-    for _, path in ipairs({ "general", "shared/visibility", "shared/auras", "shared/minimap", "shared/sounds",
+    -- (2026-12-13, the user's pick B) General as cards (options/general.lua):
+    -- its sections the index's three; each picker writes its option and lights
+    -- the choice; the medallion menu picks nothing; search finds them there
+    ;(function()
+        ns.OpenOptions("general")
+        local f = ns.optionPages["general"]
+        local names = {}
+        for _, sec in ipairs(f.sections) do names[#names + 1] = sec.chipName .. " h" .. tostring(sec.h) end
+        local chips = {}
+        for _, b in ipairs(f.chips or {}) do
+            if b.shown ~= false then chips[#chips + 1] = b.text.text end
+        end
+        print("general cards", "sections=" .. table.concat(names, ", "), "index=" .. table.concat(chips, " "),
+            "controls=" .. #f.controls)
+        local function picker(key)
+            for _, c in ipairs(f.controls) do
+                if c.spec and c.spec.key == key and c.buttons then return c end
+            end
+        end
+        local function lit(c)
+            local o = {}
+            for _, b in ipairs(c.buttons) do
+                if b.ring[1].shown ~= false then o[#o + 1] = tostring(b.value) end
+            end
+            return table.concat(o, ",")
+        end
+        local was = { theme = ns.db.theme, medaluiFace = ns.db.medaluiFace, gameMenu = ns.db.gameMenu }
+        for _, key in ipairs({ "theme", "medaluiFace", "gameMenu" }) do
+            local c = picker(key)
+            if not c then
+                print("general " .. key, "no picker")
+            else
+                local pick = c.buttons[#c.buttons]
+                if key == "gameMenu" then
+                    for _, b in ipairs(c.buttons) do if b.value == "docked" then pick = b end end
+                end
+                pick.scripts.OnClick(pick)
+                local after = ns.db[key]
+                local wip = "-"
+                for _, b in ipairs(c.buttons) do
+                    if b.wip then
+                        b.scripts.OnClick(b)
+                        wip = "after the WIP click=" .. tostring(ns.db[key])
+                    end
+                end
+                print("general " .. key, "choices=" .. #c.buttons, "picked=" .. tostring(pick.value),
+                    "now=" .. tostring(after), "lit=" .. lit(c), wip,
+                    "found by key=" .. tostring(ns.optionControls[key] == c))
+            end
+        end
+        for key, v in pairs(was) do ns.SetOption(key, v) end
+        local tools = {}
+        for _, c in ipairs(f.controls) do
+            if c.spec and c.spec.click and c.scripts and c.scripts.OnClick then tools[#tools + 1] = c.spec.label end
+        end
+        print("general tools", table.concat(tools, ", "))
+        -- (2026-12-13) the UI scale: MedalUI's text times it, the unit frames'
+        -- and auras' (ns.UnitText) their own; this window's scale renamed
+        local sliders = {}
+        for _, c in ipairs(f.controls) do
+            if c.spec and c.spec.kind == "slider" then
+                sliders[#sliders + 1] = c.spec.label .. (c.spec.reload and " (reload)" or "") .. ": " .. tostring(c.spec.tip)
+            end
+        end
+        print("general sliders", table.concat(sliders, " | "))
+        -- the presets: points added by size, Larger outlined; the unit
+        -- frames' text its own; a line of fixed width too long stepped down,
+        -- never under its own size
+        local keep = ns.db.textSize
+        local function size(fs) local _, sz, fl = fs:GetFont() return tostring(sz) .. (fl ~= "" and fl and (" " .. fl) or "") end
+        for _, preset in ipairs({ "normal", "large", "larger" }) do
+            ns.db.textSize = preset
+            ns.SettleTextScale()
+            local fit = ns.Text(UIParent, 10)
+            fit:SetWidth(60)
+            fit:SetWordWrap(false)
+            fit.GetStringWidth = function(self)
+                local _, sz = self:GetFont()
+                return #(self.text or "") * sz * 0.5
+            end
+            fit:SetText("twelve chars")     -- 12 letters: 60 wide at size 10
+            print("general text " .. preset, "Text 10/12/15=" .. size(ns.Text(UIParent, 10)) .. ", "
+                .. size(ns.Text(UIParent, 12)) .. ", " .. size(ns.Text(UIParent, 15)),
+                "PlainText 10=" .. size(ns.PlainText(UIParent, 10)), "UnitText 10=" .. size(ns.UnitText(UIParent, 10)),
+                "fitted 10 in 60=" .. size(fit))
+        end
+        ns.db.textSize = keep
+        ns.SettleTextScale()
+        local found = ns.SearchOptions("Theme")
+        local here = {}
+        for _, e in ipairs(found) do
+            if e.path == "general" then here[#here + 1] = e.label .. ">" .. tostring(e.section and e.section.chipName) end
+        end
+        print("general search", table.concat(here, "; "))
+        ns.SearchOptions("")
+    end)()
+    for _, path in ipairs({ "shared/visibility", "shared/auras", "shared/minimap", "shared/sounds",
         "shared/look", "console/general", "console/layout", "console/bar", "console/paging", "console/cast",
         "console/overhead", "units/general", "units/party", "units/raid", "units/battleground", "units/boss",
         "units/arena", "chat", "side", "strips", "windows", "toasts" }) do dump(path) end
@@ -7467,7 +7563,7 @@ if barPass then
         local short, wraps, stacked, n = {}, {}, {}, 0
         for path, f in pairs(ns.optionPages) do
             for _, c in ipairs(f.controls or {}) do
-                if c.spec and c.spec.kind == "choice" and c.button then
+                if c.spec and c.spec.kind == "choice" and c.button and not c.picker then
                     n = n + 1
                     local long = 0
                     for _, ch in ipairs(c.spec.choices or {}) do long = math.max(long, #ch[2] * 7) end

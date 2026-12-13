@@ -66,9 +66,10 @@ function ns.SideView(view)
 end
 
 -- Plain text, where the panel's own face reads badly (money's "g", links).
+-- (at the UI font scale's size, as ns.Text's)
 function ns.PlainText(parent, size)
     local fs = parent:CreateFontString(nil, "OVERLAY")
-    fs:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", size, "")
+    fs.madeSize = ns.SizeText(fs, size, STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF")
     fs:SetShadowOffset(1, -1)
     fs:SetShadowColor(0, 0, 0, 1)
     fs:SetTextColor(unpack(ns.colors.text))

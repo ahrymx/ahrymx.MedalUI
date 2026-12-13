@@ -695,9 +695,77 @@ end
 -- the lower row's words (the cast, the class resource's spare row): the
 -- profile's lowFont (the Reticule's 12, 2026-12-11), else 10
 function ns.LowFont() return ns.barArt and tonumber(ns.barArt.lowFont) or 10 end
-function ns.Text(parent, size)
+-- (2026-12-13, the user's: "a UI scale option ... which should effect most
+-- fonts except for unitframes and auras"; then, a flat 150% too large:
+-- "three presets: Normal, Large, Larger. Designed to fit into the
+-- elements"; /workspace/text-size-mockup.png) General's UI font scale
+-- (ns.db.textSize, read once its options have loaded: a change takes a
+-- reload). Points added by size, not a factor: the small lines grow most,
+-- the headings hardly, so rows keep their height. Larger adds a thin
+-- outline, a bold face's weight for little more size. A line of fixed
+-- width that will not fit steps back down (never under its own size).
+-- keep: a size of its own (the unit frames' and auras' text, ns.UnitText).
+local TEXT_SIZES = {
+    large = { 2, 1, 0.5 },
+    larger = { 3, 2, 1, outline = true },
+}
+local textSize
+function ns.SettleTextScale()
+    textSize = TEXT_SIZES[ns.db and ns.db.textSize]
+end
+-- a size as the preset draws it, and the outline it takes
+function ns.TextSize(size)
+    local t = textSize
+    if not t or type(size) ~= "number" then return size, "" end
+    return size + (size <= 10 and t[1] or size <= 13 and t[2] or t[3]), t.outline and "OUTLINE" or ""
+end
+-- the fit: a line of fixed width, too long at the preset's size, set down
+-- in half points to its own
+local function Fit(fs)
+    if fs.fitting then return end
+    local base, top = fs.baseSize, fs.madeSize
+    if not base or not top or top <= base then return end
+    local w = fs:GetWidth()
+    if not w or ns.IsSecret(w) or w <= 0 then return end
+    if fs:CanWordWrap() and not (fs.GetMaxLines and fs:GetMaxLines() == 1) then return end
+    local face, _, flags = fs:GetFont()
+    if not face then return end
+    fs.fitting = true
+    -- the whole line's width (a cut one's GetStringWidth is the cut), else
+    -- what the client has
+    local function measure(self)
+        local m = self.GetUnboundedStringWidth and self:GetUnboundedStringWidth()
+        if type(m) ~= "number" then m = self:GetStringWidth() end
+        return m
+    end
+    local size = top
+    fs:SetFont(face, size, flags)
+    local m = measure(fs)
+    while size > base and m and not ns.IsSecret(m) and m > w + 0.5 do
+        size = math.max(base, size - 0.5)
+        fs:SetFont(face, size, flags)
+        m = measure(fs)
+    end
+    fs.fitting = nil
+end
+ns.FitText = Fit
+-- a text made at the preset's size: its own size kept, and fitted as it is set
+function ns.SizeText(fs, size, face)
+    local drawn, flags = ns.TextSize(size)
+    fs:SetFont(face, drawn, flags)
+    if drawn ~= size then
+        fs.baseSize = size
+        hooksecurefunc(fs, "SetText", Fit)
+    end
+    return drawn
+end
+function ns.Text(parent, size, keep)
     local fs = parent:CreateFontString(nil, "OVERLAY")
-    fs:SetFont(ns.font, size, "")
+    if keep then
+        fs:SetFont(ns.font, size, "")
+    else
+        size = ns.SizeText(fs, size, ns.font)
+    end
     -- the size it was made at: the game's GetFont can answer 0 before the
     -- face has loaded (groups/box.lua's look reads it back)
     fs.madeSize = size
@@ -708,6 +776,9 @@ function ns.Text(parent, size)
     Remember(fs)
     return fs
 end
+
+-- the unit frames' and the auras' text: their sizes their own
+function ns.UnitText(parent, size) return ns.Text(parent, size, true) end
 
 -- ---------------------------------------------------------- tooltips
 -- MedalUI's own tooltips, the ones no game data is behind: one spec,

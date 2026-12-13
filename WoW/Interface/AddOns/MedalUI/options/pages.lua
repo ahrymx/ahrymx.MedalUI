@@ -1445,7 +1445,8 @@ function ns.OptionPages()
             groups = {},
         },
         {
-            id = "general", name = Tr["General"], intro = Tr["Shared by every profile."],
+            -- (2026-12-13, the user's pick B) drawn as cards by options/general.lua
+            id = "general", name = Tr["General"], intro = Tr["Shared by every profile."], general = true,
             groups = {
                 Group(Tr["Preview"],
                     Check("simParty", Tr["Simulate party frames"],
@@ -1485,10 +1486,16 @@ function ns.OptionPages()
                 Group(Tr["Theme"], ThemeChoice()),
                 -- (2026-12-08, the user's) the window's scale: its grip makes
                 -- it taller instead (options/window.lua)
+                -- (2026-12-13, the user's) the UI scale over it: MedalUI's text
+                -- but the unit frames' and auras' (core.lua's ns.Text)
                 Group(Tr["Settings window"],
-                    { kind = "slider", key = "optionsScale", label = Tr["Window scale"], min = 0.7, max = 1.6,
-                        step = 0.05, tip = Tr["This window's size, all of it. Its grip in the bottom right corner "
-                            .. "makes it taller or shorter instead, to see more of a page."],
+                    Choice("textSize", Tr["UI font scale"], {
+                        { "normal", Tr["Normal"] }, { "large", Tr["Large"] }, { "larger", Tr["Larger"] },
+                    }, Tr["The size of MedalUI's text: its windows, panels, strips, the quest tracker and these "
+                        .. "settings. Small lines grow most; Larger also draws it heavier. The unit frames and auras "
+                        .. "keep theirs. Takes a reload."], true),
+                    { kind = "slider", key = "optionsScale", label = Tr["This window's scale"], min = 0.7, max = 1.6,
+                        step = 0.05, tip = Tr["/mui window scale."],
                         text = function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end }),
                 -- (Latin clients only: Cyrillic has Forum alone, Korean and
                 -- Chinese the game's own)

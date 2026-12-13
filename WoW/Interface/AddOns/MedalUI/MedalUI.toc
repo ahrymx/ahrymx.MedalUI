@@ -226,6 +226,7 @@ options\canvas.lua
 options\info.lua
 options\tutorials.lua
 options\dashboard.lua
+options\general.lua
 options\quick.lua
 strips\traytop.lua
 options\tour.lua

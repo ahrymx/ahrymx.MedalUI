@@ -706,10 +706,10 @@ local function Spawn(unit, forBox)
     b.text = text
     local outer = side == 1 and "RIGHT" or "LEFT"
     local inner = side == 1 and "LEFT" or "RIGHT"
-    b.name = ns.Text(text, style.nameSize)
+    b.name = ns.UnitText(text, style.nameSize)
     b.name:SetPoint(outer, text, outer, -side * style.textInset, 0)
     if not isParty then
-        b.value = ns.Text(text, style.valueSize)
+        b.value = ns.UnitText(text, style.valueSize)
         b.value:SetPoint(inner, text, inner, side * style.valueInset, 0)
         b.name:SetPoint(inner, b.value, outer, side * 6, 0)
         b.name:SetJustifyH(outer)
@@ -718,13 +718,13 @@ local function Spawn(unit, forBox)
         ptext:SetAllPoints(b.power)
         ptext:SetFrameLevel(ns.levels.text)
         -- (2026-11-27) at the power bar's inner end, under the health value
-        b.powerValue = ns.Text(ptext, style.powerSize)
+        b.powerValue = ns.UnitText(ptext, style.powerSize)
         b.powerValue:SetPoint(inner, ptext, inner, side * style.valueInset, 0)
         b.powerValue:SetJustifyH(inner)
         b.powerValue:SetWordWrap(false)
 
         -- the level in its badge at the power bar's outer bottom corner
-        b.levelText = ns.Text(text, style.powerSize)
+        b.levelText = ns.UnitText(text, style.powerSize)
         LevelBadge(b, side)
 
         -- the crown on the top edge's outer end
@@ -736,14 +736,14 @@ local function Spawn(unit, forBox)
 
         -- The health value, faded until the editor shows it (editor.lua):
         -- the party's windows are short, and the name fills them
-        b.value = ns.Text(text, style.nameSize - 2)
+        b.value = ns.UnitText(text, style.nameSize - 2)
         b.value:SetTextColor(unpack(C.dim))
         b.value:SetPoint(inner, text, inner, side * PARTY_VALUE_INSET, 0)
         b.value:SetWordWrap(false)
         b.value:SetAlpha(0)
 
         -- the level on the power bar, its outer end being the role icon's
-        b.levelText = ns.Text(text, style.nameSize - 3)
+        b.levelText = ns.UnitText(text, style.nameSize - 3)
         PartyLevel(b, side, PARTY_LEVEL_INSET)
 
         -- Role icon at bottom outer edge (overlapping power and console surface)

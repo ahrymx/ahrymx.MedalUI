@@ -94,9 +94,13 @@ L["Drag: taller or shorter, to see more of a page.  Right-click: the usual heigh
     "Тяните: выше или ниже, чтобы видеть больше страницы.  Правый щелчок: обычная высота.  Масштаб — в "
     .. "«Обзор» > «Общее»."
 L["Settings window"] = "Окно настроек"
-L["This window's size, all of it. Its grip in the bottom right corner makes it taller or shorter instead, to see "
-    .. "more of a page."] =
-    "Размер всего этого окна. Уголок справа внизу вместо этого делает его выше или ниже, чтобы видеть больше страницы."
+L["UI font scale"] = "Масштаб шрифта интерфейса"
+L["The size of MedalUI's text: its windows, panels, strips, the quest tracker and these settings. Small lines grow "
+    .. "most; Larger also draws it heavier. The unit frames and auras keep theirs. Takes a reload."] =
+    "Размер текста MedalUI: окна, панели, полосы, список заданий и эти настройки. Мелкие строки растут сильнее всего; "
+    .. "«Крупнее» ещё и делает текст жирнее. Рамки юнитов и ауры сохраняют свой. Нужна перезагрузка."
+L["This window's scale"] = "Масштаб этого окна"
+L["/mui window scale."] = "Масштаб окна /mui."
 L["It folds by itself when left alone."] = "Меню сворачивается само, если его не трогать."
 L["Master"] = "Общая"
 L["Music"] = "Музыка"
@@ -1987,7 +1991,6 @@ L["Twenty roll on each item instead of five: the log stops short, the rest count
 L["New rolls"] = "Новые броски"
 L["Drop the items again, the group choosing from scratch."] = "Выбросить предметы заново; группа выбирает с начала."
 L["Turn off Simulate rolls."] = "Выключить имитацию бросков."
-L["Window scale"] = "Масштаб окна"
 L["Clear this source's rolls from the list."] = "Убрать броски этого источника из списка."
 L["Still rolling: it can be cleared once decided."] = "Броски ещё идут: убрать можно, когда всё решено."
 L["Elites"] = "Элита"
@@ -4178,3 +4181,11 @@ L["Quick settings for the party and raid frames: power bars, mana, the health fa
 L["Quick settings for the overhead: its screen edge, frames and bars, its opacity."] = "Быстрые настройки верхней консоли: край экрана, рамки и панели, непрозрачность."
 L["Quick settings for the long resource bar: what it shows, its sweep and sounds."] = "Быстрые настройки длинной полосы ресурса: что она показывает, её вспышка и звуки."
 L["Rails of tabs that slide out from the screen's edges when the pointer rests there: the left edge's for the windows on the left, the top edge's for quick settings. A click opens a window, or closes it when it is open (its tab lit gold). A rail goes a moment after the pointer leaves it; not while the game menu is open."] = "Панели вкладок, выдвигающиеся от краёв экрана, когда там задерживается указатель: левая — для окон слева, верхняя — для быстрых настроек. Щелчок открывает окно или закрывает его, если оно открыто (его вкладка подсвечена золотом). Панель исчезает вскоре после ухода указателя; не при открытом игровом меню."
+-- options/general.lua (2026-12-13)
+L["A small panel sets it"] = "Настраивается в небольшой панели"
+L["Medallion (WIP)"] = "Медальон (в работе)"
+L["Move, size and shape every unit frame."] = "Перемещение, размер и форма каждой рамки."
+L["Point at an action button, press a key."] = "Наведите на кнопку действия и нажмите клавишу."
+L["The menu Escape opens; its buttons stay the game's own. Takes a reload."] =
+    "Меню, открываемое клавишей Escape; его кнопки остаются игровыми. Нужна перезагрузка."
+L["The quick brown fox"] = "Съешь же ещё этих мягких булок"

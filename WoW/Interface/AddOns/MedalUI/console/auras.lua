@@ -780,7 +780,7 @@ local function CreateCCWidget(parent, size)
         f.cooldown:SetHideCountdownNumbers(true)
     end
 
-    f.timer = ns.Text(f.cooldown, 10)
+    f.timer = ns.UnitText(f.cooldown, 10)
     StyleIcon(f, "cc")
 
     f:SetScript("OnUpdate", OnTimerUpdate)
@@ -885,10 +885,10 @@ local function RowIcon(health, size)
     btn.cooldown = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate")
     btn.cooldown:SetAllPoints(btn.icon)
     if btn.cooldown.SetHideCountdownNumbers then btn.cooldown:SetHideCountdownNumbers(true) end
-    btn.count = ns.Text(btn, 9)
+    btn.count = ns.UnitText(btn, 9)
     btn.count:SetTextColor(1, 1, 1)
     -- its time (the look's Countdown), ticking as the middle's do
-    btn.timer = ns.Text(btn.cooldown, 10)
+    btn.timer = ns.UnitText(btn.cooldown, 10)
     StyleIcon(btn, "row")
     btn:SetScript("OnUpdate", OnTimerUpdate)
     AttachTooltip(btn)
@@ -952,9 +952,9 @@ local function CreateBossDebuffWidget(health, size)
         btn.cooldown:SetHideCountdownNumbers(true)
     end
 
-    btn.timer = ns.Text(btn.cooldown, 10)
+    btn.timer = ns.UnitText(btn.cooldown, 10)
 
-    btn.count = ns.Text(btn, 10)
+    btn.count = ns.UnitText(btn, 10)
     btn.count:SetTextColor(1, 1, 1)
     StyleIcon(btn, "boss")
 
@@ -1320,13 +1320,13 @@ local function LiveIcon(row)
         cd:SetAllPoints(icon)
         if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(true) end
         btn:SetDurationCooldown(cd)
-        local count = ns.Text(btn, 9)
+        local count = ns.UnitText(btn, 9)
         count:SetTextColor(1, 1, 1)
         btn:SetApplicationCount(count)
         -- (2026-11-30) its look: the time is the client's (BindTime), as
         -- the container's times are secret in combat
         btn.live, btn.cooldown, btn.count, btn.lookRow = true, cd, count, row
-        btn.timer = ns.Text(cd, 10)
+        btn.timer = ns.UnitText(cd, 10)
         StyleIcon(btn, "row")
         -- (2026-11-22) your own buffs: a right click takes it off, as the
         -- side panel's Auras tab does (the client's, so in combat too)
@@ -1471,12 +1471,12 @@ local function LiveBoss(w)
             cd:SetAllPoints(icon)
             if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(true) end
             btn:SetDurationCooldown(cd)
-            local count = ns.Text(btn, 10)
+            local count = ns.UnitText(btn, 10)
             count:SetTextColor(1, 1, 1)
             btn:SetApplicationCount(count)
             -- its look as the boss icon's, placed as the frame's editor has it
             btn.live, btn.cooldown, btn.count, btn.lookRow = true, cd, count, w
-            btn.timer = ns.Text(cd, 10)
+            btn.timer = ns.UnitText(cd, 10)
             StyleIcon(btn, "boss")
             LiveStacks(btn)
         end,

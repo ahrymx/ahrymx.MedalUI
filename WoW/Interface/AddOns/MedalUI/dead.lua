@@ -133,10 +133,10 @@ function ns.DeadLook(b)
     -- two-row stack: [Icon] (or [Icon] [Time]) on top, [Name] under it
     o.wings = o:CreateTexture(nil, "OVERLAY")
     o.wings:SetTexture(ns.media .. "dead-wings")
-    o.timer = ns.Text(o, 9)
+    o.timer = ns.UnitText(o, 9)
     o.timer:SetTextColor(0.88, 0.85, 0.78)
     o.timer:SetPoint("LEFT", o.wings, "RIGHT", COL_GAP, 0)
-    o.name = ns.Text(o, 10)
+    o.name = ns.UnitText(o, 10)
     o.name:SetWordWrap(false)
     -- the rez's light: over the bar and its shade, under the line and texts
     o.dawn = o:CreateTexture(nil, "ARTWORK", nil, -1)
