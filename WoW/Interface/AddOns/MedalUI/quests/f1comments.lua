@@ -17,6 +17,7 @@
 -- set only while one of the two is loaded, and taken away when the frame
 -- stops showing a quest.
 local _, ns = ...
+local Tr = ns.L
 
 local function On()
     local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
@@ -32,8 +33,22 @@ end
 --   F1 Comments     its slash command: the tip, or, the same quest again,
 --                   closed
 -- False when neither is loaded.
+-- (2026-12-13, the user's: "always show the tip glyphs, but if the player
+-- is missing the addon ... print a message in chat") without either, the
+-- Alt-click says so in the chat, once a second at most, and counts as
+-- answered (it does nothing else)
+local said = 0
+function ns.QuestTipMissing()
+    local now = GetTime and GetTime() or 0
+    if now - said < 1 and said > 0 then return end
+    said = now
+    print("|cffe0b84aMedalUI|r: " .. Tr["Quest tips need the F1 Forever addon (or F1 Comments)."])
+end
 function ns.QuestTip()
-    if not On() then return false end
+    if not On() then
+        ns.QuestTipMissing()
+        return true
+    end
     local help = _G.ForeverDBHelpButton
     if help and help.Click then
         pcall(help.Click, help, "LeftButton")

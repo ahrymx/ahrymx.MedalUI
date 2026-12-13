@@ -757,9 +757,9 @@ end
 
 -- (2026-12-13, the user's: the marker's Alt-click already opens F1's page,
 -- quests/source.lua's Q.MapAltClick, "but it's missing the glyph") its key
--- too, with F1 Forever (or F1 Comments) there to answer it
+-- too, always (2026-12-13: without F1 the click says what's missing)
 local function tipKey()
-    if medal.KeyCell and medal.QuestTipOn and medal.QuestTipOn() then
+    if medal.KeyCell then
         return medal.KeyCell({ "key", "left", "Alt", medal.L["Tip"] })
     end
 end
@@ -881,7 +881,8 @@ local function questView(model, details, page, pin)
             foot[#foot + 1] = { left = link, right = "" }
         end
         local tip = tipKey()
-        if tip then foot[#foot + 1] = { left = tip, right = "" } end
+        -- (loose: out of the grid, so the two above keep their columns)
+        if tip then foot[#foot + 1] = { left = tip, right = "", loose = true } end
     elseif hint or page then
         foot[1] = { left = hint or "", right = page and pageKey() or "", loose = true }
     end

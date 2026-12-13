@@ -19103,7 +19103,19 @@ function AvailablePass()
     pins[1].scripts.OnClick(pins[1], "LeftButton")
     print("available pin alt-click", "f1 quest=" .. tostring(tipped), "waypoint=" .. tostring(said),
         "after=" .. tostring(hover))
-    ns.QuestTipOn, ns.QuestTip, IsAltKeyDown, ns.QuestHover = tipOn, qt, alt, qh
+    ns.QuestTipOn, ns.QuestTip, ns.QuestHover = tipOn, qt, qh
+    -- (2026-12-13, the user's) neither F1 addon: the click says what's
+    -- missing in the chat, once however fast it's clicked again, no waypoint
+    local said2, pr, told = said, print, {}
+    said = nil
+    print = function(...) told[#told + 1] = table.concat({ ... }, " ") end
+    pins[1].scripts.OnClick(pins[1], "LeftButton")
+    pins[1].scripts.OnClick(pins[1], "LeftButton")
+    print = pr
+    print("available pin alt-click, no F1", "said=" .. #told, (told[1] or "-"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""),
+        "waypoint=" .. tostring(said))
+    said = said2
+    IsAltKeyDown = alt
     said = said1
     W.Point = point
     local tip = {}

@@ -507,7 +507,7 @@ local function Tip(pin)
         .. "levels on."] } end
     spec[#spec + 1] = { "key", "left", nil, Tr["Waypoint"] }
     spec[#spec + 1] = { "key", "left", "Shift", Tr["Link"] }
-    if ns.QuestTipOn and ns.QuestTipOn() then spec[#spec + 1] = { "key", "left", "Alt", Tr["Tip"] } end
+    spec[#spec + 1] = { "key", "left", "Alt", Tr["Tip"] }
     ns.Tip(pin, "ANCHOR_RIGHT", spec)
 end
 
@@ -634,7 +634,7 @@ local function Pin(canvas)
             end
             -- (2026-12-13, the user's) Alt-click: F1 Forever's page for its
             -- quest (the first, of a marker holding several), as a row's
-            if IsAltKeyDown() and ns.QuestTipOn and ns.QuestTipOn() and at.quests[1] then
+            if IsAltKeyDown() and at.quests[1] then
                 ns.QuestHover(self, at.quests[1].id)
                 ns.QuestTip()
                 ns.QuestHover(self, nil)

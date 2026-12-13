@@ -555,7 +555,7 @@ local function MarkerAtMouse()
     end
 end
 function Q.MapAltClick()
-    if not (IsAltKeyDown() and ns.QuestTipOn and ns.QuestTipOn()) then return false end
+    if not IsAltKeyDown() then return false end
     local map = WorldMapFrame
     if not (map and map:IsVisible() and map:IsMouseOver()) then return false end
     local ok, id, f = pcall(MarkerAtMouse)
@@ -567,6 +567,10 @@ function Q.MapAltClick()
     end
     if ns.mapClickTrace then
         print(("|cffe0b84aMedalUI|r map alt-click: quest %d from %s"):format(id, tostring(f.GetName and f:GetName() or f)))
+    end
+    if not ns.QuestTipOn() then
+        ns.QuestTipMissing()
+        return true
     end
     ns.QuestHover(f, id)
     local shown = ns.QuestTip()
@@ -890,7 +894,7 @@ function Q.Keys(quest, objective)
         { "key", "left", nil, Tr["Page"] },
         { "key", "left", "Shift", objective and Tr["Objective"] or Tr["Link"] },
         WP and WP.Has() and { "key", "left", "Ctrl", Tr["Waypoint"] } or none,
-        ns.QuestTipOn and ns.QuestTipOn() and { "key", "left", "Alt", Tr["Tip"] } or none,
+        { "key", "left", "Alt", Tr["Tip"] },
         { "key", "right", "Ctrl", IsTracked(quest) and Tr["Untrack"] or Tr["Track"] },
         Q.CanMap(quest) and { "key", "middle", nil, Tr["Map"] } or none,
     }

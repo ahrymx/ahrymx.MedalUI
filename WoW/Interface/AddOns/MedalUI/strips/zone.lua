@@ -405,7 +405,7 @@ local function PickTip(r, q)
     end
     table.insert(spec, { "key", "left", nil, Tr["Waypoint"] })
     table.insert(spec, { "key", "right", "Ctrl", ns.questGuide.Ignored(q) and Tr["Unignore"] or Tr["Ignore"] })
-    if ns.QuestTipOn and ns.QuestTipOn() then table.insert(spec, { "key", "left", "Alt", Tr["Tip"] }) end
+    table.insert(spec, { "key", "left", "Alt", Tr["Tip"] })
     ns.Tip(r, ns.side.Beside, spec)
 end
 
