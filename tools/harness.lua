@@ -29060,9 +29060,10 @@ if lookPass then
         local cd = b.cooldown or _G[b:GetName() .. "Cooldown"]
         local function line(tag)
             local bar = b.medaluiLine
+            local t = bar and bar.timer and bar.timer[1]
             print("look line " .. tag, "sweep=" .. tostring(ns.db.cooldownSweep), "swipe=" .. tostring(cd.drawSwipe),
                 "edge=" .. tostring(cd.drawEdge), "line=" .. tostring(bar and bar:IsShown()),
-                "timer=" .. tostring(bar and bar.timer and bar.timer[1] == b.medaluiDur),
+                "timer=" .. (t == nil and "nil" or t == b.medaluiDur and "ours" or t == b.gameDur and "game's" or "other"),
                 "levels=" .. tostring(bar and (cd:GetFrameLevel() - bar:GetFrameLevel())))
         end
         line("login")
@@ -29083,6 +29084,20 @@ if lookPass then
         line("line again")
         cd:Clear()
         line("cleared")
+        -- (2026-12-13, the user's: spells' cooldowns and combat's never ran)
+        -- the game's own duration object, one without our copy's methods:
+        -- the line run on it as it is; an empty one (not secret) clears
+        if cd.SetCooldownFromDurationObject then
+            b.gameDur = { IsZero = function() return false end }
+            cd:SetCooldownFromDurationObject(b.gameDur)
+            line("game's duration")
+            b.gameDur.IsZero = function() return true end
+            cd:SetCooldownFromDurationObject(b.gameDur, true)
+            line("game's empty duration")
+            cd:Clear()
+        else
+            print("look line game's duration", "no SetCooldownFromDurationObject in this run")
+        end
         local secret = ns.IsSecret
         ns.IsSecret = function() return true end
         -- (a secret stand-in: a number it is not, compared it would fail)

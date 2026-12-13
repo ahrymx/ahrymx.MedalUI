@@ -1301,6 +1301,13 @@ local function OpenSettings(arg)
         return
     end
     -- /mdlui mapclick: what an Alt-click on the world map found (quests/source.lua)
+    -- /mdlui cdtrace: the bar buttons' cooldown calls and the line (bars/buttons.lua)
+    if arg == "cdtrace" then
+        ns.cdTrace = not ns.cdTrace
+        print("|cffe0b84aMedalUI|r cooldown trace " .. (ns.cdTrace and "on: cast a spell with a cooldown, in and "
+            .. "out of combat, then /mdlui cdtrace again" or "off"))
+        return
+    end
     if arg == "mapclick" then
         ns.mapClickTrace = not ns.mapClickTrace
         print("|cffe0b84aMedalUI|r map alt-click trace " .. (ns.mapClickTrace and "on" or "off"))

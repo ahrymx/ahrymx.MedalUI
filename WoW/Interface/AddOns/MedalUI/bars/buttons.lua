@@ -330,10 +330,29 @@ end
 local function LineRun(btn)
     local bar = btn.medaluiLine
     if not bar then return end
-    local on = btn.medaluiCooling and LineOn() and btn.medaluiDur ~= nil and bar.SetTimerDuration ~= nil
+    local src = btn.medaluiSource
+    local on = btn.medaluiCooling and LineOn() and src ~= nil and bar.SetTimerDuration ~= nil
         and REMAINING ~= nil
-    if on then on = pcall(bar.SetTimerDuration, bar, btn.medaluiDur, 0, REMAINING) end
+    local err
+    if on then on, err = pcall(bar.SetTimerDuration, bar, src, 0, REMAINING) end
     bar:SetShown(on and true or false)
+    if ns.cdTrace then
+        ns.CdTrace(btn, "run: cooling=" .. tostring(btn.medaluiCooling) .. " lineOn=" .. tostring(LineOn())
+            .. " source=" .. (src == nil and "none" or src == btn.medaluiDur and "ours" or "game's")
+            .. " shown=" .. tostring(on and true or false) .. (err and (" (" .. tostring(err) .. ")") or ""))
+    end
+end
+-- (2026-12-13, the user's: "only working on global cooldown out of combat,
+-- never in combat or for spell cooldowns") /mdlui cdtrace: every call the
+-- game makes on a bar button's cooldown, whether its times are secret, and
+-- what the line did with it
+function ns.CdTrace(btn, text)
+    print("|cffe0b84aMedalUI|r cd " .. (btn.GetName and btn:GetName() or "?") .. " " .. text)
+end
+local function Secret(v)
+    if v == nil then return "nil" end
+    if ns.IsSecret(v) then return "secret" end
+    return type(v) == "number" and ("%.2f"):format(v) or type(v)
 end
 local function Line(btn, cd)
     if btn.medaluiLine then return btn.medaluiLine end
@@ -359,25 +378,57 @@ local function Line(btn, cd)
     bar:Hide()
     btn.medaluiLine = bar
     btn.medaluiDur = C_DurationUtil and C_DurationUtil.CreateDuration and C_DurationUtil.CreateDuration() or nil
-    local function Active(on)
+    local function Active(on, src)
         btn.medaluiCooling = on and true or false
+        btn.medaluiSource = on and src or nil
         LineRun(btn)
     end
     hooksecurefunc(cd, "SetCooldown", function(_, start, dur, modRate)
+        if ns.cdTrace then
+            ns.CdTrace(btn, ("SetCooldown(%s, %s, %s)"):format(Secret(start), Secret(dur), Secret(modRate)))
+        end
         if not btn.medaluiDur then return end
         -- (a secret is never compared)
         if not ns.IsSecret(dur) and (tonumber(dur) or 0) <= 0 then return Active(false) end
-        Active(pcall(btn.medaluiDur.SetTimeFromStart, btn.medaluiDur, start, dur, modRate or 1))
+        local ok, err = pcall(btn.medaluiDur.SetTimeFromStart, btn.medaluiDur, start, dur, modRate or 1)
+        if ns.cdTrace and not ok then ns.CdTrace(btn, "SetTimeFromStart refused: " .. tostring(err)) end
+        Active(ok, btn.medaluiDur)
     end)
+    -- (the game's own duration object, run on as it is: no copy of ours)
     if cd.SetCooldownFromDurationObject then
-        hooksecurefunc(cd, "SetCooldownFromDurationObject", function(_, obj)
-            if not btn.medaluiDur then return end
-            Active(pcall(btn.medaluiDur.Assign, btn.medaluiDur, obj))
+        hooksecurefunc(cd, "SetCooldownFromDurationObject", function(_, obj, clearIfZero)
+            if ns.cdTrace then
+                ns.CdTrace(btn, ("SetCooldownFromDurationObject(%s, %s)"):format(type(obj), tostring(clearIfZero)))
+            end
+            -- (an empty one clears: asked where the answer isn't secret)
+            local zero = false
+            if obj and obj.IsZero then
+                local ok, z = pcall(obj.IsZero, obj)
+                zero = ok and not ns.IsSecret(z) and z == true
+            end
+            Active(obj ~= nil and not zero, obj)
         end)
     end
-    if cd.Clear then hooksecurefunc(cd, "Clear", function() Active(false) end) end
+    for _, method in ipairs({ "SetCooldownDuration", "SetCooldownUNIX" }) do
+        if cd[method] then
+            hooksecurefunc(cd, method, function(_, a, b)
+                if ns.cdTrace then
+                    ns.CdTrace(btn, ("%s(%s, %s), not followed"):format(method, Secret(a), Secret(b)))
+                end
+            end)
+        end
+    end
+    if cd.Clear then
+        hooksecurefunc(cd, "Clear", function()
+            if ns.cdTrace then ns.CdTrace(btn, "Clear()") end
+            Active(false)
+        end)
+    end
     if cd.HasScript and cd:HasScript("OnCooldownDone") then
-        cd:HookScript("OnCooldownDone", function() Active(false) end)
+        cd:HookScript("OnCooldownDone", function()
+            if ns.cdTrace then ns.CdTrace(btn, "OnCooldownDone") end
+            Active(false)
+        end)
     end
     return bar
 end
