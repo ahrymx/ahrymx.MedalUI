@@ -160,6 +160,14 @@ for _, path in ipairs({ "strip", "options\\arrow", "options\\check", "tooltips\\
     "bar\\groove", "bar\\groove-sink", "bar\\vial-collar" }) do
     gilt[ns.media .. path] = true
 end
+-- (2026-12-13, the user's: "Overhead is not following the theme") the
+-- overhead's plates, dividers and chips: gold rims on dark iron, so they
+-- tint as the console's plate does
+for _, name in ipairs({ "unit-0-mid", "unit-0-wing", "tray-0-flush", "tray-0-mid", "tray-0-wing",
+    "tray-30-flush", "tray-30-mid", "tray-30-wing", "divider-corner", "divider-stud",
+    "icon-friend", "icon-paw", "icon-target" }) do
+    gilt[ns.media .. "overhead\\" .. name] = true
+end
 function ns.IsGilt(path) return not secret(path) and type(path) == "string" and gilt[path] == true end
 
 local artTint           -- what a desaturated gold glyph is multiplied by

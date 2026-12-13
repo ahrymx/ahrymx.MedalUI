@@ -32608,6 +32608,14 @@ if talentPass then
     -- 9. Forever's own N with another panel open (the parked character
     -- frame): Blizzard minimises the frame onto the book; ours turns it back
     bookWorld.others = true
+    -- (2026-12-13, the user's ADDON_ACTION_BLOCKED) the frame's tab never
+    -- turned from MedalUI's code: that wrote its fields under our taint
+    local ourTurns = 0
+    local trySetTab = PlayerSpellsFrame.TrySetTab
+    PlayerSpellsFrame.TrySetTab = function(...)
+        if debug.traceback():find("MedalUI[/\\]") then ourTurns = ourTurns + 1 end
+        return trySetTab(...)
+    end
     PlayerSpellsUtil.TogglePlayerSpellsFrame(PlayerSpellsUtil.FrameTabs.ClassTalents)
     frame()
     state("talents.N minimised")
@@ -32618,6 +32626,8 @@ if talentPass then
     PlayerSpellsUtil.TogglePlayerSpellsFrame(PlayerSpellsUtil.FrameTabs.SpellBook)
     frame()
     state("talents.P minimised")
+    print("talents.taint", "tab turns from MedalUI=" .. ourTurns)
+    PlayerSpellsFrame.TrySetTab = trySetTab
     HideUIPanel(PlayerSpellsFrame)
     PlayerSpellsUtil.OpenToClassTalentsTab()
     frame()

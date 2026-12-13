@@ -14,10 +14,14 @@ local _, ns = ...
 local windows = {}                      -- PlayerSpellsUtil.FrameTabs key -> window
 local PAGES = { SpellBook = "SpellBookFrame", ClassTalents = "TalentsFrame" }
 local adopted, waiting
+local asked                             -- the tab the frame was last opened for (Asked), while it is shown
+local dismissed                         -- asked again for it in combat: our window shut, the frame left parked
 
--- the key of the tab up, if it is one of ours
+-- the key of the tab up, if it is one of ours: the one it was opened for,
+-- else the frame's own record
 local function Tab()
     local f = PlayerSpellsFrame
+    if asked and windows[asked] and f:IsShown() then return asked end
     for key in pairs(windows) do
         if f.IsFrameTabActive and PlayerSpellsUtil and PlayerSpellsUtil.FrameTabs then
             if f:IsFrameTabActive(PlayerSpellsUtil.FrameTabs[key]) then return key end
@@ -54,7 +58,7 @@ end
 -- frame (out of combat; in combat the later one stands over the other).
 local function Show()
     local f, tab = PlayerSpellsFrame, Tab()
-    for key, w in pairs(windows) do w.SetShown(f:IsShown() and tab == key) end
+    for key, w in pairs(windows) do w.SetShown(f:IsShown() and tab == key and not dismissed) end
     if tab and f:IsShown() and ns.professions and ns.professions.window and ProfessionsFrame
         and ProfessionsFrame:IsShown() and not InCombatLockdown() then
         HideUIPanel(ProfessionsFrame)
@@ -65,10 +69,17 @@ end
 -- toggle has turned its tab (N on a frame last left on the book would
 -- otherwise open the book for that moment).
 local function Sync()
+    -- forgotten once the frame stays shut (a tab turned on a minimised frame
+    -- hides and shows it again within the same call)
+    if not PlayerSpellsFrame:IsShown() and asked then
+        C_Timer.After(0, function()
+            if not PlayerSpellsFrame:IsShown() then asked, dismissed = nil, nil end
+        end)
+    end
     Hold()
     local f, tab = PlayerSpellsFrame, Tab()
     for key, w in pairs(windows) do
-        if not (f:IsShown() and tab == key) then w.SetShown(false) end
+        if not (f:IsShown() and tab == key) or dismissed then w.SetShown(false) end
     end
     if not (f:IsShown() and tab) or waiting then return end
     waiting = true
@@ -95,12 +106,32 @@ end
 -- panel counts as open (our parked character or professions frames do), and
 -- a minimised frame turns to the book: N opened the book, and only a second
 -- N, turning the tab on a frame already shown, maximised it to the talents.
--- Asked for a tab and left on another, turn it as that second N does.
+-- The tab asked for is remembered, and its window shown, whatever tab the
+-- frame stands on (it is under the hidden parent, unseen).
+-- (2026-12-13, the user's ADDON_ACTION_BLOCKED: PlayerSpellsFrame's
+-- SetAttributeNoHandler from TOGGLETALENTS in combat) never turned by us:
+-- f:TrySetTab from here wrote the frame's tab fields under MedalUI's taint,
+-- and Blizzard's own toggle, reading them in combat, was blocked.
+-- Asked again for the tab already up (the frame left on the book, so
+-- Blizzard's toggle only turned it): closed, as the press means; in combat
+-- (the frame protected) our window shut and the frame left parked, unseen.
 local function Asked(tab)
     local f = PlayerSpellsFrame
-    if not tab or not f or not f:IsShown() or f:IsFrameTabActive(tab) then return end
-    if InCombatLockdown() and f:IsProtected() then return end
-    f:TrySetTab(tab)
+    if not tab or not f or not PlayerSpellsUtil or not PlayerSpellsUtil.FrameTabs then return end
+    local key
+    for k in pairs(PAGES) do
+        if PlayerSpellsUtil.FrameTabs[k] == tab then key = k end
+    end
+    if key and key == asked and f:IsShown() and not dismissed then
+        if InCombatLockdown() and f:IsProtected() then
+            dismissed = true
+        else
+            HideUIPanel(f)
+        end
+    else
+        asked, dismissed = key, nil
+    end
+    if adopted then Sync() end
 end
 
 -- Hooked before the first press: that press loads Blizzard_PlayerSpells
