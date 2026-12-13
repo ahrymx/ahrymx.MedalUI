@@ -30,11 +30,10 @@ local ARMOR_CLASS = Enum.ItemClass and Enum.ItemClass.Armor or 4
 local ARMOR_KEYS = {}
 for _, armor in ipairs(ns.Palette.ARMOR) do ARMOR_KEYS[armor.subClass] = armor.key end
 local DURABILITY_BAR = 54
-local EXTRAS_RULE = { .50, .50, .54 }
 -- The space a divider or the rule over other addons' rows adds after rows,
 -- which end with their own gap: a divider then shows as much space above its
 -- line as below, 13 px, and the rule 9 px.
-local DIVIDER_AFTER, RULE_AFTER = 3, 5
+local DIVIDER_AFTER = 3
 local QUALITY = {
     [0] = { .62, .62, .62 },
     [1] = { .77, .77, .77 },
@@ -300,6 +299,8 @@ local function newItemModel()
         footerRight = {},
         kinds = {},
         weaponBonus = {},
+        -- the game's "If you replace this item" lines, each { sign, amount, name }
+        deltas = {},
     }
 end
 
@@ -600,7 +601,15 @@ local function readModel(tooltip, data, game)
             -- MedalUI's item lock, said on the binding line instead.
             model.locked = trimmed
         elseif isStockChange(row.left) then
-            addAppended(row)
+            -- (2026-12-13, the user's pick A) read, not listed: the item
+            -- hovered draws them as its "Against equipped" grid
+            local text = plainText(row.left):match("^%s*(.-)%s*$")
+            local sign, value, name = lineParts(text)
+            if sign then
+                model.deltas[#model.deltas + 1] = { sign = sign, amount = value, name = name }
+            elseif text ~= "" and not unformat(text, STOCK_CHANGES) then
+                addAppended(row)
+            end
         elseif model.created and not model.reagents and reagentList(trimmed) then
             model.reagents = reagentList(trimmed)
         elseif startsWith(trimmed, SELL_PRICE) then
@@ -1192,7 +1201,284 @@ local function itemID(model)
     if type(model.link) == "string" then return tonumber(model.link:match("item:(%d+)")) end
 end
 
-local function itemView(panel, model)
+-- (2026-12-13, the user's pick A of /workspace/bag-tips-mockup.png) ----------
+-- The item hovered says what it changes against what is worn: the game's
+-- "If you replace this item" lines, read off the comparisons, as a grid in
+-- two columns under the stats. Other addons' rows sit in a darker band.
+-- The pick B option ("itemCompareCard"): one card, each stat of the item
+-- and of the one worn side by side with the change between them; the
+-- comparison panels are then drawn into it, not beside it.
+local DELTA_UP, DELTA_DOWN, DELTA_NAME = { .45, .85, .40 }, { 1, .40, .33 }, { .82, .78, .71 }
+local DELTA_GAP, BAND_PAD, BAND_REACH = 10, 6, 6
+local DASH = "\226\128\148"
+
+-- the item models of the comparisons the tooltip shows now, in order
+local function shownComparisons(tooltip)
+    local out = {}
+    if not tooltip or ui.isComparison(tooltip) then return out end
+    local list = util.readable(tooltip.shoppingTooltips)
+    if type(list) ~= "table" then return out end
+    for _, comparison in ipairs(list) do
+        local panel = ui.panels[comparison]
+        if panel and panel.model and util.call(comparison.IsShown, comparison) == true then
+            out[#out + 1] = panel.model
+        end
+    end
+    return out
+end
+
+local function deltaGroups(comparisons)
+    local groups = {}
+    for _, model in ipairs(comparisons) do
+        if model.deltas and #model.deltas > 0 then
+            groups[#groups + 1] = { name = model.name, quality = model.quality, rows = model.deltas }
+        end
+    end
+    return groups
+end
+
+local function deltaText(row) return (row.sign == "-" and "-" or "+") .. row.amount end
+
+local function deltaWidth(panel, groups, style)
+    local cell = 0
+    for _, group in ipairs(groups) do
+        for _, row in ipairs(group.rows) do
+            cell = math.max(cell, measureStyled(panel, row.name, style) + DELTA_GAP
+                + measureStyled(panel, deltaText(row), style))
+        end
+    end
+    return 2 * math.ceil(cell) + COLUMN_GAP
+end
+
+local function drawDeltas(panel, groups, styles, y)
+    local style = styles.stats
+    local inner = panel.width - 2 * pad()
+    local column = math.floor((inner - COLUMN_GAP) / 2)
+    for index, group in ipairs(groups) do
+        if #groups > 1 then
+            -- two worn (rings, trinkets): each under its own name
+            local quality = QUALITY[group.quality] or QUALITY[1]
+            y = y + (index > 1 and 4 or 0) + styledAt(panel, group.name or "", pad(), y, inner, styles.extras,
+                quality) + 2
+        end
+        local height = 0
+        for at, row in ipairs(group.rows) do
+            local x = pad() + ((at - 1) % 2) * (column + COLUMN_GAP)
+            height = math.max(height, styledAt(panel, row.name, x, y, column, style, DELTA_NAME))
+            styledAt(panel, deltaText(row), x, y, column, style, row.sign == "-" and DELTA_DOWN or DELTA_UP, "RIGHT")
+            if at % 2 == 0 or at == #group.rows then
+                y = y + height + 3
+                height = 0
+            end
+        end
+    end
+    return y
+end
+
+-- other addons' rows in a darker band, reaching a little into the padding
+local function extrasWidth(panel, rows, style)
+    ui.keyGrid(panel, rows, style)
+    local need = 0
+    for _, row in ipairs(rows) do
+        local width = ui.rowWidth(panel, row, style)
+        if not row.right or row.right == "" then width = math.min(width, PROSE_WIDTH) end
+        need = math.max(need, width)
+    end
+    return need
+end
+
+local function drawExtras(panel, rows, style, y)
+    local top = y
+    y = y + BAND_PAD
+    for _, row in ipairs(rows) do
+        y = ui.drawRow(panel, row, y, style, EXTRA_COLOR, 0, 2)
+    end
+    y = y + BAND_PAD - 2
+    local fill = ui.acquireTexture(panel)
+    fill:SetDrawLayer("ARTWORK", 5)
+    local left = math.max(2, pad() - BAND_REACH)
+    fill:SetPoint("TOPLEFT", panel, "TOPLEFT", ui.snap(panel, left), -ui.snap(panel, top))
+    fill:SetSize(ui.snap(panel, panel.width - 2 * left), ui.snap(panel, y - top))
+    if panel.parchment then fill:SetVertexColor(.25, .16, .06, .10) else fill:SetVertexColor(0, 0, 0, .32) end
+    return y
+end
+
+-- the card's stats: { name, value } in the order the panel shows them; a
+-- value is the number as printed ("12", "-3", "1.5%"), nil for a line of words
+local function cardStats(model)
+    local list = {}
+    if model.weaponDps then list[#list + 1] = { name = DAMAGE_PER_SECOND, value = model.weaponDps } end
+    for _, row in ipairs(model.armor) do
+        if row.value and row.value ~= "" then list[#list + 1] = { name = ARMOR, value = row.value } end
+    end
+    for _, group in ipairs({ model.primary, model.secondary }) do
+        for _, row in ipairs(group) do
+            local text = plainText((row.left or ""):gsub("|T.-|t", "")):match("^%s*(.-)%s*$")
+            local sign, value, name = lineParts(text)
+            if sign then
+                list[#list + 1] = { name = name, value = (sign == "-" and "-" or "") .. value }
+            elseif text ~= "" then
+                list[#list + 1] = { name = text }
+            end
+        end
+    end
+    return list
+end
+
+local function numberOf(value)
+    if not value then return end
+    return tonumber((tostring(value):gsub("%%$", ""):gsub(",", ".")))
+end
+
+-- the card's rows: each stat of either item once, the item's first
+local function cardRows(model, comparisons)
+    local rows, byName = {}, {}
+    local function take(list, column)
+        for _, stat in ipairs(list) do
+            local row = byName[stat.name]
+            if not row then
+                row = { name = stat.name, values = {} }
+                byName[stat.name] = row
+                rows[#rows + 1] = row
+            end
+            row.values[column] = stat.value or DASH
+        end
+    end
+    take(cardStats(model), 1)
+    for index, worn in ipairs(comparisons) do take(cardStats(worn), index + 1) end
+    for _, row in ipairs(rows) do
+        row.changes = {}
+        local mine = numberOf(row.values[1]) or 0
+        for index = 1, #comparisons do
+            local theirs = numberOf(row.values[index + 1]) or 0
+            local change = mine - theirs
+            if change ~= 0 then
+                local percent = tostring(row.values[1] or row.values[index + 1] or ""):find("%%$")
+                local text = (change > 0 and "+" or "") .. (change == math.floor(change) and string.format("%d", change)
+                    or string.format("%.1f", change)) .. (percent and "%" or "")
+                row.changes[index] = { text = text, color = change > 0 and DELTA_UP or DELTA_DOWN }
+            end
+        end
+    end
+    return rows
+end
+
+-- the columns: the stat's name, then the item's value, and for each worn
+-- one the change and its value
+local function cardColumns(panel, model, comparisons, styles)
+    local style, head = styles.stats, styles.caption
+    local rows = cardRows(model, comparisons)
+    local widths = { 0, measureStyled(panel, L["This item"], head) }
+    for index, worn in ipairs(comparisons) do
+        widths[2 * index + 1] = 0
+        widths[2 * index + 2] = measureStyled(panel, #comparisons > 1 and (worn.name or "") or L["Equipped"], head)
+    end
+    for _, row in ipairs(rows) do
+        widths[1] = math.max(widths[1], measureStyled(panel, row.name, style))
+        widths[2] = math.max(widths[2], measureStyled(panel, row.values[1] or DASH, style))
+        for index = 1, #comparisons do
+            local change = row.changes[index]
+            widths[2 * index + 1] = math.max(widths[2 * index + 1], change and measureStyled(panel, change.text, style) or 0)
+            widths[2 * index + 2] = math.max(widths[2 * index + 2], measureStyled(panel, row.values[index + 1] or DASH,
+                style))
+        end
+    end
+    for index, width in ipairs(widths) do widths[index] = math.ceil(width) end
+    return rows, widths
+end
+
+local function cardWidth(panel, model, comparisons, styles)
+    local _, widths = cardColumns(panel, model, comparisons, styles)
+    local need = 0
+    for _, width in ipairs(widths) do need = need + width end
+    need = need + (#widths - 1) * DELTA_GAP
+    local worn = 0
+    for _, other in ipairs(comparisons) do
+        worn = math.max(worn, measureStyled(panel, util.fill(L["Equipped: %s"], other.name or ""), styles.extras))
+    end
+    return math.max(need, worn)
+end
+
+local function drawCard(panel, model, comparisons, styles, y)
+    local style, head = styles.stats, styles.caption
+    local rows, widths = cardColumns(panel, model, comparisons, styles)
+    local inner = panel.width - 2 * pad()
+    -- the worn items' names, each in its quality's color
+    for _, worn in ipairs(comparisons) do
+        local quality = QUALITY[worn.quality] or QUALITY[1]
+        local name = "|cff" .. string.format("%02x%02x%02x", quality[1] * 255, quality[2] * 255, quality[3] * 255)
+            .. (worn.name or "") .. "|r"
+        y = y + styledAt(panel, util.fill(L["Equipped: %s"], name), pad(), y, inner, styles.extras, DELTA_NAME) + 3
+    end
+    -- the columns from the right edge, the names taking what is left
+    local right = panel.width - pad()
+    local xs = {}
+    for index = #widths, 2, -1 do
+        xs[index] = right - widths[index]
+        right = xs[index] - DELTA_GAP
+    end
+    local function line(cells, at, tint)
+        local height = 0
+        for index = 1, #widths do
+            local text = cells[index]
+            if text and text ~= "" then
+                local x = index == 1 and pad() or xs[index]
+                local width = index == 1 and (xs[2] - DELTA_GAP - pad()) or widths[index] + 1
+                height = math.max(height, styledAt(panel, text, x, at, width, style,
+                    tint(index), index == 1 and "LEFT" or "RIGHT"))
+            end
+        end
+        return height
+    end
+    local heading = { "", L["This item"] }
+    for index, worn in ipairs(comparisons) do
+        heading[2 * index + 1] = ""
+        heading[2 * index + 2] = #comparisons > 1 and (worn.name or "") or L["Equipped"]
+    end
+    local headingHeight = 0
+    for index = 2, #widths do
+        if heading[index] ~= "" then
+            headingHeight = math.max(headingHeight, styledAt(panel, heading[index], xs[index], y, widths[index] + 1,
+                head, colors.caption or FLAVOR_GOLD, "RIGHT"))
+        end
+    end
+    y = y + headingHeight + 4
+    for _, row in ipairs(rows) do
+        -- a stat one of them lacks: a dash in its place
+        local cells = { row.name, row.values[1] or DASH }
+        for index = 1, #comparisons do
+            cells[2 * index + 1] = row.changes[index] and row.changes[index].text or ""
+            cells[2 * index + 2] = row.values[index + 1] or DASH
+        end
+        y = y + line(cells, y, function(index)
+            if index == 1 then return DELTA_NAME end
+            if index == 2 then return { .95, .92, .84 } end
+            if index % 2 == 1 then
+                local change = row.changes[(index - 1) / 2]
+                return change and change.color or DELTA_NAME
+            end
+            return { .62, .58, .52 }
+        end) + 3
+    end
+    -- what the item does beyond its numbers, then the worn one's, dimmer
+    local top = y
+    y = drawMarked(panel, model.equipEffects, y + 2, styles.equipEffects, EQUIP_EFFECT_COLOR, STAT_MARKER, true)
+    y = drawMarked(panel, model.enchants, y, styles.enchants, { .90, .85, .74 }, ENCHANT_MARKER)
+    if #model.effects > 0 then y = drawEffects(panel, model.effects, y + 3, styles.effects, { .48, .88, .48 }) end
+    for _, worn in ipairs(comparisons) do
+        if #worn.equipEffects > 0 then
+            y = y + 3 + styledAt(panel, util.fill(L["Equipped: %s"], worn.name or ""), pad(), y + 3, inner,
+                styles.extras, { .62, .58, .52 })
+            y = drawMarked(panel, worn.equipEffects, y + 2, styles.equipEffects, { .55, .62, .50 }, STAT_MARKER, true)
+        end
+    end
+    if y == top then y = y - 3 end
+    return y
+end
+
+local function itemView(panel, model, comparisons)
+    comparisons = comparisons or {}
+    local card = #comparisons > 0 and ns.option("itemCompareCard")
     local styles = itemStyles()
     local icon = ns.option("iconItems") and model.icon or nil
     local badge = icon and ns.option("itemLevelBadge") and model.level
@@ -1213,10 +1499,23 @@ local function itemView(panel, model)
         section({ separator = { space = 2 }, kind = "rows", rows = { { left = QUEST_MARK .. model.startsQuest, right = "" } },
             style = styles.effects, color = colors.quest, gap = 5 })
     end
-    if hasStats(model) then
+    if card then
+        section({ separator = { divider = GOLD_RULE }, kind = "custom",
+            measure = function(p) return math.max(cardWidth(p, model, comparisons, styles), statsWidth(p, model, styles)) end,
+            draw = function(p, y) return drawCard(p, model, comparisons, styles, y) end })
+        sectioned = true
+    elseif hasStats(model) then
         section({ separator = { divider = GOLD_RULE }, kind = "custom",
             measure = function(p) return statsWidth(p, model, styles) end,
             draw = function(p, y) return drawStats(p, model, styles, y) end })
+        sectioned = true
+    end
+    local deltas = not card and deltaGroups(comparisons) or {}
+    if #deltas > 0 then
+        section({ separator = { caption = L["Against equipped"], style = styles.caption, before = sectioned and 6 or 0 },
+            kind = "custom",
+            measure = function(p) return deltaWidth(p, deltas, styles.stats) end,
+            draw = function(p, y) return drawDeltas(p, deltas, styles, y) end })
         sectioned = true
     end
     if model.setName then
@@ -1248,8 +1547,9 @@ local function itemView(panel, model)
     end
     local extras = ui.withID(panel, model.extras, L["Item ID: %s"], itemID(model))
     if #extras > 0 then
-        section({ separator = sectioned and { rule = EXTRAS_RULE, before = RULE_AFTER } or { space = 12 }, kind = "rows",
-            rows = extras, style = styles.extras, color = EXTRA_COLOR, gap = 2, wrap = true })
+        section({ separator = { space = sectioned and 10 or 12 }, kind = "custom",
+            measure = function(p) return extrasWidth(p, extras, styles.extras) end,
+            draw = function(p, y) return drawExtras(p, extras, styles.extras, y) end })
     end
 
     local footerRight = shownFooterRight(model)
@@ -1278,7 +1578,12 @@ local function itemView(panel, model)
 end
 
 local function render(panel, tooltip, model)
-    ui.renderView(panel, tooltip, itemView(panel, model))
+    ui.renderView(panel, tooltip, itemView(panel, model, shownComparisons(tooltip)))
+    -- (pick B) a comparison drawn into the card is kept, unseen, for its model
+    local merged = ui.isComparison(tooltip) and ns.option("itemCompareCard") or nil
+    panel.merged = merged
+    if merged then panel.comparisonAnchorPending = nil end
+    panel:SetAlpha(merged and 0 or 1)
 end
 render = probe("render item", render)
 

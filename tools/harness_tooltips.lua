@@ -2000,3 +2000,137 @@ do
     GetInboxNumItems, GetInboxItem, GetItemCount = was[1], was[2], was[3]
     me.bank, me.mail = nil, nil
 end
+
+-- (2026-12-13, the user's pick A of /workspace/bag-tips-mockup.png, with B as
+-- an option) the item hovered says what it changes against what is worn,
+-- read off its comparison; other addons' rows in a darker band; each stat's
+-- value flush against its name; the option draws both in one card
+do
+    local ui = ns.ui
+    local item = ns.TooltipTypes[byKey.item.dataType]
+    -- as the game colours them: the value in its own colour, then the name
+    local function stat(key, amount, sign)
+        local text = ns.Stats.text({ key = key, sign = sign or "+", amount = tostring(amount),
+            percent = key == "CRIT_CHANCE" })
+        local value, name = text:match("^(%S+)%s(.+)$")
+        return { left = "|cffffffff" .. value .. "|r " .. name, right = "" }
+    end
+    local function model(name, quality, primary, secondary, deltas, extras)
+        return ui.itemModel({ name = name, quality = quality, equippable = true, slot = "Cloth",
+            primary = primary, secondary = secondary, deltas = deltas or {}, extras = extras or {} })
+    end
+    local hovered = model("Robe of the Archmage", 4, { stat("INTELLECT", 26), stat("STAMINA", 120) },
+        { stat("CRIT_CHANCE", 1), stat("HEALING_POWER", 68) }, nil,
+        { { left = "F1-Forever Inventory: 2", right = "" }, { left = "WH BiS: Phase 2", right = "" } })
+    local worn = model("Robe of Power", 3, { stat("INTELLECT", 16), stat("STAMINA", 15) }, {}, {
+        { sign = "+", amount = "10", name = "Intellect" }, { sign = "-", amount = "3", name = "Stamina" },
+        { sign = "+", amount = "1%", name = "Critical Strike" }, { sign = "+", amount = "68", name = "Healing" } })
+    local shopping = _G.ShoppingTooltip1 or CreateFrame("GameTooltip", "ShoppingTooltip1", UIParent)
+    local wornPanel = ui.getPanel(shopping)
+    local hadList = rawget(GameTooltip, "shoppingTooltips")
+    GameTooltip.shoppingTooltips = { shopping }
+    local panel = ui.getPanel(GameTooltip)
+    local function words()
+        local out = {}
+        for _, t in ipairs(texts(panel)) do out[#out + 1] = { text = plain(t.text or ""), x = t.x, y = t.y, w = t.w,
+            align = t.align } end
+        return out
+    end
+    local function find(list, word, below)
+        for _, t in ipairs(list) do
+            if trimmed(t.text) == word and (not below or t.y > below) then return t end
+        end
+    end
+
+    -- A: no comparison shown, nothing said of one
+    shopping:Hide()
+    item.render(panel, GameTooltip, hovered)
+    print("tooltips compare none", "caption=" .. tostring(find(words(), "AGAINST EQUIPPED") ~= nil))
+    -- shown: the caption, then the changes two to a row, the gains green
+    wornPanel.model = worn
+    shopping:Show()
+    item.render(panel, GameTooltip, hovered)
+    local list = words()
+    local caption = find(list, "AGAINST EQUIPPED")
+    local under = caption and caption.y or 1e9
+    local int, intV = find(list, "Intellect", under), find(list, "+10", under)
+    local sta, staV, crit = find(list, "Stamina", under), find(list, "-3", under), find(list, "Critical Strike", under)
+    print("tooltips compare grid", "caption=" .. tostring(caption ~= nil),
+        "under it=" .. tostring(caption and int and int.y > caption.y),
+        "row 1=" .. tostring(int and sta and int.y == sta.y and sta.x > int.x),
+        "row 2=" .. tostring(crit and int and crit.y > int.y and crit.x == int.x),
+        "values right=" .. tostring(intV and intV.align == "RIGHT" and staV and staV.align == "RIGHT"))
+    -- the stats above keep each value flush against its name
+    local widths = {}
+    for _, row in ipairs(hovered.primary) do widths[#widths + 1] = row.statColumn and row.statColumn[5] or -1 end
+    for _, row in ipairs(hovered.secondary) do widths[#widths + 1] = row.statColumn and row.statColumn[5] or -1 end
+    local own = {}
+    for _, row in ipairs(hovered.primary) do own[#own + 1] = row.statColumn and math.ceil(ui.measureStyled(panel,
+        row.statColumn[2], ui.styleOf("stats"))) or -2 end
+    print("tooltips compare stat column", "widths=" .. table.concat(widths, ","),
+        "primary own=" .. tostring(widths[1] == own[1] and widths[2] == own[2]))
+    -- other addons' rows on a dark band as tall as they are
+    local band
+    for i = 1, panel.texturesUsed do
+        local t = panel.texturePool[i]
+        if t.shown and t.layer == "ARTWORK" and t.vertex and t.vertex[1] == 0 and t.vertex[4] == .32 then band = t end
+    end
+    local f1 = find(list, "F1-Forever Inventory: 2")
+    local bis = find(list, "WH BiS: Phase 2")
+    local top = band and -band.points.TOPLEFT[4]
+    print("tooltips compare extras band", "band=" .. tostring(band ~= nil),
+        "holds=" .. tostring(band and f1 and bis and f1.y > top and bis.y < top + band.h),
+        "under grid=" .. tostring(band and int and top > int.y))
+    print("tooltips compare kept", "worn panel=" .. tostring(wornPanel.merged) .. "/" .. tostring(wornPanel:GetAlpha()))
+
+    -- B: one card; the worn panel kept unseen
+    mdlui_TooltipsDB.itemCompareCard = true
+    item.render(wornPanel, shopping, worn)
+    item.render(panel, GameTooltip, hovered)
+    list = words()
+    local this, equipped = find(list, "THIS ITEM"), find(list, "EQUIPPED")
+    local nameRow = find(list, "Intellect", this and this.y)
+    local function onRow(word)
+        for _, t in ipairs(list) do if trimmed(t.text) == word and nameRow and t.y == nameRow.y then return t end end
+    end
+    local mine, change, theirs = onRow("26"), onRow("+10"), onRow("16")
+    print("tooltips compare card", "heads=" .. tostring(this ~= nil and equipped ~= nil),
+        "row=" .. tostring(mine and change and theirs and mine.x < change.x and change.x < theirs.x),
+        "worn named=" .. tostring(find(list, "Equipped: Robe of Power") ~= nil),
+        "no grid=" .. tostring(find(list, "AGAINST EQUIPPED") == nil),
+        "worn panel=" .. tostring(wornPanel.merged) .. "/" .. tostring(wornPanel:GetAlpha()))
+    -- only on the item: a stat the worn one lacks, its value a dash
+    local healing = find(list, "Healing Power")
+    local dash
+    for _, t in ipairs(list) do if healing and t.y == healing.y and t.text == "\226\128\148" then dash = t end end
+    print("tooltips compare card dash", "healing=" .. tostring(healing ~= nil), "dash=" .. tostring(dash ~= nil))
+    mdlui_TooltipsDB.itemCompareCard = nil
+    item.render(wornPanel, shopping, worn)
+    print("tooltips compare card off", "worn panel=" .. tostring(wornPanel.merged) .. "/" .. tostring(wornPanel:GetAlpha()))
+    shopping:Hide()
+    wornPanel:Hide()
+    panel:Hide()
+    GameTooltip.shoppingTooltips = hadList
+end
+
+-- (2026-12-13, pick A) the side a tooltip beside a marked window stands on,
+-- where its comparisons go on out: away from the middle, by the window's place
+do
+    local medal = H.medalui
+    local screen = { UIParent.w, UIParent.h }
+    UIParent:SetSize(1920, 1080)
+    local window = CreateFrame("Frame", nil, UIParent)
+    window:SetSize(400, 300)
+    medal.window.Mark(window, 1)
+    local slot = CreateFrame("Button", nil, window)
+    local function facing(x)
+        window:ClearAllPoints()
+        window:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x, -200)
+        return tostring((MedalUI_TooltipFacing(slot)))
+    end
+    print("tooltips facing", "window left=" .. facing(40), "window right=" .. facing(UIParent:GetWidth() - 440),
+        "elsewhere=" .. tostring((MedalUI_TooltipFacing(UIParent))))
+    medal.window.Unmark(window)
+    window:Hide()
+    UIParent.w, UIParent.h = screen[1], screen[2]
+end

@@ -798,9 +798,8 @@ local function keyCellAt(panel, cell, x, y, modWidth, width, style, color)
     return height
 end
 
--- A list of stats as two columns: each value, in its own color, set right
--- in a column as wide as the widest, then its name; a stat marker before it
--- stays at the left. Marks rows whose text starts with its value: row.statColumn =
+-- A list of stats: each value, in its own color, then its name; a stat
+-- marker before it stays at the left, in one column. Marks rows whose text starts with its value: row.statColumn =
 -- { marker, value, rest, where the value's column starts, its width }. A list
 -- with any row that does not, as in Korean with the name first, is left as
 -- the game prints it.
@@ -809,7 +808,7 @@ local VALUE_ONLY = "^()(|c%x%x%x%x%x%x%x%x[%+%-]?[%d%.,]+%%?|r)(%s.+)$"
 
 local function valueGrid(panel, rows, style)
     style = asStyle(style)
-    local markerWidth, widest, parts = 0, 0, {}
+    local markerWidth, parts = 0, {}
     for index, row in ipairs(rows) do
         local left = row.left or ""
         local marker, value, rest = left:match(VALUE_FIRST)
@@ -823,11 +822,15 @@ local function valueGrid(panel, rows, style)
         end
         parts[index] = { marker, value, rest }
         if marker ~= "" then markerWidth = math.max(markerWidth, measureStyled(panel, marker, style)) end
-        widest = math.max(widest, measureStyled(panel, value, style))
     end
+    -- (2026-12-13, the user's pick A of /workspace/bag-tips-mockup.png) each
+    -- value flush against its name, the markers still one column: set right
+    -- in the widest's column, a short value stood off from the marker
+    -- ("+1.0%" over "   +68")
     for index, row in ipairs(rows) do
         local part = parts[index]
-        row.statColumn = { part[1], part[2], part[3], math.ceil(markerWidth), math.ceil(widest) }
+        row.statColumn = { part[1], part[2], part[3], math.ceil(markerWidth),
+            math.ceil(measureStyled(panel, part[2], style)) }
     end
 end
 
@@ -1163,6 +1166,14 @@ local function drawChrome(panel, tooltip, style)
     local strength = tinted and (style.strength or 1) or 0
     local suffix = ns.TYPE_SUFFIX[style.tooltipType] or ""
     local body = ns.option("backdropAlpha" .. suffix) or ns.BACKDROP_ALPHA
+    -- (2026-12-13, the user's pick A of /workspace/bag-tips-mockup.png) beside
+    -- a window of MedalUI's (the bags), and its comparisons: opaque, nothing
+    -- of the window's showing through
+    local owner = util.readable(util.call(tooltip.GetOwner, tooltip))
+    if owner and isComparison(tooltip) and type(owner) == "table" and owner.GetOwner then
+        owner = util.readable(util.call(owner.GetOwner, owner)) or owner
+    end
+    if owner and util.call(_G.MedalUI_TooltipBeside, owner) then body = 1 end
     local glow = ns.option("glowAlpha" .. suffix) or 1
     if panel.parchment then
         panel.background:SetVertexColor(1, 1, 1, body)

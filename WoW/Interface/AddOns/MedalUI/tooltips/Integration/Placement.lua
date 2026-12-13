@@ -299,7 +299,9 @@ function placement.refresh(tooltip)
     local comparisons, visible = {}, {}
     for index, native in pairs(state.members) do
         local comparison = ui.panels[native]
-        if comparison and comparison:IsShown() and placement.owns(native) and util.call(native.IsShown, native) then
+        -- (pick B) one drawn into the item's card stands nowhere of its own
+        if comparison and comparison:IsShown() and not comparison.merged and placement.owns(native)
+            and util.call(native.IsShown, native) then
             if comparison.comparisonPending or comparison.restorePending then return false end
             local factor = scale(comparison)
             if not factor then return false end
@@ -313,9 +315,14 @@ function placement.refresh(tooltip)
     local anchorType = util.call(owner.GetAnchorType, owner)
     local preferred = type(anchorType) == "string" and (anchorType:find("LEFT") and "left"
         or anchorType:find("RIGHT") and "right") or nil
+    -- (2026-12-13, the user's pick A) beside a window of MedalUI's (the bags),
+    -- the comparisons go on out the side the tooltip stands on, never back
+    -- over the window: that side first, whatever was used last
+    local facing = util.call(_G.MedalUI_TooltipFacing, util.readable(util.call(owner.GetOwner, owner)))
+    if facing ~= "left" and facing ~= "right" then facing = nil end
     local plan = solve({ main = main, comparisons = comparisons,
-        screen = { left = 0, bottom = 0, right = width, top = height }, previousSide = state.side,
-        preferredSide = preferred })
+        screen = { left = 0, bottom = 0, right = width, top = height },
+        previousSide = not facing and state.side or nil, preferredSide = facing or preferred })
     if not plan then return false end
     state.running = true
     local ok, applied = pcall(function()

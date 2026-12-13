@@ -225,7 +225,16 @@ local function installComparisonHooks()
     end))
     -- Commit Pretty anchors after Blizzard finishes its own anchor sequence.
     hooksecurefunc(manager, "AnchorShoppingTooltips", probe("comparison anchors ready", function(self)
-        placement.finishComparisons(self.tooltip)
+        -- (2026-12-13, the user's pick A) the item hovered draws what it
+        -- changes against the worn ones, read off them: drawn again now
+        -- they are filled (its own model, not read again)
+        local main = self.tooltip
+        local panel = util.canModify(main) and panels[main]
+        if panel and panel:IsShown() and panel.model and panel.data and not panel.nativeOnly
+            and panel.renderedDataType == Enum.TooltipDataType.Item then
+            if not pcall(update, main, panel.data, panel.model) then restoreNative(main) end
+        end
+        placement.finishComparisons(main)
     end))
 end
 

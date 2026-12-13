@@ -1360,6 +1360,16 @@ end)
 -- for the tooltips (tooltips/): true when the tooltip owner shows stands beside a
 -- window of ours, placed here (its cursor-following leaves it alone)
 function MedalUI_TooltipBeside(owner) return owner ~= nil and (Marked(owner)) ~= nil end
+-- (2026-12-13, the user's pick A of /workspace/bag-tips-mockup.png) the side
+-- of the window its tooltip stands on, "left" or "right" (nil: over, under,
+-- or no window): its comparisons go on out that way, never back over it
+function MedalUI_TooltipFacing(owner)
+    if owner == nil then return end
+    local f, m = Marked(owner)
+    if not f then return end
+    local side = Facing(f, m)
+    if side == 1 then return "left" elseif side == -1 then return "right" end
+end
 
 -- ---------------------------------------------------------- decoration
 -- A divider: a gold rule each side of a diamond, or of a word.

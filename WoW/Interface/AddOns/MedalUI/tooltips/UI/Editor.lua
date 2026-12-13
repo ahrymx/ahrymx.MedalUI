@@ -1095,6 +1095,9 @@ local DETAILS = {
         "The item level on a plate under the icon, for equipment.", { item = true } },
     { "Level badge", "unitLevelBadge", "The level under the portrait",
         "The level on a plate under the portrait. Off, the level stays in the info line.", { unit = true } },
+    { "Compare in one card", "itemCompareCard", "The item and the one worn side by side",
+        "The item and the one you wear in one card: each stat side by side, with the change between them, "
+        .. "in place of the two tooltips. Off, the item says what it changes under its stats.", { item = true } },
     { "Stat markers", "statMarkers", "A diamond before each stat",
         "The small diamond before each stat; enchants use a green one.", { item = true } },
     { "Stat colors", "statColors", "Each kind of stat in its color",

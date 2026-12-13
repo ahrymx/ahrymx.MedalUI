@@ -58,6 +58,9 @@ local DEFAULTS = {
     -- A weapon's damage on the large line, its DPS and speed under it.
     swapDamage = false,
     itemLevelBadge = true,
+    -- (2026-12-13, the user's pick B of /workspace/bag-tips-mockup.png, as an
+    -- option) the item and the one worn in one card, side by side
+    itemCompareCard = false,
     unitLevelBadge = true,
     separators = true,
     spellPanels = true,
