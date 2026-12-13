@@ -280,6 +280,7 @@ L["The item and the one you wear in one card: each stat side by side, with the c
 L["Against equipped"] = "По сравнению с надетым"
 L["This item"] = "Этот предмет"
 L["Equipped: %s"] = "Надето: %s"
+L["From your bags"] = "Из сумок"
 L["The small diamond before each stat; enchants use a green one."] = "Маленький ромб перед каждой характеристикой; у чар он зеленый."
 L["Stat colors"] = "Цвета характеристик"
 L["Each kind of stat in its color below, and the school colors. Off, every stat is parchment."] = "Каждый тип характеристик использует свой цвет из списка ниже, а также цвета школ. При отключении все характеристики имеют цвет пергамента."

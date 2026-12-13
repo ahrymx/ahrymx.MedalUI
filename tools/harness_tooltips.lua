@@ -2107,6 +2107,109 @@ do
     mdlui_TooltipsDB.itemCompareCard = nil
     item.render(wornPanel, shopping, worn)
     print("tooltips compare card off", "worn panel=" .. tostring(wornPanel.merged) .. "/" .. tostring(wornPanel:GetAlpha()))
+
+    -- (2026-12-13) the pair: a shield hovered with a two-hander worn, the
+    -- game's changes counted with a one-hander from the bags; its heading
+    -- "(With ... in your main-hand)", a decimal and a grouped number
+    local holder = CreateFrame("Frame", nil, UIParent)
+    local function fontLine(text)
+        local f = holder:CreateFontString()
+        f:SetText(text)
+        f:SetTextColor(1, 1, 1)
+        f.IsForbidden = function() return false end
+        return f
+    end
+    local appended = { "(With |cffffffffMining Pick|r equipped in your main-hand)", "|cffff2020-36.7|r damage per second",
+        "|cff20ff20+1,776|r Armor", "|cffff2020-10|r Intellect", "|cff20ff20+3|r Spell Damage" }
+    local lefts = { fontLine("Hand of the Zealous") }
+    for _, text in ipairs(appended) do lefts[#lefts + 1] = fontLine(text) end
+    local methods = { "NumLines", "GetLeftLine", "GetRightLine", "GetItem" }
+    local kept = {}
+    for _, name in ipairs(methods) do kept[name] = rawget(shopping, name) end
+    shopping.NumLines = function() return #lefts end
+    shopping.GetLeftLine = function(_, i) return lefts[i] end
+    shopping.GetRightLine = function() return nil end
+    shopping.GetItem = function() return "Hand of the Zealous", "|cffa335ee|Hitem:1:::|h[Hand of the Zealous]|h|r" end
+    -- the client's line types, as the game has them (the stub has none)
+    local lineTypes
+    local function seek(fn, depth)
+        for i = 1, 200 do
+            local name, value = debug.getupvalue(fn, i)
+            if not name then return end
+            if name == "LINE" then return fn, i, value end
+            if type(value) == "function" and depth > 0 then
+                local f, at, v = seek(value, depth - 1)
+                if f then return f, at, v end
+            end
+        end
+    end
+    local owner, at, value = seek(item.read, 3)
+    if owner and value == nil then
+        debug.setupvalue(owner, at, { ItemName = 0 })
+        lineTypes = { owner, at }
+    end
+    local ok, read = pcall(item.read, shopping, { lines = { { lineIndex = 1, type = 0,
+        leftText = "Hand of the Zealous", rightText = "" } } }, ns.Game)
+    local got, rest = {}, {}
+    for _, d in ipairs(ok and read and read.deltas or {}) do got[#got + 1] = d.sign .. d.amount .. " " .. d.name end
+    for _, r in ipairs(ok and read and read.extras or {}) do rest[#rest + 1] = plain(r.left) end
+    print("tooltips compare pair read", ok and (read and "ok" or "no model") or tostring(read), "note=" .. plain(read and read.deltaNote or "-"),
+        "deltas=" .. table.concat(got, " | "), "extras=" .. table.concat(rest, " | "))
+    for _, name in ipairs(methods) do shopping[name] = kept[name] end
+    if lineTypes then debug.setupvalue(lineTypes[1], lineTypes[2], nil) end
+    -- the one from the bags says so, not "Equipped With"
+    local pick = model("Mining Pick", 1, {}, {})
+    pick.comparison, pick.equippedWith = true, true
+    item.render(wornPanel, shopping, pick)
+    local tag = wornPanel.equipped
+    print("tooltips compare pair tag", tag and tag:IsShown() and tostring(tag.text.text) or "none")
+    -- (2026-12-13, the user's) compared only with what is worn: the pick
+    -- from the bags is kept unseen, and the change worked out from the
+    -- worn two-hander alone, the game's count (with the pick) left aside
+    local shopping2 = _G.ShoppingTooltip2 or CreateFrame("GameTooltip", "ShoppingTooltip2", UIParent)
+    local pickPanel = ui.getPanel(shopping2)
+    GameTooltip.shoppingTooltips = { shopping, shopping2 }
+    local shield = model("Templar Shield", 3, { stat("STAMINA", 10), stat("INTELLECT", 6) }, {})
+    shield.equipLoc = "INVTYPE_SHIELD"
+    if ok and read then
+        read.comparison, read.equipLoc = true, "INVTYPE_2HWEAPON"
+        read.primary = { stat("STAMINA", 22), stat("INTELLECT", 16) }
+        panel.model = shield
+        wornPanel.model, pickPanel.model = read, pick
+        shopping:Show()
+        shopping2:Show()
+        item.render(wornPanel, shopping, read)
+        item.render(pickPanel, shopping2, pick)
+        item.render(panel, GameTooltip, shield)
+        local list2 = words()
+        local under = (find(list2, "AGAINST EQUIPPED") or {}).y or 1e9
+        local got = {}
+        for _, t in ipairs(list2) do if t.y > under then got[#got + 1] = trimmed(t.text) end end
+        print("tooltips compare worn only", "pick panel=" .. tostring(pickPanel.merged) .. "/" .. tostring(pickPanel:GetAlpha()),
+            "worn panel=" .. tostring(wornPanel.merged) .. "/" .. tostring(wornPanel:GetAlpha()),
+            "grid=" .. table.concat(got, " "))
+        -- a two-hander hovered: the main hand only, not the off-hand beside it
+        local reaper = model("Arcanite Reaper", 4, { stat("STAMINA", 13) }, {})
+        reaper.equipLoc = "INVTYPE_2HWEAPON"
+        local mace = model("Hand of Justice", 3, { stat("STAMINA", 8) }, {}, {
+            { sign = "+", amount = "99", name = "Stamina" } })   -- the game counts the off-hand too
+        mace.comparison, mace.equipLoc = true, "INVTYPE_WEAPON"
+        local buckler = model("Buckler", 2, { stat("STAMINA", 3) }, {})
+        buckler.comparison, buckler.equipLoc = true, "INVTYPE_SHIELD"
+        panel.model = reaper
+        wornPanel.model, pickPanel.model = mace, buckler
+        item.render(wornPanel, shopping, mace)
+        item.render(pickPanel, shopping2, buckler)
+        item.render(panel, GameTooltip, reaper)
+        list2 = words()
+        under = (find(list2, "AGAINST EQUIPPED") or {}).y or 1e9
+        got = {}
+        for _, t in ipairs(list2) do if t.y > under then got[#got + 1] = trimmed(t.text) end end
+        print("tooltips compare two-hander", "off-hand panel=" .. tostring(pickPanel.merged) .. "/"
+            .. tostring(pickPanel:GetAlpha()), "main panel=" .. tostring(wornPanel.merged), "grid=" .. table.concat(got, " "))
+        shopping2:Hide()
+        pickPanel:Hide()
+    end
     shopping:Hide()
     wornPanel:Hide()
     panel:Hide()

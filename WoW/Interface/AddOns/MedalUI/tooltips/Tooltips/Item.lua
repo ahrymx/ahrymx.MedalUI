@@ -242,7 +242,36 @@ end
 
 -- The game's "If you replace this item" lines are kept as rows from another
 -- source; their "+5 Stamina" lines must not be read as the item's own stats.
-local STOCK_CHANGES = ITEM_DELTA_DESCRIPTION
+-- (2026-12-13) and their headings for a pair: an off-hand compared with a
+-- two-hander worn, as with the one-hander from the bags it would go with,
+-- "(With Mining Pick equipped in your main-hand)"; each line of each
+local STOCK_HEADINGS = {}
+for _, name in ipairs({ "ITEM_DELTA_DESCRIPTION", "ITEM_DELTA_MULTIPLE_COMPARISON_DESCRIPTION",
+    "ITEM_DELTA_DUAL_WIELD_COMPARISON_MAINHAND_DESCRIPTION", "ITEM_DELTA_DUAL_WIELD_COMPARISON_OFFHAND_DESCRIPTION" }) do
+    local text = _G[name]
+    if type(text) == "string" then
+        for part in text:gmatch("[^\n]+") do
+            part = part:match("^%s*(.-)%s*$")
+            if part ~= "" then STOCK_HEADINGS[#STOCK_HEADINGS + 1] = { text = part, pair = name:find("DUAL_WIELD") ~= nil } end
+        end
+    end
+end
+local PAIR = { pair = true }
+local function stockHeading(text)
+    for _, heading in ipairs(STOCK_HEADINGS) do
+        if unformat(text, heading.text) then return heading end
+    end
+    -- a client without the pair's string: its wording in brackets
+    if text:match("^%(.+%)$") then return PAIR end
+end
+-- a change as the game prints it, whatever the stat: "+10 Intellect", and
+-- "-36.7 damage per second" or "+1,776 Armor", which no stat format reads
+local function deltaParts(text)
+    local sign, value, name = lineParts(text)
+    if sign then return sign, value, name end
+    sign, value, name = text:match("^([%+%-])([%d%.,]+%%?)%s+(.+)$")
+    if sign and value:find("%d") then return sign, value, name end
+end
 
 -- The professions a recipe or crafted item can require, by the client's names.
 local PROFESSIONS = {}
@@ -410,15 +439,31 @@ local function readModel(tooltip, data, game)
     local wearable = {}
     local function isStockChange(text)
         local trimmed = plainText(text):match("^%s*(.-)%s*$")
-        if unformat(trimmed, STOCK_CHANGES) then
+        if stockHeading(trimmed) then
             inStockChanges = true
             return true
         end
-        if inStockChanges and (trimmed == "" or lineParts(trimmed)) then
+        if inStockChanges and (trimmed == "" or deltaParts(trimmed)) then
             return true
         end
         inStockChanges = false
         return false
+    end
+
+    -- (2026-12-13, the user's pick A) a stock change read, not listed: the
+    -- item hovered draws them as its "Against equipped" grid; the pair's
+    -- heading kept, as it says what else would be worn; true when taken
+    local function takeStock(text)
+        text = plainText(text):match("^%s*(.-)%s*$")
+        local sign, value, name = deltaParts(text)
+        local heading = not sign and stockHeading(text)
+        if sign then
+            model.deltas[#model.deltas + 1] = { sign = sign, amount = value, name = name }
+        elseif heading and heading.pair then
+            -- (it marks the game's count as taking in what is not compared)
+            model.deltaNote = text
+        end
+        return sign or heading or text == ""
     end
 
     for _, line in ipairs(data.lines) do
@@ -447,7 +492,7 @@ local function readModel(tooltip, data, game)
         local afterTeaches = teachesLast
         teachesLast = false
         if isStockChange(left) then
-            addExtra(m, left, right, colorOf(line.leftColor), colorOf(line.rightColor))
+            if not takeStock(left) then addExtra(m, left, right, colorOf(line.leftColor), colorOf(line.rightColor)) end
         elseif isType(lineType, "ItemSpellTriggerLearn") or unformat(trimmed, formats.recipeTeaches) then
             -- Its type marks it in every language; cooking words it apart from
             -- the other professions ("烹制", not "制作"). The recipe's own lines follow.
@@ -601,15 +646,7 @@ local function readModel(tooltip, data, game)
             -- MedalUI's item lock, said on the binding line instead.
             model.locked = trimmed
         elseif isStockChange(row.left) then
-            -- (2026-12-13, the user's pick A) read, not listed: the item
-            -- hovered draws them as its "Against equipped" grid
-            local text = plainText(row.left):match("^%s*(.-)%s*$")
-            local sign, value, name = lineParts(text)
-            if sign then
-                model.deltas[#model.deltas + 1] = { sign = sign, amount = value, name = name }
-            elseif text ~= "" and not unformat(text, STOCK_CHANGES) then
-                addAppended(row)
-            end
+            if not takeStock(row.left) then addAppended(row) end
         elseif model.created and not model.reagents and reagentList(trimmed) then
             model.reagents = reagentList(trimmed)
         elseif startsWith(trimmed, SELL_PRICE) then
@@ -642,6 +679,7 @@ local function readModel(tooltip, data, game)
         classID, className, subClassName = itemType.classID, itemType.className, itemType.subClassName
         equipLoc, itemID = itemType.equipLoc, itemType.id
     end
+    model.equipLoc = equipLoc
     if wearable[model] then model.armorClass = armorClass(itemType) end
     if model.created and wearable[model.created] then
         model.created.armorClass = armorClass(game.itemType(model.created.link))
@@ -1212,26 +1250,72 @@ local DELTA_UP, DELTA_DOWN, DELTA_NAME = { .45, .85, .40 }, { 1, .40, .33 }, { .
 local DELTA_GAP, BAND_PAD, BAND_REACH = 10, 6, 6
 local DASH = "\226\128\148"
 
--- the item models of the comparisons the tooltip shows now, in order
-local function shownComparisons(tooltip)
-    local out = {}
-    if not tooltip or ui.isComparison(tooltip) then return out end
-    local list = util.readable(tooltip.shoppingTooltips)
-    if type(list) ~= "table" then return out end
-    for _, comparison in ipairs(list) do
-        local panel = ui.panels[comparison]
-        if panel and panel.model and util.call(comparison.IsShown, comparison) == true then
-            out[#out + 1] = panel.model
-        end
-    end
-    return out
+-- (2026-12-13, the user's) compared only with what is worn: never with
+-- the one-hander from the bags the game pairs an off-hand with, and a
+-- two-hander only with the weapon in the main hand (the game's first
+-- comparison), not the off-hand beside it. A one-hander with a two-hander
+-- worn is compared with that alone, as the pairing from the bags goes.
+local TWO_HAND = "INVTYPE_2HWEAPON"
+local function compared(hovered, other, index)
+    if other.equippedWith then return false end
+    if hovered and hovered.equipLoc == TWO_HAND and index > 1 then return false end
+    return true
 end
 
-local function deltaGroups(comparisons)
+-- the item models of the comparisons the tooltip shows now and compares
+-- with, in order; and whether any shown was left out
+local function shownComparisons(tooltip, hovered)
+    local out, dropped = {}, false
+    if not tooltip or ui.isComparison(tooltip) then return out, dropped end
+    local list = util.readable(tooltip.shoppingTooltips)
+    if type(list) ~= "table" then return out, dropped end
+    for index, comparison in ipairs(list) do
+        local panel = ui.panels[comparison]
+        if panel and panel.model and util.call(comparison.IsShown, comparison) == true then
+            if compared(hovered, panel.model, index) then out[#out + 1] = panel.model else dropped = true end
+        end
+    end
+    return out, dropped
+end
+
+-- whether the item a comparison tooltip shows is compared with: asked of
+-- the tooltip whose comparison it is, by the item that one shows
+local function comparedHere(tooltip, model)
+    for main, panel in pairs(ui.panels) do
+        if panel.model and not ui.isComparison(main) then
+            local list = util.readable(main.shoppingTooltips)
+            if type(list) == "table" then
+                for index, comparison in ipairs(list) do
+                    if comparison == tooltip then return compared(panel.model, model, index) end
+                end
+            end
+        end
+    end
+    return true
+end
+
+-- the changes against one worn item, worked out from the two models: for
+-- when the game's count takes in what is no longer compared with
+local cardRows
+local function ownDeltas(hovered, worn)
+    local rows = {}
+    for _, row in ipairs(cardRows(hovered, { worn })) do
+        local change = row.changes[1]
+        if change then
+            local sign, value = change.text:match("^([%+%-]?)(.+)$")
+            rows[#rows + 1] = { sign = sign == "-" and "-" or "+", amount = value, name = row.name }
+        end
+    end
+    return rows
+end
+
+local function deltaGroups(hovered, comparisons, dropped)
     local groups = {}
     for _, model in ipairs(comparisons) do
-        if model.deltas and #model.deltas > 0 then
-            groups[#groups + 1] = { name = model.name, quality = model.quality, rows = model.deltas }
+        -- the game counts a pair, or the off-hand left out, in its own lines
+        local rows = (dropped or model.deltaNote) and ownDeltas(hovered, model) or model.deltas
+        if rows and #rows > 0 then
+            groups[#groups + 1] = { name = model.name, quality = model.quality, rows = rows }
         end
     end
     return groups
@@ -1331,7 +1415,7 @@ local function numberOf(value)
 end
 
 -- the card's rows: each stat of either item once, the item's first
-local function cardRows(model, comparisons)
+function cardRows(model, comparisons)
     local rows, byName = {}, {}
     local function take(list, column)
         for _, stat in ipairs(list) do
@@ -1392,11 +1476,11 @@ local function cardWidth(panel, model, comparisons, styles)
     local need = 0
     for _, width in ipairs(widths) do need = need + width end
     need = need + (#widths - 1) * DELTA_GAP
-    local worn = 0
+    local named = 0
     for _, other in ipairs(comparisons) do
-        worn = math.max(worn, measureStyled(panel, util.fill(L["Equipped: %s"], other.name or ""), styles.extras))
+        named = math.max(named, measureStyled(panel, util.fill(L["Equipped: %s"], other.name or ""), styles.extras))
     end
-    return math.max(need, worn)
+    return math.max(need, named)
 end
 
 local function drawCard(panel, model, comparisons, styles, y)
@@ -1476,9 +1560,10 @@ local function drawCard(panel, model, comparisons, styles, y)
     return y
 end
 
-local function itemView(panel, model, comparisons)
+local function itemView(panel, model, comparisons, dropped)
     comparisons = comparisons or {}
-    local card = #comparisons > 0 and ns.option("itemCompareCard")
+    local worn = comparisons
+    local card = #worn > 0 and ns.option("itemCompareCard")
     local styles = itemStyles()
     local icon = ns.option("iconItems") and model.icon or nil
     local badge = icon and ns.option("itemLevelBadge") and model.level
@@ -1501,8 +1586,8 @@ local function itemView(panel, model, comparisons)
     end
     if card then
         section({ separator = { divider = GOLD_RULE }, kind = "custom",
-            measure = function(p) return math.max(cardWidth(p, model, comparisons, styles), statsWidth(p, model, styles)) end,
-            draw = function(p, y) return drawCard(p, model, comparisons, styles, y) end })
+            measure = function(p) return math.max(cardWidth(p, model, worn, styles), statsWidth(p, model, styles)) end,
+            draw = function(p, y) return drawCard(p, model, worn, styles, y) end })
         sectioned = true
     elseif hasStats(model) then
         section({ separator = { divider = GOLD_RULE }, kind = "custom",
@@ -1510,7 +1595,7 @@ local function itemView(panel, model, comparisons)
             draw = function(p, y) return drawStats(p, model, styles, y) end })
         sectioned = true
     end
-    local deltas = not card and deltaGroups(comparisons) or {}
+    local deltas = not card and deltaGroups(model, comparisons, dropped) or {}
     if #deltas > 0 then
         section({ separator = { caption = L["Against equipped"], style = styles.caption, before = sectioned and 6 or 0 },
             kind = "custom",
@@ -1570,7 +1655,9 @@ local function itemView(panel, model, comparisons)
         badge = badge,
         -- A shield or off-hand is also compared against the one-hander from the
         -- bags it would be worn with; Blizzard heads that one "Equipped With".
-        tag = model.comparison and util.upper(model.equippedWith and L["Equipped With"] or L["Equipped"]) or nil,
+        -- (2026-12-13) one not worn is the one-hander from the bags the
+        -- game pairs an off-hand with: said so, not "Equipped With"
+        tag = model.comparison and util.upper(model.equippedWith and L["From your bags"] or L["Equipped"]) or nil,
         header = header,
         sections = sections,
         footer = footer,
@@ -1578,9 +1665,12 @@ local function itemView(panel, model, comparisons)
 end
 
 local function render(panel, tooltip, model)
-    ui.renderView(panel, tooltip, itemView(panel, model, shownComparisons(tooltip)))
-    -- (pick B) a comparison drawn into the card is kept, unseen, for its model
-    local merged = ui.isComparison(tooltip) and ns.option("itemCompareCard") or nil
+    ui.renderView(panel, tooltip, itemView(panel, model, shownComparisons(tooltip, model)))
+    -- (pick B) a comparison drawn into the card is kept, unseen, for its
+    -- model; and one not compared with (from the bags, or a two-hander's
+    -- off-hand) too, so the game's own sequence is left as it runs
+    local merged = ui.isComparison(tooltip) and (ns.option("itemCompareCard") or not comparedHere(tooltip, model))
+        or nil
     panel.merged = merged
     if merged then panel.comparisonAnchorPending = nil end
     panel:SetAlpha(merged and 0 or 1)
