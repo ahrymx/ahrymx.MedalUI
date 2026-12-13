@@ -19092,6 +19092,19 @@ function AvailablePass()
     local point = W.Point
     W.Point = function(m, x, y) said = m .. " " .. x .. "," .. y return true end
     pins[1].scripts.OnClick(pins[1], "LeftButton")
+    -- (2026-12-13, the user's) Alt-click: F1's page for its quest, no waypoint
+    local tipped, tipOn, qt, alt, qh = nil, ns.QuestTipOn, ns.QuestTip, IsAltKeyDown, ns.QuestHover
+    local said1, hover = said, nil
+    said = nil
+    ns.QuestTipOn = function() return true end
+    ns.QuestHover = function(_, id) hover = id end
+    ns.QuestTip = function() tipped = hover return true end
+    IsAltKeyDown = function() return true end
+    pins[1].scripts.OnClick(pins[1], "LeftButton")
+    print("available pin alt-click", "f1 quest=" .. tostring(tipped), "waypoint=" .. tostring(said),
+        "after=" .. tostring(hover))
+    ns.QuestTipOn, ns.QuestTip, IsAltKeyDown, ns.QuestHover = tipOn, qt, alt, qh
+    said = said1
     W.Point = point
     local tip = {}
     local add, text = GameTooltip.AddLine, GameTooltip.SetText

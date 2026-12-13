@@ -1431,6 +1431,9 @@ do
                     elseif t.text and t.text:find("mouse-left", 1, true) and t.text:find("Link", 1, true) then
                         -- (2026-12-07) the Shift-click that links it
                         at = at .. " link@" .. math.floor(t.x + .5) .. "+" .. math.floor((t.w or 0) + .5)
+                    elseif t.text and t.text:find("mouse-left", 1, true) and t.text:find("Tip", 1, true) then
+                        -- (2026-12-13) the Alt-click that opens F1's page
+                        at = at .. " tip@" .. math.floor(t.x + .5) .. "," .. math.floor(t.y + .5)
                     end
                 end
                 print("tooltips quest page asked " .. label, table.concat(asked, ","), "right=" .. right,
@@ -1441,6 +1444,11 @@ do
             local bare = ui.questModel({ name = "Bride of the Embalmer", zone = "Duskwood",
                 objectives = { { left = "Embalmer's Heart", right = "0/1" } } }, 253)
             foot("pin, no clicks", pin, bare)
+            -- (2026-12-13, the user's) with F1 there: the Alt-click's key too
+            local tipOn = H.medalui.QuestTipOn
+            H.medalui.QuestTipOn = function() return true end
+            foot("pin, F1", pin, bare)
+            H.medalui.QuestTipOn = tipOn
             -- (2026-12-07, the user's) "Hold Shift" by the title at the top
             -- right; a title too long for it beside: back in the footer
             do
