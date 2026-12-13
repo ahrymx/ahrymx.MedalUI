@@ -257,12 +257,15 @@ for _, name in ipairs({ "ITEM_DELTA_DESCRIPTION", "ITEM_DELTA_MULTIPLE_COMPARISO
     end
 end
 local PAIR = { pair = true }
-local function stockHeading(text)
+local function stockHeading(text, within)
     for _, heading in ipairs(STOCK_HEADINGS) do
         if unformat(text, heading.text) then return heading end
     end
-    -- a client without the pair's string: its wording in brackets
-    if text:match("^%(.+%)$") then return PAIR end
+    -- a client without the pair's string: its wording in brackets; one
+    -- opening on a number is the item's own (2026-12-13: a weapon's "(23.7
+    -- damage per second)" was taken for it, and every stat after it for
+    -- changes), unless already among them
+    if text:match("^%(.+%)$") and (within or not text:match("^%(%s*[%d%.,%+%-]")) then return PAIR end
 end
 -- a change as the game prints it, whatever the stat: "+10 Intellect", and
 -- "-36.7 damage per second" or "+1,776 Armor", which no stat format reads
@@ -439,7 +442,7 @@ local function readModel(tooltip, data, game)
     local wearable = {}
     local function isStockChange(text)
         local trimmed = plainText(text):match("^%s*(.-)%s*$")
-        if stockHeading(trimmed) then
+        if stockHeading(trimmed, inStockChanges) then
             inStockChanges = true
             return true
         end
@@ -456,7 +459,7 @@ local function readModel(tooltip, data, game)
     local function takeStock(text)
         text = plainText(text):match("^%s*(.-)%s*$")
         local sign, value, name = deltaParts(text)
-        local heading = not sign and stockHeading(text)
+        local heading = not sign and stockHeading(text, true)
         if sign then
             model.deltas[#model.deltas + 1] = { sign = sign, amount = value, name = name }
         elseif heading and heading.pair then

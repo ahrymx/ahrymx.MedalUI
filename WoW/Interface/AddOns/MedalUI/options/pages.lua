@@ -21,6 +21,10 @@ local Tr = ns.L
 
 ns.OPTION_SHEETS = {
     { "general", Tr["General"] },
+    -- (2026-12-13, the user's) the Quests page's: a sheet for each part
+    { "tracker", Tr["Tracker"] },
+    { "log", Tr["Log"] },
+    { "zone", Tr["Zone tab"] },
     { "position", Tr["Position"] },
     { "look", Tr["Look"] },
     { "elements", Tr["Elements"] },
@@ -558,6 +562,73 @@ local function StackBuffs()
             removeTip = Tr["Remove it from your own buffs."] } }
 end
 ns.StackLedgerSpec = StackBuffs          -- (the harness's: a class's own)
+
+-- (2026-12-13, the user's) the Side panel's Zone tab card, built for its
+-- page and again for the Quests page's Zone tab sheet ("copies its settings
+-- over for congruency"; shown there while the tab is on): its switch in
+-- its head, its options in Look and Behaviour tabs. id: the Side panel's
+-- (its card on Modules); the copy has none.
+local function ZoneTab(home)
+    local g = Part(home and "side/zone" or nil, Tr["Zone tab"], false,
+        Needs("side", Check("sideZone", Tr["Zone tab"],
+            Tr["The zone's map in the panel, the minimap taking over as you zoom in close, and the "
+            .. "quests of the zone you are in beside it. In an instance, the minimap."])),
+        {
+            Group(Tr["Zone tab"],
+                { kind = "tab", title = Tr["Look"] },
+                -- (2026-12-01, the user's) the Guide's route on the zone's map
+                Choice("zoneRoute", Tr["Map"], {
+                    { "well", Tr["In the well"], Tr["The zone's map, the list beside it."] },
+                    { "wide", Tr["Wide"], Tr["The zone's map over the list too; the Guide's step in a row "
+                        .. "under it."] },
+                }, Tr["Where the zone's map sits; its corner button switches it too."]),
+                Check("zoneRouteMarks", Tr["Route on the map"],
+                    Tr["The Guide's quests on the zone's map, in its order, a line from you through "
+                    .. "them. The list's rows keep their numbers either way. With the Guide only; the "
+                    .. "tab's own button switches it too."]),
+                -- (2026-12-01, the user's)
+                { kind = "slider", key = "zoneRouteScale", label = Tr["Map icon size"], min = 0.6,
+                    max = 1.8, step = 0.05, tip = Tr["The route map's stops and your arrow, against "
+                    .. "their usual size."],
+                    text = function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end },
+                Check("zoneCoords", Tr["Coordinates"],
+                    Tr["Where you stand, after the subzone over the list. The tab's controls switch "
+                    .. "it too."]),
+                Slider("zoneFontSize", Tr["Text size"], 9, 14, 1,
+                    Tr["The list's text, in points; its rows follow. The tab's controls step it too."]),
+                { kind = "tab", title = Tr["Behaviour"] },
+                Choice("zoneSort", Tr["Sort"], {
+                    { "log", Tr["Quest log"], Tr["As your quest log orders them."] },
+                    { "distance", Tr["Distance"], Tr["The nearest quests first, by the game's objective "
+                        .. "markers on the map."] },
+                    { "guide", Tr["Guide"], Tr["What to do next for experience: quests to take near you, "
+                        .. "then quick work, hand-ins and wide work, nearest first. Needs QuestieDB."] },
+                }, Tr["How the zone's quests are ordered; the waypoint's quest stays first. The tab's "
+                    .. "own button changes it too."]),
+                Check("zoneGuideWaypoint", Tr["Guide sets the waypoint"],
+                    Tr["While the Guide is shown, the waypoint follows the head of its list: a quest "
+                    .. "to take points at its giver. A waypoint you set yourself is left alone until "
+                    .. "you clear it."]),
+                Check("zoneGuidePicks", Tr["Guide lists quests to take"],
+                    Tr["The Guide lists quests to take near you, not only your log's. The tab's "
+                    .. "controls switch it too."]),
+                -- (2026-12-04, the user's)
+                Slider("zoneWidePriority", Tr["Wide work first up to"], 0, 30, 1,
+                    Tr["Among the Guide's wide work (kills or loot over a wide area), quests with no "
+                    .. "more than this many left to do, over all their objectives, go before those "
+                    .. "with more. 0: by distance only."],
+                    function(v) return v == 0 and Tr["Off"] or tostring(v) end),
+                -- (2026-12-06, the user's) the column's dual gathering button
+                { kind = "sub", title = Tr["Dual gathering"] },
+                Slider("gatherYards", Tr["Switch every"], 25, 400, 25,
+                    Tr["With the tab's dual gathering button on, Find Herbs and Find Minerals take turns "
+                    .. "on the minimap: the other one each time you have gone this far. Never in combat, "
+                    .. "while casting or in a form that cannot cast it."],
+                    function(v) return format(Tr["%d yards"], v) end)),
+        })
+    if not home then g.when = function() return ns.db.side and ns.db.sideZone and true or false end end
+    return g
+end
 
 local function ClassResource()
     local function Resource() return (ns.db.barLowRow or "resource") == "resource" end
@@ -1985,61 +2056,7 @@ function ns.OptionPages()
                 .. "tab, a Meter tab and a Loot tab. Untick it to keep the right corner clear, or to use "
                 .. "a meter addon."], true),
             groups = {
-                Part("side/zone", Tr["Zone tab"], false,
-                    Needs("side", Check("sideZone", Tr["Zone tab"],
-                        Tr["The zone's map in the panel, the minimap taking over as you zoom in close, and the "
-                        .. "quests of the zone you are in beside it. In an instance, the minimap."])),
-                    {
-                        Group(Tr["Quests"],
-                            Choice("zoneSort", Tr["Sort"], {
-                                { "log", Tr["Quest log"], Tr["As your quest log orders them."] },
-                                { "distance", Tr["Distance"], Tr["The nearest quests first, by the game's objective "
-                                    .. "markers on the map."] },
-                                { "guide", Tr["Guide"], Tr["What to do next for experience: quests to take near you, "
-                                    .. "then quick work, hand-ins and wide work, nearest first. Needs QuestieDB."] },
-                            }, Tr["How the zone's quests are ordered; the waypoint's quest stays first. The tab's "
-                                .. "own button changes it too."]),
-                            -- (2026-12-01, the user's) the Guide's route on the zone's map
-                            Choice("zoneRoute", Tr["Map"], {
-                                { "well", Tr["In the well"], Tr["The zone's map, the list beside it."] },
-                                { "wide", Tr["Wide"], Tr["The zone's map over the list too; the Guide's step in a row "
-                                    .. "under it."] },
-                            }, Tr["Where the zone's map sits; its corner button switches it too."]),
-                            Check("zoneRouteMarks", Tr["Route on the map"],
-                                Tr["The Guide's quests on the zone's map, in its order, a line from you through "
-                                .. "them. The list's rows keep their numbers either way. With the Guide only; the "
-                                .. "tab's own button switches it too."]),
-                            -- (2026-12-01, the user's)
-                            { kind = "slider", key = "zoneRouteScale", label = Tr["Map icon size"], min = 0.6,
-                                max = 1.8, step = 0.05, tip = Tr["The route map's stops and your arrow, against "
-                                .. "their usual size."],
-                                text = function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end },
-                            Check("zoneGuideWaypoint", Tr["Guide sets the waypoint"],
-                                Tr["While the Guide is shown, the waypoint follows the head of its list: a quest "
-                                .. "to take points at its giver. A waypoint you set yourself is left alone until "
-                                .. "you clear it."]),
-                            Check("zoneGuidePicks", Tr["Guide lists quests to take"],
-                                Tr["The Guide lists quests to take near you, not only your log's. The tab's "
-                                .. "controls switch it too."]),
-                            -- (2026-12-04, the user's)
-                            Slider("zoneWidePriority", Tr["Wide work first up to"], 0, 30, 1,
-                                Tr["Among the Guide's wide work (kills or loot over a wide area), quests with no "
-                                .. "more than this many left to do, over all their objectives, go before those "
-                                .. "with more. 0: by distance only."],
-                                function(v) return v == 0 and Tr["Off"] or tostring(v) end),
-                            Check("zoneCoords", Tr["Coordinates"],
-                                Tr["Where you stand, after the subzone over the list. The tab's controls switch "
-                                .. "it too."]),
-                            Slider("zoneFontSize", Tr["Text size"], 9, 14, 1,
-                                Tr["The list's text, in points; its rows follow. The tab's controls step it too."])),
-                        -- (2026-12-06, the user's) the column's dual gathering button
-                        Group(Tr["Dual gathering"],
-                            Slider("gatherYards", Tr["Switch every"], 25, 400, 25,
-                                Tr["With the tab's dual gathering button on, Find Herbs and Find Minerals take turns "
-                                .. "on the minimap: the other one each time you have gone this far. Never in combat, "
-                                .. "while casting or in a form that cannot cast it."],
-                                function(v) return format(Tr["%d yards"], v) end)),
-                    }),
+                ZoneTab(true),
                 Part("side/auras", Tr["Auras tab"], false,
                     Needs("side", Check("sideAuras", Tr["Auras tab"],
                         Tr["Your buffs and debuffs, each with the time it has left, the longest first."])),
@@ -2269,14 +2286,6 @@ function ns.OptionPages()
                                 { "poster", Tr["Poster"], Tr["A few flat tones for each scene, crisp."] },
                             }, Tr["The pictures behind the Overview's primary professions and its night sky."])),
                     }),
-                Part("questlog", Tr["Quest log"], false,
-                    Check("questLog", Tr["Quest log"],
-                        Tr["Every quest in your log in a window on the right strip, as the spellbook's: by zone, each "
-                        .. "with its level, experience, coin and whether it gives an item; a zone's eye tracks or "
-                        .. "stops tracking all its quests, Drop abandons the quests you tick, and a quest opens its "
-                        .. "own page. It opens on the quest log key and the Quests button, and the map no longer shows "
-                        .. "the game's quest log. Untick it to keep the game's."], true),
-                    nil),
                 Part("lfg", Tr["Group finder"], false,
                     Check("lfgWindow", Tr["Looking for group and Who"],
                         Tr["The groups listed, your own listing and Who in one box standing on the chat box, where the "
@@ -2341,51 +2350,18 @@ function ns.OptionPages()
             },
         },
         {
+            -- (2026-12-13, the user's: "tabs at the top instead of Look,
+            -- Visibility, Behaviour. A tab for each quests element (General
+            -- (if needed), Tracker, Log, and Zonetab (if enabled, copies its
+            -- settings over for congruency). It should borrow from the long
+            -- resource bars section tab system for look, visibility, and
+            -- behaviour.") a sheet for each part, its own switch in its
+            -- head, its options in tabs within its card
             id = "quests", name = Tr["Quests"], intro = Tr["Shared by every profile."],
-            master = Check("quests", Tr["Quest tracker"],
-                Tr["Your tracked quests on the left of the screen: by zone, each zone folding, with a button for a "
-                .. "quest's item. Reads Questie's tracked quests when Questie is loaded; "
-                .. "Questie's own tracker is left to Questie's options."], true),
             groups = {
-                On("behaviour", Group(Tr["Tracker"],
-                    Choice("questsView", Tr["View"], {
-                        { "full", Tr["Full"], Tr["The character window's place, on the strip up to the screen's top, "
-                            .. "fading to a tenth at the right, over the chat."] },
-                        { "minimal", Tr["Minimal"], Tr["A box of its own: drag its heading, size it by its corner, "
-                            .. "Ctrl-wheel over its heading to scale it."] },
-                    }, Tr["How the tracker stands. Its own button changes it too."]),
-                    Choice("questsSort", Tr["Sort"], {
-                        { "level", Tr["Level"], Tr["The lowest quests first, and the zones by their lowest quest."] },
-                        { "zone", Tr["Zone"], Tr["The zone you are in first, then the rest by name."] },
-                        { "distance", Tr["Distance"], Tr["The nearest quests first, by the game's objective markers "
-                            .. "on the map; the zones by their nearest quest."] },
-                    }, Tr["How the quests are ordered. The tracker's own button changes it too."]),
-                    Button(Tr["Reset the minimal view"], function() ns.SetOption("questsPlace", false) end,
-                        Tr["The minimal view back to the top left, at its first size and scale."]))),
-                On("look", Group(Tr["Text"],
-                    Choice("questsTree", Tr["Objectives"], {
-                        { false, Tr["Bullets"],
-                            Tr["Each objective under its quest, bulleted, in the quest log's order."] },
-                        { true, Tr["Tree"], Tr["On the branches of a tree, the finished ones risen to the top and "
-                            .. "dimmed, what is left at the foot."] },
-                    }, Tr["How a quest's objectives are drawn under it."]),
-                    FontChoice("questsTitleFont", Tr["Title font"], Tr["The quests' titles. Fonts other addons share "
-                        .. "(LibSharedMedia) are listed too."]),
-                    Points("questsTitleSize", Tr["Title size"], Tr["The quests' titles, and their marks with them."]),
-                    FontChoice("questsObjectiveFont", Tr["Objective font"], Tr["The objectives under each quest."]),
-                    Points("questsObjectiveSize", Tr["Objective size"], Tr["The objectives under each quest. Every row "
-                        .. "is as tall as the larger of the two sizes needs."]))),
-                On("visibility", Group(Tr["Full view"], Check("questsFullMouseover", Tr["Only on mouseover"],
-                        Tr["Hidden until the pointer is over the tracker's column."]),
-                    Check("questsFullCombat", Tr["Hidden in combat"],
-                        Tr["Gone in combat, items too, and clicks go through to what is behind it."]))),
-                On("visibility", Group(Tr["Minimal view"], Check("questsMinimalMouseover", Tr["Only on mouseover"],
-                        Tr["Hidden until the pointer is over the box."]),
-                    Check("questsMinimalCombat", Tr["Hidden in combat"],
-                        Tr["Gone in combat, items too, and clicks go through to what is behind it."]))),
-                -- (not the tracker's: live while it is off; last, as it is
-                -- left out where the game has no such marker)
-                ns.waypoint.Navigation() and On("behaviour", Group(Tr["Navigation"],
+                -- (not the tracker's: live while it is off; left out where the
+                -- game has no such marker, and with it the General sheet)
+                ns.waypoint.Navigation() and On("general", Group(Tr["Navigation"],
                     (function()
                         -- greyed, with why, while the game's is broken (Forever's
                         -- update of 21 November 2026); live again once it reads back
@@ -2401,6 +2377,63 @@ function ns.OptionPages()
                         c.can = ns.waypoint.NavigationWorks
                         return c
                     end)())) or nil,
+                On("tracker", Part("quests", Tr["Quest tracker"], false,
+                    Check("quests", Tr["Quest tracker"],
+                        Tr["Your tracked quests on the left of the screen: by zone, each zone folding, with a button "
+                        .. "for a quest's item. Reads Questie's tracked quests when Questie is loaded; "
+                        .. "Questie's own tracker is left to Questie's options."], true),
+                    { Group(Tr["Tracker"],
+                        { kind = "tab", title = Tr["Look"] },
+                        Choice("questsTree", Tr["Objectives"], {
+                            { false, Tr["Bullets"],
+                                Tr["Each objective under its quest, bulleted, in the quest log's order."] },
+                            { true, Tr["Tree"], Tr["On the branches of a tree, the finished ones risen to the top "
+                                .. "and dimmed, what is left at the foot."] },
+                        }, Tr["How a quest's objectives are drawn under it."]),
+                        FontChoice("questsTitleFont", Tr["Title font"], Tr["The quests' titles. Fonts other addons "
+                            .. "share (LibSharedMedia) are listed too."]),
+                        Points("questsTitleSize", Tr["Title size"],
+                            Tr["The quests' titles, and their marks with them."]),
+                        FontChoice("questsObjectiveFont", Tr["Objective font"], Tr["The objectives under each quest."]),
+                        Points("questsObjectiveSize", Tr["Objective size"], Tr["The objectives under each quest. Every "
+                            .. "row is as tall as the larger of the two sizes needs."]),
+                        { kind = "tab", title = Tr["Visibility"] },
+                        { kind = "sub", title = Tr["Full view"] },
+                        Check("questsFullMouseover", Tr["Only on mouseover"],
+                            Tr["Hidden until the pointer is over the tracker's column."]),
+                        Check("questsFullCombat", Tr["Hidden in combat"],
+                            Tr["Gone in combat, items too, and clicks go through to what is behind it."]),
+                        { kind = "sub", title = Tr["Minimal view"] },
+                        Check("questsMinimalMouseover", Tr["Only on mouseover"],
+                            Tr["Hidden until the pointer is over the box."]),
+                        Check("questsMinimalCombat", Tr["Hidden in combat"],
+                            Tr["Gone in combat, items too, and clicks go through to what is behind it."]),
+                        { kind = "tab", title = Tr["Behaviour"] },
+                        Choice("questsView", Tr["View"], {
+                            { "full", Tr["Full"], Tr["The character window's place, on the strip up to the screen's "
+                                .. "top, fading to a tenth at the right, over the chat."] },
+                            { "minimal", Tr["Minimal"], Tr["A box of its own: drag its heading, size it by its "
+                                .. "corner, Ctrl-wheel over its heading to scale it."] },
+                        }, Tr["How the tracker stands. Its own button changes it too."]),
+                        Choice("questsSort", Tr["Sort"], {
+                            { "level", Tr["Level"],
+                                Tr["The lowest quests first, and the zones by their lowest quest."] },
+                            { "zone", Tr["Zone"], Tr["The zone you are in first, then the rest by name."] },
+                            { "distance", Tr["Distance"], Tr["The nearest quests first, by the game's objective "
+                                .. "markers on the map; the zones by their nearest quest."] },
+                        }, Tr["How the quests are ordered. The tracker's own button changes it too."]),
+                        Button(Tr["Reset the minimal view"], function() ns.SetOption("questsPlace", false) end,
+                            Tr["The minimal view back to the top left, at its first size and scale."])) })),
+                On("log", Part("questlog", Tr["Quest log"], false,
+                    Check("questLog", Tr["Quest log"],
+                        Tr["Every quest in your log in a window on the right strip, as the spellbook's: by zone, each "
+                        .. "with its level, experience, coin and whether it gives an item; a zone's eye tracks or "
+                        .. "stops tracking all its quests, Drop abandons the quests you tick, and a quest opens its "
+                        .. "own page. It opens on the quest log key and the Quests button, and the map no longer shows "
+                        .. "the game's quest log. Untick it to keep the game's."], true),
+                    nil)),
+                -- the Side panel's Zone tab card, as it is there, while the tab is on
+                On("zone", ZoneTab(false)),
             },
         },
         {

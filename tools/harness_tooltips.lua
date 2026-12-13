@@ -2155,6 +2155,40 @@ do
     for _, r in ipairs(ok and read and read.extras or {}) do rest[#rest + 1] = plain(r.left) end
     print("tooltips compare pair read", ok and (read and "ok" or "no model") or tostring(read), "note=" .. plain(read and read.deltaNote or "-"),
         "deltas=" .. table.concat(got, " | "), "extras=" .. table.concat(rest, " | "))
+    -- (2026-12-13, the user's: stats gone from every weapon) a weapon's own
+    -- "(23.7 damage per second)" in brackets is not the pair's heading: its
+    -- stats after it stay its own, no change read
+    lefts = { fontLine("Hand of the Zealous") }
+    local own = { "113 - 170 Damage", "(23.7 damage per second)", "+12 Stamina", "+10 Intellect" }
+    local lines = {}
+    for i, text in ipairs(own) do
+        lines[i] = { lineIndex = i, type = i == 1 and 0 or 99, leftText = text, rightText = "" }
+    end
+    table.insert(lines, 1, { lineIndex = 0, type = 0, leftText = "Hand of the Zealous", rightText = "" })
+    local ok2, weapon = pcall(item.read, shopping, { lines = lines }, ns.Game)
+    local seen = {}
+    local function walk(t, depth)
+        if depth > 3 or type(t) ~= "table" then return end
+        for _, v in pairs(t) do
+            if type(v) == "string" then
+                local p = plain(v)
+                if p:find("Stamina") or p:find("Intellect") or p:find("per second") then seen[p] = true end
+            else
+                walk(v, depth + 1)
+            end
+        end
+    end
+    if ok2 and weapon then
+        local d = weapon.deltas
+        weapon.deltas = nil
+        walk(weapon, 0)
+        weapon.deltas = d
+    end
+    local names = {}
+    for k in pairs(seen) do names[#names + 1] = k end
+    table.sort(names)
+    print("tooltips compare own bracket", ok2 and (weapon and "ok" or "no model") or tostring(weapon),
+        "deltas=" .. #(ok2 and weapon and weapon.deltas or {}), "kept=" .. table.concat(names, " | "))
     for _, name in ipairs(methods) do shopping[name] = kept[name] end
     if lineTypes then debug.setupvalue(lineTypes[1], lineTypes[2], nil) end
     -- the one from the bags says so, not "Equipped With"

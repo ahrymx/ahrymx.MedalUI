@@ -308,7 +308,7 @@ local function Control(parent, spec, width, row, label)
 end
 
 local ShowSheet, SetVariant
-local Layout, Found, Thumb, Choose   -- (folding, the chips: defined further down)
+local Layout, Found, Thumb, Choose, Whens   -- (folding, the chips: defined further down)
 
 -- The index (2026-12-09, the user's pick 1a): the header plate's lower
 -- tier, each section by name (its title up to a ":") over a timeline, when
@@ -518,6 +518,12 @@ function ns.LightChips()
     head.lineOff:SetShown(live and to > litX or false)
 end
 
+-- (2026-12-13, the user's: the Quests page's Zone tab sheet "if enabled")
+-- a section is there while its group's when says so (none: always)
+local function Present(sec)
+    return not sec.when or sec.when() and true or false
+end
+
 -- The tabs shown: each sheet with a section of the variant shown, left to
 -- right; the one shown in its cartouche.
 local function Strip(f)
@@ -525,7 +531,9 @@ local function Strip(f)
     for _, b in ipairs(f.tabs or { f.head.only }) do
         local any = b == f.head.only
         for _, sec in ipairs(f.sections) do
-            if sec.sheet == b.sheet and (not sec.variant or sec.variant == f.variant) then any = true end
+            if sec.sheet == b.sheet and (not sec.variant or sec.variant == f.variant) and Present(sec) then
+                any = true
+            end
         end
         b.any = any
         b:SetShown(any)
@@ -870,25 +878,46 @@ local function HoldTab(s, i, keep)
     end
     for n, b in ipairs(s.tabbar.keys) do b.Lit(n == i) end
 end
-local function TabBar(s, tabs)
+-- (2026-12-13, the user's: "improve the tab row. It looks a little
+-- janky") the row runs the card's width, its keys sharing it evenly in one
+-- recess, a rule under it; the held key seated iron with a line of the
+-- theme's colour along its foot, no box round it
+local TAB_LINE = 2
+local function TabBar(s, tabs, width)
     local bar = CreateFrame("Frame", nil, s)
-    bar:SetHeight(TAB_KEY_H + 4)
+    bar:SetSize(width, TAB_KEY_H + 4)
     bar.keys = {}
-    local x = 0
+    local need = 0
+    for _, t in ipairs(tabs) do
+        local probe = UI.Serif(bar, 12, C.dim)
+        probe:SetText(t.title)
+        need = math.max(need, math.ceil(probe:GetStringWidth() or 0) + 30)
+        probe:Hide()
+    end
+    local keyW = math.max(need, math.floor((width - 4) / #tabs))
     for i, t in ipairs(tabs) do
         local b = CreateFrame("Button", nil, bar)
         b.text = I.Engrave(UI.Serif(b, 12, C.dim))
-        b.text:SetPoint("CENTER", 0, 0)
+        b.text:SetPoint("CENTER", 0, 1)
         b.text:SetText(t.title)
-        b:SetSize(math.ceil(b.text:GetStringWidth() or 0) + 30, TAB_KEY_H)
-        b:SetPoint("LEFT", bar, "LEFT", x + 2, 0)
-        x = x + b:GetWidth()
+        b:SetSize(i == #tabs and (width - 4 - keyW * (#tabs - 1)) or keyW, TAB_KEY_H)
+        b:SetPoint("LEFT", bar, "LEFT", 2 + keyW * (i - 1), 0)
         b.key = I.Key(b, b, "BORDER")
-        b.held = Glow(b)
+        b.line = UI.Fill(b, "OVERLAY", GOLD_L)
+        b.line:SetHeight(TAB_LINE)
+        b.line:SetPoint("BOTTOMLEFT", 8, 1)
+        b.line:SetPoint("BOTTOMRIGHT", -8, 1)
+        -- a hair between keys, not before the first
+        if i > 1 then
+            b.sep = UI.Fill(b, "ARTWORK", C.line)
+            b.sep:SetWidth(1)
+            b.sep:SetPoint("TOPLEFT", 0, -5)
+            b.sep:SetPoint("BOTTOMLEFT", 0, 5)
+        end
         function b.Lit(on)
             b.on = on
             for _, tx in ipairs(b.key) do tx:SetShown(on) end
-            b.held:SetShown(on)
+            b.line:SetShown(on)
             local c = on and GOLD_L or C.dim
             b.text:SetTextColor(c[1], c[2], c[3])
         end
@@ -903,9 +932,13 @@ local function TabBar(s, tabs)
         b:SetScript("OnLeave", function(self) self.Lit(self.on) end)
         bar.keys[i] = b
     end
-    bar:SetWidth(x + 4)
-    -- the keys sit in one recess cut across them
+    -- the keys sit in one recess cut across the card
     bar.recess = I.Recess(bar, bar, 22, "BACKGROUND", 1, 2, 2)
+    -- a hairline from the card's edge to edge under the row
+    bar.rule = UI.Fill(bar, "BACKGROUND", C.line)
+    bar.rule:SetHeight(1)
+    bar.rule:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -4)
+    bar.rule:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, -4)
     return bar
 end
 
@@ -1047,7 +1080,7 @@ local function Section(f, group, width, path, sheet)
       end
     end
     if s.tabs then
-        s.tabbar = TabBar(s, s.tabs)
+        s.tabbar = TabBar(s, s.tabs, width + 4)
         local saved = type(ns.db.optionsTabs) == "table" and ns.db.optionsTabs[s.foldKey]
         HoldTab(s, (saved and s.tabs[saved]) and saved or 1)
     end
@@ -1103,6 +1136,11 @@ local function Section(f, group, width, path, sheet)
                 self.tabbar:SetPoint("TOPLEFT", inset - 2, ry - 2)
                 self.tabbar:Show()
                 ry = ry - self.tabbar:GetHeight() - ROW_GAP - 4
+                -- (2026-12-13, the user's) the lit edge runs beside the
+                -- rows, not the tab row: from under its rule
+                self.accent:ClearAllPoints()
+                self.accent:SetPoint("TOPLEFT", 9, ry + ROW_GAP / 2 - 1)
+                self.accent:SetPoint("BOTTOMLEFT", 9, 5)
                 local tip = self.tabs[self.held].tip
                 if tip then
                     tip:ClearAllPoints()
@@ -1143,6 +1181,7 @@ function Layout(f)
     for _, sec in ipairs(f.sections) do
         if sec:GetParent() == f then
             local on = (not f.sheet or sec.sheet == f.sheet) and (not sec.variant or sec.variant == f.variant)
+                and Present(sec)
             sec:SetShown(on)
             if on then
                 sec:Rows()
@@ -1204,6 +1243,8 @@ local function Build(content, path, page, tab, width)
         if crumb and group.variant then crumb = crumb .. " (" .. names[group.variant] .. ")" end
         local s = Section(f, group, width, path, crumb)
         s.home, s.sheet, s.variant, s.wide = f, sheet, group.variant, true
+        s.when = group.when
+        if group.when then f.whenful = true end
         f.sections[i] = s
     end
     Strip(f)
@@ -2041,6 +2082,34 @@ local function SearchBox()
 end
 
 -- ------------------------------------------------------------ redraw
+-- a page with sections that come and go (their when): laid out again when
+-- one has come or gone, its sheet the first still there if its own went
+function Whens(f)
+    local key = ""
+    for _, sec in ipairs(f.sections) do
+        if sec.when then key = key .. (Present(sec) and "1" or "0") end
+    end
+    if key == f.whenKey then return end
+    local first = f.whenKey == nil
+    f.whenKey = key
+    if first then return end
+    Strip(f)
+    if f.tabs then
+        local here
+        for _, b in ipairs(f.tabs) do
+            if b.sheet == f.sheet then here = b.any end
+        end
+        if not here then
+            for _, b in ipairs(f.tabs) do
+                if b.any then f.sheet = b.sheet break end
+            end
+            Strip(f)
+        end
+    end
+    if f.path == current then PlaceBody(f) end
+    Layout(f)
+end
+
 local function Refresh()
     if not window then return end
     -- a master greys only with what it needs; all else with it too
@@ -2062,6 +2131,7 @@ local function Refresh()
         for _, c in ipairs(f.controls) do
             c:Refresh((c == f.master or c.always or on) and Has(c))
         end
+        if f.whenful then Whens(f) end
     end
     -- the sidebar's dots: a part on, or off
     for _, r in ipairs(side.rows) do

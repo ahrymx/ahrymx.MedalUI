@@ -8771,6 +8771,66 @@ if barPass then
     page.settings.questsTitleFont:Set("marcellus")
     menu:SetSize(0, 0)
     fonts("menu fonts plain")
+    -- (2026-12-13, the user's) the Quests page: a sheet for each part, the
+    -- Zone tab's only while that tab is on; the parts' options in tabs
+    -- inside their cards; the quest log's switch moved here
+    ;(function()
+        local f = ns.optionPages.quests
+        local function sheets()
+            local o = {}
+            for _, b in ipairs(f.tabs or {}) do if b.shown and b.any then o[#o + 1] = b.sheet end end
+            return table.concat(o, ",") .. " on=" .. tostring(f.sheet)
+        end
+        local was = { ns.db.side, ns.db.sideZone }
+        ns.SetOption("side", true)
+        ns.SetOption("sideZone", true)
+        local on = sheets()
+        for _, b in ipairs(f.tabs or {}) do
+            if b.sheet == "zone" then b.scripts.OnClick(b) end
+        end
+        local held = tostring(f.sheet)
+        ns.SetOption("sideZone", false)
+        print("options quests sheets", "zone on=" .. on, "held=" .. held, "zone off=" .. sheets())
+        ns.SetOption("sideZone", true)
+        print("options quests sheets back", sheets())
+        local cards = {}
+        for _, sec in ipairs(f.sections) do
+            local t = {}
+            for _, tab in ipairs(sec.tabs or {}) do t[#t + 1] = tab.title end
+            cards[#cards + 1] = tostring(sec.sheet) .. "[" .. table.concat(t, "/") .. "]"
+        end
+        local function has(pg, key)
+            for _, c in ipairs(ns.optionPages[pg] and ns.optionPages[pg].controls or {}) do
+                if c.spec.key == key then return true end
+            end
+            return false
+        end
+        -- the tab row: as wide as the card's rows, its keys sharing it
+        for _, sec in ipairs(f.sections) do
+            if sec.sheet == "tracker" and sec.tabbar then
+                local tb = sec.tabbar
+                local w = {}
+                for _, k in ipairs(tb.keys) do
+                    w[#w + 1] = math.floor(k:GetWidth()) .. (k.line.shown and "*" or "")
+                end
+                print("options quests tab row", "card=" .. math.floor(sec:GetWidth()), "row=" .. math.floor(tb:GetWidth()),
+                    "keys=" .. table.concat(w, ","), "rule=" .. tostring(tb.rule ~= nil))
+                -- the lit edge starts under the row, not beside it
+                local ap, bp = sec.accent.points.TOPLEFT, tb.points.TOPLEFT
+                local function y(p) return p and p[#p] end
+                print("options quests tab edge", "row top=" .. tostring(y(bp)) .. " h=" .. math.floor(tb:GetHeight()),
+                    "edge top=" .. tostring(y(ap)))
+            end
+        end
+        ns.OpenOptions("side")
+        ns.OpenOptions("windows")
+        print("options quests cards", table.concat(cards, " "),
+            "zone sort here=" .. tostring(has("quests", "zoneSort")) .. " side=" .. tostring(has("side", "zoneSort")),
+            "log here=" .. tostring(has("quests", "questLog")) .. " windows=" .. tostring(has("windows", "questLog")))
+        ns.SetOption("side", was[1])
+        ns.SetOption("sideZone", was[2])
+        ns.OpenOptions("quests")
+    end)()
     page.settings.partyRange:Set(40)
     -- the Game menu's medallion choice, being built: "(WIP)", dimmed, its
     -- click picks nothing (a segment or the dropdown, whichever it drew)
