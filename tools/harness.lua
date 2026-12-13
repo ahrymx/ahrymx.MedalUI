@@ -33348,6 +33348,55 @@ if profPass then
         "kept=" .. tostring(MedalUICharDB.recipesUnknownHidden), "open=" .. tostring(sp.IsOpen()))
     pick(sp, "unknown")
     sp.Close()
+    -- (2026-12-13) Filter's level toggles: by the level the made item asks
+    -- (yours 20): Pants 10 under, Maul 25 above, Bracers 20 kept, the rest none
+    local was = { C_TradeSkillUI.GetRecipeSchematic, C_Item.GetItemInfo, UnitLevel }
+    local need = {}
+    for _, id in ipairs(C_TradeSkillUI.GetAllRecipeIDs and C_TradeSkillUI.GetAllRecipeIDs()
+        or C_TradeSkillUI.GetFilteredRecipeIDs()) do
+        local name = C_TradeSkillUI.GetRecipeInfo(id).name
+        need[id] = ({ ["Copper Chain Pants"] = 10, ["Heavy Copper Maul"] = 25, ["Copper Bracers"] = 20 })[name]
+    end
+    C_TradeSkillUI.GetRecipeSchematic = function(id, ...)
+        local t = was[1](id, ...)
+        if t and need[id] then t.outputItemID = 90000 + id end
+        return t
+    end
+    C_Item.GetItemInfo = function(id)
+        local n = type(id) == "number" and id > 90000 and need[id - 90000]
+        if n then return "made", nil, 1, 1, n end
+        if was[2] then return was[2](id) end
+    end
+    UnitLevel = function() return 20 end
+    click(fb)
+    print("prof.level keys", #fp.toggles, fp.toggles[1] and fp.toggles[1].word:GetText(),
+        fp.toggles[2] and fp.toggles[2].word:GetText(), "h=" .. fp.frame:GetHeight())
+    -- (2026-12-13, look A) the keys as wide as their words, none spilling;
+    -- the plate as wide as the widest part
+    do
+        local fits, ws = true, {}
+        for _, pop in ipairs({ fp, Wc.craftShow() }) do
+            if not pop.frame then pop.Open() pop.Close() end
+            for _, k in ipairs(pop.keys) do
+                fits = fits and k.word:GetStringWidth() + 20 <= k:GetWidth()
+                table.insert(ws, k.word:GetText() .. "=" .. k:GetWidth())
+            end
+            table.insert(ws, "plate=" .. pop.frame:GetWidth() .. "x" .. pop.frame:GetHeight())
+        end
+        print("prof.look keys", "fit=" .. tostring(fits), table.concat(ws, " "))
+    end
+    click(fp.toggles[1])
+    rows("prof.level under")
+    print("prof.level under", "held=" .. tostring(fp.toggles[1].held), "kept=" .. tostring(MedalUICharDB.recipesHideUnder))
+    click(fp.toggles[2])
+    rows("prof.level both")
+    click(fp.toggles[1])
+    rows("prof.level above")
+    print("prof.level above", "held=" .. tostring(fp.toggles[1].held) .. "," .. tostring(fp.toggles[2].held))
+    click(fp.toggles[2])
+    rows("prof.level off")
+    fp.Close()
+    C_TradeSkillUI.GetRecipeSchematic, C_Item.GetItemInfo, UnitLevel = was[1], was[2], was[3]
     end
     frame()
     row("At the trainer (4)")

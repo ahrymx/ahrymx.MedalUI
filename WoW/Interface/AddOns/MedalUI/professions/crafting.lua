@@ -160,6 +160,22 @@ local function TrainedTip(row, e)
     GameTooltip:Show()
 end
 
+-- (2026-12-13, the user's: "add more to filters: hide under level and hide
+-- above level") by the level the made item asks to use it: under yours, or
+-- above it (per character: MedalUICharDB.recipesHideUnder / recipesHideAbove).
+-- An item that asks no level (a bar, a stone), or the game has not loaded
+-- yet (it is asked for; GET_ITEM_INFO_RECEIVED redraws), is never hidden.
+local function LevelHidden(item)
+    local db = MedalUICharDB
+    if not item or not db or not (db.recipesHideUnder or db.recipesHideAbove) then return false end
+    local need = select(5, C_Item.GetItemInfo(item))
+    if need == nil and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(item) end
+    if not need or need <= 1 then return false end
+    local level = UnitLevel("player")
+    return (db.recipesHideUnder and need < level) or (db.recipesHideAbove and need > level) or false
+end
+W.LevelHidden = LevelHidden
+
 -- the profession trainer's services not learned, matching the search:
 -- { key, entry, now }, those you can learn now first, then by skill
 local function Untrained(p, learned)
@@ -170,7 +186,8 @@ local function Untrained(p, learned)
     text = text:lower()
     local level = UnitLevel("player")
     for key, e in pairs(ns.trainers.Trade(prof.name)) do
-        if not e.known and not learned[e.name] and (text == "" or e.name:lower():find(text, 1, true)) then
+        if not e.known and not learned[e.name] and (text == "" or e.name:lower():find(text, 1, true))
+            and not LevelHidden(e.item) then
             table.insert(out, { key = key, entry = e,
                 now = (e.skill or 0) <= prof.rank and (e.level or 0) <= level })
         end
@@ -204,6 +221,8 @@ local function Rows(p)
         local info = C_TradeSkillUI.GetRecipeInfo(id)
         if info and info.learned then
             learned[info.name] = id
+        end
+        if info and info.learned and not LevelHidden(Made(id)) then
             if starred[id] then
                 table.insert(favs, info)
             else
@@ -649,9 +668,23 @@ local function Band(p, foot, band)
             { "all", Tr["All recipes"], Tr["Every recipe, whatever the bags hold."] },
             { "have", Tr["Have materials"], Tr["Only the recipes the bags hold the reagents for."] },
         },
+        toggles = {
+            { "under", Tr["Hide under level"], Tr["Hides the recipes whose item asks a level under yours."] },
+            { "above", Tr["Hide above level"], Tr["Hides the recipes whose item asks a level above yours."] },
+        },
         Get = Makeable,
         Set = function(v)
             C_TradeSkillUI.SetOnlyShowMakeableRecipes(v == "have")
+            local cur = W.Current() if cur and cur.Refresh then cur.Refresh() end
+        end,
+        GetToggle = function(k)
+            local db = MedalUICharDB
+            return db and (k == "under" and db.recipesHideUnder or k == "above" and db.recipesHideAbove) or false
+        end,
+        SetToggle = function(k, on)
+            MedalUICharDB = MedalUICharDB or {}
+            if k == "under" then MedalUICharDB.recipesHideUnder = on or nil end
+            if k == "above" then MedalUICharDB.recipesHideAbove = on or nil end
             local cur = W.Current() if cur and cur.Refresh then cur.Refresh() end
         end,
         Anchor = function() return Pop("filter") end,
@@ -677,8 +710,14 @@ local function Band(p, foot, band)
         { key = "filter", label = Tr["Filter"], click = function(button)
             if button == "LeftButton" then filterPop.Toggle() end
         end, tip = function()
-            return Makeable() == "have" and Tr["Only the recipes the bags hold the reagents for. Click to choose."]
+            local db = MedalUICharDB or {}
+            local said = Makeable() == "have"
+                and Tr["Only the recipes the bags hold the reagents for. Click to choose."]
                 or Tr["Every recipe. Click to choose."]
+            local hid = {}
+            if db.recipesHideUnder then table.insert(hid, Tr["Hide under level"]) end
+            if db.recipesHideAbove then table.insert(hid, Tr["Hide above level"]) end
+            return #hid > 0 and (said .. "\n" .. table.concat(hid, ", ")) or said
         end },
         { key = "show", label = Tr["Show"], click = function(button)
             if button == "LeftButton" and Makeable() ~= "have" then showPop.Toggle() end
