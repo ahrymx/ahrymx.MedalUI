@@ -2582,6 +2582,18 @@ function ns.OptionPages()
             },
         },
         {
+            -- (2026-12-13, the user's pick C of /workspace/f1-skin-mockup.png)
+            -- window/f1skin.lua: F1 Forever's window in the iron
+            id = "f1forever", name = Tr["F1 Forever (ext)"], intro = Tr["Shared by every profile."],
+            more = Tr["Enable the F1 Forever addon in your AddOns list: MedalUI dresses its /f1 window."],
+            enabled = function() return ns.f1skin and ns.f1skin.Loaded() end,
+            master = Check("f1Skin", Tr["Iron /f1 window"],
+                Tr["F1 Forever's window in MedalUI's iron: its frame, a bronze head, its list and entry on "
+                .. "raised plates, its blues in gold, the selected row marked by a gold bar. Its layout and "
+                .. "pages stay F1's own; nothing in its folder is changed."], true),
+            groups = {},
+        },
+        {
             id = "radial", name = Tr["Radial menu (ext)"],
             intro = Tr["Provided by the optional mdlui_RadialMenu companion addon."],
             more = Tr["Enable mdlui_RadialMenu in your AddOns list to build radial menus: hold a key, sweep the mouse "
@@ -2640,6 +2652,6 @@ function ns.OptionCategories()
                 "units/arena" } },
         { name = Tr["Interface"], glyph = "view-full", scope = Tr["Shared by every profile"],
             items = { "chat", "side", "strips", "quests", "tray", "windows", "toasts", "tooltips" } },
-        { name = Tr["Extensions"], glyph = "misc", note = Tr["Other addons"], items = { "questiedb", "radial" } },
+        { name = Tr["Extensions"], glyph = "misc", note = Tr["Other addons"], items = { "questiedb", "f1forever", "radial" } },
     }
 end

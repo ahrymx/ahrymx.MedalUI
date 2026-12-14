@@ -141,6 +141,7 @@ npc\flight.lua
 npc\questitem.lua
 social\lfgdata.lua
 window\reskin.lua
+window\f1skin.lua
 window\toasts.lua
 social\lfg.lua
 cooldowns\window.lua

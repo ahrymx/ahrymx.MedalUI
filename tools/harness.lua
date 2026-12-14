@@ -42415,6 +42415,10 @@ end
 if tooltipsPass then
     assert(loadfile("tools/harness_tooltips.lua"))({ events = events, medalui = ns, region = Region })
 end
+-- (2026-12-13) F1 Forever's window in the iron (window/f1skin.lua)
+if args[2] == "f1skin" then
+    assert(loadfile("tools/harness_f1skin.lua"))({ medalui = ns })
+end
 
 -- A live row's icons at the row's size (console/auras.lua's Live): the
 -- client's frames keep the size they were made at, so a new size (the

@@ -140,6 +140,8 @@ local DEFAULTS = {
     zoneRoute = "well",     -- the zone's map: in the tab's well, or "wide" over the list ("off" was the minimap)
     zoneRouteMarks = true,  -- the Guide's route on it: its stops and line (the list's badges stay)
                             -- (over the list too; strips/zoneroute.lua, its buttons)
+    -- Extensions > F1 Forever (window/f1skin.lua): its /f1 window in the iron
+    f1Skin = true,
     -- Extensions > QuestieDB (quests/available.lua): quests to take on the world map
     mapQuests = true,       -- a "!" at each giver of a quest you can take now
     mapQuestsZones = "all", -- every zone's ("all"), or only the zone you are in's ("here")

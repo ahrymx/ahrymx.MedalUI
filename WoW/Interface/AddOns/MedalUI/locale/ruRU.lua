@@ -4206,3 +4206,12 @@ L["Point at an action button, press a key."] = "Наведите на кнопк
 L["The menu Escape opens; its buttons stay the game's own. Takes a reload."] =
     "Меню, открываемое клавишей Escape; его кнопки остаются игровыми. Нужна перезагрузка."
 L["The quick brown fox"] = "Съешь же ещё этих мягких булок"
+-- (2026-12-13) Extensions > F1 Forever (window/f1skin.lua)
+L["F1 Forever (ext)"] = "F1 Forever (доп.)"
+L["Iron /f1 window"] = "Железное окно /f1"
+L["Enable the F1 Forever addon in your AddOns list: MedalUI dresses its /f1 window."] =
+    "Включите аддон F1 Forever в списке модификаций: MedalUI оформит его окно /f1."
+L["F1 Forever's window in MedalUI's iron: its frame, a bronze head, its list and entry on raised plates, its blues in gold, the selected row marked by a gold bar. Its layout and pages stay F1's own; nothing in its folder is changed."] =
+    "Окно F1 Forever в железе MedalUI: его рамка, бронзовая шапка, список и запись на выпуклых пластинах, "
+    .. "синее — золотом, выбранная строка отмечена золотой полоской. Расположение и страницы остаются как в F1; "
+    .. "в его папке ничего не меняется."
