@@ -4242,3 +4242,11 @@ L["Farther camera"] = "Дальняя камера"
 L["The camera zooms out to the farthest distance the game allows. Off, the game's own limit comes back."] = "Камера отдаляется на самое большое расстояние, которое позволяет игра. Если выключить, вернётся обычный предел игры."
 L["Drag the game's windows"] = "Перетаскивать окна игры"
 L["Hold the left button on an empty part of one of the game's windows (character, spellbook, friends, vendors, mail and others) and drag it. It stays on screen, and opens in its usual place next time."] = "Зажмите левую кнопку на пустом месте окна игры (персонаж, книга заклинаний, друзья, торговцы, почта и другие) и перетащите его. Окно остаётся в пределах экрана и в следующий раз откроется на своём обычном месте."
+
+-- the vendor's and trainer's search and Sort (2026-12-14)
+L["Nothing matches."] = "Ничего не найдено."
+L["Search the items"] = "Поиск предметов"
+L["Search the skills"] = "Поиск навыков"
+L["Sort by"] = "Сортировать"
+L["Trainer's order"] = "Порядок наставника"
+L["Vendor's order"] = "Порядок торговца"

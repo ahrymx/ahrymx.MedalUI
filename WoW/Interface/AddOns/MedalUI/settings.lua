@@ -325,6 +325,10 @@ local DEFAULTS = {
     tweakQuestSpace = false,    -- Space accepts, hands in, takes the only reward
     tweakCameraFar = false,     -- the camera's farthest distance
     tweakDragWindows = false,   -- the game's windows dragged with the left button
+    -- (2026-12-14) the vendor's and trainer's lists' order (npc/window.lua's
+    -- Sort key): "vendor" / "trainer" (theirs), "name", "price" ("level")
+    merchantSort = "vendor",
+    trainerSort = "trainer",
     npcSpace = true,        -- Space presses a quest page's Accept, Continue or Complete Quest
     npcQuestItems = true,   -- an item that begins a quest, got, opens the box on it (npc/questitem.lua)
     trainerFilter = false,  -- the trainer's type shown: "available", "unavailable" or "used"; Available if unset

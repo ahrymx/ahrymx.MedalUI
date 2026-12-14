@@ -78,6 +78,18 @@
 --     click(button), enter(tile), link } ... } items, two a row (link:
 --                                        the item's, or a function giving
 --                                        it: Shift / Ctrl clicks)
+--   { "search", hint, sorts = { { value, label } }, sort, Sort(value) }
+--                                        (2026-12-14, the user's) a search
+--                                        box under the tabs, staying put, and
+--                                        a Sort key beside it (sorts): the
+--                                        list's rows kept to those whose
+--                                        label has the words typed, each run
+--                                        of rows ordered by the sort chosen
+--                                        ("name", or a row's own .price or
+--                                        .level; the page's order else); a
+--                                        fold left with none is left out.
+--                                        The words are the page's until the
+--                                        NPC is next opened
 --   { "tabs", { label, selected, click } ... }
 --                                        one a page: one joined row across
 --                                        it (ns.window.Segments), staying put
@@ -129,6 +141,7 @@ local WIDTH = L.chatLeft + L.chatWidth
 local PAD, HEAD, FOOT, GAP = 14, 60, 50, 12
 local PORTRAIT, BUTTON = 42, 32
 local ROW, ICON, TILE, TILE_ICON, TABS, PILL = 30, 20, 48, 40, 26, 22
+local SEARCH_H, SORT_W = 22, 74                   -- the search row: its box, its Sort key
 local CONTROL = 16
 local INPUT, LINE, LABEL, NAME, WELL = 26, 16, 72, 22, 40   -- the boxes, a line of one, the label's width
 local NAMES = 4                                  -- the names offered under a box, at most
@@ -145,6 +158,7 @@ local AUTO = { 0.16, 0.36, 0.70 }                -- a button's fill while its Al
 local BAND_INK = 5 / 9
 
 local pages, order = {}, {}
+local searches = {}              -- the words typed in each page's search, by its key
 local box, head, portrait, name, under, close, bar, scroll, child, dock, foot, footText, thumb
 local current
 local wanted                     -- the page last asked for, preferred once its frame is open
@@ -753,8 +767,8 @@ end
 -- says, an ornament, and the tabs, one joined row across the page
 -- (ns.window.Segments). The room it takes, its gap below included (none
 -- with neither).
-local function Pin(say, b)
-    bar:SetShown(say ~= nil or b ~= nil)
+local function Pin(say, b, find)
+    bar:SetShown(say ~= nil or b ~= nil or find ~= nil)
     local y = 0
     bar.say:SetShown(say ~= nil)
     if say then
@@ -782,6 +796,28 @@ local function Pin(say, b)
         bar.tabs:SetPoint("TOPRIGHT", 0, -y)
         bar.tabs:Fill(items)
         y = y + TABS + GAP
+    end
+    -- the search, the Sort key at its right
+    bar.search:SetShown(find ~= nil)
+    bar.sort:SetShown(find ~= nil and find.sorts ~= nil)
+    if find then
+        bar.find = find
+        if bar.search.Instructions then bar.search.Instructions:SetText(find.hint or Tr["Search"]) end
+        local text = current and searches[current.key] or ""
+        if bar.search:GetText() ~= text then bar.search:SetText(text) end
+        bar.search:ClearAllPoints()
+        bar.search:SetPoint("TOPLEFT", 6, -y)
+        bar.search:SetPoint("TOPRIGHT", find.sorts and -(SORT_W + 8) or 0, -y)
+        if find.sorts then
+            bar.sort:ClearAllPoints()
+            bar.sort:SetPoint("TOPRIGHT", 0, -y)
+            local label = Tr["Sort"]
+            for _, o in ipairs(find.sorts) do
+                if o[1] == find.sort and o[1] ~= find.sorts[1][1] then label = o[2] end
+            end
+            bar.sort.text:SetText(label)
+        end
+        y = y + SEARCH_H + GAP
     end
     bar:SetHeight(math.max(1, y))
     return y
@@ -943,15 +979,17 @@ function ns.npc.Refresh()
     -- the blocks drawn: what stays put over the list, the list, and what
     -- stays put under it; the room each took (the dock's with its hairline)
     local function Draw(blocks)
-        local body, docked, tabs, say = {}, {}, nil, nil
+        local body, docked, tabs, say, find = {}, {}, nil, nil, nil
         for _, b in ipairs(blocks) do
             if b[1] == "tabs" then tabs = b
+            elseif b[1] == "search" then find = b
             elseif b.pin then say = b
             elseif b.dock then table.insert(docked, b)
             else table.insert(body, b) end
         end
         wipe(edits)
         wipe(keyed)
+        if find then body = ns.npc.Sift(body, searches[current.key], find.sort) end
         local col = current.price and Column(body, current.price)
         -- a shop's heading over each run of its rows
         if col then
@@ -966,7 +1004,7 @@ function ns.npc.Refresh()
             end
             body = headed
         end
-        local top = Pin(say, tabs)
+        local top = Pin(say, tabs, find)
         local h = Lay(body, width, col, child)
         local low = Lay(docked, width, nil, dock.body)
         return top, h, #docked > 0 and low + GAP + 1 or 0
@@ -1048,9 +1086,71 @@ function ns.npc.Show(key)
     local p = pages[key]
     if not p or not box then return end
     if current ~= p then offset = 0 end
+    -- (an NPC opened: its search starts empty)
+    searches[key] = nil
     current, wanted = p, p
     if p.Shown then p.Shown() end
     ns.npc.Sync()
+end
+
+-- The list's rows kept to those whose label has every word typed (case
+-- left aside, its colour codes too), each run of rows ordered by sort; a
+-- fold whose run is left empty left out, and a line when nothing is left.
+local function Plain(text)
+    return (tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")):lower()
+end
+function ns.npc.Sift(blocks, words, sort)
+    local want = {}
+    for w in tostring(words or ""):lower():gmatch("%S+") do want[#want + 1] = w end
+    local function Keep(b)
+        if b[1] ~= "row" or #want == 0 then return true end
+        local text = Plain(b.label)
+        for _, w in ipairs(want) do
+            if not text:find(w, 1, true) then return false end
+        end
+        return true
+    end
+    local function By(a, b)
+        if sort == "name" then return Plain(a.label) < Plain(b.label) end
+        local x, y = a[sort], b[sort]
+        if x ~= y then
+            if x == nil then return false end
+            if y == nil then return true end
+            return x < y
+        end
+        return a.at < b.at
+    end
+    local out, run, rows = {}, {}, 0
+    local function Flush()
+        if #run == 0 then return end
+        if sort == "name" or (sort and run[1][sort] ~= nil) then table.sort(run, By) end
+        for _, r in ipairs(run) do out[#out + 1] = r end
+        run = {}
+    end
+    for i, b in ipairs(blocks) do
+        if b[1] == "row" then
+            if Keep(b) then
+                b.at = i
+                run[#run + 1] = b
+                rows = rows + 1
+            end
+        else
+            Flush()
+            out[#out + 1] = b
+        end
+    end
+    Flush()
+    if #want == 0 then return out end
+    -- searching: a fold with nothing under it, and the page's own empty lines, left out
+    local kept = {}
+    for i, b in ipairs(out) do
+        local nextRow = out[i + 1] and out[i + 1][1] == "row"
+        if not (b[1] == "fold" and not nextRow) and not (b[1] == "text" and not b.dock) then
+            kept[#kept + 1] = b
+        end
+    end
+    if rows == 0 then kept[#kept + 1] = { "text", Tr["Nothing matches."], ns.colors.dim } end
+    return kept
 end
 
 -- The page in front of the shown box, by key, or nil.
@@ -1180,6 +1280,48 @@ local function Build()
     bar.ornament:Hide()
     bar.tabs = ns.window.Segments(bar, { height = TABS, size = 13 })
     bar.tabs:Hide()
+    -- (2026-12-14) the search under the tabs, the Sort key beside it
+    bar.search = CreateFrame("EditBox", "MedalUINpcSearch", bar, "SearchBoxTemplate")
+    bar.search:SetHeight(SEARCH_H - 2)
+    bar.search:SetAutoFocus(false)
+    bar.search:HookScript("OnTextChanged", function(self)
+        if not current then return end
+        local text = self:GetText() or ""
+        if (searches[current.key] or "") == text then return end
+        searches[current.key] = text ~= "" and text or nil
+        offset = 0
+        ns.npc.Refresh()
+    end)
+    bar.search:Hide()
+    bar.sort = CreateFrame("Button", nil, bar)
+    bar.sort:SetSize(SORT_W, SEARCH_H)
+    bar.sort.key = ns.iron.Key(bar.sort, bar.sort, "BACKGROUND", 2)
+    bar.sort.text = ns.Text(bar.sort, 12)
+    bar.sort.text:SetPoint("CENTER")
+    bar.sort.text:SetTextColor(0.8, 0.77, 0.67)
+    bar.sort:SetScript("OnClick", function()
+        local find = bar.find
+        if not (find and find.sorts) then return end
+        bar.sortPop = bar.sortPop or {}
+        local pop = bar.sortPop[find.sorts]
+        if not pop then
+            pop = ns.window.Choices({
+                name = "MedalUINpcSort" .. (current and current.key or ""), title = Tr["Sort by"],
+                choices = find.sorts,
+                Get = function() return bar.find and bar.find.sort end,
+                Set = function(v)
+                    if bar.find and bar.find.Sort then bar.find.Sort(v) end
+                    ns.npc.Refresh()
+                end,
+                Anchor = function() return bar.sort end,
+                -- outside the box, at its right (it stands at the screen's left)
+                side = "right", Clear = function() return box end,
+            })
+            bar.sortPop[find.sorts] = pop
+        end
+        pop.Toggle()
+    end)
+    bar.sort:Hide()
     bar.head = ns.Text(bar, HEADING_FONT)           -- a column heading, measured
     bar.head:Hide()
     bar.measure = ns.Text(bar, 13)

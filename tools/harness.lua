@@ -37794,6 +37794,44 @@ if npcPass then
     calls("npc trainer show")
     rows = page("npc trainer")
     shop("npc trainer")
+    -- (2026-12-14, the user's) what it says gone; the search and Sort under the
+    -- tabs: the rows kept to the words typed, a fold with none left out;
+    -- the Sort's order; the words gone when it is next opened
+    do
+        local sb = ns.npc.bar.search
+        local function typed(text)
+            sb:SetText(text)
+            local f = sb.GetScript and sb:GetScript("OnTextChanged")
+            if f then f(sb, true) end
+        end
+        print("npc trainer search", "say=" .. tostring(ns.npc.bar.say.shown), "box=" .. tostring(sb.shown),
+            "sort key=" .. tostring(ns.npc.bar.sort.shown) .. " " .. tostring(ns.npc.bar.sort.text.text))
+        typed("fire")
+        page("npc trainer search fire")
+        typed("zzz")
+        page("npc trainer search none")
+        typed("")
+        ns.npc.bar.find.Sort("name")
+        ns.npc.Refresh()
+        page("npc trainer sorted by name")
+        print("npc trainer sort key", tostring(ns.npc.bar.sort.text.text), "kept=" .. tostring(ns.db.trainerSort))
+        -- its dialog outside the box, at its right, level with the key
+        ns.npc.bar.sort.scripts.OnClick(ns.npc.bar.sort)
+        local pop = ns.npc.bar.sortPop and select(2, next(ns.npc.bar.sortPop))
+        local pf = pop and pop.frame
+        local p1 = pf and pf.points and pf.points.LEFT
+        local bx, kx = ns.npc.box:GetRight(), ns.npc.bar.sort:GetRight()
+        print("npc trainer sort dialog", "open=" .. tostring(pop and pop.IsOpen()),
+            "at=" .. (p1 and ("LEFT>" .. tostring(p1[1] == ns.npc.bar.sort and "sort key" or p1[1]) .. "." .. tostring(p1[2])
+                .. string.format(" y=%.0f", p1[4] or 0)) or "-"),
+            string.format("past the box by %.0f", (kx or 0) + ((p1 and p1[3]) or 0) - (bx or 0)))
+        if pop then pop.Close() end
+        ns.npc.bar.find.Sort("trainer")
+        typed("fire")
+        fire("TRAINER_SHOW")
+        print("npc trainer reopened", "words=" .. tostring(sb:GetText()))
+        rows = page("npc trainer reopened")
+    end
     -- nothing listed: no heading over no prices
     local services = W.services
     W.services = {}

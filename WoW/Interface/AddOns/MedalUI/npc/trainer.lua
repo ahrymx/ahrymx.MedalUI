@@ -2,9 +2,10 @@
 -- you can learn now unless the filter asks for more, and the one picked,
 -- with what it asks of you; Train in the foot learns it.
 --
---   Ready for some training?                    <- what it says, staying put
 --   [Available] [Unavailable] [Known]           <- one at a time, kept (trainerFilter);
 --                                                  the game lists all three
+--   [search...................] [Sort]          <- (2026-12-14) staying put; what
+--                                                  the NPC says is left out
 --   -------------------------------------------
 --   [ Fire (2)                            - ]   <- a fold per skill line, in the
 --   Spell                              | Price     game's order; a click folds it
@@ -36,6 +37,8 @@ local TYPES = { { "available", Tr["Available"] }, { "unavailable", Tr["Unavailab
 local picked                     -- the service picked, by name: indexes move as you learn
 local folded = {}                -- the skill lines folded, by name, for the session
 local OTHER = Tr["Other"]
+local SORTS = { { "trainer", Tr["Trainer's order"] }, { "name", Tr["Name"] }, { "price", Tr["Price"] },
+    { "level", Tr["Level"] } }
 
 -- the game's services in its order. Forever's answer is name, type
 -- ("available", "unavailable" or "used"), icon, level, rank: not Classic's
@@ -142,9 +145,8 @@ local function Groups(list)
 end
 
 local function Blocks()
+    -- (2026-12-14, the user's) what it says left out: the room is the search's
     local out = {}
-    local greeting = GetTrainerGreetingText and GetTrainerGreetingText()
-    if greeting and greeting ~= "" then table.insert(out, { "text", greeting, ns.colors.dim, pin = true }) end
     local tabs = { "tabs" }
     for _, t in ipairs(TYPES) do
         table.insert(tabs, { label = t[2], selected = Kept() == t[1], click = function()
@@ -153,6 +155,8 @@ local function Blocks()
         end })
     end
     table.insert(out, tabs)
+    table.insert(out, { "search", hint = Tr["Search the skills"], sorts = SORTS, sort = ns.db.trainerSort or "trainer",
+        Sort = function(v) ns.SetOption("trainerSort", v) end })
     local list = Shown()
     local groups = Groups(list)
     -- the first you can learn as they are seen: an open group's before a
@@ -165,7 +169,8 @@ local function Blocks()
     local current = Picked(seen)
     local function Row(s)
         local i = s.index
-        table.insert(out, { "row", label = Label(s), icon = s.icon,
+        table.insert(out, { "row", label = Label(s), icon = s.icon, price = s.cost,
+            level = GetTrainerServiceLevelReq and GetTrainerServiceLevelReq(i) or nil,
             value = s.cost > 0 and Money(s.cost) or nil, selected = s == current,
             color = s.category == "unavailable" and RED or s.category == "used" and ns.colors.dim or nil,
             click = function(button)

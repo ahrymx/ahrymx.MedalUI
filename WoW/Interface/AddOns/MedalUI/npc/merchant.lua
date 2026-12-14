@@ -32,6 +32,7 @@ local tab = "merchant"
 local pending                    -- { index, name, count, most, stack, price, extended }
 
 local Money = ns.npc.Money
+local SORTS = { { "vendor", Tr["Vendor's order"] }, { "name", Tr["Name"] }, { "price", Tr["Price"] } }
 
 -- An item the vendor sells, the same from either API. One the client has
 -- not cached yet comes without its name (and link): the game's "retrieving"
@@ -115,7 +116,7 @@ local function Merchant(out)
             local label = item.name
             if item.stack > 1 then label = format("%s  x%d", label, item.stack) end
             if item.available and item.available >= 0 then label = format("%s  (%d)", label, item.available) end
-            table.insert(out, { "row", label = label, icon = item.icon, value = Cost(i, item),
+            table.insert(out, { "row", label = label, icon = item.icon, value = Cost(i, item), price = item.price,
                 color = item.usable == false and RED or Quality(link),
                 click = Click(i, item, link),
                 enter = function(row)
@@ -134,7 +135,7 @@ local function Buyback(out)
         local name, icon, price, quantity, _, usable = GetBuybackItemInfo(i)
         if name then
             local label = (quantity or 1) > 1 and format("%s  x%d", name, quantity) or name
-            table.insert(out, { "row", label = label, icon = icon, value = Money(price or 0),
+            table.insert(out, { "row", label = label, icon = icon, value = Money(price or 0), price = price or 0,
                 color = usable == false and RED or Quality(GetBuybackItemLink and GetBuybackItemLink(i)),
                 click = function(button)
                     if button == "RightButton" then return end
@@ -194,7 +195,7 @@ local function SellList(out)
         local n, link = s.info.stackCount or 1, s.info.hyperlink
         local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[s.info.quality or 1]
         table.insert(out, { "row", label = n > 1 and format("%s  x%d", s.name, n) or s.name, icon = s.info.iconFileID,
-            value = Money(s.value), color = c and { c.r, c.g, c.b },
+            value = Money(s.value), price = s.value, color = c and { c.r, c.g, c.b },
             click = function(button)
                 if button == "RightButton" then return end
                 if ns.Linking() and link then
@@ -225,7 +226,10 @@ local function Blocks()
     local out = { { "tabs",
         { label = Tr["Merchant"], selected = tab == "merchant", click = To("merchant") },
         { label = Tr["Sell"], selected = tab == "sell", click = To("sell") },
-        { label = Tr["Buyback"], selected = tab == "buyback", click = To("buyback") } } }
+        { label = Tr["Buyback"], selected = tab == "buyback", click = To("buyback") } },
+        -- (2026-12-14, the user's: "a search bar is needed") over every tab
+        { "search", hint = Tr["Search the items"], sorts = SORTS, sort = ns.db.merchantSort or "vendor",
+            Sort = function(v) ns.SetOption("merchantSort", v) end } }
     if tab == "buyback" then Buyback(out) elseif tab == "sell" then SellList(out) else Merchant(out) end
     return out
 end

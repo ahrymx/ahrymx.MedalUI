@@ -1059,7 +1059,9 @@ end
 --                   Anchor() -> the button, Opened(open) (the button marked),
 --                   side = "left" (beside the button, at its left, the notch
 --                   pointing right: the side panel's column, on the right
---                   strip; else over it) }
+--                   strip; else over it), or "right" (past the right edge
+--                   of Clear() -> a window, level with the button, the
+--                   notch pointing left: the NPC box's Sort) }
 --   pop.Open(), pop.Close(), pop.Toggle(), pop.IsOpen(), pop.Mark() (after
 --   a change elsewhere); pop.frame, pop.catcher, pop.keys (each .word, .held)
 --   toggles = { { key, label, tip } } (optional): rows under the choices,
@@ -1114,12 +1116,16 @@ function ns.window.Choices(spec)
         -- plate's face
         local notch = f:CreateTexture(nil, "BACKGROUND", nil, -7)
         notch:SetSize(11, 11)
-        local left = spec.side == "left"
-        notch:SetPoint("CENTER", f, left and "RIGHT" or "BOTTOM", left and 1 or 0, left and 0 or -1)
+        local left, right = spec.side == "left", spec.side == "right"
+        if right then
+            notch:SetPoint("CENTER", f, "LEFT", -1, 0)
+        else
+            notch:SetPoint("CENTER", f, left and "RIGHT" or "BOTTOM", left and 1 or 0, left and 0 or -1)
+        end
         notch:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
         local fill = f:CreateTexture(nil, "BACKGROUND", nil, -6)
         fill:SetSize(9, 9)
-        fill:SetPoint("CENTER", notch, "CENTER", left and -1 or 0, left and 0 or 1)
+        fill:SetPoint("CENTER", notch, "CENTER", right and 1 or left and -1 or 0, (left or right) and 0 or 1)
         fill:SetColorTexture(POP_FACE[1], POP_FACE[2], POP_FACE[3], 1)
         if notch.SetRotation then
             notch:SetRotation(math.pi / 4)
@@ -1251,6 +1257,15 @@ function ns.window.Choices(spec)
         local b = spec.Anchor and spec.Anchor()
         f:ClearAllPoints()
         if b and spec.side == "left" then f:SetPoint("RIGHT", b, "LEFT", -8, 0)
+        elseif b and spec.side == "right" then
+            -- (2026-12-14, the user's: "popout menus should appear outside of
+            -- the window") past the window's right edge (spec.Clear), level
+            -- with the button
+            local clear = spec.Clear and spec.Clear()
+            local dx = 8
+            local edge, at = clear and clear:GetRight(), b:GetRight()
+            if edge and at then dx = dx + (edge - at) end
+            f:SetPoint("LEFT", b, "RIGHT", dx, 0)
         elseif b then f:SetPoint("BOTTOM", b, "TOP", 0, 8) else f:SetPoint("CENTER") end
         pop.catcher:Show()
         f:Show()
