@@ -33,6 +33,19 @@ local pending                    -- { index, name, count, most, stack, price, ex
 
 local Money = ns.npc.Money
 local SORTS = { { "vendor", Tr["Vendor's order"] }, { "name", Tr["Name"] }, { "price", Tr["Price"] } }
+-- (2026-12-14, the user's) the cog's filters, under its sorts
+local FILTERS = {
+    { "merchantUsable", Tr["Usable only"], Tr["Leaves out what you cannot use (red)."] },
+    { "merchantAfford", Tr["Affordable only"], Tr["Leaves out what costs more money than you have."] },
+    { "merchantReverse", Tr["Reverse order"], Tr["The list's order turned round: the most expensive or "
+        .. "the last first."] },
+}
+-- a row the filters keep
+local function Kept(usable, price)
+    if ns.db.merchantUsable and usable == false then return false end
+    if ns.db.merchantAfford and (price or 0) > (GetMoney and GetMoney() or 0) then return false end
+    return true
+end
 
 -- An item the vendor sells, the same from either API. One the client has
 -- not cached yet comes without its name (and link): the game's "retrieving"
@@ -111,7 +124,7 @@ local function Merchant(out)
     local n = GetMerchantNumItems() or 0
     for i = 1, n do
         local item = Item(i)
-        if item then
+        if item and Kept(item.usable, item.price) then
             local link = GetMerchantItemLink and GetMerchantItemLink(i)
             local label = item.name
             if item.stack > 1 then label = format("%s  x%d", label, item.stack) end
@@ -133,7 +146,7 @@ local function Buyback(out)
     local n = GetNumBuybackItems and GetNumBuybackItems() or 0
     for i = 1, n do
         local name, icon, price, quantity, _, usable = GetBuybackItemInfo(i)
-        if name then
+        if name and Kept(usable, price) then
             local label = (quantity or 1) > 1 and format("%s  x%d", name, quantity) or name
             table.insert(out, { "row", label = label, icon = icon, value = Money(price or 0), price = price or 0,
                 color = usable == false and RED or Quality(GetBuybackItemLink and GetBuybackItemLink(i)),
@@ -229,7 +242,8 @@ local function Blocks()
         { label = Tr["Buyback"], selected = tab == "buyback", click = To("buyback") } },
         -- (2026-12-14, the user's: "a search bar is needed") over every tab
         { "search", hint = Tr["Search the items"], sorts = SORTS, sort = ns.db.merchantSort or "vendor",
-            Sort = function(v) ns.SetOption("merchantSort", v) end } }
+            Sort = function(v) ns.SetOption("merchantSort", v) end,
+            filters = FILTERS, reverse = ns.db.merchantReverse } }
     if tab == "buyback" then Buyback(out) elseif tab == "sell" then SellList(out) else Merchant(out) end
     return out
 end

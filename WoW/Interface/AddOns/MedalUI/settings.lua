@@ -329,6 +329,9 @@ local DEFAULTS = {
     -- Sort key): "vendor" / "trainer" (theirs), "name", "price" ("level")
     merchantSort = "vendor",
     trainerSort = "trainer",
+    -- (2026-12-14) and their cog's filters: all off
+    merchantUsable = false, merchantAfford = false, merchantReverse = false,
+    trainerLevel = false, trainerAfford = false, trainerReverse = false,
     npcSpace = true,        -- Space presses a quest page's Accept, Continue or Complete Quest
     npcQuestItems = true,   -- an item that begins a quest, got, opens the box on it (npc/questitem.lua)
     trainerFilter = false,  -- the trainer's type shown: "available", "unavailable" or "used"; Available if unset

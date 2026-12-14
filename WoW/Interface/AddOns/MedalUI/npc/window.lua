@@ -78,7 +78,8 @@
 --     click(button), enter(tile), link } ... } items, two a row (link:
 --                                        the item's, or a function giving
 --                                        it: Shift / Ctrl clicks)
---   { "search", hint, sorts = { { value, label } }, sort, Sort(value) }
+--   { "search", hint, sorts = { { value, label } }, sort, Sort(value),
+--     filters = { { key, label, tip } }, reverse }
 --                                        (2026-12-14, the user's) a search
 --                                        box under the tabs, staying put, and
 --                                        a Sort key beside it (sorts): the
@@ -89,7 +90,13 @@
 --                                        .level; the page's order else); a
 --                                        fold left with none is left out.
 --                                        The words are the page's until the
---                                        NPC is next opened
+--                                        NPC is next opened. (2026-12-14,
+--                                        the user's) the key a cog: its
+--                                        dialog the sorts and, under them,
+--                                        the filters (each an option, on or
+--                                        off; the page leaves out what they
+--                                        hide); reverse turns each run's
+--                                        order round
 --   { "tabs", { label, selected, click } ... }
 --                                        one a page: one joined row across
 --                                        it (ns.window.Segments), staying put
@@ -141,7 +148,7 @@ local WIDTH = L.chatLeft + L.chatWidth
 local PAD, HEAD, FOOT, GAP = 14, 60, 50, 12
 local PORTRAIT, BUTTON = 42, 32
 local ROW, ICON, TILE, TILE_ICON, TABS, PILL = 30, 20, 48, 40, 26, 22
-local SEARCH_H, SORT_W = 22, 74                   -- the search row: its box, its Sort key
+local SEARCH_H, SORT_W = 22, 28                   -- the search row: its box, its cog
 local CONTROL = 16
 local INPUT, LINE, LABEL, NAME, WELL = 26, 16, 72, 22, 40   -- the boxes, a line of one, the label's width
 local NAMES = 4                                  -- the names offered under a box, at most
@@ -811,11 +818,14 @@ local function Pin(say, b, find)
         if find.sorts then
             bar.sort:ClearAllPoints()
             bar.sort:SetPoint("TOPRIGHT", 0, -y)
-            local label = Tr["Sort"]
-            for _, o in ipairs(find.sorts) do
-                if o[1] == find.sort and o[1] ~= find.sorts[1][1] then label = o[2] end
+            -- the cog gold while anything is not as it starts
+            local changed = find.sort ~= find.sorts[1][1] or find.reverse
+            for _, o in ipairs(find.filters or {}) do
+                if ns.db[o[1]] then changed = true end
             end
-            bar.sort.text:SetText(label)
+            bar.sort.changed = changed and true or false
+            local c = changed and ns.gold.light or { 0.8, 0.77, 0.67 }
+            bar.sort.glyph:SetVertexColor(c[1], c[2], c[3])
         end
         y = y + SEARCH_H + GAP
     end
@@ -989,7 +999,7 @@ function ns.npc.Refresh()
         end
         wipe(edits)
         wipe(keyed)
-        if find then body = ns.npc.Sift(body, searches[current.key], find.sort) end
+        if find then body = ns.npc.Sift(body, searches[current.key], find.sort, find.reverse) end
         local col = current.price and Column(body, current.price)
         -- a shop's heading over each run of its rows
         if col then
@@ -1099,7 +1109,7 @@ end
 local function Plain(text)
     return (tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")):lower()
 end
-function ns.npc.Sift(blocks, words, sort)
+function ns.npc.Sift(blocks, words, sort, reverse)
     local want = {}
     for w in tostring(words or ""):lower():gmatch("%S+") do want[#want + 1] = w end
     local function Keep(b)
@@ -1124,6 +1134,9 @@ function ns.npc.Sift(blocks, words, sort)
     local function Flush()
         if #run == 0 then return end
         if sort == "name" or (sort and run[1][sort] ~= nil) then table.sort(run, By) end
+        if reverse then
+            for a = 1, math.floor(#run / 2) do run[a], run[#run - a + 1] = run[#run - a + 1], run[a] end
+        end
         for _, r in ipairs(run) do out[#out + 1] = r end
         run = {}
     end
@@ -1296,9 +1309,17 @@ local function Build()
     bar.sort = CreateFrame("Button", nil, bar)
     bar.sort:SetSize(SORT_W, SEARCH_H)
     bar.sort.key = ns.iron.Key(bar.sort, bar.sort, "BACKGROUND", 2)
-    bar.sort.text = ns.Text(bar.sort, 12)
-    bar.sort.text:SetPoint("CENTER")
-    bar.sort.text:SetTextColor(0.8, 0.77, 0.67)
+    bar.sort.glyph = bar.sort:CreateTexture(nil, "ARTWORK")
+    bar.sort.glyph:SetTexture(ns.media .. "strips\\menu")
+    bar.sort.glyph:SetSize(16, 16)
+    bar.sort.glyph:SetPoint("CENTER")
+    bar.sort.glyph:SetVertexColor(0.8, 0.77, 0.67)
+    bar.sort:SetScript("OnEnter", function(self)
+        ns.window.Outside(self)
+        GameTooltip:SetText(Tr["Sort and filter"], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    bar.sort:SetScript("OnLeave", function() GameTooltip:Hide() end)
     bar.sort:SetScript("OnClick", function()
         local find = bar.find
         if not (find and find.sorts) then return end
@@ -1306,8 +1327,13 @@ local function Build()
         local pop = bar.sortPop[find.sorts]
         if not pop then
             pop = ns.window.Choices({
-                name = "MedalUINpcSort" .. (current and current.key or ""), title = Tr["Sort by"],
-                choices = find.sorts,
+                name = "MedalUINpcSort" .. (current and current.key or ""), title = Tr["Sort and filter"],
+                choices = find.sorts, toggles = find.filters,
+                GetToggle = function(key) return ns.db[key] == true end,
+                SetToggle = function(key, on)
+                    ns.SetOption(key, on and true or false)
+                    ns.npc.Refresh()
+                end,
                 Get = function() return bar.find and bar.find.sort end,
                 Set = function(v)
                     if bar.find and bar.find.Sort then bar.find.Sort(v) end

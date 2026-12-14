@@ -37805,7 +37805,7 @@ if npcPass then
             if f then f(sb, true) end
         end
         print("npc trainer search", "say=" .. tostring(ns.npc.bar.say.shown), "box=" .. tostring(sb.shown),
-            "sort key=" .. tostring(ns.npc.bar.sort.shown) .. " " .. tostring(ns.npc.bar.sort.text.text))
+            "cog=" .. tostring(ns.npc.bar.sort.shown) .. " changed=" .. tostring(ns.npc.bar.sort.changed))
         typed("fire")
         page("npc trainer search fire")
         typed("zzz")
@@ -37814,10 +37814,10 @@ if npcPass then
         ns.npc.bar.find.Sort("name")
         ns.npc.Refresh()
         page("npc trainer sorted by name")
-        print("npc trainer sort key", tostring(ns.npc.bar.sort.text.text), "kept=" .. tostring(ns.db.trainerSort))
+        print("npc trainer sort key", "changed=" .. tostring(ns.npc.bar.sort.changed), "kept=" .. tostring(ns.db.trainerSort))
         -- its dialog outside the box, at its right, level with the key
         ns.npc.bar.sort.scripts.OnClick(ns.npc.bar.sort)
-        local pop = ns.npc.bar.sortPop and select(2, next(ns.npc.bar.sortPop))
+        local pop = ns.npc.bar.sortPop and ns.npc.bar.sortPop[ns.npc.bar.find.sorts]
         local pf = pop and pop.frame
         local p1 = pf and pf.points and pf.points.LEFT
         local bx, kx = ns.npc.box:GetRight(), ns.npc.bar.sort:GetRight()
@@ -37825,6 +37825,25 @@ if npcPass then
             "at=" .. (p1 and ("LEFT>" .. tostring(p1[1] == ns.npc.bar.sort and "sort key" or p1[1]) .. "." .. tostring(p1[2])
                 .. string.format(" y=%.0f", p1[4] or 0)) or "-"),
             string.format("past the box by %.0f", (kx or 0) + ((p1 and p1[3]) or 0) - (bx or 0)))
+        print("npc trainer sort dialog filters", (function()
+            local o = {}
+            for _, k in ipairs(pop and pop.toggles or {}) do o[#o + 1] = tostring(k.key) end
+            return table.concat(o, ",")
+        end)())
+        -- each filter on by itself, then the order turned round
+        if pop then
+            local levelWas = GetTrainerServiceLevelReq
+            for _, k in ipairs(pop.toggles) do
+                -- (the level filter: every skill above yours but the first)
+                if k.key == "trainerLevel" then
+                    GetTrainerServiceLevelReq = function(i) return i == 1 and 1 or 99 end
+                end
+                k.scripts.OnClick(k, "LeftButton")
+                page("npc trainer filter " .. tostring(k.key))
+                k.scripts.OnClick(k, "LeftButton")
+                GetTrainerServiceLevelReq = levelWas
+            end
+        end
         if pop then pop.Close() end
         ns.npc.bar.find.Sort("trainer")
         typed("fire")

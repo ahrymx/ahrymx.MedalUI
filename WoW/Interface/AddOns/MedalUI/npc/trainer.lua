@@ -39,6 +39,20 @@ local folded = {}                -- the skill lines folded, by name, for the ses
 local OTHER = Tr["Other"]
 local SORTS = { { "trainer", Tr["Trainer's order"] }, { "name", Tr["Name"] }, { "price", Tr["Price"] },
     { "level", Tr["Level"] } }
+-- (2026-12-14, the user's) the cog's filters, under its sorts
+local FILTERS = {
+    { "trainerLevel", Tr["Up to your level"], Tr["Leaves out what needs a higher level than yours."] },
+    { "trainerAfford", Tr["Affordable only"], Tr["Leaves out what costs more money than you have."] },
+    { "trainerReverse", Tr["Reverse order"], Tr["The list's order turned round: the most expensive or "
+        .. "the last first."] },
+}
+local function LevelOf(i) return GetTrainerServiceLevelReq and GetTrainerServiceLevelReq(i) or 0 end
+-- a service the filters keep
+local function Passes(s)
+    if ns.db.trainerLevel and (LevelOf(s.index) or 0) > (UnitLevel("player") or 0) then return false end
+    if ns.db.trainerAfford and s.cost > (GetMoney and GetMoney() or 0) then return false end
+    return true
+end
 
 -- the game's services in its order. Forever's answer is name, type
 -- ("available", "unavailable" or "used"), icon, level, rank: not Classic's
@@ -93,7 +107,7 @@ end
 local function Shown()
     local kept, out = Kept(), {}
     for _, s in ipairs(Services()) do
-        if s.category == kept then table.insert(out, s) end
+        if s.category == kept and Passes(s) then table.insert(out, s) end
     end
     return out
 end
@@ -156,7 +170,7 @@ local function Blocks()
     end
     table.insert(out, tabs)
     table.insert(out, { "search", hint = Tr["Search the skills"], sorts = SORTS, sort = ns.db.trainerSort or "trainer",
-        Sort = function(v) ns.SetOption("trainerSort", v) end })
+        Sort = function(v) ns.SetOption("trainerSort", v) end, filters = FILTERS, reverse = ns.db.trainerReverse })
     local list = Shown()
     local groups = Groups(list)
     -- the first you can learn as they are seen: an open group's before a
@@ -170,7 +184,7 @@ local function Blocks()
     local function Row(s)
         local i = s.index
         table.insert(out, { "row", label = Label(s), icon = s.icon, price = s.cost,
-            level = GetTrainerServiceLevelReq and GetTrainerServiceLevelReq(i) or nil,
+            level = LevelOf(i),
             value = s.cost > 0 and Money(s.cost) or nil, selected = s == current,
             color = s.category == "unavailable" and RED or s.category == "used" and ns.colors.dim or nil,
             click = function(button)
