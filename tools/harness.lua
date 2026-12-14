@@ -12340,7 +12340,11 @@ if sidePass then
                     "zone body=" .. tostring(z.body.shown ~= false), "holds=" .. tostring(ns.side.Holds()))
             end
             gated("in combat, armed")
-            local cover = ns.side.Covers[views.auras]
+            -- (the Classic world: no Auras tab to switch to)
+            local cover = views.auras and ns.side.Covers[views.auras]
+            if not cover then
+                print("zone gate: no Auras tab, the switching skipped")
+            else
             cover.scripts.OnClick(cover, "LeftButton")
             gated("auras picked in combat")
             cover = ns.side.Covers[z]
@@ -12357,6 +12361,7 @@ if sidePass then
             combat(true)
             gated("the zone, a fight again")
             button("in combat, again")
+            end
         end
         -- a quest below with the same item, opened: the rows above stand
         -- as they are, its own row new and locked (the button out is the
@@ -12683,9 +12688,11 @@ if sidePass then
         return
     end
     local p = side.panel
+    -- (the Classic world draws no gradient: "ink=none")
     local ink = side.dress.ink.gradient
-    screen("sidePanel", p, string.format("strata=%s ink=%s %.2f>%.2f rule=%s", tostring(p.strata), ink[1],
-        ink[2][4], ink[3][4], tostring(side.dress.rule.points.BOTTOMLEFT[4])))
+    screen("sidePanel", p, string.format("strata=%s ink=%s rule=%s", tostring(p.strata),
+        ink and string.format("%s %.2f>%.2f", ink[1], ink[2][4], ink[3][4]) or "none",
+        tostring(side.dress.rule.points.BOTTOMLEFT[4])))
     screen("side area", side.area, "wheel=" .. tostring(side.area.wheel))
     screen("side row", side.row)
     -- the mirror of the chat box about the screen's middle (1920 wide)
@@ -12809,7 +12816,11 @@ if sidePass then
         local _, shown, total = L.Thumb()
         print("", "thumb", L.Thumb(), shown, total)
     end
-    side.views[1].tab.scripts.OnClick(side.views[1].tab)
+    -- the Loot tab open (a click on a tab already lit would fold the panel:
+    -- in the Classic world, where Loot is the first tab and current)
+    if ns.side.Closed() or ns.side.loot ~= side.views[1] or not ns.side.IsCurrent(ns.side.loot) then
+        side.views[1].tab.scripts.OnClick(side.views[1].tab)
+    end
     lootState("loot at login")
     -- chat lines: the player's loot, a group member's, a stack, trash money
     local function chat(e, msg) fire(e, msg, "") end
@@ -12924,7 +12935,9 @@ if sidePass then
     -- (2026-12-11, split) the roll cards (strips/rollcards.lua): a card a
     -- roll owed, in place of the game's roll frames; everyone's rolls in the
     -- Loot tab's Rolls view (strips/rolls.lua), the die switching it
-    if not (ns.rolls and ns.rolls.frame and ns.rollcards and ns.rollcards.frame) then
+    if not modern then
+        print("rolls skipped: the Classic world stubs no loot rolls")
+    elseif not (ns.rolls and ns.rolls.frame and ns.rollcards and ns.rollcards.frame) then
         print("rolls none")
     else
         local R = ns.rolls
@@ -14348,7 +14361,8 @@ if sidePass then
         -- height; the dragged one back on the others, and wide
         drag("up 80 (on the meter)", 80)
         local zone, meter = views.zone, views.meter
-        if zone and meter then
+        -- (the Classic world: no meter, so no Meter tab)
+        if zone and meter and zone.tab and meter.tab then
             local wide = ns.zoneRoute.Wide
             zone.tab.scripts.OnClick(zone.tab, "LeftButton")
             state("the Zone tab")
@@ -14483,6 +14497,10 @@ if sidePass then
             state("zone, the pointer where the panel was")
             side.panel.IsMouseOver = function() return false end
             ns.zoneRoute.Marks = function() return true end
+            -- (the Classic world: no Meter tab, so none of what follows)
+            if not (meter and meter.tab) then
+                print("side autohide: no Meter tab, the rest skipped")
+            else
             meter.tab.scripts.OnClick(meter.tab, "LeftButton")
             side.AutoHide(11)
             state("meter, route on, 11s alone")
@@ -14534,6 +14552,7 @@ if sidePass then
             side.Veil(false, true)
             meter.tab.pin.scripts.OnClick(meter.tab.pin)
             pins("meter's pin clicked again")
+            end
         end
         ns.zoneRoute.Marks = was
         ns.db.sideAutoHide = false
@@ -16399,11 +16418,14 @@ if stripsPass then
         for _, frame in ipairs({ ChatFrame1, temp }) do
             frame.said = {}
             for _, line in ipairs(lines) do frame:AddMessage(line, 1, 1, 1) end
-            -- the game's secret is a string to type(): never matched
-            local plain = type
-            type = function(v) if isSecret(v) then return "string" end return plain(v) end
-            frame:AddMessage(secret())
-            type = plain
+            -- the game's secret is a string to type(): never matched (only
+            -- where the client has secrets: the Classic world has none)
+            if issecretvalue then
+                local plain = type
+                type = function(v) if isSecret(v) then return "string" end return plain(v) end
+                frame:AddMessage(secret())
+                type = plain
+            end
             frame:AddMessage(nil)
             for i, line in ipairs(frame.said) do
                 print("chat tag " .. frame:GetName() .. " " .. i,
@@ -16412,20 +16434,22 @@ if stripsPass then
         end
         -- a speaker's name: their class's colour, their level before it
         local function hear(e, ...) for _, f in ipairs(events[e] or {}) do f.scripts.OnEvent(f, e, ...) end end
+        -- a secret only where the client has them (the Classic world: nothing)
+        local function hush() if issecretvalue then return secret() end end
         chatSenders[101], guidInfo["G-Bob"] = "G-Bob", { "WARRIOR", 42 }
-        chatSenders[102] = secret()
+        chatSenders[102] = hush()
         chatSenders[103], guidInfo["G-Kim"] = "G-Kim", { "MAGE", nil }
-        chatSenders[104], guidInfo["G-Lu"] = "G-Lu", { secret(), secret() }
+        chatSenders[104], guidInfo["G-Lu"] = "G-Lu", { hush(), hush() }
         harnessGuild = { { "Ann-MedalUI", 17 }, { "Lu-MedalUI", 0 }, { "Bob-MedalUI", 40 } }
         hear("GUILD_ROSTER_UPDATE")
-        harnessWho = { { fullName = "Kim-Other", level = 33 }, { fullName = secret(), level = 9 },
-            { fullName = "Pip", level = secret() } }
+        harnessWho = { { fullName = "Kim-Other", level = 33 }, { fullName = hush(), level = 9 },
+            { fullName = "Pip", level = hush() } }
         hear("WHO_LIST_UPDATE")
         -- a nameplate whose name is secret: not kept
         local fullName = UnitFullName
-        UnitFullName = function() return secret(), nil end
+        UnitFullName = function() return hush(), nil end
         hear("NAME_PLATE_UNIT_ADDED", "player")
-        UnitFullName = function() return "Pip", secret() end
+        UnitFullName = function() return "Pip", hush() end
         hear("NAME_PLATE_UNIT_ADDED", "player")
         UnitFullName = fullName
         local kept, secrets = {}, 0
@@ -16903,7 +16927,7 @@ if stripsPass then
             for n = 1, 600 do ChatFrame1:AddMessage("said " .. n, 1, 0.5, 0) end
             ChatFrame1:AddMessage("|Hplayer:Bob-MedalUI:101:CHANNEL:1|h[Bob]|h: linked", 1, 1, 1)
             ChatFrame1:AddMessage("|HBNplayer:Kay:1:107|h[Kay]|h: |Kq7|k battle.net", 1, 1, 1)
-            ChatFrame1:AddMessage(secret(), 1, 1, 1)
+            ChatFrame1:AddMessage(hush(), 1, 1, 1)
             ChatFrame2:AddMessage("a combat log line")
             log.Save()
             local saved = hist.chatHistory
@@ -16948,7 +16972,8 @@ if stripsPass then
     end
 
     -- the timeless buffs above the medallion; a right click cancels one
-    if not ns.buffs then
+    -- (the timeless buffs are the modern world's: the Classic one has none)
+    if not ns.buffs or not modern then
         print("buffs none")
     else
         local function buffState(tag)
@@ -26338,20 +26363,17 @@ if bagsPass then
 
     -- 16. the drawer: Bags opens it above the window, growing to the right
     local title = w.title
-    local glowRest = title.glow:GetAlpha()
+    local function glyph() return string.format("%.2f,%.2f,%.2f", unpack(title.medal.glyph.vertex or { 0, 0, 0 })) end
+    local glyphRest = glyph()
     title.scripts.OnEnter(title)
     print("bags.title tip", tostring(GameTooltip.text))
-    -- (2026-12-04, the user's) a soft glow behind the glyph on mouseover,
-    -- inside the ring: fading in, then out
+    -- the medallion's glyph brightens on mouseover (its glow is gone: a
+    -- border highlight everywhere instead), and dims again after
     do
-        local g = title.glow
-        title.glowFader.driver.scripts.OnUpdate(title.glowFader.driver, 1)
-        local lit = g:GetAlpha()
+        local lit = glyph()
         title.scripts.OnLeave(title)
-        title.glowFader.driver.scripts.OnUpdate(title.glowFader.driver, 1)
-        print("bags.medal glow", string.format("rest=%.2f hover=%.2f left=%.2f", glowRest, lit, g:GetAlpha()),
-            g.w .. "x" .. g.h, "blend=" .. tostring(g:GetBlendMode()), "layer=" .. tostring(g.layer) .. "/" .. tostring(g.sub),
-            "glyph=" .. tostring(title.medal.glyph.layer) .. "/" .. tostring(title.medal.glyph.sub))
+        print("bags.medal hover", "rest=" .. glyphRest, "hover=" .. lit, "left=" .. glyph(),
+            "glow=" .. tostring(title.glow ~= nil))
         title.scripts.OnEnter(title)
     end
     title.scripts.OnClick(title)
@@ -26573,7 +26595,10 @@ if bagsPass then
 end
 
 -- --------------------------------------------------------------- the bank
-if bankPass then
+-- (the bank is Forever's alone: its world is built only with "modern")
+if bankPass and not modern then
+    print("bank: Forever's bank only; run it with modern")
+elseif bankPass then
     local function fire(e, ...)
         for _, f in ipairs(events[e] or {}) do f.scripts.OnEvent(f, e, ...) end
     end
@@ -28149,14 +28174,17 @@ if characterPass then
         tabs("skills.tabs")
         rows("skills", "skills")
         -- in combat defense's bonus is a secret: the one read before stands
-        local defense = UnitDefenseSkill
-        UnitDefenseSkill = function() return 60, secret() end
-        fire("SKILL_LINES_CHANGED")
-        frame()
-        rows("skills.secret bonus", "skills")
-        UnitDefenseSkill = defense
-        fire("SKILL_LINES_CHANGED")
-        frame()
+        -- (only where the client has secrets: the Classic world has none)
+        if issecretvalue then
+            local defense = UnitDefenseSkill
+            UnitDefenseSkill = function() return 60, secret() end
+            fire("SKILL_LINES_CHANGED")
+            frame()
+            rows("skills.secret bonus", "skills")
+            UnitDefenseSkill = defense
+            fire("SKILL_LINES_CHANGED")
+            frame()
+        end
         click("skills", "Defense")
         details("skills.defense", "skills")
         click("skills", "Herbalism")
@@ -35341,6 +35369,9 @@ if questPass and not questLogPass then
     rows("quests.daily ready")
     W.byId(101).complete, W.byId(101).frequency = nil, nil
     -- the marks without the client's atlases: the gossip window's, tinted
+    -- (the Classic world has no C_Texture: the same, with none at all)
+    local hadTexture = C_Texture
+    C_Texture = C_Texture or {}
     local atlases = C_Texture.GetAtlasInfo
     C_Texture.GetAtlasInfo = function() end
     T.Refresh()
@@ -35353,6 +35384,7 @@ if questPass and not questLogPass then
     end
     print("quests.marks filed", table.concat(marks, " | "))
     C_Texture.GetAtlasInfo = atlases
+    C_Texture = hadTexture
     -- the fonts and sizes: every row as tall as the larger, the marks and
     -- the items with them; in combat, waiting for its end
     local function type_(tag)
@@ -37857,10 +37889,13 @@ if npcPass then
     ns.npc.Update("trainer")
     shop("npc trainer empty")
     W.services = services
-    -- a trade the game keeps secret is not written
-    W.trade = secret()
-    ns.npc.Update("trainer")
-    state("npc trainer secret trade")
+    -- a trade the game keeps secret is not written (only where the client
+    -- has secrets: the Classic world has none)
+    if issecretvalue then
+        W.trade = secret()
+        ns.npc.Update("trainer")
+        state("npc trainer secret trade")
+    end
     W.trade = "Mage Trainer"
     ns.npc.Update("trainer")
     foot("npc trainer")
