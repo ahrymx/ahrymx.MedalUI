@@ -42435,6 +42435,11 @@ end
 if args[2] == "f1skin" then
     assert(loadfile("tools/harness_f1skin.lua"))({ medalui = ns })
 end
+-- (2026-12-14) Overview > General > Blizzard tweaks (tweaks.lua)
+if args[2] == "tweaks" then
+    assert(loadfile("tools/harness_tweaks.lua"))({ medalui = ns, events = events,
+        combat = function(v) inCombat = v end, overrides = function() return overrides end })
+end
 
 -- A live row's icons at the row's size (console/auras.lua's Live): the
 -- client's frames keep the size they were made at, so a new size (the

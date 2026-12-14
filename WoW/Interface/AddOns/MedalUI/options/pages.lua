@@ -21,6 +21,8 @@ local Tr = ns.L
 
 ns.OPTION_SHEETS = {
     { "general", Tr["General"] },
+    -- (2026-12-14, the user's) Overview > General's second: tweaks.lua
+    { "tweaks", Tr["Blizzard tweaks"] },
     -- (2026-12-13, the user's) the Quests page's: a sheet for each part
     { "tracker", Tr["Tracker"] },
     { "log", Tr["Log"] },
@@ -1568,6 +1570,31 @@ function ns.OptionPages()
                     { kind = "slider", key = "optionsScale", label = Tr["This window's scale"], min = 0.7, max = 1.6,
                         step = 0.05, tip = Tr["/mui window scale."],
                         text = function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end }),
+                -- (2026-12-14, the user's: "add a tab to the general page in
+                -- /mui for blizzard tweaks") the page's second tab (tweaks.lua)
+                On("tweaks", Group(Tr["Merchants"],
+                    Check("merchantAutoRepair", Tr["Auto repair"],
+                        Tr["A vendor who repairs mends everything you wear and carry as you open them, when "
+                        .. "you can pay for it."]),
+                    Needs("merchantAutoRepair", Check("tweakRepairGuild", Tr["Guild funds first"],
+                        Tr["Auto repair pays from your guild's bank when it may cover the whole of it, and "
+                        .. "from your own money otherwise."])),
+                    Check("tweakSellJunk", Tr["Sell junk"],
+                        Tr["Every grey item in your bags is sold as you open a vendor."]))),
+                On("tweaks", Group(Tr["Quests"],
+                    Check("tweakQuestSpace", Tr["Space accepts and hands in"],
+                        Tr["While a quest's page is open, Space accepts it, hands it in, or takes its reward when "
+                        .. "there is only one (a choice of rewards stays yours). Space jumps again once the page "
+                        .. "closes; never while you type."]))),
+                On("tweaks", Group(Tr["Camera"],
+                    Check("tweakCameraFar", Tr["Farther camera"],
+                        Tr["The camera zooms out to the farthest distance the game allows. Off, the game's own "
+                        .. "limit comes back."]))),
+                On("tweaks", Group(Tr["Windows"],
+                    Check("tweakDragWindows", Tr["Drag the game's windows"],
+                        Tr["Hold the left button on an empty part of one of the game's windows (character, "
+                        .. "spellbook, friends, vendors, mail and others) and drag it. It stays on screen, and "
+                        .. "opens in its usual place next time."]))),
                 -- (Latin clients only: Cyrillic has Forum alone, Korean and
                 -- Chinese the game's own)
                 ns.faceChoosable and Group(Tr["Font"],

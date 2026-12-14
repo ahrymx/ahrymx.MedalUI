@@ -1508,6 +1508,21 @@ local function General(content, path, page, width)
     local f = CreateFrame("Frame", nil, scroll)
     f:SetWidth(width)
     f.path, f.controls, f.sections, f.cardLayout = path, {}, {}, true
+    -- (2026-12-14, the user's) its groups on a sheet of their own (Blizzard
+    -- tweaks): a tab beside the cards', the cards' the first, those drawn
+    -- as ordinary sections
+    local extra = {}
+    for _, g in ipairs(content.groups) do
+        if g.sheet then extra[#extra + 1] = g end
+    end
+    if #extra > 0 then
+        f.sheets, f.sheet = { "general" }, "general"
+        for _, sh in ipairs(ns.OPTION_SHEETS) do
+            for _, g in ipairs(extra) do
+                if g.sheet == sh[1] and f.sheets[#f.sheets] ~= sh[1] then table.insert(f.sheets, sh[1]) end
+            end
+        end
+    end
     Header(f, content, path, page, nil)
     f.y0 = -4
     ns.GeneralPage.Build(f, width, function(s, label, c, key)
@@ -1518,7 +1533,14 @@ local function General(content, path, page, width)
         end
     end)
     for _, s in ipairs(f.sections) do
+        if f.sheets then s.sheet = "general" end
         table.insert(index, { label = s.chipName, path = path, section = s, where = Where(path) })
+    end
+    for _, g in ipairs(extra) do
+        local s = Section(f, g, width, path, SheetName(content, g.sheet))
+        s.home, s.sheet, s.wide = f, g.sheet, true
+        s.when = g.when
+        table.insert(f.sections, s)
     end
     Strip(f)
     Layout(f)

@@ -319,6 +319,12 @@ local DEFAULTS = {
     gameMenuFilterShape = "vignette", -- a vignette, or "even" (the old flat shade)
     npcWindows = true,      -- gossip, the quest pages and the vendor in a box on the chat box (npc/window.lua)
     merchantAutoRepair = false, -- a repair vendor opened repairs everything (Alt-click its Repair, npc/merchant.lua)
+    -- (2026-12-14) Overview > General > Blizzard tweaks (tweaks.lua): all off
+    tweakRepairGuild = false,   -- auto repair from the guild's bank first
+    tweakSellJunk = false,      -- a vendor opened sells every grey
+    tweakQuestSpace = false,    -- Space accepts, hands in, takes the only reward
+    tweakCameraFar = false,     -- the camera's farthest distance
+    tweakDragWindows = false,   -- the game's windows dragged with the left button
     npcSpace = true,        -- Space presses a quest page's Accept, Continue or Complete Quest
     npcQuestItems = true,   -- an item that begins a quest, got, opens the box on it (npc/questitem.lua)
     trainerFilter = false,  -- the trainer's type shown: "available", "unavailable" or "used"; Available if unset

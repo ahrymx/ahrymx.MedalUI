@@ -258,12 +258,13 @@ end
 
 local function Update() ns.npc.Update("merchant") end
 
+ns.SellJunk = SellJunk                  -- (Blizzard tweaks' Sell junk, tweaks.lua)
+
 -- Auto repair (Alt+right-click Repair): everything mended as a repair vendor
--- opens, when you can pay for it
+-- opens, when you can pay for it. tweaks.lua's since 2026-12-14 (with the
+-- guild's bank first, a tweak of its own): run there as any vendor opens
 local function AutoRepair()
-    if not (ns.db.merchantAutoRepair and CanMerchantRepair and CanMerchantRepair()) then return end
-    local cost, can = GetRepairAllCost()
-    if can and cost and cost > 0 and GetMoney() >= cost then RepairAllItems() end
+    if ns.tweaks then ns.tweaks.Repair() end
 end
 
 -- ------------------------------------------------------------ the foot
@@ -328,7 +329,6 @@ ns.npc.Page{
     Blocks = Blocks, Foot = Foot, Close = function() CloseMerchant() end,
     Start = function()
         ns.On("MERCHANT_SHOW", function()
-            AutoRepair()
             tab, pending = "merchant", nil
             ns.npc.Show("merchant")
         end)
