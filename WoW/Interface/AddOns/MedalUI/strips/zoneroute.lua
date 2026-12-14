@@ -136,10 +136,16 @@ end
 -- (2026-12-04, the user's: in a dungeon "no easy way to change it back")
 -- wide or not in an instance too: the minimap spread over the list then
 function R.Wide() return hooks ~= nil and Mode() == "wide" end
--- the route's marks on the map: chosen, and the Guide the tab's order
-function R.Marks()
+-- the route's marks on the map: chosen, and the Guide the tab's order.
+-- (2026-12-14, the user's: "turn off routes on the zone map when the
+-- character is in inns or cities") none while resting (an inn, a city):
+-- the option is kept, the marks back as you leave
+local function Resting() return IsResting and IsResting() and true or false end
+-- chosen: the button's (lit, and turned off by it, while resting too)
+function R.Chosen()
     return R.Shown() and ns.db.zoneRouteMarks ~= false and hooks.Guide() and true or false
 end
+function R.Marks() return R.Chosen() and not Resting() end
 -- the list's badges: with the Guide, the marks on the map or not
 function R.Label(e) return labels[e] end
 
@@ -1392,7 +1398,7 @@ end
 -- the column's button: the route's marks on the map, or away (on, the
 -- Guide on too)
 function R.Toggle()
-    if R.Marks() then
+    if R.Chosen() then
         ns.SetOption("zoneRouteMarks", false)
         return
     end
@@ -1411,7 +1417,11 @@ function R.Widen()
 end
 
 function R.ButtonTip()
-    if R.Marks() then return Tr["Route"], Tr["Hide the route's stops and line on the map."] end
+    if R.Chosen() then
+        local line = Tr["Hide the route's stops and line on the map."]
+        if Resting() then line = line .. " " .. Tr["Not shown in an inn or a city."] end
+        return Tr["Route"], line
+    end
     local line = Tr["The Guide's quests on the zone's map, in its order, a line from you through them."]
     if ns.db.zoneSort ~= "guide" then line = line .. " " .. Tr["Turns the Guide on."] end
     return Tr["Route"], line
@@ -1661,6 +1671,11 @@ ns.OnSetting("zoneRouteMarks", function()
     if frame and frame:IsShown() then Paint() end
 end)
 ns.OnSetting("zoneRouteScale", function()
+    if frame and frame:IsShown() then Paint() end
+end)
+
+-- in or out of an inn or a city: the marks off or back
+ns.On("PLAYER_UPDATE_RESTING", function()
     if frame and frame:IsShown() then Paint() end
 end)
 

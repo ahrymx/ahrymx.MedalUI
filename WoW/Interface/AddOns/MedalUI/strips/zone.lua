@@ -1420,7 +1420,7 @@ view.buttons = {
     -- (2026-12-01, the user's) the Guide's route's marks on the zone's map
     {
         glyph = function() return "side-route" end,
-        lit = function() return ns.zoneRoute.Marks() end,
+        lit = function() return ns.zoneRoute.Chosen() end,
         click = function() ns.zoneRoute.Toggle() end,
         tip = function() return ns.zoneRoute.ButtonTip() end,
     },

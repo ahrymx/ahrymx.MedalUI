@@ -11711,6 +11711,22 @@ if sidePass then
                 R.Toggle()
                 settle()
                 route("on")
+                -- (2026-12-14, the user's: "turn off routes on the zone map when
+                -- the character is in inns or cities") resting: no line, the
+                -- button still lit; out again, the line back
+                do
+                    local restWas = IsResting
+                    IsResting = function() return true end
+                    fire("PLAYER_UPDATE_RESTING")
+                    settle()
+                    legs("resting")
+                    print("zone route resting", "marks=" .. tostring(R.Marks()) .. " chosen=" .. tostring(R.Chosen()),
+                        "tip=" .. select(2, R.ButtonTip()))
+                    IsResting = restWas
+                    fire("PLAYER_UPDATE_RESTING")
+                    settle()
+                    legs("out of the inn")
+                end
                 -- (2026-12-02, the user's: "it always targets the first entry")
                 -- the head on the map: the one stepped to, or yours
                 local function headIs(tag)
