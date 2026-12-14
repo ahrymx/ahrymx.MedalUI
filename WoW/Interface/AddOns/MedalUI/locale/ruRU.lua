@@ -4215,3 +4215,13 @@ L["F1 Forever's window in MedalUI's iron: its frame, a bronze head, its list and
     "Окно F1 Forever в железе MedalUI: его рамка, бронзовая шапка, список и запись на выпуклых пластинах, "
     .. "синее — золотом, выбранная строка отмечена золотой полоской. Расположение и страницы остаются как в F1; "
     .. "в его папке ничего не меняется."
+
+-- Extensions > F1 Forever (2026-12-14)
+L["F1 Forever"] = "F1 Forever"
+L["Open F1 Forever"] = "Открыть F1 Forever"
+L["Its window, as /f1 opens it."] = "Его окно, как его открывает /f1."
+L["Lookups"] = "Поиск"
+L["Alt+click on quests"] = "Alt+щелчок по заданиям"
+L["Alt+left click on a quest in the tracker, the quest log, the Zone tab or on the map opens its page in F1 Forever: its tips and chain."] = "Alt+щелчок левой кнопкой по заданию в списке отслеживания, журнале, на вкладке «Зона» или на карте открывает его страницу в F1 Forever: подсказки и цепочку."
+L["Alt+click on items"] = "Alt+щелчок по предметам"
+L["Alt+left click on an item in your bags or the bank looks it up in F1 Forever."] = "Alt+щелчок левой кнопкой по предмету в сумках или банке ищет его в F1 Forever."

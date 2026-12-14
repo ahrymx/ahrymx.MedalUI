@@ -159,3 +159,44 @@ local before = show(late.fill)
 f1.Walk()
 late:SetBackdropColor(rgb("101013"))
 print("f1skin later", "before walk=" .. before, "after=" .. show(late.fill))
+
+-- (2026-12-14) Extensions > F1 Forever's lookups: each switch off stops its
+-- click (not answered, so the click goes on as a plain one)
+local said = {}
+local realPrint = print
+local function quiet(fn)
+    said = {}
+    print = function(...) said[#said + 1] = table.concat({ tostring((...)) }, " ") end
+    local ok, r = pcall(fn)
+    print = realPrint
+    return ok and r, #said
+end
+local function lookups(tag)
+    local q, qs = quiet(function() return ns.QuestTip() end)
+    local i = quiet(function() return ns.F1Lookup() end)
+    print("f1skin lookups " .. tag, "quest=" .. tostring(q) .. " said=" .. qs, "item=" .. tostring(i))
+end
+lookups("on")
+-- F1 Forever loaded, its lookup key's button there: the item lookup clicks it
+local loadedWas = C_AddOns and C_AddOns.IsAddOnLoaded
+C_AddOns = C_AddOns or {}
+C_AddOns.IsAddOnLoaded = function(n) return n == "F1Forever" or (loadedWas and loadedWas(n)) end
+local clicks = 0
+_G.ForeverDBHelpButton = { Click = function() clicks = clicks + 1 end }
+lookups("loaded")
+ns.db.f1AltItems = false
+lookups("loaded, items off")
+print("f1skin help clicks", clicks)
+ns.db.f1AltItems = true
+C_AddOns.IsAddOnLoaded, _G.ForeverDBHelpButton = loadedWas, nil
+ns.db.f1AltQuests, ns.db.f1AltItems = false, false
+lookups("clicks off")
+ns.db.f1AltQuests, ns.db.f1AltItems = true, true
+if ns.OptionSpec then
+    local names = {}
+    for _, k in ipairs({ "f1AltQuests", "f1AltItems" }) do
+        local s = ns.OptionSpec(k)
+        names[#names + 1] = k .. "=" .. tostring(s and s.label)
+    end
+    print("f1skin page", table.concat(names, ", "))
+end

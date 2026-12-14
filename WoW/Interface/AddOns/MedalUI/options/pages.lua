@@ -2591,7 +2591,25 @@ function ns.OptionPages()
                 Tr["F1 Forever's window in MedalUI's iron: its frame, a bronze head, its list and entry on "
                 .. "raised plates, its blues in gold, the selected row marked by a gold bar. Its layout and "
                 .. "pages stay F1's own; nothing in its folder is changed."], true),
-            groups = {},
+            -- (2026-12-14, the user's: "give f1 a menu in /mui > extensions")
+            groups = {
+                Group(Tr["F1 Forever"],
+                    Button(Tr["Open F1 Forever"], function()
+                        local run = SlashCmdList and SlashCmdList.FOREVERDB
+                        if run then
+                            if ns.CloseOptions then ns.CloseOptions() end
+                            run("")
+                        end
+                    end, Tr["Its window, as /f1 opens it."])
+                ),
+                Group(Tr["Lookups"],
+                    Check("f1AltQuests", Tr["Alt+click on quests"],
+                        Tr["Alt+left click on a quest in the tracker, the quest log, the Zone tab or on the map "
+                        .. "opens its page in F1 Forever: its tips and chain."]),
+                    Check("f1AltItems", Tr["Alt+click on items"],
+                        Tr["Alt+left click on an item in your bags or the bank looks it up in F1 Forever."])
+                ),
+            },
         },
         {
             id = "radial", name = Tr["Radial menu (ext)"],

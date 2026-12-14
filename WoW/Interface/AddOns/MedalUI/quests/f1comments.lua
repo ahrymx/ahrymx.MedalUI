@@ -45,6 +45,9 @@ function ns.QuestTipMissing()
     print("|cffe0b84aMedalUI|r: " .. Tr["Quest tips need the F1 Forever addon (or F1 Comments)."])
 end
 function ns.QuestTip()
+    -- (Extensions > F1 Forever: Alt+click on quests off) not answered: the
+    -- click goes on as a plain one
+    if ns.db and ns.db.f1AltQuests == false then return false end
     if not On() then
         ns.QuestTipMissing()
         return true
@@ -65,6 +68,7 @@ ns.QuestTipOn = On
 -- the bags or the bank, inventory/slots.lua): its key's button, which reads
 -- the item from the game's tooltip the slot shows. False without it.
 function ns.F1Lookup()
+    if ns.db and ns.db.f1AltItems == false then return false end
     local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
     local help = _G.ForeverDBHelpButton
     if not (loaded and loaded("F1Forever") and help and help.Click) then return false end

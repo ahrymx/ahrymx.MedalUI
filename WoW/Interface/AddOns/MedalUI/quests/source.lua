@@ -568,6 +568,7 @@ function Q.MapAltClick()
     if ns.mapClickTrace then
         print(("|cffe0b84aMedalUI|r map alt-click: quest %d from %s"):format(id, tostring(f.GetName and f:GetName() or f)))
     end
+    if ns.db and ns.db.f1AltQuests == false then return false end
     if not ns.QuestTipOn() then
         ns.QuestTipMissing()
         return true

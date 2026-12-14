@@ -142,6 +142,10 @@ local DEFAULTS = {
                             -- (over the list too; strips/zoneroute.lua, its buttons)
     -- Extensions > F1 Forever (window/f1skin.lua): its /f1 window in the iron
     f1Skin = true,
+    -- (2026-12-14) its lookups (quests/f1comments.lua): Alt+click on a quest
+    -- (tracker, log, Zone tab, map) and on an item (bags, bank)
+    f1AltQuests = true,
+    f1AltItems = true,
     -- Extensions > QuestieDB (quests/available.lua): quests to take on the world map
     mapQuests = true,       -- a "!" at each giver of a quest you can take now
     mapQuestsZones = "all", -- every zone's ("all"), or only the zone you are in's ("here")
