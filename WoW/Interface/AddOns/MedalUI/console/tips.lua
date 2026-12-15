@@ -1,4 +1,4 @@
--- Tooltips outside the console (2026-11-30, the user's): the player's and
+-- Tooltips outside the console: the player's and
 -- target's windows and the action bars show theirs clear of the console,
 -- never over it nor at the cursor (window/shell.lua's marks: a marked
 -- frame's tooltips are placed by it; tooltips/Integration/Cursor.lua leaves
@@ -8,8 +8,8 @@
 -- bar 1 on top, the bay, the wings, the windows and the auras over them;
 -- under it instead, were it moved into the screen's top half. The bars
 -- round the windows stand theirs on the cast bar instead (below).
--- On Unbound (2026-11-30, the user's: over its holders' column was much too
--- high; then "just open to the left of the bar"), to the left of the
+-- On Unbound (over its holders' column was much too high; then "just open
+-- to the left of the bar"), to the left of the
 -- hovered bar's or window's holder, at that piece's height.
 local _, ns = ...
 
@@ -65,7 +65,7 @@ local function Side(frame)
     return Half(frame)
 end
 
--- (2026-11-30, the user's) on a console, the bars round the unit windows
+-- on a console, the bars round the unit windows
 -- (rows 2 and 3 under them, bar 7's grid between them) stand theirs on the
 -- cast bar, centred over what was hovered; bar 1 and the windows keep
 -- theirs over the whole console. Up only, with the cast bar there (it is

@@ -1,4 +1,4 @@
--- Overview > Tutorials (2026-12-02, the user's mockups 1 and 2): a guide to
+-- Overview > Tutorials (2): a guide to
 -- each part of MedalUI. The page opens on the guides' cards, two to a row
 -- as Modules' (a medallion, a name, a line; Tour where it has one); a card
 -- opens its guide in their place: "< Tutorials", its medallion and title,
@@ -51,8 +51,8 @@ local function Slash(cmd, game)
 end
 
 -- ------------------------------------------------------------ readying a step's part
--- (2026-12-06, the user's: "Ensure elements are either simulated or visible
--- when the try it mode is active") A step's show readies its part before
+-- ("Ensure elements are either simulated or visible when the try it mode is
+-- active") A step's show readies its part before
 -- the tour points at it, and gives back what puts it as it was (run when
 -- the tour ends), and whether it is a sample (options/tour.lua).
 

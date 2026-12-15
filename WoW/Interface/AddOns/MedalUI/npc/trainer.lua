@@ -4,7 +4,7 @@
 --
 --   [Available] [Unavailable] [Known]           <- one at a time, kept (trainerFilter);
 --                                                  the game lists all three
---   [search...................] [Sort]          <- (2026-12-14) staying put; what
+--   [search...................] [Sort]          <- staying put; what
 --                                                  the NPC says is left out
 --   -------------------------------------------
 --   [ Fire (2)                            - ]   <- a fold per skill line, in the
@@ -39,7 +39,7 @@ local folded = {}                -- the skill lines folded, by name, for the ses
 local OTHER = Tr["Other"]
 local SORTS = { { "trainer", Tr["Trainer's order"] }, { "name", Tr["Name"] }, { "price", Tr["Price"] },
     { "level", Tr["Level"] } }
--- (2026-12-14, the user's) the cog's filters, under its sorts
+-- the cog's filters, under its sorts
 local FILTERS = {
     { "trainerLevel", Tr["Up to your level"], Tr["Leaves out what needs a higher level than yours."] },
     { "trainerAfford", Tr["Affordable only"], Tr["Leaves out what costs more money than you have."] },
@@ -159,7 +159,7 @@ local function Groups(list)
 end
 
 local function Blocks()
-    -- (2026-12-14, the user's) what it says left out: the room is the search's
+    -- what it says left out: the room is the search's
     local out = {}
     local tabs = { "tabs" }
     for _, t in ipairs(TYPES) do
@@ -244,7 +244,7 @@ end
 
 local function Update() ns.npc.Update("trainer") end
 
--- (2026-11-21) A hunter's Beast Training is the pet trainer: its Train
+-- A hunter's Beast Training is the pet trainer: its Train
 -- (BuyTrainerService) is for Blizzard's own button alone, and from ours the
 -- game blocked it ("blocked from an action only available to the Blizzard
 -- UI"). So Blizzard keeps that trainer: its frame given back while it is

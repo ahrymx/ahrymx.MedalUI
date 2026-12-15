@@ -138,7 +138,7 @@ local function CastOver(side, unit, key)
 end
 ns.beamCast = { player = CastOver(-1, "player", "xpCast"), target = CastOver(1, "target", "repCast") }
 
--- (2026-11-29, the user's) On Unbound's bar 1 the halves are one bar, under
+-- On Unbound's bar 1 the halves are one bar, under
 -- the buttons (console/unbound.lua lays both there): experience while
 -- levelling, the watched reputation at the top level, filling from the left.
 local function Single()

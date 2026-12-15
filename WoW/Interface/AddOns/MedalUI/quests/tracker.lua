@@ -133,8 +133,8 @@ local function Hides(what) return ns.db[(Full() and "questsFull" or "questsMinim
 
 -- the pointer over the tracker, for Only on mouseover: a few pixels past its
 -- left and top too, so the pointer pushed against the screen's edge, beside
--- a tracker flush with it, still counts (2026-11-11: the game held it just
--- outside, and the tracker hid there)
+-- a tracker flush with it, still counts (the game held it just outside,
+-- and the tracker hid there)
 local EDGE = 4
 local function Over() return frame:IsMouseOver(EDGE, 0, -EDGE, 0) end
 
@@ -469,7 +469,7 @@ function Refresh()
     dirty = false
     if not frame then return end
     quests = Q.Read()
-    -- (2026-11-24) the log's count and the tracked count, under the heading
+    -- the log's count and the tracked count, under the heading
     counts:SetText(Q.CountText(true))
     local rows = Rows()
     local shape = Shape(rows)

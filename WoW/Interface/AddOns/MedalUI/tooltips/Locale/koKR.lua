@@ -124,7 +124,7 @@ L["Party"] = "파티"
 L["Group"] = "파티"
 L["Scenario"] = "시나리오"
 L["World event"] = "월드 이벤트"
--- (2026-12-04) a quest's state, on its chip
+-- a quest's state, on its chip
 L["On it"] = "진행 중"
 L["Ready"] = "완료 가능"
 L["Done"] = "완료함"

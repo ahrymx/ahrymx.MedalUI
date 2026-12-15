@@ -21,9 +21,9 @@ local Tr = ns.L
 
 ns.OPTION_SHEETS = {
     { "general", Tr["General"] },
-    -- (2026-12-14, the user's) Overview > General's second: tweaks.lua
+    -- Overview > General's second: tweaks.lua
     { "tweaks", Tr["Blizzard tweaks"] },
-    -- (2026-12-13, the user's) the Quests page's: a sheet for each part
+    -- the Quests page's: a sheet for each part
     { "tracker", Tr["Tracker"] },
     { "log", Tr["Log"] },
     { "zone", Tr["Zone tab"] },
@@ -52,7 +52,7 @@ local function Choice(key, label, choices, tip, reload)
     return { kind = "choice", key = key, label = label, choices = choices,
         tip = reload and tip .. RELOAD or tip, reload = reload }
 end
--- (2026-12-02, the user's) the side panel's tabs the global fade leaves
+-- the side panel's tabs the global fade leaves
 -- alone: a list of several picks, the panel never fading while one shows
 local function SideExclude()
     local function Kept() return type(ns.db.sideHideExclude) == "table" and ns.db.sideHideExclude or {} end
@@ -112,7 +112,7 @@ local function ThemeChoice()
         .. "and rules, their glyphs and tabs, the strips and the settings. A colour that tells you something (an "
         .. "item's quality, a quest, a warning) keeps its own."], true)
     function spec.list()
-        -- (2026-11-29, the user's) no tooltip on each theme
+        -- no tooltip on each theme
         local out = { { "golden", Tr["Golden"] }, { "class", Tr["Current class"] } }
         for _, c in ipairs(ns.ThemeClasses()) do table.insert(out, { "class:" .. c[1], c[2] }) end
         return out
@@ -140,7 +140,7 @@ local function FontChoice(key, label, tip)
     spec.choices = spec.list()
     return spec
 end
--- (2026-11-30, the user's) a sound's file (ns.Sounds): MedalUI's own and
+-- a sound's file (ns.Sounds): MedalUI's own and
 -- those other addons share, asked as the list opens; the one picked
 -- plays. A shared one chosen whose addon is gone stays listed, saying so
 -- (the default plays meanwhile).
@@ -378,8 +378,8 @@ end
 -- A Cooldown Manager viewer's tab (cooldowns/display.lua): the same options
 -- for each, keyed cdm<letter><field> (settings.lua's CDM_FIELDS), an
 -- option greyed while its layout does not use it.
--- (2026-12-05, the user's pick A of /workspace/strips-page-sheet.png) a
--- corner strip's drawer: what it rests on, in order (strips/infocells.lua)
+-- a corner strip's drawer: what it rests on, in order
+-- (strips/infocells.lua)
 local function StripOrder(side)
     local left = side == "left"
     return { kind = "order", side = side, label = left and Tr["Left drawer"] or Tr["Right drawer"],
@@ -396,8 +396,8 @@ local function StripOrder(side)
             if left then ns.SetStripCells(mine, other) else ns.SetStripCells(other, mine) end
         end }
 end
--- (2026-12-10, the user's: "sort by role (top to bottom). Options: Tanks,
--- Healers, DPS") the group frames' members by role (groupRoleOrder;
+-- ("sort by role (top to bottom). Options: Tanks, Healers, DPS") the
+-- group frames' members by role (groupRoleOrder;
 -- groups/box.lua ns.GroupRoleOrder): the three always there, moved up and down
 local function RoleOrder()
     local GLYPH = { TANK = "role-tank", HEALER = "role-healer", DAMAGER = "role-damage" }
@@ -416,7 +416,7 @@ local function RoleOrder()
         lists = function() return ns.GroupRoleOrder(), {} end,
         set = function(mine) ns.SetOption("groupRoleOrder", table.concat(mine, ",")) end }
 end
--- (2026-12-10, the user's) a frame set's aura timer sweep, a dropdown:
+-- a frame set's aura timer sweep, a dropdown:
 -- across (a line going down, the default) or round
 local function SweepChoice(key)
     return { kind = "choice", key = key, label = Tr["Timer sweep"], menu = true, choices = {
@@ -427,18 +427,18 @@ end
 local function Slider(key, label, min, max, step, tip, text)
     return { kind = "slider", key = key, label = label, min = min, max = max, step = step, tip = tip, text = text }
 end
--- (2026-12-10) a debuff outlined from this many stacks, in combat too
+-- a debuff outlined from this many stacks, in combat too
 local function StackAt(key)
     return Slider(key, Tr["Outline debuffs at"], 0, 10, 1,
         Tr["A debuff's icon gets an orange outline once it has this many stacks, in a fight too. 0: never."],
         function(v) return v == 0 and Tr["Never"] or string.format(Tr["%d stacks"], v) end)
 end
 
--- (2026-12-07, the user's: "options for it in ... Long Resource Bar
--- (sub-section: Class Resource)") the class resource's: buff stacks counted,
+-- ("options for it in... Long Resource Bar (sub-section: Class Resource)")
+-- the class resource's: buff stacks counted,
 -- and the cast over it or both (pick D1), the tints; greyed while the row
 -- shows something else, the tints while the cast covers it
--- (2026-12-07, the user's) the buffs whose stacks count as the class
+-- the buffs whose stacks count as the class
 -- resource (bars/power.lua's STACKS); (the user's pick B of
 -- /workspace/stackbuffs-ledger-B.png) a ledger of this character's class's
 -- and the player's own (its name and segments in its row), a box each per
@@ -457,7 +457,7 @@ local function StackBuffs()
         if C_Spell and C_Spell.GetSpellTexture then return C_Spell.GetSpellTexture(id) end
         return GetSpellTexture and GetSpellTexture(id) or nil
     end
-    -- (2026-12-07, the user's: "build the assisted version") a buff ticked
+    -- ("build the assisted version") a buff ticked
     -- that the Cooldown Manager does not track says so, and a button opens
     -- it to be added there (bars/power.lua's StackCdmState); the ledger
     -- looked at again as its window closes
@@ -503,8 +503,8 @@ local function StackBuffs()
                 icon = function() return ns.StackIcon(e.id) end })
         end
     end
-    -- (2026-12-09, the user's: "remove the text field, instead make it
-    -- fully interactive via the /cdm menu (drag and drop)") the player's
+    -- ("remove the text field, instead make it fully interactive via the
+    -- /cdm menu (drag and drop)") the player's
     -- own, a row each, added on the Cooldown Manager's Resource bar tray
     -- (cooldowns/stacktray.lua); then a row saying so, its button opening it
     local addRow = { id = "own+", add = true, label = Tr["Your own buffs"],
@@ -565,7 +565,7 @@ local function StackBuffs()
 end
 ns.StackLedgerSpec = StackBuffs          -- (the harness's: a class's own)
 
--- (2026-12-13, the user's) the Side panel's Zone tab card, built for its
+-- the Side panel's Zone tab card, built for its
 -- page and again for the Quests page's Zone tab sheet ("copies its settings
 -- over for congruency"; shown there while the tab is on): its switch in
 -- its head, its options in Look and Behaviour tabs. id: the Side panel's
@@ -578,7 +578,7 @@ local function ZoneTab(home)
         {
             Group(Tr["Zone tab"],
                 { kind = "tab", title = Tr["Look"] },
-                -- (2026-12-01, the user's) the Guide's route on the zone's map
+                -- the Guide's route on the zone's map
                 Choice("zoneRoute", Tr["Map"], {
                     { "well", Tr["In the well"], Tr["The zone's map, the list beside it."] },
                     { "wide", Tr["Wide"], Tr["The zone's map over the list too; the Guide's step in a row "
@@ -588,7 +588,6 @@ local function ZoneTab(home)
                     Tr["The Guide's quests on the zone's map, in its order, a line from you through "
                     .. "them. The list's rows keep their numbers either way. With the Guide only; the "
                     .. "tab's own button switches it too."]),
-                -- (2026-12-01, the user's)
                 { kind = "slider", key = "zoneRouteScale", label = Tr["Map icon size"], min = 0.6,
                     max = 1.8, step = 0.05, tip = Tr["The route map's stops and your arrow, against "
                     .. "their usual size."],
@@ -614,13 +613,12 @@ local function ZoneTab(home)
                 Check("zoneGuidePicks", Tr["Guide lists quests to take"],
                     Tr["The Guide lists quests to take near you, not only your log's. The tab's "
                     .. "controls switch it too."]),
-                -- (2026-12-04, the user's)
                 Slider("zoneWidePriority", Tr["Wide work first up to"], 0, 30, 1,
                     Tr["Among the Guide's wide work (kills or loot over a wide area), quests with no "
                     .. "more than this many left to do, over all their objectives, go before those "
                     .. "with more. 0: by distance only."],
                     function(v) return v == 0 and Tr["Off"] or tostring(v) end),
-                -- (2026-12-06, the user's) the column's dual gathering button
+                -- the column's dual gathering button
                 { kind = "sub", title = Tr["Dual gathering"] },
                 Slider("gatherYards", Tr["Switch every"], 25, 400, 25,
                     Tr["With the tab's dual gathering button on, Find Herbs and Find Minerals take turns "
@@ -637,22 +635,20 @@ local function ClassResource()
     local function Swing() return Resource() and ns.db.barSwingUnder == true end
     local function Both() return Resource() and ns.db.barCastOver == "both" or Swing() end
     local pct = function(v) return string.format("%d%%", v) end
-    -- (2026-12-08, the user's pick B of /workspace/section-tabs-sheet.png:
-    -- "some option wells, such as long resource bar, are too full of
-    -- options ... indexed tabs under the sections title") its options in
+    -- ("some option wells, such as long resource bar, are too full of
+    -- options... indexed tabs under the sections title") its options in
     -- tabs ({ kind = "tab" } marks where each starts: options/window.lua)
     local items = {
         { kind = "tab", title = Tr["Class resource"],
             tip = Tr["While the row shows your class resource (Shows above)."] },
-        -- (2026-12-07, the user's) bars/spare.lua's Instanced
+        -- bars/spare.lua's Instanced
         Check("barKeepInInstance", Tr["Prioritise resource in instances"],
             Tr["In instances your class resource stays on the row out of combat too, except while you eat "
                 .. "or drink."]),
-        -- (2026-12-10, the user's pick B of /workspace/resource-empty-mockup.gif)
         Check("barEmptySweep", Tr["Sweep when empty"], Tr["While the class resource is at 0, a soft light "
             .. "sweeps along the empty row, in its colour."]),
-        -- (2026-12-11, the user's: "can tracked buffs usual cdm icon be
-        -- hidden if the spell/buff is on the long resource bar?")
+        -- ("can tracked buffs usual cdm icon be hidden if the
+        -- spell/buff is on the long resource bar?")
         Check("barStackHideCdm", Tr["Hide its Cooldown Manager icon"], Tr["While the row shows a buff, its "
             .. "icon among the Cooldown Manager's tracked buffs or bars is hidden. It stays tracked there: "
             .. "in combat the row reads its stacks from it."]),
@@ -668,7 +664,7 @@ local function ClassResource()
         Slider("barCastSpent", Tr["Empty points"], 0, 100, 5, Tr["How much of the cast's colour (or the swing "
             .. "timer's) the empty points take where it has passed, so it reads across the row. At 0 they stay "
             .. "dark."], pct),
-        -- (2026-12-07, the user's) its sounds (sounds.lua)
+        -- its sounds (sounds.lua)
         { kind = "tab", title = Tr["Sounds"] },
         Check("resourceSound", Tr["Sounds"], Tr["A sound as the class resource fills up: a short one as a point "
             .. "is gained, a fuller one as it is full, a falling one as it empties."]),
@@ -678,7 +674,7 @@ local function ClassResource()
             Tr["The short sound for each point. Off: only the sound as it is full."])),
         Needs("resourceSound", SoundChoice("resourceGain", Tr["Point gained"], SOUND_TIP)),
         Needs("resourceSound", SoundChoice("resourceMax", Tr["Full"], SOUND_TIP)),
-        -- (2026-12-07, the user's) as it empties
+        -- as it empties
         Needs("resourceSound", Check("resourceSoundEmpty", Tr["Also as it empties"],
             Tr["A falling sound as the last point is spent or the buff runs out."])),
         Needs("resourceSound", SoundChoice("resourceEmpty", Tr["Empty"], SOUND_TIP)),
@@ -713,9 +709,9 @@ local function ClassResource()
         end
         out[#out + 1] = it
     end
-    -- (2026-12-05) what takes the row while it is free (bars/spare.lua), in
-    -- this order: (2026-12-08, the user's: "'Spare Row' is technically part
-    -- of the long resource bar section") its last tab
+    -- what takes the row while it is free (bars/spare.lua), in
+    -- this order: ("'Spare Row' is technically part of the long resource
+    -- bar section") its last tab
     for _, it in ipairs({
         { kind = "tab", title = Tr["Spare row"], tip = Tr["While the row has nothing to show (out of combat, or a "
             .. "class without the resource), the first of these with something to say takes it, in this order."] },
@@ -738,7 +734,7 @@ local function ClassResource()
 end
 local cdmLook = {}               -- by viewer letter: CooldownTab's look specs
 function ns.CdmLookSpecs(letter) return cdmLook[letter] end
--- (2026-12-05) the texts' outline, their nudges, and the sweep's choices
+-- the texts' outline, their nudges, and the sweep's choices
 local function CdmOutline(K)
     return Choice(K("Outline"), Tr["Outline"], {
         { "OUTLINE", Tr["Outline"], Tr["A thin dark edge round each letter."] },
@@ -1168,7 +1164,7 @@ end
 
 local SHARED_NOTE = Tr["A frame's own choice, on its page, wins over a shared one there, and is marked Own."]
 
--- (2026-11-30, the user's: mockup 3, "Grid by piece") Shared > Auras, Look:
+-- ("Grid by piece") Shared > Auras, Look:
 -- how the aura icons on the unit frames look, piece by piece, as the On the
 -- frames grid has them (settings.lua's LOOK_PARTS; console/auras.lua draws
 -- them). Each piece starts as it was drawn; All moves them all. (Later the
@@ -1230,7 +1226,7 @@ local function Shared(list)
         g.tip = tip
         return g
     end
-    -- (2026-12-02, the user's) one section of subsections: each part's own
+    -- one section of subsections: each part's own
     -- options by key under its heading ({ title, keys, tip })
     local function Subsections(title, parts)
         local items = {}
@@ -1265,7 +1261,7 @@ local function Shared(list)
                             Tr["Out of combat, the console fades away but for your player and target frames."])
                         or Tip(Tr["The Reticule's: choose it on Profiles to use it."],
                             Group(Tr["Console: Minimal OoC Mode"]))),
-                    -- (2026-12-02, the user's) the chat a section; the side
+                    -- the chat a section; the side
                     -- panel one of three subsections: what keeps it whole,
                     -- its background, and all of it
                     On("immersion", Mirror(Tr["Chat"], { "chatImmersion", "chatBareCombat" },
@@ -1314,7 +1310,7 @@ local function Shared(list)
                     On("general", Mirror(Tr["Blizzard's auras"], { "blizzardAuras" })), On("look", LookGrid()) },
             },
             {
-                -- (2026-12-01, the user's: out of Console, into Shared) the
+                -- (out of Console, into Shared) the
                 -- minimap in the screen's corner, where it always is now: its
                 -- size and place, and its movers
                 id = "minimap", name = Tr["Minimap"],
@@ -1323,7 +1319,7 @@ local function Shared(list)
                 groups = MinimapCorner(),
             },
             {
-                -- (2026-11-30, the user's) every sound of MedalUI's own: the
+                -- every sound of MedalUI's own: the
                 -- skill up's options live here; the Roll window's are its
                 -- page's, gathered
                 id = "sounds", name = Tr["Sound Effects"],
@@ -1339,8 +1335,8 @@ local function Shared(list)
                                 .. "master volume, however low the others are."])),
                         Button(Tr["Play it"], function() ns.PlaySound("skillUp") end,
                             Tr["Hear the skill up's sound, on its channel."])),
-                    -- (2026-12-02, the user's) a quest's objectives: three
-                    -- sounds, each a step up from the one before
+                    -- a quest's objectives: three sounds, each a step up
+                    -- from the one before
                     Group(Tr["Quests"],
                         Check("questSound", Tr["Sound on quest objectives"],
                             Tr["A sound as one of a quest's objectives is done while others are left, and a fuller "
@@ -1522,7 +1518,7 @@ function ns.OptionPages()
 
     local list = {
         {
-            -- (2026-12-09) the page /mui opens on: trays of shortcuts (options/dashboard.lua)
+            -- the page /mui opens on: trays of shortcuts (options/dashboard.lua)
             id = "dashboard", name = Tr["Dashboard"], dashboard = true,
             intro = Tr["Your shortcuts, in trays of your own. Right-click a page in the sidebar to add it."],
             groups = {},
@@ -1533,14 +1529,14 @@ function ns.OptionPages()
             groups = {},
         },
         {
-            -- (2026-12-02) a guide to each part, and its tour (options/tutorials.lua)
+            -- a guide to each part, and its tour (options/tutorials.lua)
             id = "tutorials", name = Tr["Tutorials"], tutorials = true,
             intro = Tr["How each part of MedalUI works, a guide each. Show me walks you through it on the "
                 .. "screen itself: it points at each part and waits for your click."],
             groups = {},
         },
         {
-            -- (2026-12-13, the user's pick B) drawn as cards by options/general.lua
+            -- drawn as cards by options/general.lua
             id = "general", name = Tr["General"], intro = Tr["Shared by every profile."], general = true,
             groups = {
                 Group(Tr["Preview"],
@@ -1577,11 +1573,11 @@ function ns.OptionPages()
                     }, Tr["How the menu Escape opens looks. Its buttons stay the game's own."], true)),
                 -- the gold accents' colour (theme.lua): read as frames are
                 -- built, so a switch takes a reload
-                -- (2026-11-26, the user's: gold, your class, then every class)
+                -- (gold, your class, then every class)
                 Group(Tr["Theme"], ThemeChoice()),
-                -- (2026-12-08, the user's) the window's scale: its grip makes
+                -- the window's scale: its grip makes
                 -- it taller instead (options/window.lua)
-                -- (2026-12-13, the user's) the UI scale over it: MedalUI's text
+                -- the UI scale over it: MedalUI's text
                 -- but the unit frames' and auras' (core.lua's ns.Text)
                 Group(Tr["Settings window"],
                     Choice("textSize", Tr["UI font scale"], {
@@ -1592,8 +1588,8 @@ function ns.OptionPages()
                     { kind = "slider", key = "optionsScale", label = Tr["This window's scale"], min = 0.7, max = 1.6,
                         step = 0.05, tip = Tr["/mui window scale."],
                         text = function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end }),
-                -- (2026-12-14, the user's: "add a tab to the general page in
-                -- /mui for blizzard tweaks") the page's second tab (tweaks.lua)
+                -- ("add a tab to the general page in /mui for blizzard tweaks")
+                -- the page's second tab (tweaks.lua)
                 On("tweaks", Group(Tr["Merchants"],
                     Check("merchantAutoRepair", Tr["Auto repair"],
                         Tr["A vendor who repairs mends everything you wear and carry as you open them, when "
@@ -1659,7 +1655,7 @@ function ns.OptionCategories()
             items = { "shared/visibility", "shared/auras", "shared/minimap", "shared/sounds", "shared/look" } },
         { name = Tr["Console"], glyph = "skills", scope = Tr["Kept per profile"],
             items = { "console/general", "console/bar", "console/paging", "console/cast" } },
-        -- shared by every profile, unlike the console (2026-11-15): its own
+        -- shared by every profile, unlike the console: its own
         -- heading, its one page opened by it (window.lua's Single)
         { name = Tr["Overhead"], glyph = "chevron-up", scope = Tr["Shared by every profile"],
             items = { "console/overhead" } },

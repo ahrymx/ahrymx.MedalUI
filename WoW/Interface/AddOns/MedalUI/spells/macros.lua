@@ -22,7 +22,7 @@
 --   Casts [ic] Polymorph                         ===---  32 / 255
 --
 -- (The plates look: mockup C, /workspace/macros-mock-C-plates.png,
--- the user's choice 2026-11-25.)
+-- the user's choice.)
 --
 -- Tabs (joined under the head) for the account's macros and the character's, a card for
 -- each macro of the set (folded, its name and first line; opened, the
@@ -49,7 +49,7 @@ local HEAD, LINE = 44, 13               -- a card folded; a line of its text
 local SPACE = 10                        -- between the cards
 local MEDAL = 42                        -- a card's icon, a medallion in its plate's top left corner
 local TEXT_X = MEDAL + 10               -- a card's words, in from its plate's left edge
--- (2026-11-25, the user's: the icon in, the corner curved) the plate's top
+-- (the icon in, the corner curved) the plate's top
 -- left corner cut away to the medallion's middle: the medallion touches its
 -- top and left edges, its rim the corner
 local CUT = { x = MEDAL / 2, y = MEDAL / 2 }
@@ -224,7 +224,7 @@ local function Card(n)
     local c = CreateFrame("Button", nil, scroller.child)
     c:SetFrameLevel(scroller.child:GetFrameLevel() + 1)
     local ink = ns.colors.ink
-    -- a plate (2026-11-25, the user's: no shadow, as the LFG's): an ink
+    -- a plate (no shadow, as the LFG's): an ink
     -- body, its head lit from above, a gold line along its top and a dark
     -- one under it; its top left corner (CUT) not there, the medallion's
     -- rim the corner
@@ -463,7 +463,7 @@ local function Follow()
 end
 
 -- ----------------------------------------------------------------- the tabs
--- The two sets as the book's tabs (2026-11-20): in the panel the shell joins
+-- The two sets as the book's tabs: in the panel the shell joins
 -- under the head, each half of it, its name and its count under; the one
 -- shown held, a gold wash and a gold line under its words. The first's
 -- words centred in what the medallion's step leaves.
@@ -556,7 +556,7 @@ local function Cards()
     local f = MacroFrame
     local _, count, base = Set()
     local selected = f:GetSelectedIndex()
-    -- (2026-11-25, the user's: equal margins) MARGIN from the floor's every
+    -- (equal margins) MARGIN from the floor's every
     -- edge: the medallion's left the scroll's (the gutter, MARGIN wide, its
     -- bar in it), the plate's right, the first's top, the last's foot
     local width = W.width - GUTTER - MARGIN
@@ -1000,8 +1000,8 @@ local function Strip(f)
     MacroFrameTextButton:ClearAllPoints()
     MacroFrameTextButton:SetAllPoints(scroll)
     MacroFrameTextButton:EnableMouse(false)
-    -- a multi-line box takes a press only on its lines (2026-11-20: a new
-    -- macro, no lines, could hardly be clicked into): under it, the whole
+    -- a multi-line box takes a press only on its lines (a new macro, no
+    -- lines, could hardly be clicked into): under it, the whole
     -- well; a press there off the text focuses the box, its cursor at the
     -- end. On the text the box takes the press itself, its cursor there.
     local catcher = CreateFrame("Frame", nil, editor.well)

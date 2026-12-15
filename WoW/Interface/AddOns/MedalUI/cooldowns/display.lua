@@ -121,7 +121,7 @@ end
 function display.On() return started end
 
 -- ---------------------------------------------------------------- the dress
--- (2026-12-05, the user's: "text options") an outline, a thick one, or
+-- ("text options") an outline, a thick one, or
 -- none and a drop shadow
 local function Font(fs, size, outline)
     if not fs or not fs.SetFont then return end
@@ -171,8 +171,8 @@ local function Text(fs, base, scale, pos, icon, outline, r, g, b, dx, dy)
 end
 
 -- ------------------------------------------------------------ the sweep
--- (2026-12-05, the user's: "give cdm the horizontal sweep ... and other
--- upgrades": the auras' Look, console/auras.lua) The sweep round, as the
+-- ("give cdm the horizontal sweep... and other upgrades": the auras'
+-- Look, console/auras.lua) The sweep round, as the
 -- game's, or a line across the icon going down as the time runs (the
 -- shade under it, or over it inverted), its darkness, its edge, its flash.
 -- In combat the game's times are secret: never read here. Each icon keeps
@@ -389,7 +389,7 @@ local function Restyle(item)
 end
 display.Restyle = Restyle
 
--- (2026-12-05, the user's: "show only when the cooldown is active") An
+-- ("show only when the cooldown is active") An
 -- icon of a viewer with Only while cooling down: whole while its spell is
 -- on its own cooldown, else not there (its place kept: in combat whether
 -- it cools is the client's secret, handed on to SetAlphaFromBoolean, never
@@ -400,8 +400,8 @@ local function Editing()
     return (s and s:IsShown()) or (e and e:IsShown()) or false
 end
 
--- (2026-12-11, the user's: "can tracked buffs usual cdm icon be hidden if
--- the spell/buff is on the long resource bar?") the buff the long resource
+-- ("can tracked buffs usual cdm icon be hidden if the spell/buff is on the
+-- long resource bar?") the buff the long resource
 -- bar shows (bars/power.lua's Claim) is still tracked here, for the bar
 -- reads its stacks off this icon in combat: the icon only out of sight, at
 -- an alpha of 0 (a plain one, its frame never hidden nor moved), its
@@ -564,11 +564,11 @@ local function DressIcon(item, key)
             local tip = GameTooltip
             if not (tip and tip:GetOwner() == self) then return end
             if not Opt(key, "Tips") or Claimed(self) then tip:Hide() return end
-            -- (2026-12-06, the user's: hidden icons "have their tooltips appear
-            -- when I mouseover them") put out of sight by Only while cooling
+            -- (hidden icons "have their tooltips appear when I mouseover them")
+            -- put out of sight by Only while cooling
             -- down: none. In combat whether it cools is a secret, and then
-            -- none at all (the user's call, 2026-12-11).
-            -- (2026-12-11) never SetAlphaFromBoolean on the tooltip: a
+            -- none at all.
+            -- never SetAlphaFromBoolean on the tooltip: a
             -- secret alpha sticks to GameTooltip, SetAlpha(1) does not clear
             -- it, and every tooltip after drew undressed, its comparison
             -- adrift, until a reload (found with /mdltip trace: "alpha secret")
@@ -632,7 +632,7 @@ function RestyleBar(item)
     end
 end
 
--- (2026-11-22) A bar's name, when the game left it empty. The game writes
+-- A bar's name, when the game left it empty. The game writes
 -- it only as the bar's data refreshes or the bar becomes active, from the
 -- totem's or the aura's data first; dropped together, a second totem's
 -- bar came up with its time and no name. Its own lookup again, then its
@@ -716,7 +716,7 @@ local function DressBar(item, key)
         d.sheen:SetColorTexture(1, 1, 1, 0.06)
         d.sheen:SetPoint("TOPLEFT")
         d.sheen:SetPoint("BOTTOMRIGHT", bar, "RIGHT")
-        -- (2026-11-22) the name ends short of the time, on one line, cut with
+        -- the name ends short of the time, on one line, cut with
         -- "…": the game's stops 25 in from the bar's end, where a three-figure
         -- time at our size already stands ("Strength of Earth Totem III283")
         local name, time = bar.Name, bar.Duration
@@ -816,7 +816,7 @@ local function Shape(item, key, u)
             bar:SetPoint("LEFT", frame, "RIGHT", BAR_GAP * u, 0)
             bar:SetPoint("RIGHT", item, "RIGHT", 0, 0)
         end
-        -- (2026-12-05) the name and the time nudged (the game's own places,
+        -- the name and the time nudged (the game's own places,
         -- 5 in from the left and 8 from the right, at none)
         local name, time = bar.Name, bar.Duration
         if time and time.ClearAllPoints then
@@ -901,7 +901,7 @@ end
 -- in the screen's).
 local function Base(key, k)
     local art = ns.art or {}
-    -- (2026-12-12) over the console where it rose clear of the overhead
+    -- over the console where it rose clear of the overhead
     local foot = math.max(art.bottomGap or 0, ns.OverheadRoom and ns.OverheadRoom() or 0)
     local top = foot + (art.height or 0) + GAP
     if key == "buffs" then return 0, top + (DEFAULT_SIZE.essential + GAP) / k end
@@ -970,7 +970,7 @@ display.simCombat = false       -- the simulation playing a fight, for Minimal
 -- combat, back for what is ticked; each viewer at its own fade time.
 local function Minimal() return ns.db.cdmMinimal and true or false end
 
--- (2026-12-05, the user's) the viewers' own Visibility gone from the page,
+-- the viewers' own Visibility gone from the page,
 -- and a value stored from before not heeded: whole, but under Minimal
 local function Wanted(key)
     if not Minimal() then return true end
@@ -1093,7 +1093,7 @@ ns.OnAnySetting(function(setting)
 end)
 
 -- ------------------------------------------------------ the last seconds
--- (2026-12-05, the user's) Red in last seconds and Pulse in last seconds,
+-- Red in last seconds and Pulse in last seconds,
 -- as the auras' (console/auras.lua): each running icon of a viewer with
 -- either on, ten times a second. The colour and the throb's alpha are the
 -- client's evaluation of the icon's time against the viewer's curves,

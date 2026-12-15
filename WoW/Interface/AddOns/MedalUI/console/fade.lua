@@ -83,8 +83,8 @@ local inCombat = false
 -- goes quiet. So hurt while the player's health changed in the last
 -- REGEN_QUIET seconds. Wrong while regeneration is stopped, and briefly
 -- after a change at full (a max health buff). Never a secret alpha instead:
--- it would mark every frame under the console secret too (2026-11-15:
--- Bar 7, the bars and the console art all broke reading their own alpha).
+-- it would mark every frame under the console secret too (Bar 7, the bars
+-- and the console art all broke reading their own alpha).
 local REGEN_QUIET = 3
 local healthChanged = -math.huge
 local healthWatch = CreateFrame("Frame")
@@ -181,7 +181,7 @@ function ns.ConsoleWanted()
     end
     if minimal then
         -- hurt out of combat is regenerating: with While regenerating above
-        -- 0% it shows at that, not whole (the user's call, 2026-11-21)
+        -- 0% it shows at that, not whole
         return inCombat
             or (db.consoleMinimalTarget and UnitExists("target"))
             or (db.consoleMinimalHurt and Num("consoleMinimalRegen", 0, 1) == 0 and Hurt())

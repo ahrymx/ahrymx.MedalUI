@@ -320,8 +320,8 @@ local function Build(body, foot)
         local t = CreateFrame("Button", nil, body)
         t.icon = t:CreateTexture(nil, "ARTWORK")
         t.icon:SetPoint("TOP")
-        -- (2026-12-13, the user's: "Remove this glow effect ... just border
-        -- highlight") your rank: a 1 px gold border round its insignia
+        -- ("Remove this glow effect... just border highlight") your rank: a
+        -- 1 px gold border round its insignia
         t.glow = ns.reskin.Border(t, t.icon)
         t.number = ns.Text(t, 11)
         t.number:SetPoint("TOP", t.icon, "BOTTOM", 0, -3)

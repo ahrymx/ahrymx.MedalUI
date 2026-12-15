@@ -1,5 +1,4 @@
--- The medallions' bezel (2026-11-26, the user's pick, "5 · Glint" of
--- /workspace/bezel-mock-sheet.png; art/window/gen_bezel.py): one slim ring
+-- The medallions' bezel (art/window/gen_bezel.py): one slim ring
 -- for every medallion, a dark keyline, a gold line, a dark inner line, and
 -- a glint caught at its upper left.
 --

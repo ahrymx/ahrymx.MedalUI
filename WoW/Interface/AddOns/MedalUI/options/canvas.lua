@@ -77,8 +77,8 @@ local function Icon(p)
     f.cd = CreateFrame("Cooldown", nil, f, "CooldownFrameTemplate")
     f.cd:SetAllPoints(f.tex)
     if f.cd.SetHideCountdownNumbers then f.cd:SetHideCountdownNumbers(true) end
-    -- (2026-12-10, the user's: "add the horizontal sweep to the unit frame
-    -- editor's preview") the line sweep, as on the frames: a bar of the
+    -- ("add the horizontal sweep to the unit frame editor's preview") the
+    -- line sweep, as on the frames: a bar of the
     -- time left, its top the line, the shade under it (over it inverted);
     -- the countdown on a frame above it
     local bar = CreateFrame("StatusBar", nil, f.cd)
@@ -105,7 +105,7 @@ local function Icon(p)
     top:SetFrameLevel(bar:GetFrameLevel() + 1)
     f.timer = UI.Plain(top, 11, { 1, 0.9, 0.2 })
     f.timer:SetPoint("CENTER", 0, 0)
-    -- (2026-12-10, the user's: "also preview stack count texts") a
+    -- ("also preview stack count texts") a
     -- previewed aura's stacks, white with an outline as the frames' are
     f.count = UI.Plain(top, 9, { 1, 1, 1 })
     local face = f.count:GetFont()
@@ -277,8 +277,8 @@ local function Plain(v)
 end
 
 -- The real region's points onto the copy's. The game keeps a text's points
--- secret while its words are (2026-11-12: the power value, then the health
--- value, drawn in the middle of the health): then the points MedalUI's
+-- secret while its words are (the power value, then the health value,
+-- drawn in the middle of the health): then the points MedalUI's
 -- code gave it (ns.Text's record), else those its code first gave it (shot,
 -- the editor's, while the piece is not moved), else each point by name with
 -- no offset, else the middle of what the text is in.
@@ -337,7 +337,7 @@ local function ClassColour()
     return { 0.25, 0.5, 0.25 }
 end
 
--- (2026-11-30, the user's) The portrait, where the real frame shows one:
+-- The portrait, where the real frame shows one:
 -- Unbound's player and target (b.face, at the window's outer end) and an
 -- undocked overhead cell's (b.portrait, in its icon column, Overhead >
 -- Detached > Icon). Not a piece (nothing to move); at the real one's place
@@ -393,7 +393,7 @@ local function Mirror(frame, b, p, k)
     local map = { [b] = p, [b.health] = p.health, [b.power] = p.power }
     if b.text then map[b.text] = p.text end
     if b.powerValue then map[b.powerValue:GetParent()] = p.powerBox end
-    -- (2026-11-30, the user's: the copy's face lay over the name) an
+    -- (the copy's face lay over the name) an
     -- undocked overhead cell's bars sit in b.window, past its icon column:
     -- the copy's window first, so they follow it
     if b.window and b.window ~= b and b.window.GetParent and b.window:GetParent() == b then
@@ -444,8 +444,8 @@ local function Mirror(frame, b, p, k)
             dst:SetHeight(Plain(src:GetHeight()) or 0)
             -- a text held by one point grows from it, as wide as its own
             -- words: the real one's width is not read, which the game gives
-            -- stale just after the editor moved it (2026-11-12: the name
-            -- left behind its box as its anchor changed), and a room the
+            -- stale just after the editor moved it (the name left behind
+            -- its box as its anchor changed), and a room the
             -- editor gave leans the way the point does anyway
             if (src:GetNumPoints() or 0) < 2 then dst:SetWidth(0) end
         else
@@ -462,7 +462,7 @@ local function Mirror(frame, b, p, k)
                 if type(stub) == "table" then stub = stub[pr[4]] end
                 local live = pr[4] and ns.LiveIcons and ns.LiveIcons(E.PIECES[id].get(b))
                 local real = live and live[pr[4]]
-                -- (2026-11-30) a previewed aura's countdown, as its frame's
+                -- a previewed aura's countdown, as its frame's
                 -- Look tab places and sizes it, while its piece shows one
                 local timed = stub ~= nil and E.PIECES[id].timed and TimerShown(frame, id)
                 Paint(dst, id, src, stub or real, timed, timed and SweepOf(frame, id) or nil)
@@ -692,8 +692,8 @@ local function Axis(lo, hi, onLo, onHi, free)
 end
 
 -- How far (screen pixels) the pointer goes before a press is a drag: a
--- click on a box writes nothing (2026-11-13: a click on a row Outside put
--- it in, and the refit under it threw it thousands of pixels away).
+-- click on a box writes nothing (a click on a row Outside put it in, and
+-- the refit under it threw it thousands of pixels away).
 local SLOP = 3
 
 -- The holder at the view's zoom and pan, the pan held to what the zoom
@@ -1024,7 +1024,7 @@ local function Glow(p)
         local r, g, b = ns.HexColor(ns.db[key])
         p.health.tint:SetColorTexture(r * 0.8, g * 0.8, b * 0.8, 1)
         p.health.tint:Show()
-        -- (2026-12-09) the swell and sweep over it, as on the frame
+        -- the swell and sweep over it, as on the frame
         if ns.DispelWaves then
             p.health.waves = p.health.waves or ns.DispelWaves(p.health, p.health, p.health)
             p.health.waves.Fit()
@@ -1160,7 +1160,7 @@ function Draw()
     if stage.zoom then stage.zoom:SetText(math.floor(view.zoom * 100 + 0.5) .. "%") end
     -- once more next frame: words just set are measured only once the game
     -- has laid them out, so a text's box first drawn from them is off until
-    -- then (2026-11-12: the name's box centred until it was dragged)
+    -- then (the name's box centred until it was dragged)
     if not settling and C_Timer and C_Timer.After then
         settling = true
         C_Timer.After(0, function()

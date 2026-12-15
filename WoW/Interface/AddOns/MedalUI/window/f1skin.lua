@@ -1,6 +1,6 @@
--- (2026-12-13, the user's pick C of /workspace/f1-skin-mockup.png: "Can
--- medalUI re-skin f1 forever without touching its addon folders?") F1
--- Forever's /f1 window (ForeverDBWindow) in the iron, its layout its own:
+-- ("Can medalUI re-skin f1 forever without touching its addon
+-- folders?") F1 Forever's /f1 window (ForeverDBWindow) in the iron, its
+-- layout its own:
 --   the window   the iron box (I.Box) behind it, its flat canvas cleared
 --   its head     a bronze band across the header bar, a gold hair under it
 --   its panels   the list and the entry raised plates (I.Cap), a bronze band
@@ -161,8 +161,8 @@ local function Band(owner, h, inset)
 end
 
 -- F1's close button (UIPanelCloseButton, the window's top right): its art
--- hidden for MedalUI's cross, inside the head's band (2026-12-13, the
--- user's: the game's red cross sat on the rim)
+-- hidden for MedalUI's cross, inside the head's band (the game's red
+-- cross sat on the rim)
 local function Close(ui)
     for _, c in ipairs({ ui:GetChildren() }) do
         local p = c.GetObjectType and c:GetObjectType() == "Button" and not c.caption and not c.navigationImage
@@ -177,7 +177,7 @@ local function Close(ui)
                 if t then t:SetAlpha(0) end
             end
             c:ClearAllPoints()
-            -- (2026-12-14) a seated key on the band, in from the rim (/mui's)
+            -- a seated key on the band, in from the rim (/mui's)
             c:SetPoint("RIGHT", ui, "TOPRIGHT", -11, -I.HEAD_MID)
             c:SetSize(24, 18)
             c.mdluiKey = I.Key(c, c, "BACKGROUND", 2)
@@ -218,10 +218,10 @@ function Key(b)
     b:HookScript("OnLeave", function() if text then text:SetTextColor(dim[1], dim[2], dim[3]) end end)
 end
 
--- (2026-12-14, the user's: "improve the windows head") one of F1's own
+-- ("improve the windows head") one of F1's own
 -- buttons (button(): a backdrop and a caption) as an iron key: its box
 -- cleared, the key under its words, lit gold under the pointer
-local ROW_H = 18                       -- (2026-12-14) every piece on the head: the recess's own height
+local ROW_H = 18                       -- every piece on the head: the recess's own height
 local function AsKey(b, w, h)
     if not b or b.mdluiKey then return end
     b.mdluiClear = true
@@ -284,8 +284,8 @@ local function Dress(ui)
     if not head then Note("no header bar (44 high): the head left in F1's own look") end
     if head then
         head.mdluiClear = true
-        -- (2026-12-14, the user's: "the edges don't look polished", the
-        -- /mui window's shown) /mui's own head on the window: the band's
+        -- ("the edges don't look polished", the /mui window's shown)
+        -- /mui's own head on the window: the band's
         -- ends cut as the rim's corners, the step under the medallion, the
         -- gold hair; the medallion up and out over the corner
         head.mdluiBand = I.Head(ui)
@@ -296,7 +296,7 @@ local function Dress(ui)
         medal:SetFrameLevel(head:GetFrameLevel() + 10)
         -- its name at the left, on a medallion with F1's own icon; the
         -- search after it (F1 sets the head's pieces once, so they move)
-        -- (2026-12-14) MedalUI's journal glyph in gold, not F1's teal icon
+        -- MedalUI's journal glyph in gold, not F1's teal icon
         local m = I.Medallion(medal, MEDAL, "journal")
         m.Place("CENTER", medal, "CENTER")
         head.mdluiMedal = m
@@ -364,8 +364,8 @@ local function Dress(ui)
         if panel then
             panel.mdluiCap = I.Cap(panel, panel, "BACKGROUND", 1)
             -- a band only on a head of F1's own (the list's Browse): the
-            -- entry panel has none, its pages filled from its top (2026-12-14,
-            -- the user's screenshots: the Journal's cards ran over one)
+            -- entry panel has none, its pages filled from its top (the
+            -- Journal's cards ran over one)
             local lh = HeadOf(panel, 26)
             if lh then
                 panel.mdluiBand = Band(lh, 26, 0)

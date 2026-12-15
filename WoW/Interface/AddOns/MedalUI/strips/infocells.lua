@@ -1,16 +1,16 @@
--- The drawers' information cells (2026-11-23, the user's; mockup A of the
--- "MedalUI strip drawers" canvas): what each strip's row shows while its
+-- The drawers' information cells (the "MedalUI strip drawers" canvas):
+-- what each strip's row shows while its
 -- menu keys are rolled away (strips/drawer.lua), from the medallion
 -- inward. The cells share the whole row; each is an icon with its number
 -- beside it (a profession's "/max" after, dimmed, where it fits). A
 -- secondary profession has no number: a gauge of pips along its foot
--- (2026-11-23, the user's pick C of the "Plates: gauges" board, "text for
--- primary professions, durability, and ammo"). Ammo became one too, the
+-- (the "Plates: gauges" board, "text for primary professions, durability,
+-- and ammo"). Ammo became one too, the
 -- same day ("2000 as 100%, with a configurable value in settings":
 -- stripAmmoFull).
 --
--- (2026-12-05, the user's: "make the elements modular", on their own page,
--- Interface > Corner strips) what each drawer shows is a list of elements
+-- ("make the elements modular", on their own page, Interface > Corner
+-- strips) what each drawer shows is a list of elements
 -- in order (stripCells, ELEMENTS below), each in either drawer or off: by
 -- default the left's ammo, durability and reagents, the right's secondary
 -- then primary professions. Food, water, bandages, healing potions, bag
@@ -30,7 +30,7 @@ local Tr = ns.L
 local ICON = 16
 local PAD, SPACE = 3, 2                 -- a cell's edge to its contents; icon to number
 local SUB_ALPHA = 0.55
--- a readout's look (2026-11-23, the user's pick 1 of the "Plates" board):
+-- a readout's look (the "Plates" board):
 -- no well, its contents on the channel itself; a cell that opens a window
 -- (a crafting profession) has a short gold tab under it, lit under the
 -- mouse. Not a menu key's look: a reagent's click casts, but it is still a
@@ -185,7 +185,7 @@ local function Durability()
     local icon = slot and GetInventoryItemTexture and GetInventoryItemTexture("player", slot)
     return { id = "durability", icon = icon or DURABILITY_ICON, text = pct .. "%", share = 1.2,
         color = low < 0.2 and RED or low < 0.5 and AMBER or WHITE,
-        -- (2026-12-12, the user's) every worn item that wears, lowest first,
+        -- every worn item that wears, lowest first,
         -- its percentage coloured as the cell's
         Tip = function(owner)
             local worn = {}
@@ -272,8 +272,8 @@ local function Professions(primary)
 end
 
 -- ------------------------------------------------- the bags' consumables
--- (2026-12-05, the user's: "add food, water as options"; bandages, potions,
--- bag space, gold and the hearthstone with them) each a total of what is
+-- ("add food, water as options"; bandages, potions, bag space, gold and the
+-- hearthstone with them) each a total of what is
 -- carried, a click using the best one
 
 local CONSUMABLE = 0

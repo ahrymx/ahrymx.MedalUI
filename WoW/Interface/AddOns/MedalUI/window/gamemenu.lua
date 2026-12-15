@@ -4,8 +4,8 @@
 -- ways to stand (gameMenu):
 --
 --   docked (the default): a panel down the left edge, as the windows stand
---   (mockup E2, 2026-11-11; redrawn 2026-11-14: one cog, a card a row,
---   friends and the guild as tabs, the session under a clock; 2026-11-15:
+--   (mockup E2; redrawn: one cog, a card a row,
+--   friends and the guild as tabs, the session under a clock:
 --   the two tabs a strip in a window called Social)
 --   +--------------------------------+
 --   | (portrait)  Ahrymx         [*] |   who you are: name in class colour,
@@ -100,7 +100,7 @@ local FADE_AFTER, FADE_FOR, FADE_TO = 5, 1, 0.15    -- the clock: still, fading,
 local RAIL_W = 24                           -- the rail on the panel's right edge, open or folded
 local FOLD_IDLE, FOLD_FOR, DWELL = 8, 0.35, 0.25    -- folds after, slides for; the rail opens under the mouse after
 local SPIN = 0.035                          -- the camera's turn while folded (MoveViewLeftStart)
--- the filter over the world behind the menu (2026-11-15): on or off, its
+-- the filter over the world behind the menu: on or off, its
 -- shape, its strength and its tint. A vignette (the default) leaves the
 -- world's middle clear, darker out to the edges, its strength half again at
 -- the corners; even, as before: docked, at the panel's edge fading out
@@ -426,9 +426,9 @@ end
 -- under ROW_H), "button", "primary", "key" (its glyph
 -- alone, its words in its tooltip), "wide" (a key with its glyph and few
 -- words), "card" (its glyph over a rule and its words; what it says more is in
--- its tooltip, 2026-11-11), "square"
--- (the foot's Log Out and Exit: the glyph over the words), "return" (the
--- foot's Return to Game, gold) or "medal" (size, and primary: the leading
+-- its tooltip), "square" (the foot's Log Out and Exit: the glyph over
+-- the words), "return" (the foot's Return to Game, gold) or "medal"
+-- (size, and primary: the leading
 -- one, gold)
 local function Look(b, look, kind, glyph, size, primary)
     local d = Dress(b)
@@ -584,7 +584,7 @@ end
 
 local Relayout                  -- the docked panel laid out again, as last read
 
--- Hidden sections (docked), by key (2026-11-11, mockup D2): left out
+-- Hidden sections (docked), by key: left out
 -- whole, heading and all, until ticked again in the cog's Sections
 local function Hidden(key)
     local h = ns.db.gameMenuHidden
@@ -638,7 +638,7 @@ menu.Keyed = Keyed
 
 local Setup = {}                -- the cog's window, the menu's options (below)
 
--- A section's window (mockup E2, 2026-11-11; were D2's bands): ink in a
+-- A section's window (mockup E2; were D2's bands): ink in a
 -- dark gold border, a fainter rule inside it; the section's word set in
 -- the top border between two gold diamonds (or its tabs, the people's),
 -- its note at the border's right end, each on a patch of the panel's ink.
@@ -703,7 +703,7 @@ local function Window(i)
     h.word:SetPoint("LEFT", h, "TOPLEFT", 30, 0)
     h.word:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
     h.right = Diamond(h)
-    -- the tabs (the Social window's, 2026-11-15): a strip just inside it,
+    -- the tabs (the Social window's): a strip just inside it,
     -- under its word, a half each; a word and its count in a ring, the lit
     -- one gold over a wash, a gold bar under it; a click shows its list
     h.tabs = {}
@@ -1262,7 +1262,7 @@ local function Friends(filter)
     end
     -- Online and All: the character friends, and the Battle.net friends
     -- playing WoW, a character each (most friends are Battle.net's; the
-    -- list was empty without them, 2026-11-11)
+    -- list was empty without them)
     local seen = {}
     for i = 1, C_FriendList and C_FriendList.GetNumFriends and C_FriendList.GetNumFriends() or 0 do
         local f = C_FriendList.GetFriendInfoByIndex(i)
@@ -1297,7 +1297,7 @@ end
 menu.Friends = Friends
 
 -- the guild's online members, but you; and how many it has
--- Which of the guild are listed (2026-11-11), by ns.db.gameMenuGuild:
+-- Which of the guild are listed, by ns.db.gameMenuGuild:
 -- "officers", its top ranks (the leader, rank 0, the rank under it, and
 -- any rank named an officer's); "all"; or "ranks", those picked by name in
 -- ns.db.gameMenuGuildRanks (by name: a rank's index moves when ranks are
@@ -1480,7 +1480,7 @@ local function Clock()
 end
 
 -- ------------------------------------------------------------ the fold
--- The docked panel folds in (2026-11-15): a rail down its right edge, a
+-- The docked panel folds in: a rail down its right edge, a
 -- chevron between two diamonds, slides with it. A click on it, or
 -- FOLD_IDLE seconds with the mouse off it and the panel (nothing beside,
 -- no options open), slides the panel out to the left, the world undimmed,
@@ -1617,7 +1617,7 @@ local function Folding()
 end
 
 -- ------------------------------------------------------------- the sound
--- The game's volumes at the screen's bottom centre (docked, 2026-11-15),
+-- The game's volumes at the screen's bottom centre (docked),
 -- the clock's counterpart: Master, and a chevron opening a tray above it
 -- with Music, Effects, Ambience and Dialogue, and the game's Audio
 -- settings (opened beside the menu, as the Options card opens). A row: its
@@ -1840,7 +1840,7 @@ local function Social()
     local layer = CreateFrame("Frame", nil, docked)
     layer:SetAllPoints()
     layer:SetFrameLevel(docked:GetFrameLevel() + 3)
-    -- the message of the day (2026-11-11): a part of the guild's window,
+    -- the message of the day: a part of the guild's window,
     -- not a box in it: its heading between two rules fading out from it,
     -- the message under it centred, a rule under that over the people
     local box = CreateFrame("Frame", nil, layer)
@@ -1900,13 +1900,13 @@ local last                      -- the docked panel's last reading: sections, le
 -- and when it changes), kept though it be a secret (shown, never tested);
 -- else the guild's community's broadcast, read on the game's events.
 -- GetGuildRosterMOTD from here is a blocked action in game
--- (ADDON_ACTION_BLOCKED, 2026-11-11)
+-- (ADDON_ACTION_BLOCKED)
 local guildMotd, clubMotd
 local lastRanks = {}            -- the guild's ranks, as the panel last read them (for its options)
 
 -- ------------------------------------------------------------ the options
--- The menu's options (2026-11-14, were a popover under each window's
--- gear): a window at the screen's centre in the game's Options' shape, over
+-- The menu's options (were a popover under each window's gear): a window at
+-- the screen's centre in the game's Options' shape, over
 -- the world dimmed further. Its head (the title, a close), its pages down
 -- the left, their choices to the right, a foot (Done). Each choice is saved
 -- as it is clicked and the panel behind laid out again, the window left
@@ -2661,7 +2661,7 @@ menu.Arrange = Arrange
 local cleared
 -- The frames that ignore their parent's alpha would stay over the hidden
 -- interface. Walking every frame as the menu opened ran past the game's
--- time for a script with many addons loaded (the user's, 2026-11-25), so
+-- time for a script with many addons loaded, so
 -- they are found beforehand: a sweep of every frame, a few at a time
 -- (at login, and again after the menu closes), and a hook on the method
 -- itself for those set so later. As it opens only the known ones are put
@@ -2687,8 +2687,8 @@ function under.Loose(f)
     return not ns.IsSecret(ignores) and ignores == true
 end
 
--- (2026-12-02, the user's: the console and the side panel over the menu,
--- opened in a fight) a protected frame (the strips: the bars' buttons, the
+-- (the console and the side panel over the menu, opened in a fight) a
+-- protected frame (the strips: the bars' buttons, the
 -- quest items') cannot stop ignoring its parent's alpha in combat: the game
 -- blocks it, and a blocked call raises no error. Its own alpha held at 0
 -- instead (allowed in combat), against its own fades; given back at Restore
@@ -2809,7 +2809,7 @@ local function Clear()
 end
 local function Restore()
     if not cleared then return end
-    -- (2026-12-09) closed in a fight: a protected frame's own alpha cannot be
+    -- closed in a fight: a protected frame's own alpha cannot be
     -- given back then (blocked, no error), so it is given back as the fight
     -- ends; open again by then, it is that opening's to give back
     under.taking = true
@@ -2840,8 +2840,8 @@ local function Restore()
 end
 menu.Clear, menu.Restore = Clear, Restore
 
--- (2026-12-09, the user's: now and then the side panel stayed over the
--- open menu; not reproduced) a look half a second after it opens, and after
+-- (now and then the side panel stayed over the open menu; not reproduced) a
+-- look half a second after it opens, and after
 -- a fight starts or ends while it is open: a frame still drawn over the
 -- hidden interface is named in the chat, once a session, with what this
 -- menu did with it, so the next time says which and why.

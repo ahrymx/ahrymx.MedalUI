@@ -1,5 +1,5 @@
 -- Startup. Loads last of the tooltips; setup moves here as its modules are refactored.
--- (2026-11-25) Built into MedalUI, no longer the mdlui_Tooltips companion: it
+-- Built into MedalUI, no longer the mdlui_Tooltips companion: it
 -- starts once MedalUI's saved settings are in (settings.lua's ADDON_LOADED,
 -- registered before this one), unless the switch (Tooltips > Reskin tooltips)
 -- is off, or the old companion is still enabled, which would hook every

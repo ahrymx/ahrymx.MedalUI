@@ -22,7 +22,7 @@ function ns.BuildCast(tray)
     ns.barCast = bar
     bar.ink = ink               -- (Unbound's vial: bars/free.lua)
 
-    -- (2026-12-07) the words and the edge on a layer of their own, above
+    -- the words and the edge on a layer of their own, above
     -- the class resource's tint while it shows over the cast (bars/power.lua)
     local words = CreateFrame("Frame", nil, bar)
     words:SetAllPoints()

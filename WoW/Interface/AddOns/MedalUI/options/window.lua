@@ -9,7 +9,7 @@
 -- it opens on, has a card for each part with a master, a tab for each
 -- category with one. The head across its top, or the window itself, drags
 -- it; where it is left is kept. The grip in its bottom right corner
--- (2026-12-08, the user's) makes it taller or shorter, its top kept still,
+-- makes it taller or shorter, its top kept still,
 -- so more of a page shows; its scale is Overview > General's
 -- (optionsScale); both kept too. The
 -- footer names the profile being edited and, once an option that waits for
@@ -24,12 +24,12 @@ local UI = ns.OptionsUI
 local C = UI.colors
 
 local W, H = 900, 600
--- (2026-12-08, the user's pick B of /workspace/settings-iron-sheet.png:
--- "start making the /mui menu follow the new metallic style") in the iron
--- of the bags and the iron windows (inventory/iron.lua): the window a
--- plate, its head the band with the medallion over the corner, the cross a
--- seated key; the sidebar's words cut in the plate, the page shown a raised
--- key; each section's rows sunk in ink of their own under its heading on
+-- ("start making the /mui menu follow the new metallic style") in the
+-- iron of the bags and the iron windows (inventory/iron.lua): the window
+-- a plate, its head the band with the medallion over the corner, the cross
+-- a seated key; the sidebar's words cut in the plate, the page shown a
+-- raised key; each section's rows sunk in ink of their own under its
+-- heading on
 -- the iron; the foot a slim plate, its buttons seated keys, the pit grip
 local SIDE_W, BAR_H, FOOT, EDGE = 200, 40, 34, 10 -- the sidebar; the head and footer; in from the plate's edge
 local HEAD_TOP, RIGHT = EDGE + BAR_H, 16         -- a page's header: its top, and its right margin
@@ -38,9 +38,8 @@ local ROW_GAP = 4                       -- between a card's rows
 -- a page's header: one plate flush under the window's head, its tabs' tier
 -- then, when the page has one, its index's (Header, Chips)
 local TAB_H, INDEX_H = 32, 32
--- (2026-12-09, the user's pick 1a of /workspace/tiered-head-mockup.png) the
--- index a timeline: a name a section over a line, a node under each, the
--- gap between names; the line's foot up from the plate's
+-- the index a timeline: a name a section over a line, a node under each,
+-- the gap between names; the line's foot up from the plate's
 local CHIP_GAP, LINE_UP = 22, 8
 local CART_FILL = { 0.18, 0.145, 0.078, 0.92 }  -- the held tab's cartouche
 local HEAD_H = TAB_H
@@ -53,7 +52,6 @@ local CARD_H, CARD_GAP = 44, 8
 local X = EDGE + SIDE_W + 18            -- the body's left
 local HEAD_X = EDGE + SIDE_W            -- the header's rails' left, against the sidebar
 local PAD = X - HEAD_X                  -- the rails' words in line with the body
--- (2026-12-08, the user's pick B of /workspace/settings-heads-sheet.png)
 -- the header's plaque: a lane cut in the plate over it, in line with the
 -- sections' heading lanes (the page's width, 2 in from each side)
 local LANE_L, LANE_R = PAD + 3, RIGHT + 13 - EDGE
@@ -86,8 +84,8 @@ local function Cut(owner, layer, sub)
     return f
 end
 
--- (2026-12-13, the user's: "Remove this glow effect ... just border
--- highlight") the held mark: a 1 px gold border round the key (region, or
+-- ("Remove this glow effect... just border highlight") the held mark: a 1
+-- px gold border round the key (region, or
 -- owner), hidden; once a soft gold light under its words
 local function Glow(owner, region)
     return ns.reskin.Border(owner, region or owner)
@@ -116,9 +114,8 @@ end
 
 -- a section's rows sunk in ink of their own, under its heading (pick B):
 -- the well a frame at the section's own level (its rows over it), shown
--- while it is open. (2026-12-09, the user's pick B of /workspace/wells-
--- mockup.png) under the heading's raised cap, set in from its ends, the
--- cap's shadow falling into it.
+-- while it is open. (mockup.png) under the heading's raised cap, set in
+-- from its ends, the cap's shadow falling into it.
 local function Sunk(s)
     local w = CreateFrame("Frame", nil, s)
     w:SetPoint("TOPLEFT", 6, -BAND_H)
@@ -310,7 +307,7 @@ end
 local ShowSheet, SetVariant
 local Layout, Found, Thumb, Choose, Whens   -- (folding, the chips: defined further down)
 
--- The index (2026-12-09, the user's pick 1a): the header plate's lower
+-- The index: the header plate's lower
 -- tier, each section by name (its title up to a ":") over a timeline, when
 -- there are three or more; a click opens its section there and scrolls to
 -- it. The section in view is lit (ns.LightChips). Names past the tier's
@@ -325,7 +322,7 @@ local function Chips(f)
             table.insert(shown, sec)
         end
     end
-    -- (2026-12-13, the user's rule) a page laid out as cards of its own
+    -- (rule) a page laid out as cards of its own
     -- (f.cardLayout: General, Modules, the Dashboard, Tutorials) has no index
     local on = #shown >= 3 and not f.cardLayout
     local y = -(TAB_H + 11)             -- the names' middle, over the timeline
@@ -366,7 +363,7 @@ local function Chips(f)
             b.text = I.Engrave(UI.Plain(b, 13, C.dim))
             b.text:SetPoint("CENTER", 0, 0)
             -- its node on the timeline (b.dot): a dot past, a ring ahead;
-            -- the one in view a jewel (2026-12-13: no glow under it)
+            -- the one in view a jewel (no glow under it)
             local function Round(size, sub)
                 local t = head:CreateTexture(nil, "ARTWORK", nil, sub)
                 t:SetTexture(ns.media .. "strips\\round")
@@ -417,7 +414,7 @@ local function Chips(f)
         r:SetHeight(INDEX_H - 4)
         r.text = I.Engrave(UI.Plain(r, 12, C.gold))
         r.text:SetPoint("CENTER", 0, 0)
-        -- (2026-12-09, the user's) its list on the iron menu, under it
+        -- its list on the iron menu, under it
         r:SetScript("OnClick", function(self)
             local items = {}
             for i = self.fit + 1, #self.secs do
@@ -518,7 +515,7 @@ function ns.LightChips()
     head.lineOff:SetShown(live and to > litX or false)
 end
 
--- (2026-12-13, the user's: the Quests page's Zone tab sheet "if enabled")
+-- (the Quests page's Zone tab sheet "if enabled")
 -- a section is there while its group's when says so (none: always)
 local function Present(sec)
     return not sec.when or sec.when() and true or false
@@ -551,8 +548,8 @@ local function Strip(f)
     Chips(f)
 end
 
--- A page's header, over its body (2026-11-26: no title and no crumb, the
--- sidebar says where it is): a plate flush under the window's head, its
+-- A page's header, over its body (no title and no crumb, the sidebar
+-- says where it is): a plate flush under the window's head, its
 -- upper tier its sheets' tabs at the
 -- left (a page of no sheets: one tab, its name); at its right its master's
 -- switch, the variant's switch or an aside (Simulate), and a (?) holding the
@@ -576,7 +573,6 @@ local function Header(f, content, path, page, tab)
     head.plaque = CreateFrame("Frame", nil, head)
     head.plaque:SetPoint("TOPLEFT", LANE_L, 0)
     head.plaque:SetPoint("BOTTOMRIGHT", -LANE_R, 0)
-    -- (2026-12-09, the user's pick 1a of /workspace/tiered-head-mockup.png)
     -- one plate standing off the page: the tabs on its upper tier, a step
     -- down (its dark foot, its shadow falling onto the lower) to the
     -- index's timeline; the plate's own shadow on the page under it
@@ -764,10 +760,10 @@ local function Own(row, spec)
 end
 
 -- ------------------------------------------------------------ folding
--- (2026-11-25, the user's pick C of the "Settings" mockups) a section
+-- (the "Settings" mockups) a section
 -- folds to its heading: a click on the heading (its caret at the left)
--- folds or opens it. (2026-12-08, the user: "have sections collapsed by
--- default, remember which are open") each starts folded; the window keeps
+-- folds or opens it. ("have sections collapsed by default, remember which
+-- are open") each starts folded; the window keeps
 -- which are open (optionsOpen, by page and title), across reloads. A link,
 -- a chip or a search opens one for that look only (peek), never saving it.
 local function Shut(s) return s.folded and not s.peek end
@@ -787,8 +783,8 @@ local function FoldSection(s, on)
     local saved = type(ns.db.optionsOpen) == "table" and ns.db.optionsOpen or {}
     saved[s.foldKey] = not on and true or nil
     ns.db.optionsOpen = next(saved) and saved or false
-    -- (2026-12-09, the user's: "the index node doesn't always track to the
-    -- corresponding section") the one opened is the index's while it is in
+    -- ("the index node doesn't always track to the corresponding section")
+    -- the one opened is the index's while it is in
     -- view (ns.LightChips); shut, the scroll's again
     local f = s:GetParent()
     if f then
@@ -816,8 +812,8 @@ local function Folds(s, key, room)
     b:SetPoint("TOPLEFT", 0, 0)
     b:SetPoint("TOPRIGHT", -(room or 0), 0)
     b:SetHeight(BAND_H)
-    -- (2026-12-09, the user's: "remove the mouseover fade on the title
-    -- plates, instead softly highlight the text") under the pointer the
+    -- ("remove the mouseover fade on the title plates, instead softly
+    -- highlight the text") under the pointer the
     -- title warms toward white and the caret lights; the plate stays as it is
     b:SetScript("OnClick", function() FoldSection(s, not Shut(s)) end)
     b:SetScript("OnEnter", function()
@@ -860,9 +856,8 @@ end
 -- pointer. A group of one choice or button and nothing else is one line,
 -- its control in its heading, with nothing to fold. sheet: its sheet's
 -- name, for search's crumb.
--- (2026-12-08, the user's pick B of /workspace/section-tabs-sheet.png: "some
--- option wells, such as long resource bar, are too full of options. Maybe
--- it could be improved with indexed tabs under the sections title?") a
+-- ("some option wells, such as long resource bar, are too full of options.
+-- Maybe it could be improved with indexed tabs under the sections title?") a
 -- section's items may be split by { kind = "tab", title, tip } marks: the
 -- items before the first always shown, then a row of seated keys, one a
 -- tab, and only the held tab's rows (its tip over them). The held one is
@@ -878,8 +873,8 @@ local function HoldTab(s, i, keep)
     end
     for n, b in ipairs(s.tabbar.keys) do b.Lit(n == i) end
 end
--- (2026-12-13, the user's: "improve the tab row. It looks a little
--- janky") the row runs the card's width, its keys sharing it evenly in one
+-- ("improve the tab row. It looks a little janky") the row runs the card's
+-- width, its keys sharing it evenly in one
 -- recess, a rule under it; the held key seated iron with a line of the
 -- theme's colour along its foot, no box round it
 local TAB_LINE = 2
@@ -963,8 +958,8 @@ local function Section(f, group, width, path, sheet)
     s.accent:SetPoint("TOPLEFT", 9, -(BAND_H + 3))
     s.accent:SetPoint("BOTTOMLEFT", 9, 5)
     s.accent:Hide()
-    -- (2026-12-08, the user: "I want every header to have its options
-    -- underneath in a well") no section is one line, its control in its
+    -- ("I want every header to have its options underneath in a well")
+    -- no section is one line, its control in its
     -- heading: a single choice or button is a row in the well too
     s.title = I.Engrave(UI.Serif(s, 13, GOLD_L))
     s.title:SetWordWrap(false)
@@ -1136,7 +1131,7 @@ local function Section(f, group, width, path, sheet)
                 self.tabbar:SetPoint("TOPLEFT", inset - 2, ry - 2)
                 self.tabbar:Show()
                 ry = ry - self.tabbar:GetHeight() - ROW_GAP - 4
-                -- (2026-12-13, the user's) the lit edge runs beside the
+                -- the lit edge runs beside the
                 -- rows, not the tab row: from under its rule
                 self.accent:ClearAllPoints()
                 self.accent:SetPoint("TOPLEFT", 9, ry + ROW_GAP / 2 - 1)
@@ -1384,7 +1379,7 @@ local function Modules(content, path, page, width)
         end
         return out
     end
-    -- (2026-11-25, the user's pick C) every category with a part, one under
+    -- every category with a part, one under
     -- another, each folding to its heading: its scope or note at the right
     local lists = {}
     for i, cat in ipairs(categories) do lists[i] = Parts(cat) end
@@ -1446,7 +1441,7 @@ local function Modules(content, path, page, width)
     return f
 end
 
--- (2026-12-02) Overview > Tutorials: its view (options/tutorials.lua) in
+-- Overview > Tutorials: its view (options/tutorials.lua) in
 -- one section, laid out again as it goes from the guides' cards to a
 -- guide and back, at its top.
 local function Tutorials(content, path, page, width)
@@ -1473,7 +1468,6 @@ local function Tutorials(content, path, page, width)
     return f
 end
 
--- (2026-12-09, the user's pick A of /workspace/dashboard-mockup-a.png)
 -- Overview > Dashboard: its view (options/dashboard.lua) in one section,
 -- laid out again as its trays change.
 local function Dashboard(content, path, page, width)
@@ -1500,7 +1494,6 @@ local function Dashboard(content, path, page, width)
     return f
 end
 
--- (2026-12-13, the user's pick B of /workspace/general-mockup.png)
 -- Overview > General as cards (options/general.lua): its three sections
 -- made there, each control filed here (refreshed with the others, found by
 -- search, and by its key)
@@ -1508,7 +1501,7 @@ local function General(content, path, page, width)
     local f = CreateFrame("Frame", nil, scroll)
     f:SetWidth(width)
     f.path, f.controls, f.sections, f.cardLayout = path, {}, {}, true
-    -- (2026-12-14, the user's) its groups on a sheet of their own (Blizzard
+    -- its groups on a sheet of their own (Blizzard
     -- tweaks): a tab beside the cards', the cards' the first, those drawn
     -- as ordinary sections
     local extra = {}
@@ -1712,8 +1705,8 @@ local function Head(cat)
     h.pill:SetHeight(15)
     h.sign = I.Engrave(UI.Plain(h.pill, 11, C.faint))
     h.sign:SetPoint("RIGHT", 0, 0)
-    -- (2026-12-13, the user's: larger text clipped "Shared by every
-    -- profile" under the count) with a note under the name, the count
+    -- (larger text clipped "Shared by every profile" under the count)
+    -- with a note under the name, the count
     -- stands on the name's line and the note has the row's width; each
     -- line ends in "..." rather than running under the other
     if h.sub then
@@ -1787,7 +1780,7 @@ local function Item(path)
     r.text:SetPoint("LEFT", r.sub and SUB_X + KEY_IN or 34, 0)
     r.text:SetText(ItemName(path))
     if r.sub then
-        -- (2026-12-09, the user's: "fit into the new metallic redesign")
+        -- ("fit into the new metallic redesign")
         -- the elbow a groove cut in the ink, as the grip's pits are: down
         -- from under its parent's name, across to its own key, a pit where
         -- it ends; its lip gold while the page is the one shown. Its key and
@@ -1836,7 +1829,7 @@ local function Item(path)
         r.dot:SetTexture(ROUND)
         r.dot:SetSize(7, 7)
         r.dot:SetPoint("RIGHT", -8, 0)
-        -- (2026-12-12, the user's) the dot says what it means: the part on
+        -- the dot says what it means: the part on
         -- or off (the page's top switch), or its companion addon enabled
         r.dotHit = CreateFrame("Frame", nil, r)
         r.dotHit:SetSize(16, 16)
@@ -1868,7 +1861,7 @@ local function Item(path)
         self.lift:Hide()
         if not self.lit:IsShown() then self.text:SetTextColor(C.dim[1], C.dim[2], C.dim[3]) end
     end)
-    -- (2026-12-09) a right-click: the page put in a dashboard tray (options/dashboard.lua)
+    -- a right-click: the page put in a dashboard tray (options/dashboard.lua)
     r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     r:SetScript("OnClick", function(self, button)
         if button == "RightButton" and ns.Dashboard then return ns.Dashboard.PageMenu(self, self.path) end
@@ -1970,8 +1963,8 @@ end
 -- section with a match (its own, lent: its options work there) under a
 -- line saying where it is, in two columns. keep: the same finds laid again
 -- (an option changed, a section folded), the lent sections left lent.
--- (2026-12-04, the user's: a slider dragged among the finds stuck, then
--- would not move) sent home and lent again, each was hidden and shown,
+-- (a slider dragged among the finds stuck, then would not move) sent
+-- home and lent again, each was hidden and shown,
 -- and the game dropped the press of the slider held.
 function Found(keep)
     if keep then
@@ -2365,8 +2358,8 @@ local function Sidebar()
     side:SetPoint("TOPLEFT", EDGE, -(EDGE + BAR_H))
     side:SetPoint("BOTTOMLEFT", EDGE, EDGE + FOOT)
     side:SetWidth(SIDE_W)
-    -- (2026-12-08, the user: "put the nav bar in a well like option A
-    -- has it") sunk in ink of its own, the search box with it
+    -- ("put the nav bar in a well like option A has it") sunk in ink
+    -- of its own, the search box with it
     side.sunk = I.Sunk(side, side)
     window.side = side
     search = SearchBox()
@@ -2717,7 +2710,7 @@ function ns.OptionsShown()
     return window and window:IsShown() and current or nil
 end
 
--- (2026-12-12, the user's) the quick windows' way in (options/quick.lua): a
+-- the quick windows' way in (options/quick.lua): a
 -- page's spec by its key, or a button's by its label (one with no key), the
 -- very table the page draws, never a copy
 function ns.OptionSpec(key, label)

@@ -26,7 +26,7 @@ ns.levels = { bars = base + 2, art = base + 10, text = base + 12 }
 -- their own size: they undo the player's scale, and are set first, so the
 -- chat's SetScale hook (strips/chat.lua) measures them already undone.
 -- The console holds secure buttons, so it only moves out of combat.
--- (2026-12-12, the user's) the overhead standing at the screen's foot
+-- the overhead standing at the screen's foot
 -- (overheadEdge): the room it takes there and 20 over it (the user's, was 50), in design units,
 -- that the bottom consoles stand clear of. Its tallest (every tier), so a
 -- pet or a focus turning up never moves them; 0 while it hangs from the top
@@ -38,7 +38,7 @@ function ns.OverheadRoom()
     local k = tonumber(ns.db.overheadScale) or 1
     if k <= 0 then k = 1 end
     local y = math.max(0, tonumber(ns.db.overheadY) or 0)
-    -- (2026-12-12) one unit tier and one bar tier
+    -- one unit tier and one bar tier
     return (A.deck.unit + A.deck.tray) * k + y + OVERHEAD_CLEAR
 end
 
@@ -181,7 +181,7 @@ function ns.UpdateConsoleAura()
     end
 end
 
--- (2026-12-11, the user's pick C of art/console/gen_threat_mockups.py) the
+-- (art/console/gen_threat_mockups.py) the
 -- player's threat on its own frame, not only the console's glow, with the
 -- name in red. Made on first need: the player's frame is spawned after this
 -- file loads. Then (the user's: "same cap for player") the group cells' cap
@@ -271,7 +271,7 @@ threat:SetScript("OnEvent", UpdateTint)
 -- The console's art. The Reticule's plate has its exploration (minimap
 -- bay) and combat/target (2x5 Bar 7 bay) textures; the bay is the grid's
 -- while the minimap is in the corner (console/minimap.lua), now always
--- (2026-12-01). The medallion has its one art.
+-- . The medallion has its one art.
 UpdateGroup = function()
     if ns.art.exploreFile then
         -- the bay shows what is in it: the grid, the minimap in the corner
@@ -313,7 +313,7 @@ function ns.RelayBackings()
     for _, entry in ipairs(backings.byName) do
         if ns.windows[entry.name] then
             ns.PlaceOn(entry.tex, console, entry.name, entry.side)
-            -- (2026-11-30) Unbound's target's, only while there is a target
+            -- Unbound's target's, only while there is a target
             -- (console/unbound_units.lua)
             entry.tex:SetShown(not (ns.BackingHidden and ns.BackingHidden(entry.name, entry.side)))
         else

@@ -13,14 +13,13 @@
 -- number where the client gives one and otherwise taken from Blizzard's
 -- usual maximum below.
 --
--- (2026-12-07, the user's: "track extra class resources such as Maelstrom
--- Weapon") a buff's stacks count as one too: an Enhancement shaman's
+-- ("track extra class resources such as Maelstrom Weapon") a buff's
+-- stacks count as one too: an Enhancement shaman's
 -- Maelstrom Weapon, its applications handed to the segments as a power's
 -- value is (a secret too). Shown while the character has it (the talent or
 -- rune known, or the buff seen this session); its maximum the usual one,
 -- raised to MAX_SEGMENTS once more stacks than that are read.
 --
--- (2026-12-07, the user's pick D1 of /workspace/castbar-resource-D.png)
 -- barCastOver "both": while you cast, the segments stay over the cast, the
 -- power's colour first. Where the cast's fill has reached, the segments
 -- are tinted toward its colour (a lit one TINT_LIT of the way, an unlit
@@ -31,8 +30,8 @@
 -- the fill's), so a cast whose time is secret moves it too. Only with the
 -- class resource shown, under the cast (not parted from it in Edit Mode).
 --
--- (2026-12-07, the user's: "could the swing timer and class resource both be
--- turned on simultaneously?") barSwingUnder (Forever): the swing timer runs
+-- ("could the swing timer and class resource both be turned on
+-- simultaneously?") barSwingUnder (Forever): the swing timer runs
 -- under the segments, unseen (bars/lowrow.lua), and tints them the same way
 -- up to its fill's edge, in its own colour; while a cast shows over them
 -- the cast's tint takes the row (the swing's fading as the cast's comes).
@@ -40,8 +39,7 @@ local _, ns = ...
 
 local P = Enum and Enum.PowerType or {}
 -- power type, its usual maximum, its colour, and the spec or form it needs.
--- (2026-12-07, the user's: "washed out in class resource mode"; their pick C
--- of /workspace/resource-palette-sheet.png, "follows class") the colours the
+-- ("washed out in class resource mode"; "follows class") the colours the
 -- game gives each power on its own bars, full, not the pale ones before
 local POWERS = {
     ROGUE = { P.ComboPoints or 4, 5, { 1.00, 0.96, 0.41 } },
@@ -55,9 +53,9 @@ local POWERS = {
 }
 -- an empty point: its colour this dark, in its hue (was 0.22, grey)
 local EMPTY = 0.18
--- (2026-12-07, the user's: "Implement the main stackable buffs, and ... a
--- list in long resource bar options the player can choose from. Also add
--- the general option as a field in the list") the buffs whose stacks the
+-- ("Implement the main stackable buffs, and... a list in long resource
+-- bar options the player can choose from. Also add the general option as
+-- a field in the list") the buffs whose stacks the
 -- row can count, each picked on Cast Bars > Long Resource Bar > Class
 -- Resource (barStackBuffs; ns.StackBuffOn): its class, its spells (the
 -- buff, by client), the spells that give it (talents, runes), its English
@@ -71,8 +69,8 @@ local EMPTY = 0.18
 --                some clients: harmful looked at too)
 --   serendipity  each stack 20% off Greater Heal's and Prayer of Healing's
 --                cast time
---   waterShield  (2026-12-07, the user's: "add water shield ... as a
---                alternative to maelstrom") a Restoration shaman's orbs; no
+--   waterShield ("add water shield... as a alternative to maelstrom") a
+--                Restoration shaman's orbs; no
 --                signal (nothing it changes is seen), so in combat only
 --                where the game shows your buffs
 -- And the player's own (custom: barStackCustom, a name or a spell id;
@@ -94,8 +92,8 @@ local STACKS = {
         buffs = { 52127, 24398, 33736, 52129, 52131, 52134, 52136, 52138, 57960 },
         known = { 52127, 24398, 33736, 52129, 52131, 52134, 52136, 52138, 57960 },
         english = { "Water Shield" }, max = 3, color = { 0.30, 0.80, 0.95 }, spec = 3,
-        -- (2026-12-10, the user's: "showing as 3 segments again ... should
-        -- grow to four with sustaining totem") gear that adds to its most,
+        -- ("showing as 3 segments again... should grow to four with
+        -- sustaining totem") gear that adds to its most,
         -- read off what is worn: the Totem of Sustaining, one more
         gear = { [23200] = 1 } },
 }
@@ -135,8 +133,8 @@ local function Count(p)
 end
 
 -- the buff's stacks (0 without it; may be secret), and whether it is on.
--- (2026-12-07, in game: Forever's Maelstrom Weapon is none of the ids
--- known here, its five stacks not read) by its id where one is known,
+-- (Forever's Maelstrom Weapon is none of the ids known here, its five
+-- stacks not read) by its id where one is known,
 -- else found among your buffs by its name (the names of the buff's and
 -- the talent's or rune's spells, as this client has them, and its English
 -- one); its id then kept for the next look
@@ -160,11 +158,11 @@ end
 local function Plain(v) return v ~= nil and not ns.IsSecret(v) end
 
 -- ------------------------------------------- which buffs count, and when
--- (2026-12-07, the user's pick B of /workspace/stackbuffs-ledger-B.png:
--- "primary/secondary checkboxes for spells (only per spec per character)")
--- a buff is counted on a talent group (Primary, Secondary) or, on a client
--- whose class has specs to choose (GetNumSpecializations two or more), on
--- a spec: the character's own (MedalUICharDB.stackBuffs[id][slot]). One
+-- ("primary/secondary checkboxes for spells (only per spec per
+-- character)") a buff is counted on a talent group (Primary, Secondary)
+-- or, on a client whose class has specs to choose (GetNumSpecializations
+-- two or more), on a spec: the character's own
+-- (MedalUICharDB.stackBuffs[id][slot]). One
 -- not set there follows the profile's older picks (barStackBuffs; unset,
 -- the built-in ones on, the player's own not).
 local function Number(fn, ...)
@@ -274,7 +272,7 @@ local function Stacks(a)
 end
 
 -- ------------------------------------------------- the stacks in combat
--- (2026-12-07, in game: "it seems to be protected by combat") Forever keeps
+-- ("it seems to be protected by combat") Forever keeps
 -- your buffs from addons in combat. Out of it the buff is read as it is,
 -- and what its signal's spell costs and takes to cast with none on is
 -- worked out from what they are now (base), and, once a base is known,
@@ -381,8 +379,8 @@ local function FromSignal(a)
     return best
 end
 -- ------------------------------------------- the stacks from the CDM
--- (2026-12-07, the user's: "Wouldn't it be possible to use the CDM as the
--- API for the long resource bar?") Water Shield moves nothing an addon can
+-- ("Wouldn't it be possible to use the CDM as the API for the long
+-- resource bar?") Water Shield moves nothing an addon can
 -- see in combat, but the game's Cooldown Manager reads your buffs there
 -- itself. A buff tracked in its Tracked Buffs (or Tracked Bars) is found
 -- among its items by its spells (out of combat, the item kept), and in
@@ -438,7 +436,7 @@ local function CdmItem(a)
 end
 ns.StackCdmItem = CdmItem       -- (the harness's)
 
--- (2026-12-07, the user's: "build the assisted version") whether the
+-- ("build the assisted version") whether the
 -- Cooldown Manager reads a buff for the row in combat: "tracked" (one of
 -- its Tracked Buffs or Bars shows it), "untracked" (it could: its spell
 -- among those the game offers it), "unavailable" (it cannot), or nil where
@@ -513,8 +511,8 @@ function ns.OpenCooldownManager()
     return f
 end
 local function CountOf(text) return tonumber("0" .. text) end
--- (2026-12-07, in game: one segment lit for Water Shield's two, the text's
--- secret not made a number) the item's own aura data (Blizzard_
+-- (one segment lit for Water Shield's two, the text's secret not made a
+-- number) the item's own aura data (Blizzard_
 -- CooldownViewer's GetAuraDataCached: the AuraData it read itself), its
 -- applications a number, secret in combat, handed to the segments as it is
 local function CdmData(item)
@@ -557,8 +555,8 @@ end
 -- segment is lit regardless (a secret number from the CDM)
 -- (and how it was read: "aura", "cdm" or "signal", for its sounds; and,
 -- the CDM's a secret, a plain count for them: the signal's estimate)
--- (2026-12-07, the user's: "the sound effects have stopped working
--- entirely") a secret count cannot be compared, so no gain nor full was
+-- ("the sound effects have stopped working entirely") a secret count
+-- cannot be compared, so no gain nor full was
 -- heard while the CDM's was shown: the signal still read beside it
 local function Read(a)
     if not Restricted() then
@@ -599,8 +597,8 @@ local function AuraActive(a)
     return false
 end
 
--- (2026-12-09, the user's: "remove the text field, instead make it fully
--- interactive via the /cdm menu (drag and drop), for custom buffs") the
+-- ("remove the text field, instead make it fully interactive via the
+-- /cdm menu (drag and drop), for custom buffs") the
 -- player's own buffs: barStackCustom a list, each { id, name, max } (its
 -- name or spell id, its segments), added by dropping a buff on the
 -- Cooldown Manager's Resource bar tray (cooldowns/stacktray.lua) or a
@@ -630,8 +628,8 @@ function ns.StackOwns()
     return out
 end
 function ns.SetStackOwns(list) ns.SetOption("barStackCustom", list) end
--- (2026-12-11, the user's: "the resource sound effect should have a mute
--- tickbox beside its enable tickbox") a buff's sounds muted, by its id
+-- ("the resource sound effect should have a mute tickbox beside its
+-- enable tickbox") a buff's sounds muted, by its id
 -- (barStackMuted: { [id] = true }), the others' still heard
 function ns.StackMuted(id)
     local t = ns.db and ns.db.barStackMuted
@@ -712,8 +710,8 @@ local function Owns()
     return out
 end
 
--- (2026-12-07, the user's: "open cdm, drag a buff into the ... field, and
--- it automatically registers") an own buff taken from a spell: by its
+-- ("open cdm, drag a buff into the... field, and it automatically
+-- registers") an own buff taken from a spell: by its
 -- name (the Cooldown Manager's item often names its talent's id, not the
 -- aura's; the name matches both). thing: a spell id, or the Cooldown
 -- Manager's item. Its id, or false when it has no name to take (or the
@@ -792,8 +790,8 @@ function ns.StackEntry(id)
     for _, e in ipairs(STACKS) do if e.id == id then return e end end
 end
 
--- (2026-12-07, in game: Water Shield's icon a question mark, none of its
--- ids this client's) a buff's icon: from the spell it was found by (its
+-- (Water Shield's icon a question mark, none of its ids this client's) a
+-- buff's icon: from the spell it was found by (its
 -- buff seen, the Cooldown Manager's item for it), else its ids, else its
 -- names (a spell the character knows answers by its name too)
 local function Texture(spell)
@@ -927,9 +925,8 @@ function ns.BuildPower(tray)
     strip.under = under
 
     local c = p and p[3] or mine[1] and mine[1].color or VIGOR_COLOR
-    -- (2026-12-11, the user's pick A of /workspace/lowrow-mockup.png) each
-    -- point lacquered as the row's fills are (core.lua's ns.Lacquer): lit at
-    -- its top, deep at its foot, a 1 px light along its top
+    -- each point lacquered as the row's fills are (core.lua's ns.Lacquer):
+    -- lit at its top, deep at its foot, a 1 px light along its top
     local function Segment(parent)
         local bar = CreateFrame("StatusBar", nil, parent)
         bar:SetStatusBarTexture(ns.media .. "bar-lacquer")
@@ -954,17 +951,16 @@ function ns.BuildPower(tray)
         swung[i]:SetMinMaxValues(i - 1, i)
     end
 
-    -- (2026-12-10, the user's pick B of /workspace/resource-empty-mockup.gif:
-    -- "have the long resource bar have a animation for when the resource is
+    -- ("have the long resource bar have a animation for when the resource is
     -- at 0") while the count is 0, a soft light in the row's colour sweeps
     -- along it, once every SWEEP_TIME: the client's own looping Translation
     -- in a clipped frame over the segments, so nothing runs each frame and
     -- it plays in combat too. Started afresh as the last point goes, so its
     -- first pass meets the empty sound's (resource-empty-sweep). A secret
     -- count leaves it as the last plain one said (barEmptySweep).
-    -- (2026-12-10, the user's: "should only play when the resource is
-    -- completely empty. Currently it animates even with 50% segments
-    -- filled") its room is what an unseen gauge of 0 to 1 leaves: handed the
+    -- ("should only play when the resource is completely empty. Currently it
+    -- animates even with 50% segments filled") its room is what an unseen
+    -- gauge of 0 to 1 leaves: handed the
     -- count as the segments are, a secret one too, the client fills it
     -- whole from the first point, and the sweep's box (from the gauge's
     -- fill to the row's end) closes. So a secret count is shown right
@@ -995,24 +991,24 @@ function ns.BuildPower(tray)
     end
     strip.sweepBox, strip.sweep, strip.sweepRun, strip.sweepGauge = sweepBox, sweep, sweepRun, gauge
     local empty = false
-    -- (2026-12-10, the user's: "could the sound effect play repeatedly?")
+    -- ("could the sound effect play repeatedly?")
     -- the empty sound with the sweep's next passes (resourceSoundEmptyRepeat):
     -- with each pass till a point comes back, and only while the count
     -- is known to be 0 (a secret one may be lit, the sweep then unseen)
-    -- (2026-12-10, the user's: "still just once") timed from the moment it
+    -- ("still just once") timed from the moment it
     -- ran out, as the light starts afresh: the client's OnLoop was not to be
     -- counted on. A run out again, or anything else, puts the waiting ones
     -- out (run).
-    -- (2026-12-10, the user's: "keep repeating until the resource gains at
-    -- least +1 segment") each repeat sets the next, till the state changes
+    -- ("keep repeating until the resource gains at least +1 segment") each
+    -- repeat sets the next, till the state changes
     local run = 0
-    -- (2026-12-10, the user's: "it just doesn't work") /mdlui sweep: each
+    -- ("it just doesn't work") /mdlui sweep: each
     -- change of the sweep's state, each sound and each repeat, said in chat
     local function Trace(text)
         if ns.sweepTrace then print(string.format("|cffe0b84aMedalUI sweep|r %.1f %s", GetTime(), text)) end
     end
     strip.Trace = Trace
-    -- (2026-12-11, the user's) the sounds only in a fight or an instance
+    -- the sounds only in a fight or an instance
     -- (resourceSoundBusy, on): out of both, the bar stays quiet
     local function Idle()
         if ns.db.resourceSoundBusy == false then return false end
@@ -1023,9 +1019,9 @@ function ns.BuildPower(tray)
         return not inside
     end
     strip.Idle = Idle
-    -- (2026-12-11, the user's: "a mute tickbox beside its enable tickbox")
-    -- the buff on the row muted in the Buff stacks list; (2026-12-12, the
-    -- user's) its run-out sweep's sound alone, gained and full still heard
+    -- ("a mute tickbox beside its enable tickbox")
+    -- the buff on the row muted in the Buff stacks list; its run-out
+    -- sweep's sound alone, gained and full still heard
     local function Muted() return source == "aura" and a ~= nil and ns.StackMuted(a.id) end
     local function Sound(kind)
         if Idle() then
@@ -1072,8 +1068,8 @@ function ns.BuildPower(tray)
     end
     SweepFit()
     -- on: the count is 0 (plain); nil: it is secret: running ("unseen"),
-    -- the gauge showing it only while that count is 0. (2026-12-10, the
-    -- user's: "it just plays once, then never repeats") the two kept apart:
+    -- the gauge showing it only while that count is 0. ("it just plays
+    -- once, then never repeats") the two kept apart:
     -- a fight's secret count ran it unseen and counted its passes, so the
     -- buff's 0 after was no change, the passes never counted afresh
     local function Empty(on)
@@ -1130,13 +1126,13 @@ function ns.BuildPower(tray)
     end
     Paint()
 
-    -- (2026-12-07, the user's) a sound as a point is gained, another as it
+    -- a sound as a point is gained, another as it
     -- is full (resourceSound; sounds.lua): from the count's last plain
     -- value, while the row shows it. Not on the first look, nor when what
     -- it counts changes (a form, a spec), nor while the count is secret.
     local last
-    -- (2026-12-07, the user's: "full resource sound is playing at the end of
-    -- combat when the resource is not full") a count read another way than
+    -- ("full resource sound is playing at the end of combat when the
+    -- resource is not full") a count read another way than
     -- the last (the buff itself, the Cooldown Manager's, the signal's
     -- estimate) is no gain: heard afresh, silently; and for a moment as a
     -- fight ends (the reading handed back, an estimate's spell changing)
@@ -1158,14 +1154,14 @@ function ns.BuildPower(tray)
     function strip.Full()
         if ns.db.resourceSound and strip:IsShown() and GetTime() >= quietUntil then Sound("resourceMax") end
     end
-    -- (2026-12-07, the user's: "sound effect plays at full resource, but not
-    -- on segment increase") a secret count says nothing either way: the
+    -- ("sound effect plays at full resource, but not on segment increase") a
+    -- secret count says nothing either way: the
     -- last plain one kept, and its way, so the estimate's next is heard
     -- against it (a secret between two of them had cleared it: no gain)
     local function Heard(v, way)
         if type(v) ~= "number" or ns.IsSecret(v) then return end
-        -- (2026-12-10, the user's: "I do not hear the sweeping sound", and
-        -- none "after combat ends") a count read another way as the last
+        -- ("I do not hear the sweeping sound", and none "after combat
+        -- ends") a count read another way as the last
         -- point goes (the buff's 3 before the pull, the Cooldown Manager's
         -- plain 0 as it goes; the estimate's, then the CDM's): the point
         -- spent is heard across the two ways, a gain is not
@@ -1186,8 +1182,8 @@ function ns.BuildPower(tray)
             elseif ns.db.resourceSoundGain ~= false then
                 Sound("resourceGain")
             end
-        -- (2026-12-07, the user's: "add a sound effect for resource deplete
-        -- as well") the last point spent, the buff gone
+        -- ("add a sound effect for resource deplete as well") the last
+        -- point spent, the buff gone
         elseif last and last > 0 and v <= 0 and n > 0 and ns.db.resourceSound and ns.db.resourceSoundEmpty ~= false
             and strip:IsShown() then
             Trace("empty sound (" .. tostring(way) .. ")")
@@ -1234,8 +1230,8 @@ function ns.BuildPower(tray)
         end
     end
 
-    -- (2026-12-11, the user's: "can tracked buffs usual cdm icon be hidden
-    -- if the spell/buff is on the long resource bar?") the buff on the row:
+    -- ("can tracked buffs usual cdm icon be hidden if the spell/buff is on
+    -- the long resource bar?") the buff on the row:
     -- its Cooldown Manager icon claimed, put out of sight there
     -- (cooldowns/display.lua's Claim), while the row is seen and shows it
     local function Claim()
@@ -1273,9 +1269,9 @@ function ns.BuildPower(tray)
                 local v, _, floor, way, guess = Read(a)
                 if not ns.IsSecret(v) and v == nil then v = floor and 1 or 0 end
                 -- more than the usual maximum: the row grows to hold them,
-                -- to as many as are seen (2026-12-09, the user's: Water
-                -- Shield's 4 with the Totem of Sustaining grew it to all
-                -- ten, the four lit in the first)
+                -- to as many as are seen (Water Shield's 4 with the
+                -- Totem of Sustaining grew it to all ten, the four lit
+                -- in the first)
                 if not ns.IsSecret(v) and v > Most(a) and Most(a) < MAX_SEGMENTS then
                     a.n = math.min(MAX_SEGMENTS, v)
                     return strip.Refresh()
@@ -1325,7 +1321,7 @@ function ns.BuildPower(tray)
     strip.Refresh = Refresh
     -- (bars/spare.lua) the segments shown: none, the row is free in combat too
     function strip.Count() return shown or 0 end
-    -- (2026-11-29) the row's window changed (Unbound's bar 1 reshaped:
+    -- the row's window changed (Unbound's bar 1 reshaped:
     -- bars/free.lua): the segments laid again to its width
     function strip.Relay() if shown then Layout(shown) end end
 

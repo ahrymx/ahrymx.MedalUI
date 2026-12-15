@@ -1,7 +1,7 @@
 -- The party's quest logs, sent between MedalUI players over the game's
--- addon messages. (2026-11-28, the user's: "Could MedalUI use the same API
--- questie clients use to share the party status info for quests?", then
--- "Implement 2": MedalUI's own channel, not Questie's protocol.) On Forever
+-- addon messages. ("Could MedalUI use the same API questie clients use to
+-- share the party status info for quests?", then "Implement 2": MedalUI's
+-- own channel, not Questie's protocol.) On Forever
 -- the game cannot say who in the party has a quest (IsUnitOnQuest answers
 -- false for a quest they hold), so without this a member without Questie
 -- shows nothing.

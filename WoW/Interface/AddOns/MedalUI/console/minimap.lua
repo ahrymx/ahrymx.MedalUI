@@ -21,8 +21,8 @@ local HEAD_H, FOOT_H = 22, 18
 -- ------------------------------------------------------------ where it goes
 -- The Reticule's minimap stands in the screen's top-right corner, and the
 -- console's bay is the 2x5 grid's (console/bar7.lua); the console's art
--- follows (console/frame.lua). (2026-12-01, the user's: it no longer moves
--- into the bay, by a key or by itself.) Unbound's is in the corner too.
+-- follows (console/frame.lua). (it no longer moves into the bay, by a key
+-- or by itself.) Unbound's is in the corner too.
 local lent                                  -- the side panel's Zone tab's well, while it has the map
 local lentAs                                -- how: { cover, wheel } (the Zone tab's route, close in)
 
@@ -73,7 +73,7 @@ ns.On("PLAYER_LOGIN", function()
     end
     -- w x h shown, from a square as big as the longer side; what the mask
     -- hides takes no clicks, pings or the wheel either
-    -- (2026-12-01, the user's: "much larger than the zone tab") lent to the
+    -- ("much larger than the zone tab") lent to the
     -- route's frame, close in: the map's own drawing ignores its parent's
     -- clipping, so a band mask the frame's shape cuts the square to it
     -- (art/minimap/gen_bands.py: the middle k of 128, rounded down: never
@@ -128,12 +128,12 @@ ns.On("PLAYER_LOGIN", function()
     -- HereBeDragons read): a pin past the map's edge floats to it, so on a
     -- square map they must know it is square. Unanswered they take it for
     -- round, and Questie's far pins stood in a ring inside the square
-    -- (2026-11-13). A shape another addon has already claimed is left be.
+    -- . A shape another addon has already claimed is left be.
     if not GetMinimapShape then
         function GetMinimapShape() return ns.minimapShape or "ROUND" end
     end
 
-    -- Far pins (2026-11-21): HereBeDragons floats a pin its addon asked to
+    -- Far pins: HereBeDragons floats a pin its addon asked to
     -- float (Questie asks for all of them) to the map's edge however far away
     -- it is, and a zone's worth of quests stood round the square. A pin more
     -- than FAR times the map's reach from the player is not floated: the
@@ -222,7 +222,7 @@ ns.On("PLAYER_LOGIN", function()
         Minimap:SetFrameLevel(lent:GetFrameLevel() + 2)
         Minimap:SetPoint("CENTER", lent, "CENTER")
         if lentAs and lentAs.cover then
-            -- (2026-12-01) the route's frame, close in: all of it, a square
+            -- the route's frame, close in: all of it, a square
             -- as wide as its longer side, clipped to it
             Fit(lent:GetWidth(), lent:GetHeight(), true, true)
         else
@@ -237,7 +237,7 @@ ns.On("PLAYER_LOGIN", function()
     end
     Locate()
     if mmCfg and mmCfg.relocate then
-        -- The corner's frame (mockup A, 2026-11-24): a plate round the map, a
+        -- The corner's frame: a plate round the map, a
         -- header bar flush on its top with the area's name, a footer under
         -- it (where you stand, the time), one gold hairline round all three
         -- and a black line outside it. Under the pointer, or while dragged,
@@ -577,11 +577,11 @@ ns.On("PLAYER_LOGIN", function()
 
     -- The side panel's Zone tab takes the map into its well (a frame), and
     -- gives it back (nil). The well clips the pins, as the clip here does.
-    -- (2026-12-01, the user's) the side panel faded away (Auto hide): the
+    -- the side panel faded away (Auto hide): the
     -- map lent to it hidden outright, its blips with it (they draw at whole
     -- alpha whatever the map's); shown again as it comes back, or as the
     -- Zone tab gives it back
-    -- (2026-12-01, the user's) lent away (opts.away: the Zone tab's route
+    -- lent away (opts.away: the Zone tab's route
     -- up, the map's home the corner): kept, hidden, so the corner shows
     -- nothing while the Zone tab is open
     local veiled, hidByVeil = false, false
@@ -617,8 +617,8 @@ ns.On("PLAYER_LOGIN", function()
         Veiled()
         ns.RouteMinimapArrow()
     end
-    -- (2026-12-06, the user's: "The arrow should be removed with route
-    -- markers enabled") the minimap's own arrow to the waypoint, at the
+    -- ("The arrow should be removed with route markers enabled") the
+    -- minimap's own arrow to the waypoint, at the
     -- edge of its view, cleared while it is lent under the route's map
     -- (cover) and the route's marks are drawn, whose line already leads
     -- there; the game's arrow back otherwise. Its texture setters are the
@@ -643,7 +643,7 @@ ns.On("PLAYER_LOGIN", function()
         end
     end
     function ns.RouteMinimapArrowCleared() return cleared end
-    -- (2026-12-01) the well it is lent to resized (the side panel's height
+    -- the well it is lent to resized (the side panel's height
     -- dragged): fitted to it again
     function ns.RefitMinimap()
         if lent then Locate() end

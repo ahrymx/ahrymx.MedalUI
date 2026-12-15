@@ -11,7 +11,7 @@ ns.optionPageParts = ns.optionPageParts or {}
 function ns.optionPageParts.extensions(v)
     return {
         {
-            -- (2026-11-28) quests to take on the world map, from QuestieDB
+            -- quests to take on the world map, from QuestieDB
             -- (quests/available.lua)
             id = "questiedb", name = Tr["QuestieDB (ext)"], intro = Tr["Shared by every profile."],
             more = Tr["Enable the QuestieDB addon in your AddOns list: MedalUI reads it for the quests you can "
@@ -29,7 +29,7 @@ function ns.optionPageParts.extensions(v)
                         { "here", Tr["Your zone"], Tr["Only the quests of the zone you are in, on the maps that "
                             .. "show it."] },
                     }, Tr["Whose quests the map shows."])),
-                    -- (2026-11-28) the game's colours for a quest's level are
+                    -- the game's colours for a quest's level are
                     -- the ranges; its required level the limit
                     Needs("mapQuests", Choice("mapQuestsLevels", Tr["Levels"], {
                         { "near", Tr["Near your level"], Tr["The quests the game colours green or yellow for you."] },
@@ -50,7 +50,6 @@ function ns.optionPageParts.extensions(v)
             },
         },
         {
-            -- (2026-12-13, the user's pick C of /workspace/f1-skin-mockup.png)
             -- window/f1skin.lua: F1 Forever's window in the iron
             id = "f1forever", name = Tr["F1 Forever (ext)"], intro = Tr["Shared by every profile."],
             more = Tr["Enable the F1 Forever addon in your AddOns list: MedalUI dresses its /f1 window."],
@@ -59,7 +58,7 @@ function ns.optionPageParts.extensions(v)
                 Tr["F1 Forever's window in MedalUI's iron: its frame, a bronze head, its list and entry on "
                 .. "raised plates, its blues in gold, the selected row marked by a gold bar. Its layout and "
                 .. "pages stay F1's own; nothing in its folder is changed."], true),
-            -- (2026-12-14, the user's: "give f1 a menu in /mui > extensions")
+            -- ("give f1 a menu in /mui > extensions")
             groups = {
                 Group(Tr["F1 Forever"],
                     Button(Tr["Open F1 Forever"], function()

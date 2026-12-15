@@ -1,5 +1,4 @@
--- Overview > General as cards (2026-12-13, the user's pick B of
--- /workspace/general-mockup.png, art/settings/gen_general_mockups.py: "Should
+-- Overview > General as cards (art/settings/gen_general_mockups.py: "Should
 -- the general tab become more customised rather than another ledger menu").
 --
 --   [ Look ...................................................... ]
@@ -301,7 +300,7 @@ local function Tool(parent, x, y, w, spec, glyph, line)
     b.lit = I.Key(b, b, "HIGHLIGHT")
     b.lit.SetBlendMode("ADD")
     b.lit.SetAlpha(0.35)
-    -- (2026-12-13, the user's: "a dedicated icon partition") the glyph in a
+    -- ("a dedicated icon partition") the glyph in a
     -- square cell sunk into the key's left end: dark, its top edge in
     -- shadow and its foot lit, a fine rule closing it off from the name
     local cell = CELL

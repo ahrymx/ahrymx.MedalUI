@@ -8,8 +8,8 @@
 --   2g 36s 55c                [Repair] [Guild] [Sell junk] [Goodbye]
 --
 -- A click buys one (one bundle: a stack of five sells as five); Shift
--- asks how many, up to a stack, and Shift on it again buys them (2026-12-07,
--- the user's: stack after stack, two Shift-clicks each); an item that costs more than money, or
+-- asks how many, up to a stack, and Shift on it again buys them (stack after stack, two
+-- Shift-clicks each); an item that costs more than money, or
 -- more than the game's high price, asks first. Asking happens in the foot:
 --
 --   Buy 20 Strong Flux for 4s?              [-] [+] [Buy] [Cancel]
@@ -33,7 +33,7 @@ local pending                    -- { index, name, count, most, stack, price, ex
 
 local Money = ns.npc.Money
 local SORTS = { { "vendor", Tr["Vendor's order"] }, { "name", Tr["Name"] }, { "price", Tr["Price"] } }
--- (2026-12-14, the user's) the cog's filters, under its sorts
+-- the cog's filters, under its sorts
 local FILTERS = {
     { "merchantUsable", Tr["Usable only"], Tr["Leaves out what you cannot use (red)."] },
     { "merchantAfford", Tr["Affordable only"], Tr["Leaves out what costs more money than you have."] },
@@ -240,7 +240,7 @@ local function Blocks()
         { label = Tr["Merchant"], selected = tab == "merchant", click = To("merchant") },
         { label = Tr["Sell"], selected = tab == "sell", click = To("sell") },
         { label = Tr["Buyback"], selected = tab == "buyback", click = To("buyback") } },
-        -- (2026-12-14, the user's: "a search bar is needed") over every tab
+        -- ("a search bar is needed") over every tab
         { "search", hint = Tr["Search the items"], sorts = SORTS, sort = ns.db.merchantSort or "vendor",
             Sort = function(v) ns.SetOption("merchantSort", v) end,
             filters = FILTERS, reverse = ns.db.merchantReverse } }

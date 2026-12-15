@@ -315,7 +315,7 @@ function placement.refresh(tooltip)
     local anchorType = util.call(owner.GetAnchorType, owner)
     local preferred = type(anchorType) == "string" and (anchorType:find("LEFT") and "left"
         or anchorType:find("RIGHT") and "right") or nil
-    -- (2026-12-13, the user's pick A) beside a window of MedalUI's (the bags),
+    -- beside a window of MedalUI's (the bags),
     -- the comparisons go on out the side the tooltip stands on, never back
     -- over the window: that side first, whatever was used last
     local facing = util.call(_G.MedalUI_TooltipFacing, util.readable(util.call(owner.GetOwner, owner)))

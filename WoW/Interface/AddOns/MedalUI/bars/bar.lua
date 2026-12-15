@@ -175,7 +175,7 @@ local function InBox(region, w)
     region:SetPoint("BOTTOMRIGHT", ref, point, w[2] - k, w[4] + k)
 end
 
--- The chevrons; with keys (Unbound's bar 1, bars/free.lua: 2026-11-29, the
+-- The chevrons; with keys (Unbound's bar 1, bars/free.lua:, the
 -- user's) each on a raised key, the down key's highlight the up's flipped.
 local function Chevron(btn, w, name)
     if not btn then return end
@@ -352,8 +352,8 @@ function ns.FinishBar(tray, extra, powerParent, castParent, over)
     ns.barFade = MakeFade(tray, "visibility", function()
         return tray:IsMouseOver() or (ns.drawer and ns.drawer:IsShown() and ns.drawer:IsMouseOver())
     end, function() return Driving() or ns.DrawerOpen() end, function()
-        -- (2026-12-07, the user's: "fade to a set value percentage instead of
-        -- just the hide/show") part way, while Fade is ticked
+        -- ("fade to a set value percentage instead of just the hide/show")
+        -- part way, while Fade is ticked
         return ns.db.barFade and ns.db.barFadeAlpha or nil
     end)
     ns.extraBarFade = MakeFade(extra, "extraVisibility", function()
@@ -363,6 +363,6 @@ function ns.FinishBar(tray, extra, powerParent, castParent, over)
         end
         return false
     end)
-    -- (2026-11-30) the bars' tooltips outside the console (console/tips.lua)
+    -- the bars' tooltips outside the console (console/tips.lua)
     if ns.MarkConsoleTips then ns.MarkConsoleTips() end
 end

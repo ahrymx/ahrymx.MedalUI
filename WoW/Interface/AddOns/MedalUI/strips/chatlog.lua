@@ -6,10 +6,9 @@
 -- selected only in an edit box, so the log is one, that a key cannot
 -- change.
 --
--- (2026-12-05, the user's pick C of /workspace/chatlog-iron-sheet.png) in
--- the bags' and the Characters window's iron (the shell's spec.iron): the
--- tabs a row of keys in a recess on the plate over the ink, the shown
--- window's raised; the band on the foot plate. (2026-12-05, the user's) on
+-- in the bags' and the Characters window's iron (the shell's spec.iron):
+-- the tabs a row of keys in a recess on the plate over the ink, the shown
+-- window's raised; the band on the foot plate. on
 -- its right two keys, Clear (the shown window's log emptied) and one to go
 -- to the newest line (a glyph, no words); the lines waiting, when there
 -- are, in a recess before them.

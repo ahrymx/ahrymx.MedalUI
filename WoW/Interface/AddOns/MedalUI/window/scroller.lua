@@ -14,7 +14,7 @@ local IRON_BAR = { x = 0.5, w = 5 }     -- its scroll bars: the channel's and th
 -- To(s.target) as it changes, to keep it in range. s.Moved, if set, is
 -- called as the list moves.
 --
--- outside (2026-11-19): the list fills the body and the bar stands out of
+-- outside: the list fills the body and the bar stands out of
 -- it, beside its outer edge (the screen's side), in the window's margin:
 -- the shell places it (Edge, from Under) as the window docks or floats.
 local scrollers = {}
@@ -45,9 +45,8 @@ local function Scroller(body, gutter, outside)
         bar:SetPoint("BOTTOMLEFT", body, "BOTTOM" .. at, x, 0)
     end
     if ns.window.Ironing() then
-        -- (2026-12-04, the user's pick B of /workspace/scroll-sheet.png) in
-        -- iron: a slim dark channel, a dark line down its near side and a
-        -- faint lit one down its far side; the thumb a brushed-steel pill
+        -- in iron: a slim dark channel, a dark line down its near side and
+        -- a faint lit one down its far side; the thumb a brushed-steel pill
         -- (art/window/gen_scroll.py: its ends round, its middle stretched),
         -- brighter under the pointer
         local function Line(x, w, c)

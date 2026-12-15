@@ -429,7 +429,7 @@ local function Build()
 end
 
 -- on with both the Cooldown Manager's window and its dress, whose options it shows;
--- (2026-12-06) for a tour's steps on the rows too, a sample of them
+-- for a tour's steps on the rows too, a sample of them
 -- (options/tutorials.lua), without the panel
 local tour = false
 local function Dressed() return ns.db and ns.db.cdmWindow and ns.db.cdmDisplay and true or false end
@@ -462,7 +462,7 @@ if Menu and Menu.ModifyMenu then
         root:CreateTitle("MedalUI")
         root:CreateCheckbox(Tr["Simulate cooldowns"], function() return ns.db.simCdm and true or false end,
             function() ns.SetOption("simCdm", not ns.db.simCdm) end)
-        -- (2026-12-05, the user's) Essential's and Utility's icons only
+        -- Essential's and Utility's icons only
         -- while cooling down: here too, beside the viewers' own lists
         for _, v in ipairs({ { "cdmEOnlyCooling", Tr["Essential: only while cooling down"] },
             { "cdmUOnlyCooling", Tr["Utility: only while cooling down"] } }) do

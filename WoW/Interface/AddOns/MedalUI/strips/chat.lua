@@ -189,7 +189,7 @@ local function Row()
                 end
                 -- and its glyph held in the slot itself, in line with the
                 -- others, wherever the stack leaves the button (it sat a
-                -- pixel or two low in game, 2026-11-11)
+                -- pixel or two low in game)
                 local g = b.medaluiGlyph
                 if g then
                     g:ClearAllPoints()
@@ -344,8 +344,8 @@ local function EditBox(frame)
     if not box.medalui then
         box.medalui = {}
         local ink = ns.colors.ink
-        -- its rim the dark gold, themed (2026-11-26, the user's: it stayed
-        -- gold under the Class theme, a copy of the gold's numbers)
+        -- its rim the dark gold, themed (it stayed gold under the Class
+        -- theme, a copy of the gold's numbers)
         for i, colour in ipairs({ { GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.9 }, { ink[1], ink[2], ink[3], 0.9 } }) do
             local t = box:CreateTexture(nil, "BACKGROUND", nil, i)
             t:SetPoint("TOPLEFT", i - 1, 1 - i)
@@ -452,7 +452,7 @@ local TAG = "|Hchannel:channel:(%d+)|h%[%d+%.[^%]]*%]|h"
 -- no level. Anything secret is left as it came.
 local levels = {}          -- by "Name" on this realm, "Name-Realm" off it
 ns.chatLevels = levels
--- (2026-12-06, the user's: guild members' levels still behind) a realm
+-- (guild members' levels still behind) a realm
 -- spelt as the game's links and its realm names each spell it: spaces,
 -- dashes and apostrophes aside ("Medal UI", "MedalUI"); the guild's roster
 -- names its members one way, their chat lines another, and its levels went
@@ -475,7 +475,7 @@ local function KeyOf(full)
     local name, server = full:match("^([^%-]+)%-(.+)$")
     return Key(name or full, server)
 end
--- (2026-12-04, the user's: a party leader of 58 named 55 in chat) a level
+-- (a party leader of 58 named 55 in chat) a level
 -- only rises: the guild's roster, the friends' and /who name one at the level
 -- they last heard, and every update of theirs wrote that over a fresher one
 local function Saw(key, level)
@@ -528,8 +528,8 @@ local function Speaker(link, data, shown, close)
         if l and not ns.IsSecret(l) and l > 0 then level = l; Saw(KeyOf(full), l) end
     end
     level = level or levels[KeyOf(full) or ""]
-    -- (2026-12-02, the user's: "the player's own level ... still says 50"
-    -- at 53) yours always as you are now: the guild's roster names you at
+    -- ("the player's own level... still says 50" at 53) yours always as
+    -- you are now: the guild's roster names you at
     -- the level it last heard, and its every update wrote that over yours
     if Mine(full, guid) then
         local mine = UnitLevel("player")
@@ -774,8 +774,8 @@ local function Build()
     chatBox:HookScript("OnHide", function() well:Hide() end)
     ns.chat = { box = chatBox, dress = dress, panel = panel, area = area, edit = edit, head = head, top = top,
         well = well }
-    -- (2026-12-11, the user's: the chat "should also fit seamlessly to the
-    -- character window ... grow/shrink to fit") the box's height from the
+    -- (the chat "should also fit seamlessly to the character window...
+    -- grow/shrink to fit") the box's height from the
     -- strip, its messages the rest under the tabs; nil: as drawn
     -- (L.chatHeight). The folded character window (character/paperdoll.lua)
     -- sets it to meet its foot.
@@ -816,8 +816,8 @@ local function Build()
     -- the tracker's asks kept for after. The LFG window (social/lfg.lua)
     -- holds it too: each holder by name, held while any is.
     local wanted, held, holders = { false }, false, {}
-    -- (2026-12-12, the user's: "full opacity behind chat when it is under a
-    -- side window") held, the box's ink solid across, not fading to a tenth
+    -- ("full opacity behind chat when it is under a side window") held, the
+    -- box's ink solid across, not fading to a tenth
     -- at its right; let go, the fade again (ns.window.Dress's, the margin's)
     local function Ink(t, from, to)
         if t.SetGradient and CreateColor then
@@ -873,7 +873,7 @@ local function Build()
     -- window the player made (Guild, Instance: not static-docked) in the
     -- dock's scroll frame, which scrolls by its own fixed tab widths and
     -- clips the pointer to itself, while this row lays them out by their
-    -- words; their tooltips flashed (the user's, 2026-11-25). So every
+    -- words; their tooltips flashed. So every
     -- docked tab stands on the dock itself, as General's does, over the
     -- scroll frame, and is only moved when it is somewhere else.
     local function FitTabs()
@@ -963,12 +963,12 @@ end
 -- Bare when idle (Shared > Visibility & fading, Immersion Mode): left
 -- alone, the chat's chrome (the box, its tabs, the cog, the scroll bar)
 -- fades out and each message stands on a pill of its own over the world
--- (2026-11-25: rounded, hugging its words, its width measured but never
--- tested when secret);
--- the chrome comes back while it is typed in, pointed at, scrolled up, its
--- drawer open, something stands on it (a window docked above it, the quest
--- tracker's full view), or (ticked) in combat, and goes again chatBareDelay seconds
--- after. A band's height is its line's points; its width is measured, but
+-- (rounded, hugging its words, its width measured but never tested when
+-- secret); the chrome comes back while it is typed in, pointed at,
+-- scrolled up, its drawer open, something stands on it (a window docked
+-- above it, the quest tracker's full view), or (ticked) in combat, and goes again
+-- chatBareDelay seconds after. A band's height is its line's points; its
+-- width is measured, but
 -- a secret line's (its text may be secret) is the window's, untested. It
 -- follows its line's alpha, so Blizzard's own chat fade takes the band
 -- with the line. A line Blizzard lays out again
@@ -977,7 +977,7 @@ end
 -- messages, so wrapped ones push the top lines past the window's top,
 -- where its FontStringContainer clips them: the bands are clipped there
 -- too, in a frame of their own (wider at the sides, for their margin).
--- Bare (2026-11-25), neither clips: a message pushed past the top shows
+-- Bare, neither clips: a message pushed past the top shows
 -- whole above it, and goes soon after (AGE.past).
 -- Docked windows only: one torn out is Blizzard's.
 local inCombat, idle = false, 0
@@ -1002,10 +1002,10 @@ end
 
 local function Immersed() return ns.db.chatImmersion and chatBox ~= nil end
 
--- (2026-11-25, /workspace/chat-A.png, the user's pick: modern) each line's
--- band a pill: rounded, hugging its words, a hair apart from the next.
--- Its pieces: four corners cut from the round art, the edges between them,
--- the middle; all ink at the bands' strength (chatBands)
+-- (modern) each line's band a pill: rounded, hugging its words, a hair
+-- apart from the next. Its pieces: four corners cut from the round art,
+-- the edges between them, the middle; all ink at the bands' strength
+-- (chatBands)
 local PILL = { r = 6, x = 9, top = 1, foot = 2 }    -- its corners; out past the words; in at the top, the foot
 local ROUND = ns.media .. "strips\\round"
 local function Tint(band)
@@ -1048,9 +1048,9 @@ end
 
 -- a pill's width: its words' and its padding; a line wrapped, its window's.
 -- A secret line's measure is secret too, never tested: the window's
--- (2026-11-27, Retail: its own width can be secret as well, so the chat
--- window's; that secret too, the pill keeps the width it had)
--- (2026-11-30, the user's: dark blocks at the chat's left) a line with no
+-- (Retail: its own width can be secret as well, so the chat window's;
+-- that secret too, the pill keeps the width it had)
+-- (dark blocks at the chat's left) a line with no
 -- words (its width measured, 0) has no pill: false
 local function Hug(band, line)
     local full = line:GetWidth()
@@ -1078,7 +1078,7 @@ local function Clip(frame)
         clip = CreateFrame("Frame", nil, frame)
         clip:SetPoint("TOPLEFT", frame, "TOPLEFT", -PILL.x - 1, 0)
         -- (out at the right too: a wrapped line's pill runs the window's
-        -- width and its padding, its corners round, 2026-11-25)
+        -- width and its padding, its corners round)
         clip:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", PILL.x + 1, -2)
         clip:SetClipsChildren(not spilt[frame])
         clip:SetFrameLevel(frame:GetFrameLevel())   -- under the lines' container
@@ -1087,14 +1087,14 @@ local function Clip(frame)
     return clip
 end
 
--- (2026-11-25, the user's: the top entries fade out sooner) bare, a
+-- (the top entries fade out sooner) bare, a
 -- line's time on screen shortens with its height in the window: the
 -- bottom's Blizzard's own (GetTimeVisible), the top's AGE.top seconds (the
 -- user's: around 15; never longer than Blizzard's), between by height, then
 -- Blizzard's fade (GetFadeDuration). Blizzard's own alpha for a line, as
 -- it writes it, is kept (given) and this laid over it, as far as the
 -- chrome is away; a line with no stamp, or a secret one, is left alone.
--- (2026-11-25, the user's: never cut in half at the window's top) bare,
+-- (never cut in half at the window's top) bare,
 -- a message pushed up past the window's top shows whole, above it (the
 -- clip lifted, Spill), and goes in AGE.past seconds from when it first
 -- rose past it, so the chat never grows tall
@@ -1106,7 +1106,7 @@ local function Sooner(frame, line, away)
     if away <= 0 then return 1 end
     local bottom, top, at = frame:GetBottom(), frame:GetTop(), line:GetBottom()
     local high = line:GetTop()
-    -- (2026-11-27) a line with a secret message has its place secret too
+    -- a line with a secret message has its place secret too
     -- (Retail): it is left alone, as a secret stamp is
     if ns.IsSecret(bottom) or ns.IsSecret(top) or ns.IsSecret(at) or ns.IsSecret(high) then return 1 end
     if not (bottom and top and at) or top <= bottom then return 1 end
@@ -1114,7 +1114,7 @@ local function Sooner(frame, line, away)
     local a, past = 1, 1
     -- past the top: gone soon after it rose there. Whole, not as far as
     -- the chrome is away: it shows there only because the chat is bare,
-    -- so mid-fade it must not show at the chrome's strength (2026-11-25)
+    -- so mid-fade it must not show at the chrome's strength
     local key = type(info) == "table" and info or line
     if high and high > top + 1 then
         rose[key] = rose[key] or GetTime()
@@ -1139,8 +1139,8 @@ end
 
 -- bare, the window's lines unclipped at its top (Blizzard's container and
 -- the bands' clip), so a message pushed past it shows whole; the chrome
--- back, clipped again. (2026-11-25, the user's: history flashed above the
--- window as it went bare) the lines already wholly above the top when it
+-- back, clipped again. (history flashed above the window as it went bare)
+-- the lines already wholly above the top when it
 -- goes bare were never seen, so they are gone from the start; only one
 -- pushed up while bare, or caught across the top, shows a moment
 local function Spill(frame, on)
@@ -1222,7 +1222,7 @@ end
 
 -- Blizzard's own chat fade (UIFrameFade, each frame) writes a scroll bar's
 -- alpha between our looks, so the bar flickered under the pointer
--- (2026-11-20): while bare, each such write is put back to the chrome's
+-- : while bare, each such write is put back to the chrome's
 -- at once
 local held, holding = {}, false
 local function Hold(part)
@@ -1369,8 +1369,8 @@ ns.On("GUILD_ROSTER_UPDATE", function()
         if not Mine(name) then Saw(KeyOf(name), level) end
     end
 end)
--- (2026-12-06, the user's: "guild members levels not updating in chat lvl
--- tags") the game sends the roster only when it is asked for: asked for
+-- ("guild members levels not updating in chat lvl tags") the game sends
+-- the roster only when it is asked for: asked for
 -- after login, on a guild line (at most every ROSTER_ASK seconds), and
 -- every ROSTER_EVERY while in a guild; a level risen comes with it
 local ROSTER_ASK, ROSTER_EVERY = 30, 120

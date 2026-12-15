@@ -17,7 +17,7 @@ local _, ns = ...
 local themed = {}       -- each gold table made through ns.Themed: its gold as drawn
 local drawn = {}        -- the same golds by value ("r g b"), to know a paint for one
 local tint              -- the theme's colour ({ h, s }), nil under Golden
--- (2026-11-27) a value the game keeps secret (a damage meter's icon, a
+-- a value the game keeps secret (a damage meter's icon, a
 -- colour read off a unit) cannot key a table: never ours, so never gold
 local secret = issecretvalue or function() return false end
 local function Key(r, g, b)
@@ -79,8 +79,8 @@ ns.gold = {
 
 -- The gold as drawn, whatever the theme, and ns.KeepGold(region, ...) to
 -- keep a region in it: never repainted, a gilt glyph never tinted. The
--- folding headings keep theirs (2026-11-26, the user's: "coloured
--- independently of the theme").
+-- folding headings keep theirs ("coloured independently of the
+-- theme").
 ns.goldKept = {
     light = { 0.941, 0.831, 0.533 }, mid = { 0.769, 0.647, 0.341 },
     bright = { 0.878, 0.722, 0.290 }, dark = { 0.541, 0.439, 0.204 },
@@ -98,9 +98,9 @@ function ns.GoldHex(t)
 end
 
 -- The themes: each returns its colour ({ r, g, b }), or nil for the gold as drawn.
--- "class" is the player's class; "class:MAGE" (2026-11-26, the user's: every
--- class to pick from) a class's by its file name, whoever plays.
--- (2026-11-27) Warrior's is no theme: its tan is the gold's own palette, so a
+-- "class" is the player's class; "class:MAGE" (every class to pick from) a
+-- class's by its file name, whoever plays.
+-- Warrior's is no theme: its tan is the gold's own palette, so a
 -- warrior's class theme is the gold as drawn, and "class:WARRIOR" (saved
 -- before) falls back to golden.
 local SAME = { WARRIOR = true }
@@ -135,9 +135,9 @@ end
 -- ------------------------------------------------------------ the art
 -- The textures whose gold is drawn in (under media\): the strips' glyphs,
 -- the tabs and frames, the medallion strip, and the Reticule's console
--- (2026-11-27: its plate, action bar, hybrid strip and wings are gold
--- strokes on a near-black ink, nothing else coloured, so they tint as a
--- glyph does). Pictures (the minimap button, the mailbox, the dungeon's
+-- (its plate, action bar, hybrid strip and wings are gold strokes on a
+-- near-black ink, nothing else coloured, so they tint as a glyph does).
+-- Pictures (the minimap button, the mailbox, the dungeon's
 -- gate) and the Medallion's painted stone keep theirs.
 local GILT_STRIPS = {
     "achievement", "channels", "character", "chat-tools", "chat", "check", "chevron-double", "chevron-down",
@@ -161,7 +161,7 @@ for _, path in ipairs({ "strip", "options\\arrow", "options\\check", "tooltips\\
     "bar\\groove", "bar\\groove-sink", "bar\\vial-collar" }) do
     gilt[ns.media .. path] = true
 end
--- (2026-12-13, the user's: "Overhead is not following the theme") the
+-- ("Overhead is not following the theme") the
 -- overhead's plates, dividers and chips: gold rims on dark iron, so they
 -- tint as the console's plate does
 for _, name in ipairs({ "unit-0-mid", "unit-0-wing", "tray-0-flush", "tray-0-mid", "tray-0-wing",

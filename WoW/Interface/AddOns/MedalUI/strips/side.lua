@@ -45,11 +45,11 @@ local BUTTON, GLYPH = 24, 28                    -- a button's height, and its gl
 local COLUMN = 30                               -- the column's width, and its buttons'
 local PAD, RULE, TABS = 8, 6, 28                -- as the chat box's (chat.lua)
 local PIN = 14                                  -- a tab's pin, kept out of the global fade (its corner)
--- The column (2026-11-10, was the old panel's 29 and centred buttons):
+-- The column (was the old panel's 29 and centred buttons):
 -- COLUMN wide, between the divider and the box's outer edge, its buttons
 -- flush in it, top down from the box's top edge, each sharing its edges
 -- with the next, the box's and the divider's; the foot's on the rule.
--- The scroll bar (2026-11-11, was on the inner edge, where the chat's is):
+-- The scroll bar (was on the inner edge, where the chat's is):
 -- against the divider, so the body runs from the box's inner edge.
 local TRACK, TRACK_GAP = 8, 1                   -- the track's width, and its gap to the divider
 local TRACK_AT = COLUMN - PAD + TRACK_GAP       -- the track's outer edge, from the room's (the divider is COLUMN in)
@@ -205,7 +205,7 @@ local closed = false
 -- the tabs' glyphs' strength in minimal mode (strips/corners.lua)
 local cornerStrength = 1
 
--- (2026-12-01) auto-hidden (sideAutoHide): veil is the panel's alpha over
+-- auto-hidden (sideAutoHide): veil is the panel's alpha over
 -- its own fades, 0 hidden; the current tab's glyph goes the other way, to
 -- whole and lit. Only alpha: nothing hides, so the Zone tab keeps the
 -- minimap and every frame stays where the pointer finds it.
@@ -222,7 +222,7 @@ local function Glyph(view)
         if view.tab.lit then view.tab.lit:SetAlpha(0) end
     end
     view.tab.glyph:SetAlpha(a)
-    -- (2026-12-02, the user's) the tab's pin, with the global fade on: lit
+    -- the tab's pin, with the global fade on: lit
     -- while the tab is kept out of it (sideHideExclude), faint under the
     -- pointer while it is not, else not there; faded with the panel
     local pin = view.tab.pin
@@ -271,7 +271,7 @@ local function Close(on)
     Select(current)
 end
 
--- (2026-11-23) the current view's quest items are out in combat (the Zone
+-- the current view's quest items are out in combat (the Zone
 -- tab's, strips/zone.lua): its body cannot go until the end, its buttons
 -- standing over it
 local gated = false              -- the tabs covered by the gate's buttons (Gated, below)
@@ -366,7 +366,7 @@ local function Tab(view)
         GameTooltip:Hide()
         Glyph(view)
     end)
-    -- (2026-12-02, the user's) a pin in its top right corner, while the
+    -- a pin in its top right corner, while the
     -- global fade is on: a click keeps the tab out of the fade, or lets it
     -- fade again (the Exclude list of the fade's options)
     local pin = CreateFrame("Button", nil, tab)
@@ -433,7 +433,7 @@ end
 -- closed to its tab row (the bags stand over the row instead)
 function ns.side.Closed() return closed end
 
--- (2026-12-06, the tours': options/tour.lua) the panel open on view key (nil:
+-- (the tours': options/tour.lua) the panel open on view key (nil:
 -- on the one it has), woken from its fade; what it was, to put back with
 -- Put, or nil when it was so already. A view not there (its option off):
 -- nothing done.
@@ -476,12 +476,12 @@ function ns.side.Corner(box, strength)
 end
 
 -- ---------------------------------------------------------------- height
--- (2026-12-01, the user's) A left drag on the panel's top edge sets its
+-- A left drag on the panel's top edge sets its
 -- height (the box's, the body's room; 0 the chat's, as built; at first
 -- with Alt, then none). Near the chat's it snaps back to it, and letting go
 -- there forgets the drag. Not in combat: the Zone tab's quest items are
 -- protected buttons that cannot move then.
--- (2026-12-02, the user's) each tab its own: sideHeights[key], kept per
+-- each tab its own: sideHeights[key], kept per
 -- character; a tab never dragged has sideHeight, the one height there was
 -- before.
 local SNAP = 12                                 -- within this of the chat's height, it is the chat's
@@ -502,7 +502,7 @@ local function Tall(key)
 end
 ns.side.Tall, ns.side.Natural = Tall, Natural
 
--- (2026-12-01, the user's) a tab may hold the panel at the chat's height
+-- a tab may hold the panel at the chat's height
 -- (view.Natural: the Zone tab but for its wide map): the dragged height
 -- kept for the others, and the edge not dragged meanwhile
 local function Held()
@@ -510,7 +510,7 @@ local function Held()
 end
 ns.side.Held = Held
 
--- (2026-12-02, the user's) a tab's own least height (view.Least: the Zone
+-- a tab's own least height (view.Least: the Zone
 -- tab's wide map over one row of its list), else LEAST
 local function Least()
     local own = current and current.Least and current.Least()
@@ -737,11 +737,11 @@ local function Build()
 end
 
 -- --------------------------------------------------------------- auto hide
--- (2026-12-01, the user's) Side panel: Auto hide: left alone sideHideAfter
+-- Side panel: Auto hide: left alone sideHideAfter
 -- seconds (none of General's conditions so: Held), the panel fades to
 -- nothing but the current tab's glyph, lit (sideFadeOut), and the minimap
 -- lent to its Zone tab hides; one of them so, or a click on a tab, brings
--- it back (sideFadeIn). (2026-12-02, the user's) the Zone tab with the
+-- it back (sideFadeIn). the Zone tab with the
 -- Guide's route up fades too, as any tab: Exclude (sideHideExclude) keeps it.
 local idle = 0
 local veiler
@@ -772,7 +772,7 @@ local function Veil(on, now)
         veiler = ns.Fader({ GetAlpha = function() return veil end,
             SetAlpha = function(_, a) veil = a; ApplyVeil() end })
     end
-    -- (2026-12-02, the user's) to sideHideAlpha: at 0, only the glyph and
+    -- to sideHideAlpha: at 0, only the glyph and
     -- the minimap hidden; above it, all of it at that
     local least = Num("sideHideAlpha", 0, 1)
     -- the minimap: hidden once faded away, back as the fade in starts (or
@@ -791,7 +791,7 @@ function ns.side.Veiled() return veiled end
 function ns.side.VeilAlpha() return veil end
 
 -- the pointer where the panel is, unseen or not: its tabs, its room
--- (2026-12-01, the user's: not the glyph alone)
+-- (not the glyph alone)
 local function Over()
     if panel:IsMouseOver(4, -2, -2, 2) then return true end
     for _, v in ipairs(views) do
@@ -800,7 +800,7 @@ local function Over()
     return false
 end
 
--- (2026-12-02, the user's) what keeps the panel whole, for the background's
+-- what keeps the panel whole, for the background's
 -- dim and the global fade alike (Side panel > General): combat, a target,
 -- health not full, a group, the pointer where the panel is
 local function KeptWhole()
@@ -826,7 +826,7 @@ function ns.side.AutoHide(dt)
         if veiled then Veil(false, true) end
         return
     end
-    -- (2026-12-02, the user's) a tab left out of the fade (sideHideExclude)
+    -- a tab left out of the fade (sideHideExclude)
     local kept = ns.db.sideHideExclude
     local excluded = current and not closed and type(kept) == "table" and kept[current.key]
     if KeptWhole() or excluded or (ns.side.Dragging and ns.side.Dragging()) then
@@ -896,7 +896,7 @@ local function Immersion()
     Immerse(true)
 end
 
--- (2026-12-04, the user's: "can't switch zone tabs while in combat") A
+-- ("can't switch zone tabs while in combat") A
 -- view whose secure buttons cannot be hidden in a fight (the Zone tab's
 -- quest items: view.Armed, view.Gate) has its gate: as the fight starts,
 -- while the lockdown still waits (PLAYER_REGEN_DISABLED), a secure button

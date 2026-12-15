@@ -1,5 +1,5 @@
--- MedalUI's sounds, each a choice of the player's (2026-11-30, the user's:
--- Settings > Shared > Sound Effects): MedalUI's own (art/sounds/
+-- MedalUI's sounds, each a choice of the player's (Settings > Shared >
+-- Sound Effects): MedalUI's own (art/sounds/
 -- gen_sounds.py, media/sounds), the first of each its default, then the
 -- sounds other addons share by LibSharedMedia, asked each time (they load
 -- after us). A choice is kept as its file's name ("skill-up") or
@@ -23,7 +23,7 @@ local SOUNDS = {
         { "rolls-tick", Tr["Clock"] },
         { "rolls-woodblock", Tr["Wood block"] },
         { "rolls-pulse", Tr["Soft pulse"] } } },
-    -- (2026-12-02, the user's) a quest's objectives: one counts up, one is
+    -- a quest's objectives: one counts up, one is
     -- done while others are left, all are done; the harp's first
     questProgress = { key = "questSoundProgressFile", channel = "questSoundChannel", own = {
         { "quest-progress", Tr["Harp"] },
@@ -37,7 +37,7 @@ local SOUNDS = {
         { "quest-complete", Tr["Harp"] },
         { "quest-complete-bells", Tr["Bells"] },
         { "quest-complete-chimes", Tr["Chimes"] } } },
-    -- (2026-12-07, the user's) the class resource: a point gained (short
+    -- the class resource: a point gained (short
     -- and quiet: heard often in a fight), and full (bars/power.lua)
     resourceGain = { key = "resourceSoundGainFile", channel = "resourceSoundChannel", own = {
         { "resource-gain", Tr["Glass"] },
@@ -47,9 +47,8 @@ local SOUNDS = {
         { "resource-max", Tr["Glass"] },
         { "resource-max-surge", Tr["Surge"] },
         { "resource-max-bell", Tr["Bells"] } } },
-    -- (2026-12-07, the user's) and empty: full's notes falling; (2026-12-10,
-    -- the user's pick B of /workspace/resource-empty-mockup.gif, "with a new
-    -- sound effect that matches a sweep animation") the sweep's whoosh the
+    -- and empty: full's notes falling; ("with a new sound effect that
+    -- matches a sweep animation") the sweep's whoosh the
     -- default, timed to the light's first pass along the row
     resourceEmpty = { key = "resourceSoundEmptyFile", channel = "resourceSoundChannel", own = {
         { "resource-empty-sweep", Tr["Whoosh"] },

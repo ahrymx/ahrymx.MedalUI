@@ -41,7 +41,7 @@ function ns.optionPageParts.interface(v)
                         .. "divider, and in the chat log. Kept for each character; not the combat log."]),
                     Button(Tr["Clear saved history"], function() if ns.chatLog then ns.chatLog.Clear() end end,
                         Tr["Forget the saved lines, and this session's so far: the next login starts empty."])),
-                -- (2026-12-06, the user's) copying from the chat itself
+                -- copying from the chat itself
                 Group(Tr["Copying"],
                     Check("chatCopy", Tr["Alt+drag to copy"],
                         Tr["Hold Alt over a chat window: its messages turn to plain text you can drag across to "
@@ -84,14 +84,12 @@ function ns.optionPageParts.interface(v)
                             .. "meter."])),
                     {
                         Group(Tr["Lists"],
-                            -- (2026-12-01, the user's)
                             Choice("meterStyle", Tr["Look"], {
                                 { "gilded", Tr["Bars"], Tr["Full bars in each class's colour, shaded, the icon "
                                     .. "beside them."] },
                                 { "steps", Tr["Steps"], Tr["Two lines a row: the name, tinted by its class, and the "
                                     .. "amount over a thin bar."] },
                             }, Tr["Out of combat each row shows its share of the whole too."]),
-                            -- (2026-12-01, the user's)
                             Check("meterFit", Tr["Fit the rows to the panel"],
                                 Tr["The rows grow to fill the panel when the list is short, up to the most height; "
                                 .. "a long list shrinks them to the least, then scrolls. Off: always the least."]),
@@ -165,7 +163,7 @@ function ns.optionPageParts.interface(v)
                                 .. "pop up as for a real roll, their choices work, and a simulated group rolls too. A "
                                 .. "small panel on the right sets what drops. Nothing is sent to the game."])),
                     }),
-                -- (2026-12-02, the user's) what keeps it whole, and the
+                -- what keeps it whole, and the
                 -- speeds, for the background's dim and the global fade alike
                 Tip(Tr["What keeps the panel whole, for the background's dim and the global fade alike."],
                     Group(Tr["General"],
@@ -182,7 +180,6 @@ function ns.optionPageParts.interface(v)
                     Tr["Background"],
                     Opacity("sideFadedAlpha", Tr["Dimmed opacity"],
                         Tr["How much of the panel's background shows while it is dimmed."])),
-                -- (2026-12-01, the user's)
                 Switched(Check("sideAutoHide", Tr["Fade when idle"],
                         Tr["Left alone, all of the panel fades to its faded opacity but the glyph of the tab it "
                             .. "shows, lit. What is ticked under General brings it back, and so does a click on a "
@@ -219,7 +216,7 @@ function ns.optionPageParts.interface(v)
                             Check("bagsItemLevel", Tr["Item levels"],
                                 Tr["The item level in the corner of each weapon and piece of armour, in its quality's "
                                 .. "colour."]),
-                            -- (2026-12-04, the user's: "give bags fading slider in the options")
+                            -- ("give bags fading slider in the options")
                             Opacity("bagsFadedAlpha", Tr["Faded opacity"],
                                 Tr["While the pointer is off the open bags, the window fades to this. Pointing at it, "
                                 .. "holding an item or typing in its search brings it back. 100% never fades."])),
@@ -361,13 +358,13 @@ function ns.optionPageParts.interface(v)
             },
         },
         {
-            -- (2026-12-13, the user's: "tabs at the top instead of Look,
-            -- Visibility, Behaviour. A tab for each quests element (General
-            -- (if needed), Tracker, Log, and Zonetab (if enabled, copies its
-            -- settings over for congruency). It should borrow from the long
-            -- resource bars section tab system for look, visibility, and
-            -- behaviour.") a sheet for each part, its own switch in its
-            -- head, its options in tabs within its card
+            -- ( "tabs at the top instead of Look, Visibility, Behaviour. A
+            -- tab for each quests element (General (if needed), Tracker,
+            -- Log, and Zonetab (if enabled, copies its settings over for
+            -- congruency). It should borrow from the long resource bars
+            -- section tab system for look, visibility, and behaviour.") a
+            -- sheet for each part, its own switch in its head, its options
+            -- in tabs within its card
             id = "quests", name = Tr["Quests"], intro = Tr["Shared by every profile."],
             groups = {
                 -- (not the tracker's: live while it is off; left out where the
@@ -448,8 +445,8 @@ function ns.optionPageParts.interface(v)
             },
         },
         {
-            -- (2026-12-06, the user's: Blizzard's toasts in the iron, movable
-            -- in Edit Mode; window/toasts.lua) their look, their place, a test
+            -- (Blizzard's toasts in the iron, movable in Edit Mode;
+            -- window/toasts.lua) their look, their place, a test
             id = "toasts", name = Tr["Toasts"], intro = Tr["Shared by every profile."],
             groups = Concat({
                 Group(Tr["Look"],
@@ -467,7 +464,7 @@ function ns.optionPageParts.interface(v)
             }),
         },
         {
-            -- (2026-12-05, the user's: "move it into its own menu in /mui > Interface") the
+            -- ("move it into its own menu in /mui > Interface") the
             -- drawers and what each rests on (strips/drawer.lua, strips/infocells.lua)
             id = "strips", name = Tr["Corner strips"], intro = Tr["Shared by every profile."],
             groups = {
@@ -500,7 +497,7 @@ function ns.optionPageParts.interface(v)
                     Seconds("trayDelay", Tr["Time to appear"],
                         Tr["How long the pointer rests at an edge before its rail comes out: a pass along the edge "
                         .. "on the way somewhere else does not bring it."])),
-                -- (2026-12-12, the user's) each edge its own switch and tabs
+                -- each edge its own switch and tabs
                 Switched(Check("trayLeft", Tr["Left edge"],
                         Tr["Touch the screen's left edge, near its middle: a rail of tabs slides out there, a tab "
                         .. "for each window on the left."]),
@@ -531,7 +528,7 @@ function ns.optionPageParts.interface(v)
             id = "tooltips", name = Tr["Tooltips"],
             intro = Tr["Every tooltip in MedalUI's ornament: items, spells, units, auras, quests, mail and world "
                 .. "objects."],
-            -- (2026-12-12, the user's) the reskin is the page's switch: built
+            -- the reskin is the page's switch: built
             -- in since mdlui_Tooltips merged, no longer an addon page
             master = Check("tooltips", Tr["Reskin tooltips"],
                 Tr["Draws every tooltip as a MedalUI panel. Untick it to keep the game's tooltips, or to use "

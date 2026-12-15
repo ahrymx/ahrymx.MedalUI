@@ -1,8 +1,7 @@
--- The quick-settings windows (2026-12-12, the user's: "option panel windows
--- for group unit frames, overhead frames, and the long resource bar", a
--- short set each; look A of /workspace/quick-mockup.png, art/settings/
--- gen_quick_mockups.py): opened from the top Edge Draw (strips/traytop.lua),
--- hanging from its rail under the tab that opened it.
+-- The quick-settings windows ("option panel windows for group unit frames,
+-- overhead frames, and the long resource bar", a short set each;
+-- art/settings/ gen_quick_mockups.py): opened from the top Edge Draw
+-- (strips/traytop.lua), hanging from its rail under the tab that opened it.
 --
 --   [(o)] Group frames                                [x]
 --   ------------------------------------------------------

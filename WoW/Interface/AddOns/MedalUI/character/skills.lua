@@ -37,7 +37,7 @@ local function Info(i)
 end
 
 -- A rank's bonus, as last read plainly: in combat it can be a secret (the
--- defense UnitDefenseSkill gives, 2026-11-11), which cannot be tested, so
+-- defense UnitDefenseSkill gives), which cannot be tested, so
 -- the one read before it stands (none until one is)
 local bonus = {}
 
@@ -169,7 +169,7 @@ end
 
 page = {
     key = "skills", label = Tr["Skills"], frame = "SkillsFrame", order = 4,
-    -- the quest log's leather for the linen (window/shell.lua, 2026-11-28)
+    -- the quest log's leather for the linen (window/shell.lua)
     leather = true,
     height = 0, flex = true,
     events = { "SKILL_LINES_CHANGED" },

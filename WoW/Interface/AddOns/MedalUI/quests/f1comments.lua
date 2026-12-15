@@ -5,8 +5,8 @@
 -- with the quest's ID in parentBlock.id. Our quest rows, the quest page and
 -- the zone panel's quests say so too, so the key works over MedalUI's
 -- frames as over the game's. Alt-click on a quest does the same
--- (2026-12-06, the user's: "make the binding for /f1comments alt+leftclick";
--- it was Questie's focus, which Ctrl-click's waypoint now covers).
+-- ("make the binding for /f1comments alt+leftclick"; it was Questie's focus,
+-- which Ctrl-click's waypoint now covers).
 --
 -- F1 Forever's key finds items and creatures by the game's tooltip and the
 -- mouseover, which MedalUI's bags and frames use, so only quests need this.
@@ -33,8 +33,8 @@ end
 --   F1 Comments     its slash command: the tip, or, the same quest again,
 --                   closed
 -- False when neither is loaded.
--- (2026-12-13, the user's: "always show the tip glyphs, but if the player
--- is missing the addon ... print a message in chat") without either, the
+-- ("always show the tip glyphs, but if the player is missing the addon...
+-- print a message in chat") without either, the
 -- Alt-click says so in the chat, once a second at most, and counts as
 -- answered (it does nothing else)
 local said = 0

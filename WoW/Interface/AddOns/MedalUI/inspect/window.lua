@@ -31,7 +31,7 @@ local W = ns.Window{
 }
 ns.inspect = { width = W.width, InspectPage = W.Page, W = W }
 
--- (2026-11-29, the user's) the margin beside the medallion, on every page:
+-- the margin beside the medallion, on every page:
 -- a button a page there is (Character, Talents), the one in view held; a
 -- quicker way between them than the head's list; none with one page only
 -- (retail: no Talents). Refresh with the page.

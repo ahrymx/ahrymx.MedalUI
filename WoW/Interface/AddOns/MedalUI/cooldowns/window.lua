@@ -38,7 +38,7 @@ local EDGE = 3                      -- the gear's inset from the right: flush in
 local TOP = -(HEAD + TABS + 18)     -- the search row's top, clear of the tabs' hairlines
 local LIST = TOP - ROW - 12         -- the lists' top, under it
 local FOOT = 1 + ROW + 12           -- the lists' foot, over the foot row
--- (2026-12-09) and over the Resource bar tray, on the Buffs tab
+-- and over the Resource bar tray, on the Buffs tab
 -- (cooldowns/stacktray.lua)
 local function Foot(f)
     local tray = ns.cooldownTray

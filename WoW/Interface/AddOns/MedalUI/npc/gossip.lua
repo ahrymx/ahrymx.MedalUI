@@ -13,7 +13,7 @@
 --
 -- The quests and options are numbered, and the keys 1 to 0, - and = pick
 -- them (npc/window.lua, the keys); Space picks the first, while the Space
--- option is on (2026-12-01, the user's).
+-- option is on.
 --
 -- Everything is asked of C_GossipInfo; a click picks the quest or option
 -- there, and the game answers with the next page (a quest's opens the

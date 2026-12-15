@@ -49,8 +49,8 @@ local MEDIA = ns.media .. "options\\"
 local UI = { colors = C }
 ns.OptionsUI = UI
 
--- (2026-12-13, the user's: "A lot of glyphs in the /mui options are too
--- small") a strips glyph's art fills only the middle of its 32 px square
+-- ("A lot of glyphs in the /mui options are too small") a strips glyph's
+-- art fills only the middle of its 32 px square
 -- (px 4 to 28): cut to that, it fills the size it is given
 function UI.Crop(t)
     t:SetTexCoord(0.125, 0.875, 0.125, 0.875)
@@ -159,8 +159,8 @@ local function Set(spec, value)
 end
 UI.Get, UI.Set = Get, Set
 
--- A slider's drag, on or off. (2026-12-04, the user's: the bags' opacity
--- slider stuck to the pointer till the window closed) a release the track
+-- A slider's drag, on or off. (the bags' opacity slider stuck to the
+-- pointer till the window closed) a release the track
 -- never hears ends it too: the game's GLOBAL_MOUSE_UP, wherever the button
 -- comes up, listened for only while dragging. (Not IsMouseButtonDown: it
 -- read the held button as up, and no drag went past its first frame.)
@@ -840,7 +840,7 @@ end
 -- per column, false where that frame has no such option: a dash). A box
 -- whose frame chose its own over the shared one (the row's key in the
 -- first column) wears a gold corner.
--- (2026-11-30) Shared > Auras, Look's: a column's width (spec.colWidth),
+-- Shared > Auras, Look's: a column's width (spec.colWidth),
 -- a row of choices (row.kind "choice", its row.choices: a dropdown each),
 -- the row's tip as its label's second line (spec.tipLines), and a row of
 -- samples (row.kind "sample", row.sample(parent, column) making one: they
@@ -954,13 +954,12 @@ function UI.Grid(parent, spec, width)
 end
 
 -- ------------------------------------------------------------ ledger
--- (2026-12-07, the user's pick B of /workspace/stackbuffs-ledger-B.png) a
--- list of things, a check each per column: its label and line over the
+-- a list of things, a check each per column: its label and line over the
 -- columns' heads (the column the character is on now marked with a gold
 -- dot), a hairline, then a row each, every other striped: its icon, its
 -- name and line under it, a box per column.
--- (2026-12-09, the user's: "remove the text field, instead make it fully
--- interactive via the /cdm menu") the player's own (row.own) have no box
+-- ("remove the text field, instead make it fully interactive via the
+-- /cdm menu") the player's own (row.own) have no box
 -- to type in: a row each, its segments under its name (< >) and a cross
 -- that removes it; the rows may change (spec.rows a function), the
 -- ledger rebuilt as they do. A row row.add (no boxes) says where they are
@@ -971,8 +970,8 @@ end
 -- on); own: { most(id), step(id, d), remove(id), take(spellID), mostTip,
 -- removeTip }. A row's note (text, and { label, click, tip } for a button
 -- left of the boxes) takes its line's place in gold.
--- (2026-12-11, the user's: "a mute tickbox beside its enable tickbox. A box
--- with a speaker glyph would work") spec.mute { on(id), set(id, muted),
+-- ("a mute tickbox beside its enable tickbox. A box with a speaker glyph
+-- would work") spec.mute { on(id), set(id, muted),
 -- tip }: a box at each row's right end, a speaker in it while its sounds
 -- play, struck through while muted.
 UI.LEDGER_ROW, UI.LEDGER_COL = 34, 96
@@ -1016,7 +1015,7 @@ function UI.Ledger(parent, spec, width)
         f.muteHead:SetSize(13, 13)
         f.muteHead:SetPoint("CENTER", f, "TOPLEFT", width - muteW / 2, top - 6)
         f.muteHead:SetVertexColor(C.goldDark[1], C.goldDark[2], C.goldDark[3])
-        -- (2026-12-12, the user's) the column's head says what it mutes
+        -- the column's head says what it mutes
         if spec.mute.head then
             f.muteHit = CreateFrame("Frame", nil, f)
             f.muteHit:SetSize(muteW, 16)
@@ -1096,7 +1095,7 @@ function UI.Ledger(parent, spec, width)
             end)
             fr.fix:Hide()
         end
-        -- (2026-12-07) a spell dropped on the add row from the spellbook
+        -- a spell dropped on the add row from the spellbook
         if row.add and own.take then
             local function Cursor()
                 if not (f.enabled and GetCursorInfo) then return end
@@ -1138,7 +1137,7 @@ function UI.Ledger(parent, spec, width)
                 self.muted = muted
                 self:SetEnabled(enabled and true or false)
                 self.glyph:SetTexture(ns.media .. "strips\\" .. (muted and "sound-off" or "sound"))
-                -- (2026-12-12, the user's) off: the box red, its edge lit, the glyph light
+                -- off: the box red, its edge lit, the glyph light
                 local c = muted and C.text or C.gold
                 self.glyph:SetVertexColor(c[1], c[2], c[3])
                 local e, w = muted and C.redHover or C.lineStrong, muted and C.red or C.well
@@ -1240,11 +1239,11 @@ function UI.Ledger(parent, spec, width)
 end
 
 -- ------------------------------------------------------------ order
--- (2026-12-05, the user's pick A of /workspace/strips-page-sheet.png) a
--- list in order, one of two (a corner strip's drawers): each row its icon
--- and name, then up, down, across to the other list and off; under them an
--- "Add..." dropdown of those in neither. spec: items() { { id, label, tip,
--- icon } } every one there is; lists() this list's ids, the other's;
+-- a list in order, one of two (a corner strip's drawers): each row its
+-- icon and name, then up, down, across to the other list and off; under
+-- them an "Add..." dropdown of those in neither. spec: items() { { id,
+-- label, tip, icon } } every one there is; lists() this list's ids, the
+-- other's;
 -- set(mine, other) both, changed; across (the other list's name).
 UI.ORDER_ROW = 24
 local ORDER_KEY = 22
@@ -1401,8 +1400,8 @@ function UI.Order(parent, spec, width)
 end
 
 -- ------------------------------------------------------------ notice
--- (2026-12-09, the user's: "notice looks like a option row ... make the
--- notices distinct") words about a section, not an option: a faint warm
+-- ("notice looks like a option row... make the notices distinct") words
+-- about a section, not an option: a faint warm
 -- placard, a small gold (?) at its left, the words dim and smaller, a
 -- dashed gold line under it. A section's tip, a tab's, and UI.Note.
 --   local n = UI.Notice(parent, width, size (11))
@@ -1461,7 +1460,7 @@ function UI.Note(parent, spec, width)
     return f
 end
 
--- (2026-12-02, the user's) a subsection's heading inside a section: its
+-- a subsection's heading inside a section: its
 -- title in the serif, gold, a line of what it is under it ({ kind = "sub",
 -- title, tip })
 function UI.Sub(parent, spec, width)
@@ -1486,7 +1485,7 @@ function UI.Sub(parent, spec, width)
 end
 
 -- ------------------------------------------------------------ text
--- (2026-12-07) A line of text the player types (a buff's name or spell
+-- A line of text the player types (a buff's name or spell
 -- id): its label at the left, the box at the right, kept as typed on
 -- Enter or as the box loses focus; Escape puts back what was kept.
 -- spec.hint shows, faint, while it is empty; spec.letters caps it.
@@ -1742,7 +1741,7 @@ function UI.Slider(parent, spec, width, row)
         local at = (v - spec.min) / (spec.max - spec.min)
         self.thumb:ClearAllPoints()
         self.thumb:SetPoint("CENTER", track, "LEFT", math.max(0, math.min(1, at)) * track:GetWidth(), 0)
-        -- (2026-12-04) only when it changes: every value set while dragging
+        -- only when it changes: every value set while dragging
         -- comes here, and the game drops the press of a frame whose mouse is
         -- enabled again under the held button (the slider stuck, its release
         -- unheard)

@@ -64,7 +64,7 @@ end
 local function SetPlace(fields)
     local write = { out = E.NIL }
     -- a row outside, placed: it goes on running the way it ran out there
-    -- (2026-11-17: dragged, Outside went off and it turned to its own way)
+    -- (dragged, Outside went off and it turned to its own way)
     local e = Edits()
     if e.out and E.PIECES[piece].type == "row" then write.grow = E.OutGrow(frame, e) or E.NIL end
     if not Edits().h then
@@ -157,7 +157,7 @@ local function Specs()
             set = function(v) SetField("match", v or E.NIL) end,
             tip = Tr["The debuffs as large as the buffs, and following them as the buffs' Size changes. Only "
                 .. "while both rows are outside the frame; each keeps its own side."] },
-        -- (2026-11-30) an aura's countdown, this frame's
+        -- an aura's countdown, this frame's
         tcd = { kind = "check", label = Tr["Countdown"],
             get = function() return select(3, E.TimerOf(frame, piece)) end,
             set = function(v)
@@ -180,7 +180,7 @@ local function Specs()
             get = function() return select(2, E.TimerOf(frame, piece)) end,
             set = function(v) SetField("tsize", v ~= E.TIMER_POINTS and v or E.NIL) end,
             tip = Tr["The time left's size, in points."] },
-        -- (2026-12-01, the user's) its stacks, this frame's
+        -- its stacks, this frame's
         spos = { kind = "choice", label = Tr["Stacks at"], choices = E.TIMER_SPOTS,
             get = function() return (E.StacksOf(frame, piece)) end,
             set = function(v) SetField("spos", v ~= E.StackSpotDefault(frame, piece) and v or E.NIL) end,
@@ -251,7 +251,7 @@ local function Specs()
             set = function(v) SetField("from", v) end,
             tip = Tr["Whose auras the row shows: only the ones you cast, or all of them."]
                 .. (piece == "buffs" and " " .. Tr["An enemy's buffs all show either way."] or "") },
-        -- (2026-11-22) the player's buffs: a right click takes one off
+        -- the player's buffs: a right click takes one off
         cancel = { kind = "check", label = Tr["Right-click to cancel"],
             get = function() return Edits().cancel ~= false end,
             -- (off is stored as false; on, the default, as nothing)
@@ -302,7 +302,7 @@ local function Tabs()
         if piece == "name" then look[#look + 1] = "len" end
     end
     -- an aura's countdown, under its own heading, the icon's over its size
-    -- (2026-11-30, the user's: Icon and Text subsections)
+    -- (Icon and Text subsections)
     local timed = E.PIECES[piece].timed and { "#text", "tcd", "tpos", "tsize" } or {}
     if E.PIECES[piece].stacked then
         timed[#timed + 1] = "spos"
@@ -1105,7 +1105,7 @@ local function PieceCard()
 end
 
 -- The footer: the preview (a party, a raid, bosses and an arena to edit
--- out of a group) at its left; at its right (2026-11-30, the user's) the
+-- out of a group) at its left; at its right the
 -- ways to Settings > Unit Frames > General and Shared > Auras' General,
 -- then Close.
 local function Footer()

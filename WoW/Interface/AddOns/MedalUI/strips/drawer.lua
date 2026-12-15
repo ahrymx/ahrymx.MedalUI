@@ -1,10 +1,10 @@
--- The corner strips as drawers (2026-11-23, the user's; mockup A of the
--- "MedalUI strip drawers" canvas). Each strip's row rests on information
+-- The corner strips as drawers (the "MedalUI strip drawers" canvas).
+-- Each strip's row rests on information
 -- cells (strips/infocells.lua: on the left durability or ammo and the
 -- class's reagents, on the right the professions). A chevron on the bare
 -- plate beside the medallion (no key: the channel starts after it) unrolls
 -- the menu keys over them, from the medallion inward, as the pointer comes
--- onto it (2026-12-07) or it is pressed. Pressed again, or a second after
+-- onto it or it is pressed. Pressed again, or a second after
 -- the pointer has left the strip, they roll back. The chevron
 -- (the user's pick 4b of that canvas) is a double one standing off the
 -- plate on its shadow, inside a frame cut into the plate
@@ -113,7 +113,7 @@ local function Drawer(side)
     -- its colour: blue while noticing (closed), else its gold, full while
     -- open or under the mouse
     local noticing = false
-    -- (2026-11-25, the user's: always as it is) whole in minimal mode too:
+    -- (always as it is) whole in minimal mode too:
     -- it never fades with the corner (strips/corners.lua)
     local function Paint()
         local lit = noticing and not D.open
@@ -249,7 +249,7 @@ local function Drawer(side)
         hovered = nil
         D.Set(not D.open)
     end)
-    -- (2026-12-07, the user's: "activate on mouseover") the pointer on the
+    -- ("activate on mouseover") the pointer on the
     -- chevron opens it; a click still closes it, and off the strip it rolls
     -- back as before
     key:SetScript("OnEnter", function(self)

@@ -120,7 +120,7 @@ function qc.Of(id)
     return c
 end
 
--- (2026-11-23, the user's) The items a quest needs that are not its
+-- The items a quest needs that are not its
 -- objectives and that the game does not call its quest item: QuestieDB's
 -- sourceItemId (handed over by the giver) and requiredSourceItems (one
 -- found on the way: the Gnarlpine Necklace, opened for the Missing Jewel).

@@ -157,7 +157,7 @@ end
 
 page = {
     key = "reputation", label = Tr["Reputation"], frame = "ReputationFrame", order = 2,
-    -- the quest log's leather for the linen (window/shell.lua, 2026-11-28)
+    -- the quest log's leather for the linen (window/shell.lua)
     leather = true,
     height = 0, flex = true,
     events = { "UPDATE_FACTION", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "MAJOR_FACTION_UNLOCKED" },

@@ -1,4 +1,4 @@
--- Unbound's action bars (2026-11-27): up to eight, each Blizzard's own row
+-- Unbound's action bars: up to eight, each Blizzard's own row
 -- of buttons on a holder of its own (console/unbound.lua), placed and scaled
 -- in Edit Mode (movers.lua), and shaped by its options: how many slots, in
 -- how many rows, the buttons' size and the gap between them. A slot past
@@ -31,18 +31,18 @@ local BARS = {
 }
 ns.FREE_BARS = BARS
 
--- bar 1's ends (2026-11-29, the user's "engraved"): the drawer's socket on
+-- bar 1's ends ("engraved"): the drawer's socket on
 -- the left, the page stepper's box on the right, each END_SEP of plate clear
--- of the buttons. (2026-11-29, the user's) both a quarter narrower than
+-- of the buttons. both a quarter narrower than
 -- they were (32 and 38), the stepper's keys with them (PAGER_KEY)
 local DRAWER_W, PAGER_W, END_H, END_SEP = 24, 28.5, 32, 12
 local PAGER_KEY, DRAWER_GLYPH = 11.25, 18
--- (2026-11-29, the user's: bar 1 in Blizzard's style, gryphons at its ends,
--- MedalUI's pieces built onto it) over its buttons the lower row's strip
+-- (bar 1 in Blizzard's style, gryphons at its ends, MedalUI's pieces built
+-- onto it) over its buttons the lower row's strip
 -- (the cast bar over the class resource), under them one experience bar
 -- (the reputation at the top level); each band the same height, so the
 -- buttons stay at the holder's middle, where its ends' boxes are measured.
--- (2026-11-29, "cut into the plate") BAND leaves room between each strip's
+-- ("cut into the plate") BAND leaves room between each strip's
 -- channel and the buttons' recesses for an engraved rule.
 local STRIP_H, BEAM_H, BAND = 10, 8, 16
 ns.FREE_BAND = BAND
@@ -88,8 +88,8 @@ function ns.FreeShape(n)
         windows[i] = { x, x + size, y, y - size, piece = "bar" .. n }
     end
     -- the strips: the lower row's from the holder's top left, the beam's
-    -- from its bottom left, each the holder's whole width (2026-11-29, the
-    -- user's: they meet the gryphons, whose fronts lie over the ends)
+    -- from its bottom left, each the holder's whole width (they meet the
+    -- gryphons, whose fronts lie over the ends)
     local low = band > 0 and { 0, w, 0, -STRIP_H } or nil
     local beam = band > 0 and { 0, w, BEAM_H, 0 } or nil
     return { slots = slots, rows = rows, cols = cols, w = w, h = h, gh = gh, windows = windows, low = low, beam = beam }
@@ -118,13 +118,13 @@ ns.freeBarHolders = holders
 
 -- Blizzard's gryphons, the game's own art: the modern atlas where the
 -- client has it, else the classic end cap (the right one mirrored), at the
--- bar's ends, outside them. (2026-11-29, the user's "no lips") their talons
+-- bar's ends, outside them. ("no lips") their talons
 -- on the plate's foot and their beaks level with the cast bar: BEAK is how
 -- far up the art the beak is (measured off the game's own, in the user's
 -- screenshot). On a frame of their own over the strips (whose ends run
 -- under their fronts) and under the buttons. (the user's) the gryphons are
--- an option (bar1Gryphons): off, the plate is the same, bare. (2026-11-29,
--- the user's pick "B, the iron pier") GRYPHON_IN 8 closer than it was (6),
+-- an option (bar1Gryphons): off, the plate is the same, bare. (the iron
+-- pier") GRYPHON_IN 8 closer than it was (6),
 -- their chests against the plate; the pier behind each fills what is left.
 local BEAK, GRYPHON_IN = 0.77, 14
 local GRYPHON_ATLAS = { "UI-HUD-ActionBar-Gryphon-Left", "UI-HUD-ActionBar-Gryphon-Right" }
@@ -172,7 +172,7 @@ local function Gryphons(holder, gh, foot)
     return gh * gryphons[1].aspect
 end
 
--- (2026-11-29, the user's pick "blackened iron, no lips") the plate: a slab
+-- ("blackened iron, no lips") the plate: a slab
 -- of hammered dark bronze, its corners cut at 45 degrees, in a rim of
 -- blackened iron with a warm glint, round the buttons and both strips; no
 -- ledge, the gryphons stand on its foot. media/bar/plate.tga is its left end
@@ -183,8 +183,8 @@ end
 -- bar's height. The body column is the rim alone: the face is plate-face,
 -- tiled across from PLATE_FADE columns in from the end's join, where the
 -- end's own face fades into it.
--- (2026-11-29, the user's "cut into the plate": one surface, the console
--- band of pick "B" gone) the drawer, each button and the stepper in a recess
+-- ("cut into the plate": one surface, the console band of " gone) the
+-- drawer, each button and the stepper in a recess
 -- cut into the plate, the strips in channels cut the same way (their walls'
 -- shade and the fill-caps over the fills, on the gryphons' frame), and an
 -- engraved rule between the buttons and each strip.
@@ -213,13 +213,13 @@ local PIER_CAP, PIER_MID = 56, { 126, 130 }
 local SOCK, SEAT = 1.5, 1.5
 local GROOVE, GROOVE_END, BODY = 0.15, 0.5, { 61 / 128, 63 / 128 }
 local RULE_H = 2
--- (2026-11-29, the user's) the XP bar in segments, as Blizzard's.
--- (2026-12-05, the user's pick C of /workspace/unbound-vial-sheet.png: "a
--- vial look tinted yellow"; "the exp bar has bugged notches") each strip a
--- glass vial (art/bars/gen_vial.py): the liquid a cylinder's shading tinted
--- by the bar's colour, the cast amber, the experience pale gold, the rested
--- a cool blue; the empty glass the liquid near black; the glass's walls and
--- shine over it; an iron collar round each end (where the fill-caps were);
+-- the XP bar in segments, as Blizzard's.
+-- ("a vial look tinted yellow"; "the exp bar has bugged notches") each
+-- strip a glass vial (art/bars/gen_vial.py): the liquid a cylinder's
+-- shading tinted by the bar's colour, the cast amber, the experience pale
+-- gold, the rested a cool blue; the empty glass the liquid near black; the
+-- glass's walls and shine over it; an iron collar round each end (where
+-- the fill-caps were);
 -- the segments graduations etched on the glass, a long mark every fifth.
 -- A mark is a whole screen pixel wide, on the pixel grid: the hairlines,
 -- 0.6 of a point, fell between pixels at some scales and were not drawn.
@@ -351,8 +351,8 @@ local function Plate(holder, shape)
         -- the collars: on the cast bar just inside the gryphons' fronts
         -- (with them on: their heads hide the glass past them); on the XP
         -- bar, under their heads where nothing hides it, capping the
-        -- tube's ends (2026-12-05, the user's: "xp bar has bugged caps",
-        -- its glass ran on past them); standing a little past the glass
+        -- tube's ends ("xp bar has bugged caps", its glass ran on past
+        -- them); standing a little past the glass
         -- above and below
         local cw, ch = sh * VIAL.collar, out + 1
         local inset = ns.db.bar1Gryphons ~= false and not capped and GRYPHON_IN - cw / 2 or -out
@@ -405,11 +405,10 @@ end
 -- from the holder's top left: bars/cast.lua, power.lua, lowrow.lua) and the
 -- beam's (console/xp.lua, through ns.PlaceOn), the plate and the gryphons.
 -- The windows are kept as one table each, changed in place: the pieces hold it.
--- The strips' fills as the vial's liquid (2026-12-05, pick C of
--- /workspace/unbound-vial-sheet.png): every bar in the lower row and the
--- beam on the liquid's texture, their inks the empty glass; the cast amber,
--- the experience pale gold, the rested blue; the cast's spark and the
--- experience's end the liquid's bright lip (the meniscus). Only on
+-- The strips' fills as the vial's liquid: every bar in the lower row and
+-- the beam on the liquid's texture, their inks the empty glass; the cast
+-- amber, the experience pale gold, the rested blue; the cast's spark and
+-- the experience's end the liquid's bright lip (the meniscus). Only on
 -- Unbound's bar 1: the console's strips keep their own look. Each piece
 -- once, as it comes to be: the strips are laid before the row's bars are
 -- built, and again after (ns.BuildFreeBars).
@@ -458,7 +457,6 @@ local function Dress(shape)
                 if seg.sheen then seg.sheen:Hide() end
             end
         end
-        -- (2026-12-07, the user's pick C of /workspace/resource-palette-sheet.png)
         -- while the row shows the class resource's points, the glass over
         -- it with a third of its shine: the full one greyed their colour
         local function Sheen()
@@ -571,7 +569,7 @@ end
 -- wanted, on its holder; bar 1's ends; then what every bar has (bars/bar.lua).
 function ns.BuildFreeBars()
     -- bar 1's ends, measured from its holder's left and right middles
-    -- (2026-11-29, the user's) the stepper one box: its keys flush with its
+    -- the stepper one box: its keys flush with its
     -- left side, meeting at one seam, the page cut into its floor beside
     local kw, half = PAGER_KEY, END_H / 2
     ns.barPager = { up = { -PAGER_W, -PAGER_W + kw, half, 0 }, down = { -PAGER_W, -PAGER_W + kw, 0, -half },

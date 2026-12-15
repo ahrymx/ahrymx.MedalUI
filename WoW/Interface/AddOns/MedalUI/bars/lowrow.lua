@@ -127,7 +127,7 @@ local function Mana(tray)
     return bar
 end
 
--- (2026-12-07, the user's) the swing timer under the class resource
+-- the swing timer under the class resource
 -- (barSwingUnder, Forever): it runs, unseen (its fill, ink and seconds
 -- put away), and the class resource is tinted up to its fill's edge
 -- (bars/power.lua)

@@ -1,5 +1,5 @@
--- MedalUI's words in the client's language (2026-11-19, a player's issue
--- asking for Russian). Every string a player reads is looked up in ns.L by
+-- MedalUI's words in the client's language (asking for Russian). Every
+-- string a player reads is looked up in ns.L by
 -- its English, which is its own key (each file's `local Tr = ns.L`, as L is
 -- already the strips' layout in many: Tr["Not on your bars"]): a language's file (locale\ruRU.lua,
 -- loaded only on its client by the .toc) fills in what it words, and

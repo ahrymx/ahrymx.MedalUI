@@ -2,7 +2,7 @@
 -- as the bags' drawer stands over the bags window (inventory/bags.lua),
 -- opened and closed by the column's top button. It opens out of the
 -- panel's top-right corner, over that button, and grows to the left until
--- it is as wide as the panel (2026-11-24, the user's: look C, "engraved"):
+-- it is as wide as the panel ("engraved"):
 --
 --   [item][item][item]          | [A][A] [x/y] | [!] [<][>]   <- over the panel
 --   ---------------------------------------------------- [=]  <- the column's button
@@ -206,7 +206,7 @@ local function PlaceBar()
         b:SetAttribute("item", nil)
         b:Hide()
     end
-    -- (2026-11-23, the user's) usable in combat: out, the slots under them
+    -- usable in combat: out, the slots under them
     -- standing still until it ends (C.Refresh, C.Toggle)
     layer:SetShown(n > 0)
 end
@@ -276,7 +276,7 @@ local SPECS = {
                 and Tr["The Guide lists quests to take near you. Click: only your log's."]
                 or Tr["The Guide lists your log's quests only. Click: quests to take near you too."]
         end },
-    -- (2026-11-27, the user's) the route again from scratch, the step back
+    -- the route again from scratch, the step back
     -- at the top of the list (and the list scrolled there)
     { glyph = "side-reset", group = 2, guide = true,
         click = function()

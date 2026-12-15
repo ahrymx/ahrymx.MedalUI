@@ -1,4 +1,4 @@
--- A sound as a profession's skill rises (2026-11-30, the user's), MedalUI's
+-- A sound as a profession's skill rises, MedalUI's
 -- own (art/sounds/gen_sounds.py: two small bells, a step up, or the one
 -- chosen: sounds.lua), on the channel skillUpSoundChannel names. Options:
 -- Settings > Shared > Sound Effects.

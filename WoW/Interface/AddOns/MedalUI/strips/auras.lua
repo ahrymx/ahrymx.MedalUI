@@ -8,7 +8,7 @@
 -- debuff's red in its last seconds).
 --
 -- In combat the client refuses this addon every aura read (measured
--- 2026-11-13), so each list is Blizzard's aura container
+-- ), so each list is Blizzard's aura container
 -- (CustomAuraContainerTemplate, Blizzard_AuraContainer): the client reads
 -- the auras, sorts them, and fills the rows this file draws once, through
 -- the row's own setters (its icon, name, count, bar, time, dispel edge).
@@ -227,7 +227,7 @@ end
 
 -- How many rows a list shows: its auras, read here out of combat (the
 -- container's frames answer nothing, not even whether they are shown: a
--- secret, measured 2026-11-14), less the timeless where they are left out;
+-- secret, measured), less the timeless where they are left out;
 -- nil in combat, where the client refuses the read.
 local function Count(list)
     if InCombatLockdown() or not ns.ListAuras then return nil end
@@ -311,7 +311,7 @@ end
 
 view.Refresh = Refresh
 
--- (2026-12-01) the panel's height dragged: as many rows as now fit
+-- the panel's height dragged: as many rows as now fit
 function view.Resized()
     if not body then return end
     rows = math.floor((body:GetHeight() - HEAD - 1 + GAP) / (ROW + GAP))

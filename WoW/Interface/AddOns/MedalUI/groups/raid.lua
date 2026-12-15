@@ -70,7 +70,7 @@ for g = 1, 8 do
     headers[g] = h
 end
 ns.raidHeaders = headers
--- (2026-12-10, the user's) each group's members by role, in the player's
+-- each group's members by role, in the player's
 -- order (groupRoleOrder), those with none last; the header sorts them
 -- itself, a member joining in combat too. Set out of combat.
 local function Sorted()
@@ -94,7 +94,7 @@ local NAMES = {
     { "Brannoc", "HUNTER" }, { "Isolde", "DRUID" }, { "Kerrin", "SHAMAN" }, { "Mardu", "WARLOCK" },
     { "Ysolt", "DEATHKNIGHT" }, { "Orrin", "WARRIOR" },
 }
--- (2026-12-09) a tank and a healer in each group of five, the rest damage
+-- a tank and a healer in each group of five, the rest damage
 local ROLES = { "TANK", "HEALER", "DAMAGER", "DAMAGER", "DAMAGER" }
 local STUBS = {}
 for i = 1, 40 do

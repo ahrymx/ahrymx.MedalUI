@@ -1,8 +1,7 @@
--- The lower row's spare uses (2026-12-05, the user's: "the hybrid castbar
--- could be used for more things for QoL when it isn't used for its more
--- important things"; the look their pick A of /workspace/lowrow-sheet.png,
--- the cast bar's: words at the left, the time or count at the right, a
--- fill in the thing's colour).
+-- The lower row's spare uses ("the hybrid castbar could be used for more
+-- things for QoL when it isn't used for its more important things"; the
+-- look, the cast bar's: words at the left, the time or count at the right,
+-- a fill in the thing's colour).
 --
 -- The row is free when what it holds (bars/power.lua's resource,
 -- bars/lowrow.lua's swing timer or mana) has nothing to say: out of combat
@@ -19,8 +18,8 @@
 --            time so far
 --   weapon   a weapon's temporary enchant (a poison, an oil, a stone, an
 --            imbue): its time left, amber under WEAPON_LOW seconds and red
---            under the last half minute (2026-12-06, the user's: Windfury
---            Weapon did not show; it did only under two minutes); or gone,
+--            under the last half minute (Windfury Weapon did not show; it
+--            did only under two minutes); or gone,
 --            out of combat and
 --            away from a town, from a hand that had one this session
 --   pet      a hunter's pet not happy, or eating (Feed Pet's time left)
@@ -58,7 +57,7 @@ end
 -- the row can time). The read is pcalled, as everywhere else (console/
 -- auras.lua, strips/buffs.lua): while the auras are secret (a fight) the
 -- client raises rather than answers ("Auras cannot be accessed when secret
--- while tainted", 2026-12-06, 172 of them, one per UNIT_AURA); then there is
+-- while tainted", 172 of them, one per UNIT_AURA); then there is
 -- nothing to time, and the row shows its next thing.
 local function Buffs(unit, fn)
     for i = 1, 40 do
@@ -314,7 +313,7 @@ end
 ns.spareThings = Things
 
 -- ------------------------------------------------------------- the row
--- (2026-12-07, the user's) in a dungeon, raid, battleground, arena or
+-- in a dungeon, raid, battleground, arena or
 -- scenario (barKeepInInstance, on unless turned off)
 local function Instanced()
     if not IsInInstance or ns.db.barKeepInInstance == false then return false end
@@ -325,8 +324,7 @@ end
 -- whether the row's own has something to say (then it keeps the row): the
 -- class resource out of combat too while Instanced. Its second answer: it
 -- is kept only by Instanced, so eating and drinking still take the row
--- (2026-12-10, the user's: "make drinking/eating appear even with 'keep it
--- in instances' enabled")
+-- ("make drinking/eating appear even with 'keep it in instances' enabled")
 local function Busy()
     local power = ns.barPower
     if power and power.vigor then return true end

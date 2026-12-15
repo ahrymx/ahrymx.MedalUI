@@ -472,7 +472,7 @@ function game.questProgress(questID)
     return { objectives = objectives, ready = ready }
 end
 
--- (2026-11-22) The party, for its members' progress on a quest: each member
+-- The party, for its members' progress on a quest: each member
 -- as { unit, name ("Name", or "Name-Realm" from another realm, as the addon
 -- channel and Questie name them), short (the name alone), classFile }, in
 -- the party's order; empty out of a party.
@@ -492,7 +492,7 @@ function game.partyMembers()
 end
 
 -- Whether a party member has the quest: true, false, or nil when the
--- client cannot say. (2026-11-28) Its "no" is believed on Retail alone:
+-- client cannot say. Its "no" is believed on Retail alone:
 -- on Forever (project 18) it answered false for members with the quest in
 -- their log (the user's probe: Legends of Maraudon, 7044), so there only
 -- its "yes" counts. (Forever has no old IsUnitOnQuest to ask instead.)
@@ -503,7 +503,7 @@ function game.unitOnQuest(unit, questID)
     if on == false and game.isRetail then return false end
 end
 
--- (2026-11-28) What a member running MedalUI sent of a quest
+-- What a member running MedalUI sent of a quest
 -- (quests/share.lua): nil when they sent nothing; false when their log
 -- lacks it; else { state (1 ready), objectives { text, done } }.
 function game.sharedQuest(name, short, questID)
@@ -608,7 +608,7 @@ function game.questieText(phrase)
     return phrase
 end
 
--- (2026-11-25) The standalone QuestieDB addon (LibQuestieDB) without Questie:
+-- The standalone QuestieDB addon (LibQuestieDB) without Questie:
 -- its quests read into the shape Questie's GetQuest gives, and its fields
 -- through the same Query<Kind>Single, so the rest reads one database. Built
 -- once it is there; nil until then, or when its contract is not this one's.
@@ -695,7 +695,7 @@ function game.questieQuest(id)
     if ok and type(quest) == "table" and not isSecret(quest) then return quest end
 end
 
--- (2026-11-22) The experience a quest gives you, as Questie's quest
+-- The experience a quest gives you, as Questie's quest
 -- tooltips figure it (its table, your level and bonuses; nothing at the top
 -- level), else the game's for a quest in the log; nil for none or unknown.
 function game.questXP(id)

@@ -1,9 +1,8 @@
--- The roll cards (2026-12-11, the user's: "moving the roll window into the
--- loot tab. A more minimal window instead for choosing roll choice"; look A
--- of /workspace/rolls-split-mockup.png, "Tile cards"): a slim card for each
--- roll owed, stacked, in place of the game's roll frames. Each card leaves
--- once its choice is made (or the game ends the roll); the stack hides
--- when none is left. Everyone's rolls are the Loot tab's Rolls view
+-- The roll cards ("moving the roll window into the loot tab. A more minimal
+-- window instead for choosing roll choice"; "Tile cards"): a slim card for
+-- each roll owed, stacked, in place of the game's roll frames. Each card
+-- leaves once its choice is made (or the game ends the roll); the stack
+-- hides when none is left. Everyone's rolls are the Loot tab's Rolls view
 -- (strips/rolls.lua, the state's keeper): a card's key opens it on that item.
 --
 --   +----+ [Crimson Shocker]                      [=]   <- the key to everyone's rolls
@@ -11,8 +10,7 @@
 --   +----+                     [ 0:47 (die)(coin)(x) ]   <- one sunk lane
 --   =================-----------------------------------   <- the time, the plate's width
 --
--- (2026-12-11, the user's: look A of /workspace/rollcards-metal-mockup.png,
--- "the timer the whole width like B, the choices like C") in the iron of
+-- ("the timer the whole width like B, the choices like C") in the iron of
 -- the /mui window: the stack in the window's frame (ns.iron Box), each card
 -- a raised plate on it (Cap), its icon in a socket, the choices keys with
 -- the clock in one sunk lane (Sunk), the time a line along the plate's foot.
@@ -25,12 +23,12 @@ local _, ns = ...
 local Tr = ns.L
 
 local W, PAD, GAP = 270, 8, 5                   -- a card's width; its inset; between cards
-local ICON, TILE_W, TILE_H, BAR, KEY = 32, 24, 18, 2, 14   -- (2026-12-11) glyph keys; the time line
+local ICON, TILE_W, TILE_H, BAR, KEY = 32, 24, 18, 2, 14   -- glyph keys; the time line
 local CLOCK = 34                                -- the clock's room in the lane
 local LANE = 24                                 -- the lane's height round the keys
 local CARD = 72                                 -- a card's height: the lane under the meta line
 local GRIP = 10                                 -- the drag's dots over the first card
-local INSET = 9                                 -- (2026-12-11) the frame's rim round the cards
+local INSET = 9                                 -- the frame's rim round the cards
 local MAX = 4                                   -- cards shown; the rest counted
 
 local K                                         -- rolls.lua's kit (ns.rolls.kit), at login
@@ -38,7 +36,7 @@ local frame, more
 local cards = {}
 
 -- ----------------------------------------------------------------- place
--- the old window's rules (rolls.lua, 2026-12-08): its place is its top's
+-- the old window's rules (rolls.lua): its place is its top's
 -- middle, kept in the screen's units, so it grows down and a scale change
 -- does not move it
 local function Place()
@@ -89,9 +87,9 @@ local function Outside(owner)
 end
 
 -- ----------------------------------------------------------------- glow
--- (2026-12-08, the user's, kept from the window) a soft light round the
+-- (kept from the window) a soft light round the
 -- stack, outside its edge, in the first card's quality, breathing.
--- (2026-12-11, the user's) round the iron frame's cut corners: glow-cut
+-- round the iron frame's cut corners: glow-cut
 -- (art/strips/gen_glow_cut.py), each corner piece the glow's width out and
 -- the cut in, the edges between the cuts
 local GLOW, GLOW_CUT, BEAT = 14, 9, 1.6
@@ -134,9 +132,9 @@ local function SetGlow(q)
 end
 
 -- ---------------------------------------------------------------- choices
--- a choice: its glyph alone (2026-12-11, the user's), its name in the
+-- a choice: its glyph alone, its name in the
 -- tooltip; its edge lit on hover; greyed and in place when the game refuses
--- it, the tooltip saying why. (2026-12-08, the user's) two taps: the first
+-- it, the tooltip saying why. two taps: the first
 -- arms it (gold edge, the glyph lit), the second rolls
 local function Look(b, hot, down)
     local c, on = b.card, b:IsEnabled()
@@ -291,12 +289,12 @@ local function Card(i)
         c.buttons[n] = ChoiceButton(c, choice)
         c.buttons[n]:SetFrameLevel(c:GetFrameLevel() + 2)
     end
-    -- (2026-12-11, the user's) the clock in the lane, larger and lit
+    -- the clock in the lane, larger and lit
     c.sec = K.Text(c.lane, 11)
     c.sec:SetPoint("LEFT", c.lane, "LEFT", 6, 0)
     c.sec:SetWidth(CLOCK - 4)
     c.sec:SetJustifyH("LEFT")
-    -- (2026-12-11, the user's) the time: a line the plate's whole width along its foot
+    -- the time: a line the plate's whole width along its foot
     c.track = c:CreateTexture(nil, "ARTWORK")
     c.track:SetPoint("BOTTOMLEFT", 1, 1)
     c.track:SetPoint("BOTTOMRIGHT", -1, 1)
@@ -345,7 +343,7 @@ local function Fill(c, r)
     end
     c.lane:SetWidth(W - PAD + 2 - x + CLOCK + 4)
     c.barW = W - 2
-    -- (2026-12-11, the user's) what it is on its own line, the card's width;
+    -- what it is on its own line, the card's width;
     -- how it compares under the icon, left of the lane, cut short there
     -- never cut: a long one drawn smaller to fit (down to 8 at the text size)
     local scale = tonumber(ns.db and ns.db.rollsTextSize) or 1.15
@@ -437,7 +435,7 @@ local function Start()
     frame = CreateFrame("Frame", "MedalUIRollCards", UIParent)
     frame:SetSize(W + 2 * INSET, CARD + GRIP + INSET)
     frame:SetFrameStrata("DIALOG")
-    -- (2026-12-11, the user's pick A) the stack in the /mui window's iron:
+    -- the stack in the /mui window's iron:
     -- its face in the plate's rim; the cards stand on it
     frame.plate = ns.iron.Box(frame)
     frame.ink = frame.plate.face

@@ -7,7 +7,7 @@ local L = ns.L
 -- and can put it back as it comes (RM:ResetToPreset): the copy keeps the preset's key in
 -- radial.preset. The emote presets are rings of categories, grouped by feeling; each category opens
 -- a ring of its emotes (ACTIONS.category in Radial/Radial.lua). Camping: a slice for each camp kit
--- you carry (ACTIONS.campkits), the Cozy Sleeping Bag while you carry it (2026-11-24), and Sit
+-- you carry (ACTIONS.campkits), the Cozy Sleeping Bag while you carry it, and Sit
 -- (by the fire a minute: the camp's full buff). Consumables:
 -- the best health and mana potions or stones, food and drink in your bags (ACTIONS.consumable).
 -- A preset with a class (class = "SHAMAN") is shown to that class only, and its copy is for every
@@ -16,7 +16,7 @@ local L = ns.L
 -- read live (ACTIONS.totem). Pet Utility (a hunter's): four rings, three standing for Call Pet,
 -- Mend Pet and Tame Beast (gone until learned), the fourth the pet's commands and stances; Feed in
 -- Mend's ring feeds the best food your pet eats (ACTIONS.petfood).
--- (2026-12-01) Mage Utility: teleports and portals (your faction's, as learned), conjuring, the
+-- Mage Utility: teleports and portals (your faction's, as learned), conjuring, the
 -- intellect and the other buffs, the armours. Warlock Utility: the demons, the stones (each the
 -- best you know), the rituals, the armours, the rest. Priest Utility: the buffs, the dispels,
 -- Resurrection and the mind's spells. Rogue Utility: the poisons (each the best you carry) and
@@ -61,7 +61,7 @@ end
 local CALL_PET_ICON = (C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(883))
     or "Interface\\Icons\\Ability_Hunter_BeastCall"
 
--- (2026-12-01) the class utilities' rings: one named, with its own icon (none of its spells known
+-- the class utilities' rings: one named, with its own icon (none of its spells known
 -- by everyone: a faction's teleports), its buttons the spells; and one of tiers (Tiered, Radial.lua)
 local function Named(name, texture, ids, extra)
     local t = {}
@@ -181,7 +181,7 @@ ns.PRESETS = {
 -- the sidebar's order
 ns.PRESET_ORDER = { "markers", "emotes", "voice", "camping", "consumables", "totems", "pets", "mage", "warlock",
     "priest", "rogue" }
--- (2026-11-22) the built-in category each is listed under in the sidebar (RM.CATEGORIES); only
+-- the built-in category each is listed under in the sidebar (RM.CATEGORIES); only
 -- the list's sub-headings: a copy is put in no category
 for key, category in pairs({ markers = "group", emotes = "social", voice = "social", camping = "items",
     consumables = "items", totems = "combat", pets = "combat", mage = "travel", warlock = "combat",

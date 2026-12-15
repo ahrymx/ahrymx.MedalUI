@@ -21,7 +21,7 @@ local NAMES = {
     offline = { 0.80, 0.84, 0.90 },
 }
 
--- (2026-12-12, the user's pick B) a resurrection cast on the dead: a gold
+-- a resurrection cast on the dead: a gold
 -- light rising from the foot, breathing, and the line gold. The game's own
 -- report (UnitHasIncomingResurrection, INCOMING_RESURRECT_CHANGED): every
 -- rez spell, by anyone; gone when the cast stops or lands.
@@ -143,7 +143,7 @@ function ns.DeadLook(b)
     o.dawn:SetPoint("BOTTOMLEFT", 1, 1)
     o.dawn:SetPoint("BOTTOMRIGHT", -1, 1)
     o.dawn:SetHeight(30)
-    -- (2026-12-12) baked, not a vertex gradient: the client drew that as
+    -- baked, not a vertex gradient: the client drew that as
     -- a flat pale wash over the whole cell (the user's screenshot); the
     -- texture keeps the mockup's curve, clear at its top
     o.dawn:SetTexture(ns.media .. "dead-dawn")

@@ -1,6 +1,6 @@
 -- The backpack, in the right strip's medallion: Blizzard's own button, so
 -- dropping an item on it works. The bag slots have no place on the strips:
--- the drawer that held them was removed (2026-11-01) because the user is
+-- the drawer that held them was removed because the user is
 -- moving bags into a new inventory UI. They stay on BagsBar, which
 -- blizzard.lua kills.
 --

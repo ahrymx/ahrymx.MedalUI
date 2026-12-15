@@ -410,8 +410,8 @@ local function Sidebar()
         if frame:IsShown() then ns.RadialEditorEmbed.Refresh() end
     end)
     frame.sideSearch:SetPoint("TOPLEFT", 11, -10)
-    -- (2026-11-22) under the search, the editor's My radials | Presets switch and its six category
-    -- tiles, Unfiled under them as wide as two (2026-11-24) (SIDE_TILES_TOP down to SIDE_LIST_TOP);
+    -- under the search, the editor's My radials | Presets switch and its six category
+    -- tiles, Unfiled under them as wide as two (SIDE_TILES_TOP down to SIDE_LIST_TOP);
     -- Every radial at the foot (SIDE_FOOT high)
     frame.sideTilesTop, frame.sideListTop, frame.sideFoot = 83, 246, 32
     local nav = CreateFrame("Frame", nil, side)

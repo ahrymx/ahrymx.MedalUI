@@ -31,12 +31,12 @@
 -- Alt opens its F1 Comments tip, a Ctrl+right click tracks it or stops, a
 -- middle click opens the world map at it. The search keeps the quests whose title has
 -- the words, folded zones too. Track all stops at the game's limit.
--- (2026-11-28, the user's: "Make track/Untrack all one button") One button:
+-- ("Make track/Untrack all one button") One button:
 -- Untrack all once Track all could track no more (every quest, or the
 -- game's limit), else Track all.
 -- Drop opens the window that abandons quests (quests/drop.lua); Share,
 -- green at the far left, the same window sharing them (its "share" mode).
--- (2026-11-27, the user's pick D on the canvas "Quest log: a new look")
+-- (on the canvas "Quest log: a new look")
 -- The window is leather (media/quests/leather, art/quests/gen_log.py)
 -- under a vignette, not the linen, edge to edge. Each zone is a bronze
 -- plate with cut corners (its fold chevron, name, count chip, level range
@@ -45,15 +45,15 @@
 -- sides faintly gold, the plate's shadow on it): a ledger, a hairline
 -- under each, the level in a badge of its colour. A zone's foot line
 -- fades the glass out (no rim across it) and leaves the gap to the next;
--- a folded zone is its plate alone. (2026-11-27 refined: the boxes round
--- the plates gone, untracked quests darkened, not striped.) The search
+-- a folded zone is its plate alone. (refined: the boxes round the plates
+-- gone, untracked quests darkened, not striped.) The search
 -- sits in a sunk pill rail, the fold-all on a round knob beside it.
--- The columns' headings sort (2026-11-11): a click sorts each zone's
+-- The columns' headings sort: a click sorts each zone's
 -- quests by that column, a second reverses it, a third puts back the log's
 -- order; the sorted heading in gold with a chevron (remembered,
 -- questLogSort). The zones stay in the log's order, unless the sort
 -- button by Track all orders them: a dialog over it, the game menu's
--- options' look, offers the tracker's sorts (questLogOrder, 2026-11-11), Level (each zone's quests
+-- options' look, offers the tracker's sorts (questLogOrder), Level (each zone's quests
 -- by level, the zones by their lowest) or Zone (the one you are in first,
 -- then by name), or the log's own order. A heading's sort still orders
 -- the quests inside each zone.
@@ -558,7 +558,7 @@ local function Row()
         for _, o in ipairs(q.objectives) do
             table.insert(spec, { "body", (o.done and "|cff808080" or "") .. o.text .. (o.done and "|r" or "") })
         end
-        -- (2026-11-28) the party's status on it (quests/party.lua)
+        -- the party's status on it (quests/party.lua)
         if ns.questParty then ns.questParty.Add(spec, q.id, q.objectives) end
         for _, k in ipairs(Q.Keys(q)) do table.insert(spec, k) end
         Tip(self, spec)
@@ -684,7 +684,7 @@ function log.Refresh()
     if not body then return end
     dirty = false
     lines = Lines()
-    -- (2026-11-24) the log's count and the tracked count
+    -- the log's count and the tracked count
     count:SetText(Q.CountText(true, quests))
     count.hold:SetWidth(count:GetStringWidth())
     if first > 0 and first >= #lines then first = math.max(0, #lines - 1) end
@@ -755,7 +755,7 @@ local function Build(pageBody, _, band)
     head:SetPoint("TOPLEFT")
     head:SetPoint("TOPRIGHT")
     head:SetHeight(HEAD)
-    -- (2026-11-24, the user's) the log's count and the tracked count: under
+    -- the log's count and the tracked count: under
     -- the list, over the margin's buttons
     count = ns.Text(pageBody, 12)
     count:SetPoint("BOTTOMLEFT", GUTTER + 4, 3)

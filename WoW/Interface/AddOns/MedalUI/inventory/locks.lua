@@ -2,8 +2,8 @@
 -- or the bank (inventory/slots.lua) and every one of that item (by itemID,
 -- so it follows the item from bag to bag) is locked on this character,
 -- marked with a padlock in its slot's bottom left corner and a "Locked" line
--- in its tooltip. Alt+right-click again unlocks it (2026-12-06: was Alt+click,
--- which now looks an item up in F1 Forever).
+-- in its tooltip. Alt+right-click again unlocks it (was Alt+click, which now
+-- looks an item up in F1 Forever).
 --
 -- Locked items are
 --   destroyed: never. The game asks first (DELETE_ITEM_CONFIRM, synchronous)

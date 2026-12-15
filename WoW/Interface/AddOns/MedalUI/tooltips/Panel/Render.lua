@@ -16,7 +16,7 @@
 --         { badges = { { "Buff", BLUE } }, style = styles.auraBadges, before = 1, gap = 4 },
 --         { rows = { { left, right } }, style, color, gap = 3 },
 --     },
---     corner = { text, style, color,     (2026-12-07) a word at the head's top right, on
+--     corner = { text, style, color,     a word at the head's top right, on
 --         fallback = function(view) },   the title's line (the quest's "Hold Shift"); where
 --                                        the title leaves no room, fallback(view) puts it
 --                                        elsewhere (its footer) and there is none
@@ -59,7 +59,7 @@ local function chipStyle(style)
     return chip
 end
 
--- (2026-11-22) A chip may lead with a glyph (badge[3], a file in art\ named
+-- A chip may lead with a glyph (badge[3], a file in art\ named
 -- glyph-<name>), tinted as its word; its word may then be empty. A chip
 -- with keepCase keeps its word as written ("LvL 38"), not in capitals.
 local function chipText(badge)
@@ -278,7 +278,7 @@ local DRAW = {
 
 -- The panel ---------------------------------------------------------------------
 
--- (2026-11-26) A compact view (MedalUI's own tips): a thinner head, as far
+-- A compact view (MedalUI's own tips): a thinner head, as far
 -- below its title as above; its body a little under the head's rule, not on
 -- it; a head alone is the whole panel, no rule and nothing under it.
 local COMPACT_TOP, COMPACT_BELOW, COMPACT_BODY = 11, 5, 9
@@ -368,7 +368,7 @@ local function renderView(panel, tooltip, view)
         -- Sections alone, as the minimap's list: as much room above as below.
         y = compact and COMPACT_TOP or pad() - 2
         panel.header:SetHeight(0)
-        -- (2026-11-26) no head, no rule under it: a 0 high head leaves its
+        -- no head, no rule under it: a 0 high head leaves its
         -- rule anywhere (it showed far under the panel)
         panel.headerRule:Hide()
         if panel.headerShadow then panel.headerShadow:Hide() end

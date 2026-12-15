@@ -28,7 +28,7 @@
 --   W.IsPoint(map, x, y) whether it is pointed to there
 --   W.PointTag()        its distance, as Tag's
 --
--- (2026-11-23, the user's) The game's own marker in the world at the
+-- The game's own marker in the world at the
 -- waypoint, a diamond with its distance (the showInGameNavigation CVar,
 -- "/console showInGameNavigation 1"): turned on at login while
 -- questsNavigation is on. Switched off, the CVar is set off once and left
@@ -37,7 +37,7 @@
 --                       option shows)
 --   W.NavigationWorks() and has the marker's: it reads back (the option is
 --                       live, and only then written)
--- (2026-11-23, in game) Forever's update of 21 November broke it: the CVar
+-- Forever's update of 21 November broke it: the CVar
 -- reads nil and /console sets nothing, by hand too (Blizzard's forums,
 -- "showInGameNavigation"). The option stays, greyed with a note, until the
 -- client has it again.

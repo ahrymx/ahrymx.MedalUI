@@ -1,6 +1,6 @@
 -- A quest's page: the quest log's (quests/log.lua) and the tracker's click
 -- opens it. A box of its own (window/shell.lua, detached only: dragged,
--- sized, scaled; questPagePlace). (2026-11-12, the user's P3.)
+-- sized, scaled; questPagePlace).
 --
 --   [! The Coastal Menace                                   ]  [x]   <- the head:
 --   ===============================================================     its mark, its
@@ -25,12 +25,12 @@
 --   ---------------------------------------------------------------
 --   [ Untrack | Share | (map) | (pin) ]  [ Abandon ]
 --
--- (2026-12-06, the user's pick A of /workspace/questpage-iron-sheet.png:
--- "improve the quest info window to the new metallic style") in the iron
--- (the shell's spec.iron, as the Characters window and the chat log): the
--- facts in a well cut in the plate under the head (the shelf it leaves
--- over the page's ink), cut rules between them; a gold hairline under each
--- heading; an objective's bar a groove cut in the ink, gold in it; a
+-- ("improve the quest info window to the new metallic style") in the
+-- iron (the shell's spec.iron, as the Characters window and the chat
+-- log): the facts in a well cut in the plate under the head (the shelf
+-- it leaves over the page's ink), cut rules between them; a gold hairline
+-- under each heading; an objective's bar a groove cut in the ink, gold
+-- in it; a
 -- chain's steps in sockets, this one's on a raised key; the band's buttons
 -- iron keys on the foot plate. The words can still be selected and copied;
 -- the line saying so is gone.
@@ -213,7 +213,7 @@ local function Take(kind)
         p:SetScript("OnEnter", function(self)
             if not self.id then return end
             local spec = { title = self.title, wrap = true, { "body", self.where, DIM } }
-            -- (2026-11-28) the party's status on it (quests/party.lua)
+            -- the party's status on it (quests/party.lua)
             if ns.questParty then ns.questParty.Add(spec, self.id) end
             if self.go then table.insert(spec, { "hint", self.go }) end
             ns.Tip(self, ns.window.Outside, spec)
@@ -621,7 +621,7 @@ local function Draw(q)
     return y
 end
 
--- (2026-12-06, the user's: "it needs scroll bar") the shell's scroller
+-- ("it needs scroll bar") the shell's scroller
 -- (its iron bar: a slim channel, a steel pill) at the page's right; the
 -- wheel eases, a refresh keeps the place
 local scroller
@@ -746,7 +746,6 @@ local function Window()
                 if w and w > 0 then child:SetWidth(w) end
                 qp.Refresh()
             end)
-            -- (2026-12-06, the user's pick D of /workspace/questfoot-sheet.png)
             -- keys fitted to a glyph and a word each, Abandon apart at the end
             band = ns.window.Segments(margin, { height = 24, iron = true, size = 12, room = 22, items = {
                 { key = "track", label = Tr["Track"], glyph = "track", group = "do", click = function()
@@ -804,7 +803,7 @@ local function Window()
     return W
 end
 
--- Over whatever it is opened from (2026-11-22): the quest log and the other
+-- Over whatever it is opened from: the quest log and the other
 -- windows (MEDIUM), and the world map, whose strata is the game's to set
 -- (its border HIGH): DIALOG, or the strata above the map's while it shows.
 local STRATA = { "BACKGROUND", "LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG", "TOOLTIP" }

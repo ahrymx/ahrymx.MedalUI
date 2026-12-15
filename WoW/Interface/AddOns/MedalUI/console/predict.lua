@@ -1,4 +1,4 @@
--- Heal prediction on every health bar (2026-11-29, the user's): the heals on
+-- Heal prediction on every health bar: the heals on
 -- their way (yours, then everyone else's) filling the missing health, a
 -- glow at the bar's full end while a heal on its way reaches it (it heals to
 -- full), a damage shield
@@ -11,7 +11,7 @@
 -- each layer is a status bar as wide as the health, its range the health's,
 -- anchored to the health's fill (or to the bar before it). The glow is
 -- clipped to what the heals fill, so it shows only while a heal reaches the
--- full end (2026-11-29, the user's: on the heal cast, never at rest), and
+-- full end (on the heal cast, never at rest), and
 -- its alpha comes from the calculator's "clamped" flag too. Nothing
 -- draws past the bar: the consoles' art covers anything outside its window.
 --
@@ -21,13 +21,13 @@
 -- and the glow), absorbPrediction (shields and heal absorbs).
 local _, ns = ...
 
--- (2026-11-29, the user's picks from art/bars/mock_predict.py: 1C animated,
--- 2A, 3C, 4A in white gold) Each pattern is a tile (art/bars/gen_predict.py)
+-- (from art/bars/mock_predict.py: 1C animated, 2A, 3C, 4A in white gold)
+-- Each pattern is a tile (art/bars/gen_predict.py)
 -- repeated by texture coordinates over the whole bar, inside a clip frame
 -- over its layer's fill: the pattern stays still as the fill moves, and no
 -- secret is read. The heals' motes rise and twinkle (one driver, Drift).
--- (2026-11-30, the user's pick B from art/bars/mock_heal_anim.py: rising
--- sparkles) Each heal layer has two mote sheets, the second turned over and
+-- (from art/bars/mock_heal_anim.py: rising sparkles) Each heal layer has
+-- two mote sheets, the second turned over and
 -- half a tile on: they rise at two speeds and twinkle in turn, and the
 -- overheal flare pulses with them (by its lamp's alpha: the flare's own is
 -- the client's secret flag).

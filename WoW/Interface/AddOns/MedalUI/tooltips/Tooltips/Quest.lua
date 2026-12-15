@@ -29,7 +29,7 @@ local CHAIN_COLOR = { .62, .60, .56 }
 local CHAIN_DONE = { .45, .44, .41 }       -- a step done, dimmer than the rest
 local CHAIN_XP = { .85, .76, .49 }         -- a step's XP, as the map's quests to take write it
 local CHAIN_TAG = { .71, .61, .89 }        -- the chain's chip, in the Chain band's violet
--- (2026-11-22) each section's heading band in a colour of its own, so the
+-- each section's heading band in a colour of its own, so the
 -- sections are told apart at a glance
 local SECTION_HUES = {
     objectives = { .88, .71, .31 },
@@ -65,11 +65,11 @@ local function completeModel(model, questID, game)
         if completed ~= nil then
             model.completed = model.completed or completed
             model.active = model.active or game.onQuest(questID)
-            -- (2026-12-04, the user's: "am I on it, have I completed it?")
+            -- ("am I on it, have I completed it?")
             model.untaken = not model.completed and not model.active
         end
     end
-    -- (2026-12-04, the user's: "objective fractions") a quest in the log:
+    -- ("objective fractions") a quest in the log:
     -- its objectives' counts from the log, whatever the tooltip said (a
     -- link's "15 x Black Broodling" names only how many it asks)
     if questID and not model.completed then withProgress(model, questID, game) end
@@ -91,10 +91,10 @@ local function completeModel(model, questID, game)
     end
     model.where, model.extras = where, kept
     fromQuestie(model, questID, game, words)
-    -- (2026-11-22) the party's progress on it, once the objectives are known
+    -- the party's progress on it, once the objectives are known
     if questID then model.party = partyOf(model, questID, game) or false end
     table.sort(model.where, function(a, b) return (order[a.left] or 4) < (order[b.left] or 4) end)
-    -- (2026-11-22) the experience it gives, while it can still give it
+    -- the experience it gives, while it can still give it
     if questID and not model.completed and game.questXP then model.xp = game.questXP(questID) end
     model.color = game.difficultyColor(model.level) or QUEST_GOLD
     model.icon = model.icon or QUEST_ICON
@@ -237,7 +237,7 @@ function fromQuestie(model, id, game, words)
     local after = type(quest.nextQuestInChain) == "number" and quest.nextQuestInChain > 0 and quest.nextQuestInChain
     local chain = { before = before and questName(game, before), after = after and questName(game, after) }
     if chain.before or chain.after then
-        -- (2026-11-22) how many quests follow this one: Questie's next in
+        -- how many quests follow this one: Questie's next in
         -- chain, each in turn (a loop, or a very long one, stops it)
         local left, seen, on = 0, { [id] = true }, after
         while on and not seen[on] and left < 50 do
@@ -249,8 +249,8 @@ function fromQuestie(model, id, game, words)
         chain.left = left
         model.chain = chain
     end
-    -- (2026-12-01, the user's: "xp reward numbers to chain quests ...
-    -- similar to the pickup quest markers") the whole chain, as the map's
+    -- ("xp reward numbers to chain quests... similar to the pickup quest
+    -- markers") the whole chain, as the map's
     -- quests to take list it (quests/available.lua): each step's level and
     -- tag, its XP short at the right, done dim, this one gold
     local qc, map = medal.questChains, medal.mapQuests
@@ -289,12 +289,12 @@ function fromQuestie(model, id, game, words)
     end
 end
 
--- (2026-11-22) The party members on the quest and how far each has got:
+-- The party members on the quest and how far each has got:
 -- the game's own account first (its synced party progress), then Questie's
 -- party sharing, then only whether a member has the quest. Each member is
 -- { name, classFile, objectives = { objective rows }, done, total, ready,
--- absent }; nil out of a party. (2026-11-28, the user's: "add party member
--- quest status to all quest tooltips") A member the game says lacks it
+-- absent }; nil out of a party. ("add party member quest status to all
+-- quest tooltips") A member the game says lacks it
 -- (game.unitOnQuest: Retail's answer alone) is there too, absent; one the
 -- client can say nothing of is left out. (Not Questie's sharing: it drops
 -- a member's quest once its objectives are done, and shares nothing for a
@@ -321,7 +321,7 @@ function partyOf(model, id, game)
             current.objectives[#current.objectives + 1] = objectiveOf(trim(line.text), "", line.completed)
         end
     end
-    -- (2026-11-28) MedalUI's own sharing (quests/share.lua): a member's
+    -- MedalUI's own sharing (quests/share.lua): a member's
     -- whole log, so a quest missing from it is one they lack
     for _, member in ipairs(game.sharedQuest and members or {}) do
         local shared
@@ -383,7 +383,7 @@ function partyOf(model, id, game)
     if #list > 0 then return list end
 end
 
--- (2026-11-28) MedalUI's own quest tooltips (quests/party.lua): the same
+-- MedalUI's own quest tooltips (quests/party.lua): the same
 -- party, for a quest and its objectives as { left, right, completed }.
 ns.questParty = function(id, objectives)
     return partyOf({ objectives = objectives or {} }, id, ns.Game)
@@ -400,7 +400,7 @@ local function readRow(model, row, state)
     local right = trim(util.uncolored(row.right or ""))
     if text == "" and right == "" then return end
     if not model.name then return readTitle(model, text) end
-    -- (2026-11-22) the quest log's party lines ("Party members on this
+    -- the quest log's party lines ("Party members on this
     -- quest:", each member's name and objectives): the Party section reads
     -- the party itself, so they are left out here; MedalUI's clicks after
     -- them still count
@@ -465,7 +465,7 @@ local function readRow(model, row, state)
     end
 end
 
--- (2026-12-05, the user's) OpenMap's own quest markers, which stand in for
+-- OpenMap's own quest markers, which stand in for
 -- the game's zoomed out or over the next zone: a button of its pin sets,
 -- its quest in data.id and a state mark (questMark) over its badge, only
 -- its quests' pins having one (OpenMap's Map/Quests.lua)
@@ -562,12 +562,12 @@ local function readQuest(tooltip, data, game)
     return completeModel(model, id, game)
 end
 
--- (2026-11-22) The chips under the name, as few words as can be: "LvL" and
+-- The chips under the name, as few words as can be: "LvL" and
 -- the level (not the level it needs: Questie's figure, of no use on a quest
 -- already taken), a glyph for where the quest
 -- stands (with the objectives done while it is under way), a chain with the
 -- quests still to come after it. Its tags keep their words.
--- (2026-11-22) The experience as few figures as can be: "850", "2.4k", "12k".
+-- The experience as few figures as can be: "850", "2.4k", "12k".
 local function xpText(xp)
     if xp < 1000 then return tostring(xp) end
     local k = xp / 1000
@@ -581,7 +581,7 @@ local function badges(model)
     -- the reward's experience, after its level: "ExP 2.4k"
     if model.xp then list[#list + 1] = { "ExP " .. xpText(model.xp), PARCHMENT, keepCase = true } end
     for _, tag in ipairs(model.tags) do list[#list + 1] = { tag, PARCHMENT } end
-    -- (2026-12-04, the user's: "am I on it, have I completed it?") where it
+    -- ("am I on it, have I completed it?") where it
     -- stands in words beside its glyph
     if model.completed then
         list[#list + 1] = { L["Done"], DONE_COLOR, "completed" }
@@ -667,11 +667,11 @@ local function objectivesSection(model, styles, after)
     }
 end
 
--- (2026-11-22) The party under its own band: each member in the class's
+-- The party under its own band: each member in the class's
 -- colour, with how far they have got on the right (Ready, the objectives
 -- done of all, only that they have it, or that they do not), and the
 -- objectives of one not yet done under the name, each with its checkbox:
--- (2026-11-28, the user's: "shift expands the objectives for them") those
+-- ("shift expands the objectives for them") those
 -- only with the details key held. held: whether any were left out.
 local function partyRows(model, details)
     local rows, held = {}, false
@@ -731,7 +731,7 @@ local function partySection(model, styles, after, details)
 end
 
 -- What the panel shows, for Panel/Render.lua to draw.
--- (2026-11-22) The hint to hold the details key for the rest of the quest
+-- The hint to hold the details key for the rest of the quest
 -- (where, chain, reputation), in Questie's own words when it is there, as its
 -- tooltips say it. (Asked only when something is held back, so the key is
 -- Shift: the options offer it or Always.)
@@ -742,22 +742,22 @@ local function holdHint()
     return L["Hold Shift"]
 end
 
--- (2026-11-22) MedalUI's right click on a quest's map marker (its page), as
+-- MedalUI's right click on a quest's map marker (its page), as
 -- its key glyphs say it, opposite the hint
 local function pageKey()
     return "|TInterface\\AddOns\\MedalUI\\media\\strips\\mouse-right:16:16:0:0:32:32:5:27:5:27|t " .. L["Page"]
 end
 
--- (2026-12-07, the user's: "add the glyph binding for link") a Shift-click
+-- ("add the glyph binding for link") a Shift-click
 -- on the marker links the quest in chat (quests/available.lua's
 -- HookGamePins), in the key band's own words: "Shift + (mouse) Link"
 local function linkKey()
     if medal.KeyCell then return medal.KeyCell({ "key", "left", "Shift", medal.L["Link"] }) end
 end
 
--- (2026-12-13, the user's: the marker's Alt-click already opens F1's page,
--- quests/source.lua's Q.MapAltClick, "but it's missing the glyph") its key
--- too, always (2026-12-13: without F1 the click says what's missing)
+-- (the marker's Alt-click already opens F1's page, quests/source.lua's
+-- Q.MapAltClick, "but it's missing the glyph") its key
+-- too, always (without F1 the click says what's missing)
 local function tipKey()
     if medal.KeyCell then
         return medal.KeyCell({ "key", "left", "Alt", medal.L["Tip"] })
@@ -843,9 +843,9 @@ local function questView(model, details, page, pin)
     -- (loose: not in the clicks' grid below it, the key at the right edge)
     -- (not where MedalUI's own clicks are listed: theirs says it)
     local link = pin and not (model.keys and #model.keys > 0) and linkKey()
-    -- (2026-12-07, the user's: "could 'hold shift' be moved out of the footer
-    -- row? Perhaps to the top right corner of the tooltip (if the spot is
-    -- free)") the hint by the title, at the right; the footer has it only
+    -- ("could 'hold shift' be moved out of the footer row? Perhaps to the top
+    -- right corner of the tooltip (if the spot is free)") the hint by the
+    -- title, at the right; the footer has it only
     -- where the title leaves no room (fallback)
     local corner
     if hint then
@@ -868,8 +868,8 @@ local function questView(model, details, page, pin)
         end
     end
     if link then
-        -- (2026-12-07, the user's: "should be two bindings per row", then
-        -- "still two rows?") one line: the hint at the left, the clicks
+        -- ("should be two bindings per row", then "still two rows?") one
+        -- line: the hint at the left, the clicks
         -- together at the right, Page then Shift + Link; with no hint, the
         -- two in the key grid's columns
         local keys = page and (pageKey() .. "    " .. link) or link
@@ -971,7 +971,7 @@ hooksecurefunc(GameTooltip, "Show", function(tooltip)
     elseif questLogButton(owner) then
         id = readable(owner.questID)
     elseif mapPinQuest(owner) then
-        -- (2026-11-22) a quest's marker on the world map: the game's lines
+        -- a quest's marker on the world map: the game's lines
         id = mapPinQuest(owner)
     else
         return

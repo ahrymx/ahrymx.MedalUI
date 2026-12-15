@@ -17,9 +17,8 @@
 --
 -- While the chat is bare (minimal mode: the chat's box faded out when
 -- idle) the row is soft tiles instead, the squares again as the box comes
--- back (2026-11-25, the user's pick C of /workspace/buffs-sheet.png): no
--- rim, each icon's corners rounded, a soft shadow under it and a faint
--- light edge round it, in the row's place.
+-- back: no rim, each icon's corners rounded, a soft shadow under it and
+-- a faint light edge round it, in the row's place.
 --
 -- The icons are plain buttons, not secure ones: a right click cancels the
 -- buff out of combat, and does nothing in it. The chat's edit box shares

@@ -36,7 +36,7 @@ local MAIN = "[overridebar][vehicleui][possessbar][shapeshift] possess; [bonusba
 
 -- Bar 1 where the centre grid flies instead (the Reticule): the same,
 -- without skyriding, so bar 1 keeps its page and the skyriding page shows
--- on the grid alone (the user's call, 2026-11-01).
+-- on the grid alone.
 local GROUNDED = MAIN:gsub("%[bonusbar:5%] 11; ", "")
 
 -- key: the option; name: the bar's own (its header's frame is named by
@@ -57,7 +57,7 @@ ns.PAGING_BARS = {
         .. "mount, the page bar 1 flies on, so skyriding skills can go on the grid. Each one can be switched "
         .. "off below."] },
 }
--- (2026-11-27) Unbound's bars 4 to 8 (bars/free.lua), each on its own page
+-- Unbound's bars 4 to 8 (bars/free.lua), each on its own page
 -- by default, the one Blizzard's own bar shows; only there
 for _, b in ipairs({ { 4, 3, Tr["Action bar 4 (page 3)"] }, { 5, 4, Tr["Action bar 5 (page 4)"] },
     { 6, 13, Tr["Action bar 6 (page 13)"] }, { 7, 14, Tr["Action bar 7 (page 14)"] },

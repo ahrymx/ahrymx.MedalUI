@@ -349,7 +349,7 @@ local TYPES = {
                     active = true,
                     description = { L["Motley Garmason wants Kam Deepfury's head brought to him at Dun Modr."] },
                     objectives = { { left = itemName(3640, "Head of Deepfury"), right = "0/1", completed = false } },
-                    -- (2026-11-22) the party's progress: one still at it, one ready
+                    -- the party's progress: one still at it, one ready
                     party = {
                         { name = "Thalric", classFile = "PRIEST", done = 0, total = 1,
                             objectives = { { left = itemName(3640, "Head of Deepfury"), right = "0/1", completed = false } } },
@@ -425,7 +425,7 @@ local function resolve(value)
     if value.spellName then return ns.Game.spellName(value.spellName) or value[1] end
     if value.questName then return ns.Game.questName(value.questName) or L[value[1]] end
     if value.money then return money(value) end
-    -- (2026-12-04) the item counts' row, as the item tooltip writes it
+    -- the item counts' row, as the item tooltip writes it
     if type(value.counts) == "table" then return ns.itemCountsText(value.counts) or "" end
     local copy = {}
     for key, item in pairs(value) do copy[key] = resolve(item) end

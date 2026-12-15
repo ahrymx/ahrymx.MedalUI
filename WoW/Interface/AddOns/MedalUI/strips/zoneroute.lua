@@ -1,18 +1,18 @@
--- The Zone tab's route (2026-12-01, the user's): the Guide's list drawn on
+-- The Zone tab's route: the Guide's list drawn on
 -- the zone's map. BetterZoneMap's route on the Shift+M map was the model
 -- for the idea (numbered stops joined by a line from you); none of its code
 -- or data is here, its ways on foot neither: a leg here is a straight
 -- dashed line.
 --
--- (2026-12-01, the user's: "the route mode should be the only mode") The
+-- ("the route mode should be the only mode") The
 -- tab's map is the zone's own, always (the minimap, close in: below); in an
 -- instance the minimap, as before. Its corner button spreads it over the
 -- list too (zoneRoute "wide", else "well"; the minimap too, in an instance,
--- 2026-12-04); (2026-12-02, the user's) no
--- strip at its foot: the list under it always shows a row. The route button in the
--- tab's column (strips/zone.lua) shows or hides the route's marks on the
--- map, its stops and line (zoneRouteMarks); the list's badges stay. Away
--- from the map, the minimap goes back to its own place (the console's; not
+-- ); no strip at its foot: the list under it always shows a row. The route button
+-- in the tab's column (strips/zone.lua) shows or hides the route's marks
+-- on the map, its stops and line (zoneRouteMarks); the list's badges
+-- stay. Away from the map, the minimap goes back to its own place (the
+-- console's; not
 -- the corner's: zone.lua keeps it, hidden).
 --
 -- The stops are the Guide's rows in its order (quests/guide.lua), the
@@ -24,7 +24,7 @@
 -- A stop clicks and tips as its row does, and lights its row (and its row
 -- it).
 --
--- The view (2026-12-01, the user's: "it should center on player"): you in
+-- The view ("it should center on player"): you in
 -- its middle always, the map moving under you as the minimap's does. Its
 -- size takes in the head and the next few stops of this zone, at the
 -- frame's shape (no narrower than LEAST of the zone, no wider than all of
@@ -32,7 +32,7 @@
 -- mouse wheel zooms about you, in to ZOOM_MAX and out till the whole zone
 -- is in view from anywhere in it; while zoomed, a new plan keeps the zoom.
 --
--- Close in (2026-12-01, the user's): wheeled in past the scale of the
+-- Close in: wheeled in past the scale of the
 -- minimap's widest step, the zone's painted map gives way to the minimap
 -- itself, lent under the route (console/minimap.lua's ns.LendMinimap,
 -- covering the frame): the zone's map zooms to that very scale, then fades
@@ -56,10 +56,10 @@ local GOLD, GOLD_D = ns.gold.light, ns.gold.dark
 local INK = { 0.078, 0.063, 0.039 }
 local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local ARROW = "Interface\\Minimap\\MinimapArrow"
--- (2026-12-02, the user's) the row as Unbound bar 1's plate (bars/free.lua's
+-- the row as Unbound bar 1's plate (bars/free.lua's
 -- numbers, media/bar's art): its holder HOLD_H tall, the plate PLATE_PAD
--- past it. (2026-12-02, the user's: flush with the map's borders; then
--- "it should not stick to the map, just its container") it hangs from the
+-- past it. (flush with the map's borders; then "it should not stick to
+-- the map, just its container") it hangs from the
 -- map's frame's foot, its visible ends (the art's shadow, PLATE_EDGE
 -- columns, past them) on the frame's sides, whatever the zoom draws in it
 -- (RowPlace). ("a bit bulky", twice) slimmer than bar 1's proportions: a
@@ -74,10 +74,10 @@ local HOLD_H = 16
 local SEAT = 1.5                -- a seat round its box
 local KEY, COUNT_W = 14, 30     -- the stepper's keys, and its count between them
 local TIME_PAD = 6              -- the time's seat round its words, each side
-local STOP, PIP = 20, 16        -- a stop's ring, and a rim pip's, in pixels (2026-12-01: were 15, 11)
+local STOP, PIP = 20, 16        -- a stop's ring, and a rim pip's, in pixels (were 15, 11)
 local SPREAD = 18               -- stops nearer than this are pushed apart
-local ARROW_SIZE = 27.5         -- the player's arrow (2026-12-01: was 22)
--- (2026-12-01, the user's) the map's icons, its stops and arrow, scaled by
+local ARROW_SIZE = 27.5         -- the player's arrow (was 22)
+-- the map's icons, its stops and arrow, scaled by
 -- zoneRouteScale (Interface > Side panel > Zone tab)
 local SCALE_MIN, SCALE_MAX = 0.6, 1.8
 local function IconScale()
@@ -133,12 +133,12 @@ function R.Shown()
     if hooks == nil then return false end
     return not (IsInInstance and IsInInstance())
 end
--- (2026-12-04, the user's: in a dungeon "no easy way to change it back")
+-- (in a dungeon "no easy way to change it back")
 -- wide or not in an instance too: the minimap spread over the list then
 function R.Wide() return hooks ~= nil and Mode() == "wide" end
 -- the route's marks on the map: chosen, and the Guide the tab's order.
--- (2026-12-14, the user's: "turn off routes on the zone map when the
--- character is in inns or cities") none while resting (an inn, a city):
+-- ("turn off routes on the zone map when the character is in inns or
+-- cities") none while resting (an inn, a city):
 -- the option is kept, the marks back as you leave
 local function Resting() return IsResting and IsResting() and true or false end
 -- chosen: the button's (lit, and turned off by it, while resting too)
@@ -201,7 +201,7 @@ local function Art(map)
     return art
 end
 
--- (2026-12-01, the user's: "map is shrouded?") The base art is the zone
+-- ("map is shrouded?") The base art is the zone
 -- unexplored; each place you have explored is painted over it, as the
 -- game's own map does (its MapExplorationPinMixin): every place's pieces,
 -- 256 pixels square but the last of a row or column, cut from a file the
@@ -243,7 +243,7 @@ local function Explored(map)
     return out
 end
 
--- (2026-12-01, the user's: "it should center on player") the view now:
+-- ("it should center on player") the view now:
 -- you in its middle (the zone's, while where you stand is not known), the
 -- fit's size, zoomed. Near the zone's edge it stops at the edge, you off
 -- its middle, rather than show the void past it (the user's, after: black
@@ -358,7 +358,7 @@ local function Close(on)
         if hooks.Lend then hooks.Lend() end
         Minimap:SetZoom(mmZoom)
     elseif blend >= 1 and hooks.Lend then
-        -- (2026-12-12) off again before the zone's map had begun to fade
+        -- off again before the zone's map had begun to fade
         -- (in and out within a frame: the zoom bar dragged): no fade back
         -- to send the minimap home, so home now
         hooks.Lend()
@@ -431,7 +431,7 @@ local function Tiles(v)
     for i = #places + 1, #explored do explored[i]:Hide() end
 end
 
--- (2026-12-02, the user's pick A of the "route lines" mockups: Thread)
+-- (the "route lines" mockups: Thread)
 -- the line: each leg one solid line over a soft shadow (two wide faint
 -- lines under it); your leg to the head the brightest and widest; past it,
 -- a step at a time, warm gold cooling to slate and fainter (the legs
@@ -541,8 +541,8 @@ function R.Badge(parent, size)
     b.more:SetTextColor(1, 0.95, 0.8)
     return b
 end
--- (2026-12-01, the user's pick of the mockups) two looks of their own, the
--- plates hidden; their art is art/quests/gen_route.py's, white to tint:
+-- two looks of their own, the plates hidden; their art is
+-- art/quests/gen_route.py's, white to tint:
 --   lozenge  the map's stops: a small dark diamond, gold-edged, its mark in
 --            it; nothing round to mistake for the game's own markers. The
 --            head's larger, filled pale gold, its mark dark; a stop off the
@@ -760,7 +760,7 @@ local function Arrow(v)
     arrow:Show()
 end
 
--- (2026-12-02, the user's) the time to the head: the yards to it, straight
+-- the time to the head: the yards to it, straight
 -- (from the zone's yards where you stand now; else the Guide's, as it
 -- planned), at your speed: running (a mount's bonus in it, mounted),
 -- flying or swimming. "~m:ss", or nil when it cannot be told.
@@ -820,14 +820,14 @@ local function Timer(at)
     eta:Show()
 end
 
--- (2026-12-02, the user's pick "A, Stepper first") the wide map's row,
+-- (Stepper first") the wide map's row,
 -- in the list's head line (zone.lua hides its counts and coordinates
 -- then): < 3/7 > stepping through the Guide, the route's steps as their
--- badges (Pips: the title off the plate, 2026-12-02, the user's; the list
+-- badges (Pips: the title off the plate; the list
 -- edges the step's row), the time to reach it at the right. Only with the
 -- Guide's order: its steps.
--- (2026-12-02, the user's pick 6 "A", "instead of diamonds, use the icon
--- of the step") the plate's middle: the route's steps in the Guide's order,
+-- ("A", "instead of diamonds, use the icon of the step") the plate's
+-- middle: the route's steps in the Guide's order,
 -- each its map stop's badge (its mark or number); the head's as on the map,
 -- those before it dimmed. As many as fit between the stepper's seat and the
 -- time's, round the head. Each tips and clicks as its quest's row.
@@ -1123,8 +1123,8 @@ function R.Draw(plan, top)
             end
         end
     end
-    -- (2026-12-02, the user's: the line after a turn-in stepped to went on
-    -- to the next turn-in, past the work before it at Fire Plume Ridge) the
+    -- (the line after a turn-in stepped to went on to the next turn-in,
+    -- past the work before it at Fire Plume Ridge) the
     -- route from you: the head first, then the rest still to do in the
     -- Guide's order, those before the head among them (their labels kept)
     stepCount = #route
@@ -1137,7 +1137,7 @@ function R.Draw(plan, top)
             break
         end
     end
-    -- (2026-12-07, the user's) a /way pin leads: its stop first, the head
+    -- a /way pin leads: its stop first, the head
     -- ringed, your leg and the time to it (quests/way.lua); the Guide's
     -- steps go on under it
     local way = ns.way and ns.way.Entry()
@@ -1153,7 +1153,7 @@ function R.Draw(plan, top)
     you = Me()
     -- fitted again for a new plan's stops (zoomed in, kept till you leave it)
     local key = {}
-    -- (2026-12-01, the user's: the wheel's zoom thrown away) the stops and
+    -- (the wheel's zoom thrown away) the stops and
     -- their order, not their places: a wide quest's nearest spot moves as you do
     for _, s in ipairs(route) do key[#key + 1] = s.label .. ":" .. tostring(s.entry.id) end
     key = table.concat(key, " ")
@@ -1223,12 +1223,12 @@ function R.Zoom(delta)
 end
 
 -- ---------------------------------------------------------- the zoom bar
--- (2026-12-12, the user's pick B2: art/strips/gen_zoom_slider_mockups.py) a
+-- (art/strips/gen_zoom_slider_mockups.py) a
 -- bare bar along the map's top: its left part the zone's map, from the fit in to where the
 -- minimap takes over, its right part the minimap's steps, the gap between
 -- them the switch; gold up to a slim white knob. No words. Dragged or
--- clicked, it zooms; the wheel on it zooms as on the map. (2026-12-12, the
--- user's) it shows only as you wheel, and fades SLIDER_LINGER seconds after
+-- clicked, it zooms; the wheel on it zooms as on the map. it shows only as
+-- you wheel, and fades SLIDER_LINGER seconds after
 -- the last turn (held while dragged or under the pointer). Without the
 -- minimap to take over (CanClose), the zone's part is the whole bar.
 local SLIDER_INSET, SLIDER_TOP, SLIDER_H = 28, 12, 4
@@ -1451,7 +1451,7 @@ function R.Build(well_, list_, hooks_)
     pins = CreateFrame("Frame", nil, frame)
     pins:SetAllPoints()
     pins:SetFrameLevel(frame:GetFrameLevel() + 12)
-    -- you, over the stops (2026-12-01: larger, on a layer of its own)
+    -- you, over the stops (larger, on a layer of its own)
     local over = CreateFrame("Frame", nil, frame)
     over:SetAllPoints()
     over:SetFrameLevel(pins:GetFrameLevel() + 5)
@@ -1459,8 +1459,8 @@ function R.Build(well_, list_, hooks_)
     arrow:SetTexture(ARROW)
     arrow:SetSize(ARROW_SIZE, ARROW_SIZE)
     arrow:Hide()
-    -- the head's time: (2026-12-02, the user's: "less obtrusive, more
-    -- minimal") small words by its stop, no box: cream, a dark shadow under
+    -- the head's time: ("less obtrusive, more minimal") small words by its
+    -- stop, no box: cream, a dark shadow under
     eta = CreateFrame("Frame", nil, frame)
     eta:SetFrameLevel(pins:GetFrameLevel() + 6)
     eta:SetHeight(12)
@@ -1472,7 +1472,7 @@ function R.Build(well_, list_, hooks_)
     eta:Hide()
     BuildSlider()
     -- the wide map's step row (StepRow), over the list's head line:
-    -- (2026-12-02, the user's) Unbound bar 1's plate, hung from the map's
+    -- Unbound bar 1's plate, hung from the map's
     -- foot: its own textures laid as bars/free.lua lays bar 1's (the face
     -- tiled, the ends at the art's scale, the body column stretched), the
     -- stepper's keys (bar 1's, turned) in its stepper's seat, the time in
@@ -1506,7 +1506,7 @@ function R.Build(well_, list_, hooks_)
     row.face:SetTexture(BAR .. "plate-face", "REPEAT", "CLAMP")
     row.face:SetPoint("TOPLEFT", -PLATE_FADE * px, PLATE_PAD)
     row.face:SetPoint("BOTTOMRIGHT", PLATE_FADE * px, -PLATE_PAD)
-    -- (2026-12-02, the user's pick "A") the ends' top corners square, flush
+    -- the ends' top corners square, flush
     -- with the map's: plate-foot, the plate's end so cut (art/bars/gen_plate.py)
     row.endL = tex("BACKGROUND", -1, "plate-foot")
     row.endL:SetTexCoord(0, PLATE_JOIN / 256, 0, 1)
@@ -1573,7 +1573,7 @@ function R.Build(well_, list_, hooks_)
     hold:SetScript("OnSizeChanged", function() RowFace() end)
     row:Hide()
     -- the corner's button: wide, or back
-    -- (2026-12-01) in the windows' gold edge, the double chevron turned
+    -- in the windows' gold edge, the double chevron turned
     -- outward to widen, inward to narrow (R.Layout)
     -- (on the well, not the route: its corner in an instance too, over the minimap)
     widen = CreateFrame("Button", nil, well)
@@ -1600,7 +1600,7 @@ function R.Build(well_, list_, hooks_)
                 or Tr["The map over the list too; the Guide's step in a row under it."] } })
     end)
     widen:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    -- (2026-12-01, the user's) only while the pointer is over the map: it
+    -- only while the pointer is over the map: it
     -- fades in, and out after (R.frame's OnUpdate)
     widen:SetAlpha(0)
     local WIDEN_FADE = 0.15

@@ -1,13 +1,13 @@
--- The medallions' corners in minimal mode (2026-11-25, the user's pick 1+2
--- of the "Minimal Mode Corners" mockups): the boxes round the controls by
+-- The medallions' corners in minimal mode (+2 of the "Minimal Mode
+-- Corners" mockups): the boxes round the controls by
 -- the two medallions go with the chrome, the controls staying where they
 -- are as bare glyphs; idle on, the glyphs go too, and the pointer near
 -- the corner brings them back. Only alpha: every control still clicks.
 --
 --   the character's (-1)  the chat's well over the portrait (strips/chat.lua)
 --   the backpack's (1)    the side panel's tabs and its well (strips/side.lua)
--- The drawers' chevrons (strips/drawer.lua) never fade (2026-11-25, the
--- user's): they are only where the pointer finds the corner.
+-- The drawers' chevrons (strips/drawer.lua) never fade: they are only
+-- where the pointer finds the corner.
 --
 -- Per corner:
 --   box     the boxes' alpha: the chat's bare chrome (minimal mode); on the

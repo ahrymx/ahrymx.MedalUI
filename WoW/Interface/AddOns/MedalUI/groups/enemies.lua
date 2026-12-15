@@ -96,8 +96,8 @@ local function Column(spec)
 end
 
 -- ------------------------------------------------------------ boss
--- The game's boss frames are this group frame's alone (2026-11-23: the overhead's
--- boss deck, and the choice between the two, are gone).
+-- The game's boss frames are this group frame's alone (the overhead's boss deck,
+-- and the choice between the two, are gone).
 local function BossesHere() return true end
 
 -- what simulating shows, up to the simulation panel's count (simulate.lua)

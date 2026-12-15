@@ -1,5 +1,4 @@
--- Overview > Dashboard (2026-12-09, the user's pick A of
--- /workspace/dashboard-mockup-a.png): the page /mui opens on. Its head the
+-- Overview > Dashboard: the page /mui opens on. Its head the
 -- medal, the name, a line and a key to support MedalUI on Ko-fi (a copy box:
 -- the game opens no browser); under it the player's own trays of shortcuts,
 -- each a sunk well of tiles (a glyph struck into the plate over the name and
@@ -22,12 +21,12 @@ local UI = ns.OptionsUI
 local C = UI.colors
 local I = ns.iron
 
--- (2026-12-09, the user's: "5 per row would look much better") five a row,
+-- ("5 per row would look much better") five a row,
 -- each as wide as the well gives it
 local PER_ROW, TILE_H, TILE_GAP = 5, 92, 10
 local STRUCK = 40                       -- a tile's struck glyph
--- (2026-12-10, the user's: "make the colours on the dashboard's glyphs pop
--- a bit. Maybe a soft glow?") its face a warm brass at rest, a soft gold
+-- ("make the colours on the dashboard's glyphs pop a bit. Maybe a soft
+-- glow?") its face a warm brass at rest, a soft gold
 -- glow behind it; under the pointer the face gold, the glow brighter
 local WORN = { 0.82, 0.67, 0.38 }
 local WELL_PAD, TRAY_GAP, HEAD_H = 8, 18, 24
@@ -73,7 +72,6 @@ D.WINDOWS = {
     { id = "setup", name = Tr["Setup wizard"], glyph = "plans",
         can = function() return ns.OpenSetup ~= nil end, open = function() ns.OpenSetup() end },
 }
--- (2026-12-10, the user's pick B of /workspace/shortcut-glyphs-mockup.png)
 -- each page's own glyph, not its category's (Party and Raid alike, Quests
 -- and Chat alike); a page not here takes its category's
 local GLYPHS = {
@@ -97,7 +95,7 @@ local function Window(id)
 end
 
 -- ------------------------------------------------------------ the trays
--- (2026-12-09, the user's: "Some default trays?") until the first change,
+-- ("Some default trays?") until the first change,
 -- two: the pages most opened, and the windows (a fresh copy each time: a
 -- change writes it)
 local function Page(path) return { kind = "page", path = path } end
@@ -299,7 +297,7 @@ end
 function D.PageMenu(owner, path)
     local it = { kind = "page", path = path }
     local look = Look(it)
-    -- (2026-12-09, the user's) the Dashboard itself: nothing to put in a
+    -- the Dashboard itself: nothing to put in a
     -- tray, only Open
     if path == "dashboard" then
         return Menu().Open(look and look.name or path, { { label = Tr["Open"], Click = function() Run(it) end } })
@@ -465,7 +463,7 @@ local function Tile(parent, tileW)
         t:SetVertexColor(col[1], col[2], col[3], col[4])
         return t
     end
-    -- (2026-12-13, the user's: "Remove this glow effect") no light behind
+    -- ("Remove this glow effect") no light behind
     -- the glyph: the tile's gold edge marks the pointer
     b.lip = Struck(0, -1, { 1, 0.94, 0.8, 0.22 })
     b.cut = Struck(1, 0.5, { 0, 0, 0, 0.85 })

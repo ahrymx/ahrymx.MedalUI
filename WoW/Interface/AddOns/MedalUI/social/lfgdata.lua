@@ -23,7 +23,7 @@
 --             out, the list is stale (D.stale) and waits for a click
 --             (Browse's Search). A click runs
 --             one restricted call: List me's posts, and Browse waits for
---             Search (2026-11-12: the search after it was refused).
+--             Search (the search after it was refused).
 --             A result the game keeps secret (every field but its
 --             partyGUID, the modern client in an instance or a fight) is
 --             not read: counted in D.hidden, and the list says so.

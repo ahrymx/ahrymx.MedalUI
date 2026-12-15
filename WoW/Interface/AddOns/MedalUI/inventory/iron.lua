@@ -1,6 +1,5 @@
--- The bags' iron (2026-12-04, the user's pick "C2b" of
--- /workspace/bags-C2b-iron-plates.png: "C's idea, but a more iron style
--- akin to bar1 unbound profile and the zone tabs foot plate"): Unbound bar
+-- The bags' iron ("C2b": "C's idea, but a more iron style akin to bar1
+-- unbound profile and the zone tabs foot plate"): Unbound bar
 -- 1's plate (media/bar, art/bars/gen_plate.py) as a window, its pieces cut
 -- into it. The face is the bags' own (media/bags/face, art/bags/gen_bags.py),
 -- one wide tile ("texture repeats too much" with bar 1's). (Round 4, their
@@ -181,7 +180,7 @@ end
 -- --------------------------------------------------------- the recesses
 -- The art's recess for a box h high: 128 x 64 for (2h + 3) x (h + 3) units,
 -- so its ends, a quarter of its columns each, are (2h + 3) / 4 units wide
--- for h + 3 tall. (2026-12-04, polished) laid round region, dx out at its
+-- for h + 3 tall. laid round region, dx out at its
 -- sides (a pair: { left, right }) and dy above and below it (PAD when
 -- left out); its ends as wide as
 -- the art's for the height drawn, so their corners keep their cut (made
@@ -225,9 +224,8 @@ function I.Recess(owner, region, h, layer, sub, dx, dy)
     return r
 end
 
--- (2026-12-04, the user's pick A of /workspace/title-keys-sheet.png:
--- "improve the way the buttons sit onto the title bars") a head's key
--- seated: a recess cut round it, SEAT out on each side
+-- ("improve the way the buttons sit onto the title bars") a head's
+-- key seated: a recess cut round it, SEAT out on each side
 I.SEAT = 2
 function I.Seat(owner, region, layer, sub)
     return I.Recess(owner, region, 22, layer or "BACKGROUND", sub or -6, I.SEAT, I.SEAT)
@@ -245,7 +243,7 @@ function I.Keyed(b)
     return b
 end
 
--- (2026-12-06, the user's: "improved bottom-right corner handle style")
+-- ("improved bottom-right corner handle style")
 -- six pits cut in a triangle at grip's bottom right, each dark with a lit
 -- lip under it; the lips gold under the pointer (grip.pits)
 function I.Pits(grip)
@@ -333,8 +331,7 @@ function I.Well(owner, region, layer, sub)
     return w
 end
 
--- (2026-12-06, the meter's breakdown, the user's pick B of
--- /workspace/meterwin-iron-sheet.png) ink sunk in the plate over region:
+-- (the meter's breakdown) ink sunk in the plate over region:
 -- the well round it (its floor the iron), the ink a wash over it (the
 -- grain through), a dark line and a shade from its top and near side, a
 -- faint lit lip along its foot and far side; the shell's page, made here
@@ -374,11 +371,10 @@ function I.Sunk(owner, region)
     return s
 end
 
--- (2026-12-09, the user's pick B of /workspace/wells-mockup.png: "Raised
--- cap") a plate standing off the iron over region: a faint lift, its top
--- and left lit, its foot and right dark. Its shadow falls into the well
--- under it (I.CapShadow, on the well's own frame). Returns its textures
--- (c.Show(on) for them all).
+-- ("Raised cap") a plate standing off the iron over region: a faint
+-- lift, its top and left lit, its foot and right dark. Its shadow falls
+-- into the well under it (I.CapShadow, on the well's own frame). Returns
+-- its textures (c.Show(on) for them all).
 function I.Cap(owner, region, layer, sub)
     local c = {}
     layer, sub = layer or "BACKGROUND", sub or -4
@@ -464,8 +460,7 @@ function I.Engrave(fs)
     fs:SetShadowOffset(0, 1)
     return fs
 end
--- (2026-12-06, the user's pick 3 of /workspace/questfoot-type-sheet.png) a
--- firmer cut for a key's word: a full dark drop down and right
+-- a firmer cut for a key's word: a full dark drop down and right
 function I.Cut(fs)
     fs:SetShadowColor(0, 0, 0, 1)
     fs:SetShadowOffset(1, -1)
@@ -477,7 +472,7 @@ end
 -- kept at its own width; the slant's top STEP_W - STEP_X from the box's end
 local STEP_RUN = 40
 function I.Head(frame, right)
-    -- (2026-12-04, the user's: "polish up the visual misalignments") the band
+    -- ("polish up the visual misalignments") the band
     -- and the step under the rim, which runs round them as round the rest:
     -- the band's square ends were over the rim's corners
     local h = {}
@@ -509,8 +504,8 @@ function I.Head(frame, right)
     h.hair:SetHeight(1)
     h.hair:SetPoint("TOPLEFT", STEP_X, -(HEAD_H - 1))
     h.hair:SetPoint("TOPRIGHT", -rim, -(HEAD_H - 1))       -- to the rim's inner edge
-    -- (2026-12-04, the user's: "another step on the opposite side of the
-    -- medallion, under the buttons") the step mirrored at the right, its
+    -- ("another step on the opposite side of the medallion, under the
+    -- buttons") the step mirrored at the right, its
     -- run stretched to right's width, its slant's end as drawn; the gold
     -- line from the one slant to the other
     if right then
@@ -539,11 +534,11 @@ function I.Head(frame, right)
 end
 
 -- ------------------------------------------------------------- a drop
--- (2026-12-04, the user's pick B of /workspace/recipe-drops-sheet.png) a
--- dropdown: an iron key with its words (a dim lead, then what it is set to)
--- and a chevron; a click opens its menu under it, on a small iron plate: a
--- heading over a rule, then a row a choice, its box ticked while it is on.
--- A choice with shut picks and shuts the menu (one of several); the rest
+-- a dropdown: an iron key with its words (a dim lead, then what it is set
+-- to) and a chevron; a click opens its menu under it, on a small iron
+-- plate: a heading over a rule, then a row a choice, its box ticked while
+-- it is on. A choice with shut picks and shuts the menu (one of
+-- several); the rest
 -- turn on and off with it open. A click elsewhere, the key again, Escape
 -- (name, a global) or the key hiding shuts it.
 --
@@ -680,7 +675,7 @@ function I.Drop(parent, spec)
 end
 
 -- ----------------------------------------------------------- a confirm
--- (2026-12-04, the user's: deleting a note's tab asks first; /workspace/notes-tabs-sheet.png)
+-- (deleting a note's tab asks first)
 -- a question on a small iron plate over what it is about: its words, a dim
 -- line under them, and two keys, Yes (its word warm) and No. Yes does it and
 -- shuts; No, a click elsewhere or Escape (name, a global) only shuts.
@@ -758,8 +753,7 @@ function I.Confirm(spec)
 end
 
 -- ----------------------------------------------------------- a menu
--- (2026-12-09, the /mui Dashboard, the user's pick A of
--- /workspace/dashboard-mockup-a.png) a right-click menu on a small iron
+-- (the /mui Dashboard) a right-click menu on a small iron
 -- plate, I.Drop's without its key: a heading over a rule, then a row an
 -- item (a tick where it is on; warm where it takes something away), a
 -- thinner rule between groups. A click on a row does it and shuts the

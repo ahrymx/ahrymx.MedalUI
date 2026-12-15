@@ -2,7 +2,7 @@
 -- columns, each column under a header with its title ("Party", "Group 3",
 -- "Bosses", "Arena"). A header is the grip: hold it to drag the box anywhere;
 -- where it is left is kept for every profile. The look is
--- art/groups/gen_frames.py (2026-11-27, B: a header strip): the headers make
+-- art/groups/gen_frames.py (B: a header strip): the headers make
 -- one strip across the box's top, the title on the left, a grip's three dots
 -- on the right, a gold underline fading rightward; the box a dark rim, no
 -- shadow. (Before it, gen_groups.py's draft B: a tab of art on the top
@@ -22,7 +22,7 @@ local GOLD, GOLD_D, GOLD_B = ns.gold.mid, ns.gold.dark, ns.gold.bright
 -- the header strip: its height, the title's inset, the grip's dots
 local HEAD_H, HEAD_INSET, DOT, DOT_STEP = 18, 7, 2, 5
 -- the rim, a dark line round the box and its strip; a faint lighter line
--- inside it (no shadow outside: taken off 2026-11-27)
+-- inside it (no shadow outside: taken off)
 local RIM, BEVEL = { 0.03, 0.03, 0.03 }, { 0.16, 0.15, 0.13 }
 local STRIP = { 0.11, 0.10, 0.086, 0.96 }
 
@@ -64,7 +64,7 @@ local function Remember(box)
     ns.db[box.key] = { point, relative, math.floor(x + 0.5), math.floor(y + 0.5) }
 end
 
--- (2026-11-29, the user's) Edit Mode's movers move a box too (movers.lua):
+-- Edit Mode's movers move a box too (movers.lua):
 -- where it is let go kept, as the header's drag keeps it; or back to where
 -- it starts. Out of combat only (the holder is protected).
 function ns.GroupMoved(box)
@@ -96,7 +96,7 @@ local function Head(box)
     local head = CreateFrame("Button", nil, box)
     head:SetFrameLevel(box.skin:GetFrameLevel())
     head:SetHeight(HEAD_H)
-    -- (2026-11-27) two layers: the surface (band, rim, underline, dots),
+    -- two layers: the surface (band, rim, underline, dots),
     -- which Minimal OoC Mode fades by the pointer (groupMinimalTitleAlpha),
     -- and the words over it, always whole there (TitleFade)
     local surface = CreateFrame("Frame", nil, head)
@@ -188,8 +188,8 @@ function ns.GroupBox(name, key, default, hover, minimal)
 end
 
 -- The left of column i, from the box's left.
--- (2026-12-10, the user's: "sort by role (top to bottom). Options: Tanks,
--- Healers, DPS") the roles in the player's order (groupRoleOrder), each
+-- ("sort by role (top to bottom). Options: Tanks, Healers, DPS") the
+-- roles in the player's order (groupRoleOrder), each
 -- once, any missing after; and a role's place in it (none chosen: last)
 local ROLE_IDS = { "TANK", "HEALER", "DAMAGER" }
 function ns.GroupRoleOrder()
@@ -298,8 +298,8 @@ for _, key in ipairs({ "partyMoverHover", "raidMoverHover", "bgMoverHover", "bos
 end
 
 -- ------------------------------------------------------------ the cells
--- The cell's look (2026-11-27, art/groups/gen_cells.py: "class fill,
--- deepened"). The class colour kept, shaded toward its foot under a faint
+-- The cell's look (art/groups/gen_cells.py: "class fill, deepened"). The
+-- class colour kept, shaded toward its foot under a faint
 -- light along its top; the name and the value on a soft dark band at the
 -- health's foot, outlined; the level top left. The shades hang from the bars
 -- and the band from the cell's texts (b.text), so the dead look, which
@@ -402,7 +402,7 @@ function ns.GroupCellText(b, small, inset)
     ns.GroupBandHeight(b)
 end
 
--- (2026-11-27, art/console/gen_units.py B) The console's player and target
+-- (art/console/gen_units.py B) The console's player and target
 -- in the look: the shades and the light, no band; the name, value, power
 -- value and level outlined in the text's colour at their own sizes (the
 -- profile's layout.unit). Here, not in console/units.lua, which loads
@@ -453,8 +453,8 @@ function ns.GroupCell(b, width, height)
     return b
 end
 
--- (2026-12-09, the user's: "give raid groups role icons ... similar/the
--- same as party") a cell's role icon on its band's left end, as the
+-- ("give raid groups role icons... similar/the same as party") a cell's
+-- role icon on its band's left end, as the
 -- party's: on the cell (the editor keeps a moved icon's place by what it
 -- is on), the name after it. Hidden until the unit has a role.
 local ROLE = 14
@@ -525,7 +525,7 @@ end
 local events = CreateFrame("Frame")
 for event in pairs(ns.unitEvents) do pcall(events.RegisterEvent, events, event) end
 events:RegisterEvent("UNIT_AURA")
--- a new leader: the crown of every cell watching a unit; (2026-12-09) and
+-- a new leader: the crown of every cell watching a unit; and
 -- a role given or chosen, its icon (the party's events: console/units.lua)
 for _, e in ipairs({ "PARTY_LEADER_CHANGED", "GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED",
     "ROLE_CHANGED_INFORM" }) do
@@ -596,7 +596,7 @@ end
 ns.OnSetting("simParty", function() ns.UpdateGroups() end)
 
 -- ------------------------------------------------ Minimal OoC Mode
--- (Shared > Immersion Mode, 2026-11-20): out of combat the party and raid
+-- (Shared > Immersion Mode): out of combat the party and raid
 -- boxes fade to groupMinimalAlpha, whole again in combat, while anyone in
 -- the group is hurt (ns.UnitHurt: not the dead or offline), or while the
 -- pointer is on the box, as ticked. Moved or previewed, always whole. The
@@ -656,7 +656,7 @@ local function GroupFade(box, now)
     f:Go(goal, not now and (goal == 1 and GROUP_IN or GROUP_OUT) or 0, function() touch:Update() end)
     touch:Update()
 end
--- (2026-11-27) The title strips: in the mode, a box's strip is whole while
+-- The title strips: in the mode, a box's strip is whole while
 -- the pointer is on the box and at groupMinimalTitleAlpha otherwise (combat
 -- and the hurt do not bring it; the box's Back on mouseover does not stop
 -- it). Its words stay whole all the while, over a box faded to nothing too:
@@ -746,7 +746,7 @@ fade:SetScript("OnUpdate", function(_, elapsed)
     end
 end)
 
--- (2026-11-27) the console's player and target in the look, last: a fault
+-- the console's player and target in the look, last: a fault
 -- in it once ended this file's load before ns.GroupVisibility, taking the
 -- party box and the Reticule's exp bar (ApplyLightProfile) with it
 for _, unit in ipairs({ "player", "target" }) do

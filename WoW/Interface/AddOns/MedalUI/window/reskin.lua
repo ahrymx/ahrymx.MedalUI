@@ -184,14 +184,14 @@ function R.Inside(f, draw, sub)
 end
 
 -- ------------------------------------------------------------ the slots
--- (2026-11-25, the user's pick A of /workspace/tabs-mock-sheet.png) a
--- window's tabs, under its head and in its foot band, as engraved slots
--- in a sunk tray: each a chamfered frame of any height (a nine-slice of
--- strips\slot-frame, its corners 8), its lip gold_d, gold when held; held,
--- its face a gold shade and a soft gold glow round its words or its
--- glyph (2026-12-06, the user's: "Remove the underline effect from these
--- buttons ... Replace with soft glow around the text or glyph or both";
--- the underline it had, bright at the middle, fading out at both ends).
+-- a window's tabs, under its head and in its foot band, as engraved
+-- slots in a sunk tray: each a chamfered frame of any height (a
+-- nine-slice of strips\slot-frame, its corners 8), its lip gold_d, gold
+-- when held; held, its face a gold shade and a soft gold glow round
+-- its words or its
+-- glyph ("Remove the underline effect from these buttons... Replace with
+-- soft glow around the text or glyph or both"; the underline it had,
+-- bright at the middle, fading out at both ends).
 --
 --   R.Slot(f)                  the slot on f; returns the hover glow.
 --                              f.slotHeld is the held face (a button's mark)
@@ -247,8 +247,8 @@ function R.Slot(f)
     return glow
 end
 
--- (2026-12-13, the user's: "Remove this glow effect ... maybe similar to
--- C, but much more minimal (just border highlight)") the held mark: a 1 px
+-- ("Remove this glow effect... maybe similar to C, but much more minimal
+-- (just border highlight)") the held mark: a 1 px
 -- gold border round f, no light. Once a soft round glow (media/character/
 -- glow) round the words or the glyph. R.Under is kept for its callers.
 local EDGE_A = 0.9
@@ -303,7 +303,7 @@ function R.Recess(f)
     sink:SetHeight(8)
     R.Shade(sink, { 0, 0, 0, 0.6 }, { 0, 0, 0, 0 })
     f.recess = { floor, sink }
-    -- (2026-11-25, the user's: fit into the gold panel) the gold edge the
+    -- (fit into the gold panel) the gold edge the
     -- joined buttons drew round the row, kept round the tray: the slots
     -- stand inside it
     for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" },
@@ -323,9 +323,8 @@ function R.Recess(f)
 end
 
 -- ------------------------------------------------------------ the plates
--- (2026-11-25, the user's pick A of /workspace/lfg-mock-A-plates.png, the
--- macro cards' look) a plate on f: its face the window's ink, fading
--- left to right as the window's own (ns.window.FADE; 2026-11-25, the
+-- (the macro cards' look) a plate on f: its face the window's ink, fading
+-- left to right as the window's own (ns.window.FADE, the
 -- user's: no shadow, the background's fade), a gold_d edge (its top line
 -- full); held (R.Lift), the edge gold and a soft glow round it.
 --   R.Plate(f)      the plate, f.plate its parts

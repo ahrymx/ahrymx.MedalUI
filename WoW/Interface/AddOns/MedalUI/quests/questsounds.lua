@@ -1,4 +1,4 @@
--- A quest's objectives, heard (2026-12-02, the user's): a sound as one
+-- A quest's objectives, heard: a sound as one
 -- counts up, a fuller one as one is done while others are left, the
 -- fullest as all are done. MedalUI's own (art/sounds/gen_sounds.py: a
 -- harp's, stepping up in notes and length; bells and chimes to choose

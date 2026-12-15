@@ -418,11 +418,11 @@ end
 
 local empty, status
 local view                      -- the tab (below)
-local rollsView                 -- (2026-12-11) the Rolls view (strips/rolls.lua), built into the body
+local rollsView                 -- the Rolls view (strips/rolls.lua), built into the body
 
 local function Refresh()
     if not body then return end
-    -- (2026-12-11, the user's: the Rolls window moved into this tab) the
+    -- (the Rolls window moved into this tab) the
     -- Rolls view in the log's place, while the die has it
     local rollsOn = view.rolls == true and rollsView ~= nil
     if rollsView then rollsView:SetShown(rollsOn) end
@@ -534,7 +534,7 @@ function view.Build(f)
     if ns.rolls and ns.rolls.Attach then rollsView = ns.rolls.Attach(f) end
 end
 
--- (2026-12-11) the log or the Rolls view (for the session; the log at a load)
+-- the log or the Rolls view (for the session; the log at a load)
 function view.SetRolls(on)
     view.rolls = on and rollsView ~= nil or false
     first = 0
@@ -556,7 +556,7 @@ end
 
 view.buttons = {
     {
-        -- whose (2026-11-10, was a funnel): one figure, or two behind it
+        -- whose (was a funnel): one figure, or two behind it
         -- for the group, as the chat drawer's social glyph; lit while it
         -- filters to yours
         glyph = function() return ns.db.lootWho == ns.LOOT_WHO.MINE and "side-mine" or "side-group" end,
@@ -586,7 +586,7 @@ view.buttons = {
 }
 -- the Rolls view (strips/rolls.lua), under whose: only where the client
 -- keeps the loot history its rolls are read from (the ladder stays last).
--- (2026-12-11) it switches this tab between the log and everyone's rolls
+-- it switches this tab between the log and everyone's rolls
 if HISTORY then
     table.insert(view.buttons, 2, {
         glyph = function() return "side-roll" end,

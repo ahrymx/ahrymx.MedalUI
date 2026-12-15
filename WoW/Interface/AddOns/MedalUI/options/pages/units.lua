@@ -29,7 +29,7 @@ function ns.optionPageParts.units(v)
                     groups = {
                         Group(Tr["Editor"], Editor(nil, Tr["Edit unit frames"])),
                         Group(Tr["Group order"], RoleOrder()),
-                        -- (2026-12-10, the user's pick from DandersFrames)
+                        -- (from DandersFrames)
                         Group(Tr["Health fade"],
                             Check("groupHealthFade", Tr["Fade the healthy"],
                                 Tr["Party and raid members at or above the health below are veiled, "
@@ -37,7 +37,7 @@ function ns.optionPageParts.units(v)
                             Needs("groupHealthFade", Slider("groupHealthFadeAt", Tr["From health"], 50, 100, 5,
                                 Tr["At 100%, only those at full health are veiled."],
                                 function(v) return string.format("%d%%", v) end))),
-                        -- (2026-12-11, the user's: mana standing out)
+                        -- (mana standing out)
                         Group(Tr["Mana"],
                             { kind = "choice", key = "groupPowerShow", label = Tr["Power bars on"], menu = true,
                                 choices = {

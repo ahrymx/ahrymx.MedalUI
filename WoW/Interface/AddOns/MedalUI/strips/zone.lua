@@ -25,7 +25,7 @@
 -- not, middle click the map; an objective's row the same, but Shift puts
 -- its line in the chat box. Its + or - on the left, a button of its own,
 -- opens its objectives under it or closes them. The waypoint's quest has
--- them open without a click (2026-11-23): closed by hand, they stay closed
+-- them open without a click: closed by hand, they stay closed
 -- while it is the waypoint's.
 --
 -- A quest with a usable item (quests/source.lua's q.item, as the tracker's)
@@ -36,10 +36,10 @@
 -- (Refresh), the side panel's tabs and the controls' button do nothing, and
 -- an item row new in combat has the bags' padlock (ns.Padlock).
 --
--- (2026-11-23) The sort button's third choice, Guide (quests/guide.lua):
+-- The sort button's third choice, Guide (quests/guide.lua):
 -- the list becomes what to do next for experience, the log's quests from
 -- anywhere and quests to take near you ("!" before them; their experience
--- in their tooltip only, 2026-11-23, the user's), in the Guide's order, looked at again every RESORT
+-- in their tooltip only), in the Guide's order, looked at again every RESORT
 -- seconds out of combat. A quest to take clicks to the waypoint at its
 -- giver. With zoneGuideWaypoint the waypoint follows the list's head (or
 -- the row the controls stepped it to), unless you set one yourself (until
@@ -49,8 +49,8 @@
 -- the panel with the list's quest items, the list's text size, where you
 -- stand shown or not, and the Guide's quests to take and steps), the
 -- minimap's tracking, the world map, the sort; at the foot, every quest
--- here tracked (or, while they all are, none). (2026-11-23: the controls
--- took zoom in and zoom out's place: the mouse wheel on the map zooms.)
+-- here tracked (or, while they all are, none). (the controls took zoom
+-- in and zoom out's place: the mouse wheel on the map zooms.)
 --
 -- The list's text is zoneFontSize points, its rows as tall as that needs;
 -- the coordinates after the subzone go with zoneCoords.
@@ -59,7 +59,7 @@ local Tr = ns.L
 
 local PARTS = ns.media .. "strips\\"
 local ROW, LINE, HEAD, GAP = 18, 13, 22, 1    -- a quest's row and an objective's line: at 11 points (Sized)
--- (2026-12-02, the user's: the step row's plate on the drawn map's foot) the
+-- (the step row's plate on the drawn map's foot) the
 -- head line given up while it shows: the rows start under the plate's
 -- overhang past the map into the list (zoneroute.lua's plate, 22 tall, its
 -- top a pixel over the well's foot, the list GAP below it)
@@ -94,7 +94,7 @@ local function MapID()
     return C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
 end
 
--- (2026-11-24, the user's) where in the zone's map you stand, at the
+-- where in the zone's map you stand, at the
 -- heading's right (none in an instance, or with the coordinates off); the
 -- zone's name and the subzone are the map's, under the pointer
 local function Place()
@@ -130,8 +130,8 @@ end
 local rank = {}                 -- the distance sort's last order
 local RESORT = 2                -- seconds between looks at the distances (sorted by them)
 local function Distance() return ns.db.zoneSort == "distance" end
--- (2026-11-23, the user's: "guide mode in dungeons should function just as
--- 'quest log' mode") inside an instance the Guide stands aside: the list is
+-- ("guide mode in dungeons should function just as 'quest log' mode")
+-- inside an instance the Guide stands aside: the list is
 -- the log's quests here, in its order, and the waypoint is left alone; out
 -- again, it takes up where it was (the zone's change redraws the tab)
 local function Guide()
@@ -141,7 +141,7 @@ end
 local fresh                     -- the Guide's plan, looked at by Moved and not drawn yet
 
 -- The Guide's list: its plan as it is, the waypoint's row where it falls
--- (2026-11-23, the user's: a step moves the waypoint, never the rows); and
+-- (a step moves the waypoint, never the rows); and
 -- the entry the waypoint is to follow (the one stepped to, or the head)
 local function Guided()
     local plan = fresh or ns.questGuide.Plan(InCombatLockdown())
@@ -159,7 +159,7 @@ local function OnWay(q)
     return W.Is(q.id)
 end
 
--- (2026-11-23, the user's) The waypoint's quest shows its objectives
+-- The waypoint's quest shows its objectives
 -- without a click; its - closes them while it stays the waypoint's (shut),
 -- and a quest opened by hand stays open as before.
 local shut                      -- the waypoint's quest, closed by hand
@@ -168,8 +168,8 @@ local function Shown(q)
     return not q.pick and shut ~= q.id and OnWay(q)
 end
 
--- (2026-12-04, the user's: "the quests should sort by easy, wide,
--- completed") the Guide's order in an instance, standing aside: the quick
+-- ("the quests should sort by easy, wide, completed") the Guide's order
+-- in an instance, standing aside: the quick
 -- ones first (one of each left: a boss, an item), then wide work (counts
 -- left), then those done; in the log's order within each
 local function Easy(q)
@@ -198,7 +198,7 @@ local function Here()
     local names, marked = { [ZoneName()] = true }, {}
     local map = MapID()
     local info = map and C_Map.GetMapInfo and C_Map.GetMapInfo(map)
-    -- (2026-11-22) in an instance with no map of its own (Forever's own
+    -- in an instance with no map of its own (Forever's own
     -- dungeons), the best map is the zone outside: its name and its marked
     -- quests are not this place's, so only the log's heading counts. An
     -- instance's own dungeon map (mapType 4) still does.
@@ -300,7 +300,7 @@ local function Secure(i)
     return b
 end
 
--- (2026-12-04, the user's: "can't switch zone tabs while in combat") the
+-- ("can't switch zone tabs while in combat") the
 -- items' buttons, here and on the controls' bar, stand in a secure gate:
 -- the side panel's tabs, in a fight with them out, are covered by secure
 -- buttons of its (strips/side.lua's Gated) that hide the gate as another
@@ -347,7 +347,7 @@ local function PlaceItems()
         b:SetAttribute("item", nil)
         b:Hide()
     end
-    -- (2026-11-23, the user's) usable in combat: the buttons stay out, and
+    -- usable in combat: the buttons stay out, and
     -- the rows under them stand still until it ends (Refresh)
     layer:SetShown(n > 0)
 end
@@ -385,7 +385,7 @@ local function PickTip(r, q)
             g.steps, XPText(g.chainXP)) or format(Tr["A chain: %d more after it."], g.steps) })
     end
     if g.yards then table.insert(spec, { "body", format(Tr["%d yd away."], g.yards) }) end
-    -- (2026-11-29, the user's) a set from one giver as one row: the first
+    -- a set from one giver as one row: the first
     -- to take is the waypoint's; Shift lists them all
     if g.set then
         table.insert(spec, { "body", format(Tr["%d quests of a set; the waypoint is at the first: %s."],
@@ -418,7 +418,7 @@ local function Tip(r)
         ItemTip(r, r.line.item, Tr["Usable here after combat."])
         return
     end
-    -- (2026-11-21) the quest's own tooltip, as the tracker's (quests/tracker.lua):
+    -- the quest's own tooltip, as the tracker's (quests/tracker.lua):
     -- the game's link, which the tooltips companion draws as the quest's
     -- full panel, an item objective's drops, and the clicks under it
     local link = GetQuestLink and GetQuestLink(q.id)
@@ -450,14 +450,14 @@ local function Light(id)
     for _, r in ipairs(rows) do
         r.lit:SetShown(id ~= nil and r.line ~= nil and r.line.quest ~= nil and r.line.quest.id == id)
     end
-    -- (2026-12-01) and its stop on the route's map
+    -- and its stop on the route's map
     if ns.zoneRoute then ns.zoneRoute.Light(id) end
 end
 
 -- A line's click (a row's; the route's stops and strip too: owner, their
 -- tooltip's): a quest to take, the waypoint at its giver or away (Ctrl+
 -- right-click: ignored, or not; Alt-click: its F1 Comments tip, as a quest
--- in the log's, 2026-12-06); else as the quest log's (Q.Click)
+-- in the log's); else as the quest log's (Q.Click)
 local function ClickLine(owner, line, mouse)
     local q = line and line.quest
     if not q or line.item then return end
@@ -470,7 +470,7 @@ local function ClickLine(owner, line, mouse)
             return
         end
         if mouse == "LeftButton" and IsAltKeyDown() and ns.QuestTip and ns.QuestTip() then return end
-        -- (2026-12-13, the user's) Shift-click: the quest linked in chat, as
+        -- Shift-click: the quest linked in chat, as
         -- a quest in the log's and the map's pick-up markers'
         if ns.Linking(mouse) then
             local Q = ns.questSource
@@ -559,7 +559,7 @@ local function Row()
     r.rule:SetPoint("BOTTOMRIGHT", r, "TOPRIGHT", 0, 0)
     r.rule:SetHeight(1)
     r.rule:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], RULE)
-    -- (2026-12-02, the user's pick 5 "A") a quest's progress: a hairline
+    -- ("A") a quest's progress: a hairline
     -- across its row's foot, from its title, filled to have / need
     r.track = r:CreateTexture(nil, "BORDER", nil, 1)
     r.track:SetHeight(PROGRESS_H)
@@ -609,16 +609,16 @@ local function Row()
     r.text = ns.Text(r, 11)
     r.text:SetJustifyH("LEFT")
     r.text:SetWordWrap(false)
-    -- (2026-11-27, the user's) an item objective's drop rate, before its
+    -- an item objective's drop rate, before its
     -- words (quests/drops.lua), as the tracker and the quest page have it
     r.rate = ns.Text(r, 10)
     r.rate:SetPoint("LEFT", 20, 0)
     r.rate:SetTextColor(unpack(GOLD_D))
     r:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
     r:SetScript("OnClick", function(self, mouse) ClickLine(self, self.line, mouse) end)
-    -- (2026-12-01) its stop's badge on the route's map, after the + or -
+    -- its stop's badge on the route's map, after the + or -
     r.badge = ns.zoneRoute.Badge(r, 13)
-    ns.zoneRoute.Keel(r.badge)       -- (2026-12-01) the heavy mark alone
+    ns.zoneRoute.Keel(r.badge)       -- the heavy mark alone
     r.badge:SetPoint("LEFT", 13, 0)
     r.badge:Hide()
     r:SetScript("OnEnter", function(self)
@@ -701,7 +701,7 @@ local function Fill(r, line, odd, top)
         Wash(r, q)
     elseif q.pick then
         -- a quest to take: "!", its title in its level's colour (its
-        -- experience in its tooltip, not on the row: the user's, 2026-11-23)
+        -- experience in its tooltip, not on the row: the user's)
         r:SetHeight(ROW)
         r.stripe:SetColorTexture(odd and 0 or 0.102, odd and 0 or 0.078, odd and 0 or 0.039, 0.45)
         r.stripe:Show()
@@ -812,7 +812,7 @@ end
 local function Header()
     place:SetText(Place())
     Name()
-    -- (2026-11-24) the log's count and the tracked count, at the right
+    -- the log's count and the tracked count, at the right
     counts:SetText((C_QuestLog and C_QuestLog.GetNumQuestLogEntries) and ns.questSource.CountText(false) or "")
     counts.hold:SetWidth(counts:GetStringWidth())
 end
@@ -879,10 +879,10 @@ function Refresh()
     Header()
     local head
     quests, head = Here()
-    -- (2026-12-01) the route on the zone's map, before the rows (their
+    -- the route on the zone's map, before the rows (their
     -- badges are its); wide, over the list: no rows drawn
     local R = ns.zoneRoute
-    -- (2026-12-02, the user's: "it always targets the first entry") the
+    -- ("it always targets the first entry") the
     -- route's head is where the waypoint is, when it is on one of the list:
     -- yours (a stop clicked, a quest focused on the world map: the Guide
     -- stands aside) as the Guide's; else the Guide's head (and while the
@@ -898,7 +898,7 @@ function Refresh()
     R.Layout()
     Lend()
     lines = list:IsShown() and Lines() or {}
-    -- (2026-11-23, the user's) In combat the items' buttons cannot move: a
+    -- In combat the items' buttons cannot move: a
     -- change that would move a row under one (a quest done, a fold, the
     -- waypoint's quest opening, a scroll, the text size) waits for the end
     -- of combat (PLAYER_REGEN_ENABLED draws again); the rows as they stand
@@ -953,7 +953,7 @@ end
 -- Lent while the body is on the screen, given back when it is not: the tab
 -- picked or another one, the panel shown or hidden.
 function Lend()
-    -- (2026-12-01) the route up in its place: the minimap back in its own;
+    -- the route up in its place: the minimap back in its own;
     -- but under the route, wheeled close in (zoneroute.lua's Close)
     if not ns.LendMinimap then return end
     local R = ns.zoneRoute
@@ -962,7 +962,7 @@ function Lend()
         if here then
             ns.LendMinimap(here, { cover = true, wheel = R.Zoom })
         elseif ns.MinimapInCorner and ns.MinimapInCorner() then
-            -- (2026-12-01, the user's) never the corner's map while the
+            -- never the corner's map while the
             -- Zone tab is open: kept here, hidden
             ns.LendMinimap(hold, { away = true })
         else
@@ -970,7 +970,7 @@ function Lend()
         end
         return
     end
-    -- (2026-12-04) in an instance, widened: the minimap over all the well
+    -- in an instance, widened: the minimap over all the well
     ns.LendMinimap(body:IsVisible() and hold or nil, ns.zoneRoute.Wide() and { cover = true } or nil)
 end
 
@@ -1054,7 +1054,7 @@ function view.Build(f)
     empty:SetPoint("TOPLEFT", 4, -HEAD - 4)
     empty:SetTextColor(unpack(DIM))
     empty:SetText(Tr["No quests in this zone."])
-    -- (2026-11-24, the user's) the log's count and the tracked count at the
+    -- the log's count and the tracked count at the
     -- heading's left, the coordinates at its right
     counts = ns.Text(list, 10)
     counts:SetPoint("TOPLEFT", 2, -5)
@@ -1076,7 +1076,7 @@ function view.Build(f)
     place:SetPoint("LEFT", counts, "RIGHT", 8, 0)
     view.counts, view.place, view.empty = counts, place, empty
     -- the zone's name (and the subzone) over the map's top, under the
-    -- pointer only (2026-11-24, the user's)
+    -- pointer only
     label = CreateFrame("Frame", nil, well)
     label:SetPoint("TOPLEFT", 1, -1)
     label:SetPoint("TOPRIGHT", -1, -1)
@@ -1097,10 +1097,10 @@ function view.Build(f)
     label.text:SetTextColor(unpack(GOLD))
     label:Hide()
     view.nameBand = label
-    -- (2026-12-01) the Guide's route on the zone's map, over the minimap's place
+    -- the Guide's route on the zone's map, over the minimap's place
     ns.zoneRoute.Build(well, list, {
         Guide = Guide, Click = ClickLine, Tip = Tip, Light = Light, Refresh = function() Refresh() end,
-        -- (2026-12-02, the user's) the wide map's step row takes the head
+        -- the wide map's step row takes the head
         -- line: the counts and the coordinates away while it shows
         HeadLine = function(on)
             stepping = on and true or false
@@ -1116,7 +1116,7 @@ function view.Build(f)
         look = look - elapsed
         if look > 0 then return end
         look = 0.1
-        -- (2026-12-01, the user's) not over the route's map
+        -- not over the route's map
         label:SetShown(well:IsMouseOver() and not ns.zoneRoute.Shown())
     end)
     f:HookScript("OnShow", Lend)
@@ -1183,7 +1183,7 @@ function view.Build(f)
     end
 end
 
--- (2026-11-23, the user's: "smarter about updating itself") While the
+-- ("smarter about updating itself") While the
 -- tab is not on the screen (the panel shut, another tab up) its look every
 -- RESORT seconds does not run, and the waypoint stood still: so the Guide
 -- plans out of sight too, every RESORT seconds out of combat and soon
@@ -1248,7 +1248,7 @@ end
 function view.Gate() return gate end
 
 -- The well and the list, for the body's size (the panel's height dragged,
--- 2026-12-01) and the route's width:
+-- ) and the route's width:
 --   beside  the well square, as tall as the body but no wider than half of
 --           it; the list beside it, the body's height
 --   wide    the map over the list, as tall as the body up to a square
@@ -1257,8 +1257,8 @@ function view.Gate() return gate end
 -- Laid again only when one of those changed: in combat the quest items'
 -- buttons hang off the list's rows.
 local WELL_GAP = 8                   -- between the well and the list
--- (2026-12-02, the user's: "always have at least one entry in the list
--- below") under the wide map, the list's head line and a row at least: the
+-- ("always have at least one entry in the list below") under the wide map,
+-- the list's head line and a row at least: the
 -- map gives way to them, down to MAP_LEAST; the panel no shorter
 local ONE = HEAD + ROW + 2
 local MAP_LEAST = 120
@@ -1291,7 +1291,7 @@ function Shape()
     end
 end
 
--- (2026-12-01, the user's) the tab but for its wide map holds the panel at
+-- the tab but for its wide map holds the panel at
 -- the chat's height (strips/side.lua's FitHeight)
 function view.Natural() return not ns.zoneRoute.Wide() end
 -- the panel's least height with the wide map: a band of map over one row
@@ -1300,7 +1300,7 @@ function view.Least()
     return MAP_LEAST + WELL_GAP + ONE + 8         -- (the body: the panel's height less 8)
 end
 
--- (2026-12-01) the panel's height dragged: laid out again, the minimap
+-- the panel's height dragged: laid out again, the minimap
 -- fitted to the well again
 function view.Resized()
     if not body then return end
@@ -1396,7 +1396,7 @@ view.buttons = {
         end,
         tip = function() return "Tracking", Tr["What the minimap shows: herbs, ores, vendors and the like."] end,
     },
-    -- (2026-12-06, the user's) dual gathering: Find Herbs and Find Minerals
+    -- dual gathering: Find Herbs and Find Minerals
     -- in turn as you go (strips/gather.lua); dim without both spells
     {
         glyph = function() return "side-gather" end,
@@ -1415,7 +1415,7 @@ view.buttons = {
         tip = function() return Tr["World map"], Tr["Open or close the world map."] end,
     },
     SORT,
-    -- (2026-12-01, the user's) the Guide's route's marks on the zone's map
+    -- the Guide's route's marks on the zone's map
     {
         glyph = function() return "side-route" end,
         lit = function() return ns.zoneRoute.Chosen() end,

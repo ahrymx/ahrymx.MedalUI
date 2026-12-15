@@ -1,7 +1,6 @@
--- Blizzard's toasts in the iron (2026-12-06, the user's: "reskins of
--- blizzard's item, recipe, achievement/legacy, and similar toasts. Metallic
--- chrome to fit the new style"; every kind, every achievement's variant;
--- their pick C3 "Icon column" of /workspace/toasts-headed-sheet.png).
+-- Blizzard's toasts in the iron ("reskins of blizzard's item, recipe,
+-- achievement/legacy, and similar toasts. Metallic chrome to fit the new
+-- style"; every kind, every achievement's variant; "Icon column").
 --
 -- Each toast the game shows (AlertFrame's queues: loot, money, honor,
 -- recipes, achievements and their criteria, pets, mounts, toys, dungeons,
@@ -314,8 +313,8 @@ local function Lay(f, d)
         d.icon:ClearAllPoints()
         d.icon:SetPoint("TOPLEFT", d.slot, "TOPLEFT", 1, -1)
         d.icon:SetPoint("BOTTOMRIGHT", d.slot, "BOTTOMRIGHT", -1, 1)
-        -- (2026-12-07, in game: "Cannot set tex coords when texture has
-        -- mask", a recipe's toast) its round mask off each time it shows
+        -- ("Cannot set tex coords when texture has mask", a recipe's
+        -- toast) its round mask off each time it shows
         -- (the game's set-up rounds it again: SetMask, or a mask texture):
         -- the socket is square; then its edges trimmed, and never an error
         -- if a mask stays
@@ -478,7 +477,7 @@ local function Follow(f)
     end)
 end
 
--- (2026-12-13, the user's: "let the toasts be moveable without edit mode")
+-- ("let the toasts be moveable without edit mode")
 -- Alt + drag on a toast moves them all, kept as the Edit Mode mover keeps
 -- it (movers.lua's dragger). The toast stops taking the mouse for the
 -- press, so letting go is not a click (a loot toast's opens the bags).

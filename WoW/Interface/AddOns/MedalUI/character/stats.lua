@@ -20,8 +20,8 @@ local _, ns = ...
 local Tr = ns.L
 
 local ROW, RIBBON, BADGE, GAP = 22, 50, 54, 10
--- (2026-11-19, /workspace/sleek-character.png) the ribbon a gold band with
--- hairlines, the item level in a medallion's ring, the rows on hairlines,
+-- the ribbon a gold band with hairlines, the item level in a medallion's
+-- ring, the rows on hairlines,
 -- each resistance an ink cell: its gem, its school, its value, its tint under
 local HAIR = { 0.204, 0.176, 0.129 }
 local GOLD = ns.gold.light
@@ -105,7 +105,7 @@ local function PowerName()
 end
 
 -- ------------------------------------------------------------ tooltips
--- (2026-11-19) each stat's tooltip, as Blizzard's own pane's: the stat and
+-- each stat's tooltip, as Blizzard's own pane's: the stat and
 -- its value, what makes it up, and what it does, from the game's own
 -- functions; a line whose function this client lacks is left out.
 local GOOD, BAD = "|cff40ff40", "|cffff4d40"
@@ -129,8 +129,8 @@ local function Line(fmt, v, ...) return Num(v) and { "body", format(fmt, v, ...)
 local function Level() return Call(UnitLevel, "player") or 60 end
 
 -- a primary stat: its parts, then what it gives.
--- (2026-12-13, the user's: "improve stat tooltips"; Spirit 51 showed Base
--- 51 and Bonus +12) Forever's UnitStat gives the total as its base, so the
+-- ("improve stat tooltips"; Spirit 51 showed Base 51 and Bonus +12)
+-- Forever's UnitStat gives the total as its base, so the
 -- base is worked out: the total less the bonus and the penalty, shown only
 -- when one of those is there. What it gives: the game's own figures where
 -- this client has the call, else what the stat does, in words, so no stat
@@ -627,15 +627,15 @@ local function Resist(foot)
     return frame
 end
 
--- (2026-12-11, the user's: the stats "collapse to show the chatbox", the
--- medallion the key) folded: the ribbon alone, the rows, the rule between
+-- (the stats "collapse to show the chatbox", the medallion the key)
+-- folded: the ribbon alone, the rows, the rule between
 -- them and the resistances out of sight (character/paperdoll.lua shortens
 -- the window under it)
 local folded = false
 local function Folding()
     if stats.split then stats.split:SetShown(not folded) end
     if resist then resist:SetShown(not folded) end
-    -- (2026-12-11, the user's) the medallion's chevron, beside "ilvl": up
+    -- the medallion's chevron, beside "ilvl": up
     -- while the stats show (a click folds them), down while folded
     local key = badge and badge.fold
     if key then key.glyph:SetTexture(ns.media .. "strips\\" .. (folded and "chevron-down" or "chevron-up")) end

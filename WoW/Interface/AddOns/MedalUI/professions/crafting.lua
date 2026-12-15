@@ -89,7 +89,7 @@ local function Made(recipe)
     return schematic and schematic.outputItemID
 end
 
--- (2026-11-23, the user's) what a recipe makes, as the item's own
+-- what a recipe makes, as the item's own
 -- tooltip; a craft with no item (an enchant) its spell's
 local function MadeTip(recipe)
     local made = Made(recipe)
@@ -160,8 +160,8 @@ local function TrainedTip(row, e)
     GameTooltip:Show()
 end
 
--- (2026-12-13, the user's: "add more to filters: hide under level and hide
--- above level") by the level the made item asks to use it: under yours, or
+-- ("add more to filters: hide under level and hide above level") by the
+-- level the made item asks to use it: under yours, or
 -- above it (per character: MedalUICharDB.recipesHideUnder / recipesHideAbove).
 -- An item that asks no level (a bar, a stone), or the game has not loaded
 -- yet (it is asked for; GET_ITEM_INFO_RECEIVED redraws), is never hidden.
@@ -176,8 +176,8 @@ local function LevelHidden(item)
 end
 W.LevelHidden = LevelHidden
 
--- (2026-12-13, the user's: "add more filter options, similar to hide
--- under/above level, but for profession level") by your skill: under it, a
+-- ("add more filter options, similar to hide under/above level, but for
+-- profession level") by your skill: under it, a
 -- learned recipe grey to you (no more points); above it, a trainer's
 -- recipe that asks more skill than you have (per character:
 -- MedalUICharDB.recipesHideUnderSkill / recipesHideAboveSkill)
@@ -656,9 +656,9 @@ local function Craft(p, all)
     C_TradeSkillUI.CraftRecipe(p.chosen, n)
 end
 
--- (2026-12-13, the user's: "instead of the have materials/show unknown
--- buttons, replace with 'Filter' and 'Show' buttons, they open a context
--- dialog menu (same as the "top rank" button on the spellbook)") one dialog
+-- ("instead of the have materials/show unknown buttons, replace with
+-- 'Filter' and 'Show' buttons, they open a context dialog menu (same as the
+-- "top rank" button on the spellbook)") one dialog
 -- each over the page's own button (ns.window.Choices), shared by the slots
 local function Makeable() return C_TradeSkillUI.GetOnlyShowMakeableRecipes() and "have" or "all" end
 local function Unknown() return MedalUICharDB and MedalUICharDB.recipesUnknownHidden and "known" or "unknown" end
@@ -749,12 +749,12 @@ local function Band(p, foot, band)
         end },
     } })
     p.margin = row
-    -- (2026-12-04, the user's: "a Return to Overview shortcut at the foot of
-    -- every tab that isn't the overview") at the band's far end; the
+    -- ("a Return to Overview shortcut at the foot of every tab that isn't
+    -- the overview") at the band's far end; the
     -- Overview turns our page alone
     p.back = ns.window.Button(band, 96, function() if W.overview then W.Select(W.overview) end end,
         function() return Tr["Back to the professions' overview."] end, nil, "engraved")
-    -- (2026-12-04, the user's) the footer's engraved look, as the talents'
+    -- the footer's engraved look, as the talents'
     -- Secondary and Plans: the band's height, 3 in as their slots stand
     p.back:SetHeight(math.max(18, (band:GetHeight() > 0 and band:GetHeight() or 28) - 6))
     p.back.tipAt = W.Beside
@@ -874,7 +874,7 @@ for i = 1, SLOTS do
         banner:SetAllPoints()
         banner.bar = ns.character.Bar(banner, BANNER_BAR, 16, true)
         banner.bar:SetPoint("TOP", 0, -7)
-        -- (2026-11-26, the user's: 4b's banner) a gilded frame round it: a
+        -- (4b's banner) a gilded frame round it: a
         -- gold ring a pixel out from its well, a dark gap between
         banner.gap = banner:CreateTexture(nil, "BACKGROUND", nil, 1)
         banner.gap:SetPoint("TOPLEFT", banner.bar, -1, 1)

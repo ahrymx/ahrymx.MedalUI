@@ -98,10 +98,10 @@ local function Kind(id, info)
     if tag == 1 or elite or (info.suggestedGroup or 0) > 1 then return "group" end
 end
 
--- (2026-11-29) A quest's tag as Questie writes it after its level, by its
+-- A quest's tag as Questie writes it after its level, by its
 -- id alone (one not in the log too: the map's quests to take): "R" a
 -- raid's, "D" a dungeon's, then "+" a group's or elite (both joined, as
--- "D+": the user's, 2026-11-29), nil none. Only the game's answer: nil
+-- "D+": the user's), nil none. Only the game's answer: nil
 -- when it gives none.
 function Q.Tag(id)
     if type(id) ~= "number" then return nil end
@@ -110,7 +110,7 @@ function Q.Tag(id)
     return t ~= "" and t or nil
 end
 
--- (2026-11-29) Whether the game tags quest id a PvP quest (Enum.QuestTag.PvP,
+-- Whether the game tags quest id a PvP quest (Enum.QuestTag.PvP,
 -- 41): a battleground's, or a world PvP objective's. False when it gives no tag.
 local PVP = Enum and Enum.QuestTag and Enum.QuestTag.PvP or 41
 function Q.PvP(id)
@@ -451,7 +451,7 @@ end
 -- it is caught, the quest found among the frames under the mouse. Only a
 -- quest in the log is taken; any other right click zooms out as before.
 -- Over the game's own (the waypoint's is 90) and OpenMap's (1000, every
--- right click a zoom out, 2026-11-22): a handler of a higher priority is
+-- right click a zoom out): a handler of a higher priority is
 -- asked first, and this one takes only a right click on a quest in the log.
 local MAP_PRIORITY = 1100
 
@@ -472,7 +472,7 @@ local function QuestOf(f)
             local id = Id(rawget(data, "Id")) or type(data.QuestData) == "table" and Id(rawget(data.QuestData, "Id"))
             if id then return id end
         end
-        -- (2026-12-05) OpenMap's quest markers: its quest in data.id, a state
+        -- OpenMap's quest markers: its quest in data.id, a state
         -- mark over the badge that only its quests' pins have
         if type(data) == "table" and rawget(f, "questMark") ~= nil and type(rawget(data, "id")) == "number"
             and not ns.IsSecret(data.id) and data.id > 0 then return data.id end
@@ -481,13 +481,13 @@ local function QuestOf(f)
             local ok, id = pcall(get, f)
             if ok and Id(id) then return id end
         end
-        -- (2026-12-11, the user's: objectives, pick-ups and turn-ins too) the
+        -- (objectives, pick-ups and turn-ins too) the
         -- game's pins that keep their quest as a field: the quest pin's and
         -- the objective area's questID, not always answered by GetQuestID
         local field = Id(rawget(f, "questID")) or Id(rawget(f, "questId"))
             or type(data) == "table" and (Id(rawget(data, "questID")) or Id(rawget(data, "questId")))
         if field then return field end
-        -- (2026-12-11, the user's: "not for quests that can be picked up")
+        -- ("not for quests that can be picked up")
         -- the game's offer pins keep the quest in a table of their own
         -- (questOffer, questInfo, info, poiInfo), not on the pin
         for _, k in ipairs(OFFER_KEYS) do
@@ -527,7 +527,7 @@ local function MapClicks()
     end, MAP_PRIORITY)
 end
 Q.MapClicks = MapClicks
--- (2026-11-22) for the tooltips companion's quest panel: whether a right
+-- for the tooltips companion's quest panel: whether a right
 -- click on this quest's marker opens its page (the map's handler is in, the
 -- quest in the log), so its foot can say so
 function MedalUI_MapQuestPage(id)
@@ -540,8 +540,8 @@ end
 ns.On("PLAYER_LOGIN", MapClicks)
 ns.On("ADDON_LOADED", MapClicks)
 
--- (2026-12-11, the user's: "allow alt-leftclick to work on map quest markers
--- (which brings up F1 Forever quest info)") a marker's left click is its
+-- ("allow alt-leftclick to work on map quest markers (which brings up F1
+-- Forever quest info)") a marker's left click is its
 -- own (the game's pin, Questie's icon, OpenMap's), never the map's, so it is
 -- watched for: while the map is open, Alt held as the left button goes
 -- down over a quest's marker asks F1 Forever (or F1 Comments) for that
@@ -646,7 +646,7 @@ end
 ns.On("PLAYER_LOGIN", WatchMap)
 ns.On("ADDON_LOADED", WatchMap)
 
--- How many quests the game lets be watched at once. (2026-11-24) Forever
+-- How many quests the game lets be watched at once. Forever
 -- says neither (both nil in game, the user's) but stops at 25: so 25.
 function Q.WatchLimit()
     local most = C_QuestLog.GetMaxNumQuestsCanWatch and C_QuestLog.GetMaxNumQuestsCanWatch()
@@ -659,7 +659,7 @@ function Q.LogLimit()
         or MAX_QUESTLOG_QUESTS or 25
 end
 
--- (2026-11-24, the user's: Forever tracks 25 of the log's 40) the log's
+-- (Forever tracks 25 of the log's 40) the log's
 -- count and the tracked count: in the log, its limit, tracked (as the rows
 -- say it: Questie's set while it keeps one), the tracking limit. list:
 -- the log as Q.Log or Q.All gave it, else read now.
@@ -788,15 +788,15 @@ end
 
 -- ---------------------------------------------------------------- clicks
 -- One set of clicks on a quest, in the tracker, the quest log and the side
--- panel's Zone tab alike (2026-11-15):
+-- panel's Zone tab alike:
 --   click          its page (quests/page.lua; the game's log while ours is off)
 --   Shift-click    a link to it in chat
 --   Ctrl-click     the waypoint to it, or cleared (while there is one to set)
 --   Alt-click      its F1 Comments tip (quests/f1comments.lua; with
 --                  F1 Comments or F1 Forever loaded). It was Questie's
 --                  focus until 2026-12-06: Ctrl-click's waypoint does that
---   Ctrl-right     tracked, or no longer (2026-12-02, the user's: "never
---                  just right click by itself"); a plain right click does
+--   Ctrl-right     tracked, or no longer ("never just right click by
+--                  itself"); a plain right click does
 --                  nothing
 --   middle click   the world map at it
 -- Q.Keys gives them as the tooltips' key lines (core.lua's "key" part).
@@ -816,7 +816,7 @@ end
 -- a quest linked in chat (core.lua)
 function Q.LinkInChat(link) ns.LinkInChat(link) end
 
--- (2026-12-07) a quest's link by its id, in the log or not (a quest to
+-- a quest's link by its id, in the log or not (a quest to
 -- take): the game's, else made from its title (given, or the game's) and
 -- level; nil while neither is known
 function Q.QuestLink(id, title, level)

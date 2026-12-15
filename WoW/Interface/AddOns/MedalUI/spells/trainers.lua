@@ -6,11 +6,11 @@
 --   class   { name, rank, icon, level, cost, known, line } by "name|rank":
 --           every trainer that is not a profession's (the class's, a weapon
 --           master's), merged, never forgotten; line, the heading the
---           trainer files it under (its tree: 2026-12-12, for the Trainer
+--           trainer files it under (its tree:, for the Trainer
 --           tab's sections), where it gives one
 --   trade   [profession] { ... skill, skillRank, item }: a profession trainer's,
 --           by the skill line each service belongs to; item, what it makes
---           (2026-11-23), for its row's tooltip
+--           , for its row's tooltip
 --
 -- Read as the game sends the list: on TRAINER_SHOW (often still empty)
 -- and each TRAINER_UPDATE after. It lists the types its filter lets

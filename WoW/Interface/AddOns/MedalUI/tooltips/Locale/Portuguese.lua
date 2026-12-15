@@ -136,7 +136,7 @@ L["Party"] = "Grupo"
 L["Group"] = "Grupo"
 L["Scenario"] = "Cenário"
 L["World event"] = "Evento mundial"
--- (2026-12-04) a quest's state, on its chip
+-- a quest's state, on its chip
 L["On it"] = "Em andamento"
 L["Ready"] = "Pronta"
 L["Done"] = "Concluída"

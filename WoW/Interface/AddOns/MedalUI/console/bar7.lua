@@ -4,7 +4,7 @@
 -- 85..118) and the skyriding page 11 (121..130) via a state driver.
 --
 -- The minimap stands in the screen's top-right corner and the grid's alpha
--- is 1, always (console/minimap.lua; 2026-12-01: it no longer moves into
+-- is 1, always (console/minimap.lua: it no longer moves into
 -- the bay out of combat).
 local _, ns = ...
 
@@ -39,7 +39,7 @@ ns.On("PLAYER_LOGIN", function()
         -- in the addon's code, and what that writes on it (feedback_action,
         -- bindingAction, buttonType) is tainted for good: every click on it, or
         -- press of its key, was blocked ("MedalUI has been blocked", UseAction;
-        -- issecurevariable in game, 2026-11-01). Blizzard made these itself, and their keys
+        -- issecurevariable in game). Blizzard made these itself, and their keys
         -- are its own (MULTIACTIONBAR6BUTTON1-10, keybind.lua). A client without
         -- them (Classic Era) gets buttons of MedalUI's own, as before.
         local spare = _G.MultiBar6 and _G.MultiBar6Button1 and _G.MultiBar6

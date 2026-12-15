@@ -25,7 +25,7 @@ local function Conditional()
     if ns.db.simParty then return "[group:raid] hide; show" end
     -- shown while party1 is there, the test the members' own unit watch
     -- makes: [group:party] held on in combat after the player left a party
-    -- of four, the box empty but for the player's cell (2026-11-11)
+    -- of four, the box empty but for the player's cell
     return "[group:raid] hide; [@party1,exists] show; hide"
 end
 
@@ -33,7 +33,7 @@ local function Show()
     ns.OutOfCombat(function() ns.GroupVisibility(box, Conditional()) end)
 end
 
--- (2026-12-10, the user's) the members' rows by role, in the player's
+-- the members' rows by role, in the player's
 -- order (groupRoleOrder; none chosen last), then as the game numbers them.
 -- Sorted out of combat (Resort); a fight keeps the rows it began with.
 local rowOf = { 1, 2, 3, 4 }

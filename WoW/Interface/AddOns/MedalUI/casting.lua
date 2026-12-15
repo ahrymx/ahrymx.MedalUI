@@ -21,8 +21,8 @@ local Channel = UnitChannelInfo or function(unit) if unit == "player" then retur
 local DurationOf = { cast = UnitCastingDuration, channel = UnitChannelDuration }
 local Timer = Enum and Enum.StatusBarTimerDirection
 
--- (2026-12-13, the user's: "long resource bar should show the cast time of
--- crafts for the whole amount being crafted") the player's crafts still to
+-- ("long resource bar should show the cast time of crafts for the whole
+-- amount being crafted") the player's crafts still to
 -- come after the one under way: Forever's (classic's) count still holds the
 -- one being made; retail's recasts do not
 local function CraftsAfter()
@@ -54,7 +54,7 @@ local EVENTS = { "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_
 -- optional. Returns a driver with :SetEnabled(on); switched off, the bar is
 -- hidden, and switched on, it picks up a cast already under way.
 --
--- (2026-11-27, the undocked overhead cells) A focus's and a pet's cast is
+-- (the undocked overhead cells) A focus's and a pet's cast is
 -- read again when the unit changes. The target's target is told nothing
 -- (no spellcast event names "targettarget"): its cast is asked for every
 -- POLL seconds while the bar is on, and again when the target, or what it

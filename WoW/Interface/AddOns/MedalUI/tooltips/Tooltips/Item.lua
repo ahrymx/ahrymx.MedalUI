@@ -242,7 +242,7 @@ end
 
 -- The game's "If you replace this item" lines are kept as rows from another
 -- source; their "+5 Stamina" lines must not be read as the item's own stats.
--- (2026-12-13) and their headings for a pair: an off-hand compared with a
+-- and their headings for a pair: an off-hand compared with a
 -- two-hander worn, as with the one-hander from the bags it would go with,
 -- "(With Mining Pick equipped in your main-hand)"; each line of each
 local STOCK_HEADINGS = {}
@@ -262,9 +262,9 @@ local function stockHeading(text, within)
         if unformat(text, heading.text) then return heading end
     end
     -- a client without the pair's string: its wording in brackets; one
-    -- opening on a number is the item's own (2026-12-13: a weapon's "(23.7
-    -- damage per second)" was taken for it, and every stat after it for
-    -- changes), unless already among them
+    -- opening on a number is the item's own (a weapon's "(23.7 damage per
+    -- second)" was taken for it, and every stat after it for changes),
+    -- unless already among them
     if text:match("^%(.+%)$") and (within or not text:match("^%(%s*[%d%.,%+%-]")) then return PAIR end
 end
 -- a change as the game prints it, whatever the stat: "+10 Intellect", and
@@ -453,7 +453,7 @@ local function readModel(tooltip, data, game)
         return false
     end
 
-    -- (2026-12-13, the user's pick A) a stock change read, not listed: the
+    -- a stock change read, not listed: the
     -- item hovered draws them as its "Against equipped" grid; the pair's
     -- heading kept, as it says what else would be worn; true when taken
     local function takeStock(text)
@@ -740,7 +740,7 @@ local function readModel(tooltip, data, game)
     withBagSlots(model)
     if model.created then withBagSlots(model.created) end
 
-    -- (2026-12-04, the user's) no price in the footer: how many of it this
+    -- no price in the footer: how many of it this
     -- character has, where: Bags 2 · Bank 30 · Mail 5 (none held, no row)
     local text = game.itemCounts and countsText(game.itemCounts(countID(model, data)))
     if text then
@@ -1242,10 +1242,9 @@ local function itemID(model)
     if type(model.link) == "string" then return tonumber(model.link:match("item:(%d+)")) end
 end
 
--- (2026-12-13, the user's pick A of /workspace/bag-tips-mockup.png) ----------
--- The item hovered says what it changes against what is worn: the game's
--- "If you replace this item" lines, read off the comparisons, as a grid in
--- two columns under the stats. Other addons' rows sit in a darker band.
+-- ---------- The item hovered says what it changes against what is worn: the
+-- game's "If you replace this item" lines, read off the comparisons, as a grid
+-- in two columns under the stats. Other addons' rows sit in a darker band.
 -- The pick B option ("itemCompareCard"): one card, each stat of the item
 -- and of the one worn side by side with the change between them; the
 -- comparison panels are then drawn into it, not beside it.
@@ -1253,7 +1252,7 @@ local DELTA_UP, DELTA_DOWN, DELTA_NAME = { .45, .85, .40 }, { 1, .40, .33 }, { .
 local DELTA_GAP, BAND_PAD, BAND_REACH = 10, 6, 6
 local DASH = "\226\128\148"
 
--- (2026-12-13, the user's) compared only with what is worn: never with
+-- compared only with what is worn: never with
 -- the one-hander from the bags the game pairs an off-hand with, and a
 -- two-hander only with the weapon in the main hand (the game's first
 -- comparison), not the off-hand beside it. A one-hander with a two-hander
@@ -1658,7 +1657,7 @@ local function itemView(panel, model, comparisons, dropped)
         badge = badge,
         -- A shield or off-hand is also compared against the one-hander from the
         -- bags it would be worn with; Blizzard heads that one "Equipped With".
-        -- (2026-12-13) one not worn is the one-hander from the bags the
+        -- one not worn is the one-hander from the bags the
         -- game pairs an off-hand with: said so, not "Equipped With"
         tag = model.comparison and util.upper(model.equippedWith and L["From your bags"] or L["Equipped"]) or nil,
         header = header,

@@ -74,7 +74,7 @@ local function Style()
 end
 
 -- A possessed unit or a remote control (the Darkmoon Faire's Steam Tonk, a
--- channelled "Using Control Console", 2026-11-11) is no vehicle: the game's
+-- channelled "Using Control Console") is no vehicle: the game's
 -- way out is the possess bar's cancel, by the chat. The seat is that way out
 -- too, and the possess bar goes.
 local function Possessed()
@@ -85,7 +85,7 @@ end
 -- Blizzard's shows it only while the main bar is up: a vehicle with a skinned
 -- bar (the Darkmoon Faire's) gets the override bar's leave button instead,
 -- whose bar MedalUI's bar 1 stands in for, so there was no way out
--- (2026-11-11). Here it shows whenever the vehicle can be left, or the
+-- . Here it shows whenever the vehicle can be left, or the
 -- possession cancelled; Blizzard's rule shows it only where this one does.
 local function Leave()
     if not seat or seat.isInEditMode then return end

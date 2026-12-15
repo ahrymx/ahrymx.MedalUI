@@ -150,7 +150,7 @@ function ns.optionPageParts.console(v)
                                 Tr["The time left on a cooling-down button."]),
                             Check("cooldownSwipe", Tr["Sweep"],
                                 Tr["The dark sweep over a cooling-down icon."]),
-                            -- (2026-12-13, the user's) the auras' Horizontal sweep, the default
+                            -- the auras' Horizontal sweep, the default
                             { kind = "choice", key = "cooldownSweep", label = Tr["Timer sweep"], menu = true,
                                 needs = "cooldownSwipe", choices = {
                                     { "line", Tr["Horizontal"],
@@ -164,7 +164,7 @@ function ns.optionPageParts.console(v)
                         On("visibility", Group(Tr["Fading"],
                             Choice("visibility", Tr["Bar 1 visibility"], Visibility(false),
                                 Tr["A faded bar still works: its buttons and key bindings stay live."]),
-                            -- (2026-12-07, the user's) faded part way, not away
+                            -- faded part way, not away
                             Check("barFade", Tr["Fade"],
                                 Tr["Fade bar 1 to the opacity below rather than all the way out, whenever its "
                                     .. "visibility above fades it."]),
@@ -190,12 +190,12 @@ function ns.optionPageParts.console(v)
                     groups = paging,
                 },
                 {
-                    -- (2026-12-06, the user's: the hybrid cast bar's options
-                    -- in a menu of their own) bar 1's row (its cast bar, what
+                    -- (the hybrid cast bar's options in a menu of their own)
+                    -- bar 1's row (its cast bar, what
                     -- it shows, the spare row) and the cast bars on the
                     -- experience and reputation bars, gathered from General
-                    -- and Action Bars; (2026-12-07, the user's) every
-                    -- profile's, unless this one keeps its own (castOwn)
+                    -- and Action Bars; every profile's, unless this one
+                    -- keeps its own (castOwn)
                     id = "cast", name = Tr["Cast Bars"],
                     intro = Tr["Shared by every profile, unless this one keeps its own."],
                     more = Tr["The row under bar 1's buttons is your cast bar while you cast; the rest of the "
@@ -210,12 +210,12 @@ function ns.optionPageParts.console(v)
                         GroupNeeds("actionBar", Group(Tr["Long Resource Bar"],
                             Choice("barLowRow", Tr["Shows"], LowRows(),
                                 Tr["What the row under the buttons shows. Your cast bar covers it while you cast."]),
-                            -- (2026-12-07, the user's) the class resource's own (bars/power.lua)
+                            -- the class resource's own (bars/power.lua)
                             unpack(ClassResource()))),
-                        -- (2026-11-29) not on Unbound's bar 1: its cast bar is
+                        -- not on Unbound's bar 1: its cast bar is
                         -- over its buttons, its experience bar one (the last
                         -- of the list: nil ends it)
-                        -- (2026-11-30) Unbound's player and target: a strip under each
+                        -- Unbound's player and target: a strip under each
                         (ns.unbound or not ns.unboundStrips) and Packed(Tr["Other cast bars"],
                             ns.unbound and Check("unitCast", Tr["Cast bars under the player and target"],
                                 Tr["A cast bar under each frame, inside its rim, clear while nothing is cast. Bar 1's "
@@ -256,7 +256,7 @@ function ns.optionPageParts.console(v)
                                 Tr["Off the overhead, on its own. Alt+drag it off the overhead, or back onto it."]),
                             Check("detachToT", Tr["Target of target frame"],
                                 Tr["Off the overhead, on its own. Alt+drag it off the overhead, or back onto it."]),
-                            -- (2026-11-27) what a detached frame shows that a docked one does not
+                            -- what a detached frame shows that a docked one does not
                             Choice("undockedIcon", Tr["Icon"], {
                                 { "glyph", Tr["Glyph"], Tr["The same mark as on the overhead."] },
                                 { "face", Tr["Face"], Tr["The unit's portrait."] },
@@ -284,7 +284,7 @@ function ns.optionPageParts.console(v)
                             }, Tr["Where a tooltip stands for the totems opening below the bar. The rest of the "
                                 .. "overhead's stand under it, which would cover them."])),
                     }), AllOn("position", (function()
-                        -- (2026-12-12, the user's) the edge it stands on, over its place
+                        -- the edge it stands on, over its place
                         local groups = Placed("overhead", Tr["Position"])
                         table.insert(groups, 1, Group(Tr["Screen edge"],
                             Choice("overheadEdge", Tr["Screen edge"], {

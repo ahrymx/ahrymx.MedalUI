@@ -25,12 +25,11 @@ local GOLD = ns.gold.light
 --   spec.SetToggle(key, on)); pop.toggles (each .key, .held)
 local POP_DIM = ns.window.popDim
 local POP_SEG = 22
--- (2026-12-13, the user's pick A of /workspace/choices-mockup.png, "Iron
--- strip") the /mui iron: the plate's rim and cut corners (ns.iron.Box), an
--- engraved heading, the choices one joined strip of iron keys in a recess,
--- each as wide as its word (they spilt out of even shares), the one in use
--- edged in gold; the toggles under a rule, each a row with a pill at its
--- right, as /mui's switches.
+-- ("Iron strip") the /mui iron: the plate's rim and cut corners
+-- (ns.iron.Box), an engraved heading, the choices one joined strip of iron
+-- keys in a recess, each as wide as its word (they spilt out of even
+-- shares), the one in use edged in gold; the toggles under a rule, each a
+-- row with a pill at its right, as /mui's switches.
 local POP_PAD, POP_HEAD, POP_KEY_PAD, POP_ROW, POP_PILL_W, POP_PILL_H = 14, 30, 13, 26, 36, 18
 local POP_FACE = { 0.16, 0.145, 0.125 }
 local function PopEdge(parent, layer)
@@ -213,8 +212,8 @@ function ns.window.Choices(spec)
         f:ClearAllPoints()
         if b and spec.side == "left" then f:SetPoint("RIGHT", b, "LEFT", -8, 0)
         elseif b and spec.side == "right" then
-            -- (2026-12-14, the user's: "popout menus should appear outside of
-            -- the window") past the window's right edge (spec.Clear), level
+            -- ("popout menus should appear outside of the window") past the
+            -- window's right edge (spec.Clear), level
             -- with the button
             local clear = spec.Clear and spec.Clear()
             local dx = 8

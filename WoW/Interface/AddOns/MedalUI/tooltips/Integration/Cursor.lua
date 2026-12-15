@@ -8,7 +8,7 @@ local registered = false
 
 local OFFSET = 16
 local placing = false
--- (2026-11-22) True while a redraw's clear puts the tooltip back on its own
+-- True while a redraw's clear puts the tooltip back on its own
 -- anchor: the panel stays where it stands (Placement only notes the anchor),
 -- or it is drawn a frame in the default corner while an item's comparison is
 -- still being gathered, before the cursor takes the tooltip back.

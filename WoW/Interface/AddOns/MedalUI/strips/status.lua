@@ -1,7 +1,7 @@
--- The right strip's row and the medallions' gauges (2026-11-10, mockup A
--- of /workspace/rings-mockups.png; were Bags | Durability | clock keys):
--- durability is a ring round the portrait, the bags a ring round the
--- backpack (ns.Ring), their numbers in the medallions' tooltips (ours, in
+-- The right strip's row and the medallions' gauges (were Bags |
+-- Durability | clock keys): durability is a ring round the portrait, the
+-- bags a ring round the backpack (ns.Ring), their numbers in the
+-- medallions' tooltips (ours, in
 -- place of Blizzard's, after it has written its own). The row holds
 -- shortcut keys, MedalUI's and the game's, then the clock nearest the
 -- console, wider, opening Blizzard's time manager; keys and clock behind the

@@ -76,10 +76,10 @@
 --   w.Detached(), w.Head()
 --
 -- Floating (detached), a window wears a lighter chrome: one soft gold line
--- round it (no shadow, 2026-11-25), its head's medallion in its curved top
+-- round it (no shadow), its head's medallion in its curved top
 -- corner, its head a quiet band with no box round the tabs
 -- or the cross, the page's tab underlined (not the dropdown's title,
--- 2026-12-04), its margin's rule edge to edge.
+-- ), its margin's rule edge to edge.
 -- Docked, the look above. ns.window.Strip(parent, height) is a row edge to
 -- edge across a page's body (a floating page's toolbar: its search, its
 -- sorts; the quest's facts), a well between two gold lines.
@@ -119,12 +119,11 @@ local MEDALLION = L.chatLeft                    -- the medallion's width: the st
 local OVER = ART.height - L.stripHeight         -- how far the medallion stands above the strip
 local BAND = OVER - 5                           -- the margin, up to its rule: as the chat's and the side panel's
 local BOTTOM = BAND + RULE                      -- the page's (or its details') foot
--- A docked window's margin (2026-11-19, mockup B of /workspace/margin-B.png;
--- at the top only since /workspace/meld-sheet.png): its head and pages
+-- A docked window's margin (at the top only since): its head and pages
 -- stand this far down from the screen's top; the window's gold frame only
 -- on its inner side and foot, the screen being the frame on the others.
--- (2026-11-26, the user's: the gold rail down the screen's edge gone; the
--- head and cross reach the edge.) The margin is a recess (RECESS: the ink
+-- (the gold rail down the screen's edge gone; the head and cross reach
+-- the edge.) The margin is a recess (RECESS: the ink
 -- darker, its top to its foot), so it reads apart from the page under the
 -- head. Floating, none.
 local MARGIN = 10
@@ -138,12 +137,11 @@ local UNDER = 44                                -- a floating window's tab's und
 -- an iron window's (spec.iron): its keys (the bags'), their inset from the
 -- right and the gap between them; its foot plate, in from the sides and up
 -- from the foot, its height, the band lifted onto it; the grip on its end
--- (2026-12-04, the user's pick A of /workspace/title-keys-sheet.png) seated:
--- smaller, each in a recess, room round it to the band's edges and the rim
+-- seated: smaller, each in a recess, room round it to the band's edges and
+-- the rim
 local IRON_KEY = { w = 24, h = 18, right = 11, apart = 8 }
 local IRON_FOOT = { side = 9, up = 8, h = 22, lift = 5, grip = { -17, 12 } }
 local FLOAT = { edge = 0.7, rule = 0.55, close = 0.8, dim = 0.5, head = { 0.118, 0.102, 0.071, 0.8 } }
--- (2026-11-26, the user's pick 4b of /workspace/window-head-metal-sheet.png)
 -- docked, the head and its controls are antique bronze (Metal): the metal
 -- darker at its top and foot than at its middle, cut round its edge and
 -- lit just inside it; on it the glyphs dark, the title cream over a shadow,
@@ -157,10 +155,10 @@ local BRONZE = {
 }
 -- a page's linen backdrop: its tile and size, its colour (the theme's, or
 -- a page's own as page.linen, a function), its alpha at the foot and at
--- the top. (2026-11-26, the user's: every page wears it but one with its
--- own ground, which says page.linen = false: the spellbook's floor, the
--- talent trees' clouds); page.leather = true wears the quest log's
--- leather instead (the list pages, 2026-11-28)
+-- the top. (every page wears it but one with its own ground, which says
+-- page.linen = false: the spellbook's floor, the talent trees' clouds);
+-- page.leather = true wears the quest log's
+-- leather instead (the list pages)
 local LINEN, LINEN_PX = "character\\linen", 128
 local LINEN_INK, LINEN_A = { 0.95, 0.88, 0.72 }, { 0.06, 0.12 }
 local SHADE = 0.05                  -- the joined panel's matte shade, at its top
@@ -300,9 +298,8 @@ local IRON_INK = 0.62       -- the ink over the iron there: a wash, the grain th
 function ns.window.Strip(parent, height, y)
     local f = CreateFrame("Frame", nil, parent)
     f:SetHeight(height)
-    -- (2026-12-04, the user's pick B of /workspace/alts-iron-sheet.png) in
-    -- iron: across the page's ink sunk in the plate, in from the window's
-    -- sides as it is; a darker band, no gold lines
+    -- in iron: across the page's ink sunk in the plate, in from the
+    -- window's sides as it is; a darker band, no gold lines
     local x = ironing and PAD - IRON_IN or PAD - STRIP_IN
     function f.At(to)
         f:ClearAllPoints()
@@ -434,21 +431,19 @@ ns.window.Button = Button
 -- wears the box (Face), neighbours share their edge (a pixel's overlap),
 -- and where the group changes the two edges stand a little apart: a
 -- double line, as before the chat's tools. Stretched, the buttons share out the
--- row's width (an icon keeps its own, 2026-11-11); fit, each is as wide as its word and the row as wide as
+-- row's width (an icon keeps its own); fit, each is as wide as its word and the row as wide as
 -- they come to (anchor it by the end it grows from).
 --
 --   local row = ns.window.Segments(parent, { height, fit, size (the
 --               words', 12), room (fit: past a word, SEG_PAD),
 --               iconSize (24), tipAt, items, soft (true:
 --               Face's soft look; "open": tabs with no box, Bare's),
---               tabs (2026-11-19, /workspace/sleek-character.png: Bare's,
---               the held one's underline as wide as its word over a gold
---               fade bright at its middle, the others' words dim, a
---               hairline under the row), engraved (2026-11-25, the
---               user's pick A of /workspace/tabs-mock-sheet.png: each an
---               engraved slot apart in a sunk tray, ns.reskin.Slot; the
---               window bands' rows), iron (2026-12-06, the quest page's
---               pick A of /workspace/questpage-iron-sheet.png: each a raised
+--               tabs (Bare's, the held one's underline as wide as its word
+--               over a gold fade bright at its middle, the others' words
+--               dim, a hairline under the row), engraved (each an engraved
+--               slot apart in a sunk tray, ns.reskin.Slot; the window bands'
+--               rows), iron (the quest page's pick A of
+--               /workspace/questpage-iron-sheet.png: each a raised
 --               iron key apart on the plate, ns.iron.Key, its word cut in,
 --               lit under the pointer; the held one's a gold line at its
 --               foot; each as wide as its word, not stretched, the last
@@ -1048,7 +1043,7 @@ function ns.Window(spec)
                 g.frame:SetFrameLevel(ns.levels.stripArt + 1)
             end
         end
-        -- (2026-11-27) the drawer's chevron too: the copy is the art as far
+        -- the drawer's chevron too: the copy is the art as far
         -- as the chat, and the chevron's frame is cut in from just before
         -- it, so under the copy its groove was painted over (strips/drawer.lua)
         local d = ns.stripDrawers and ns.stripDrawers[side]
@@ -1154,8 +1149,8 @@ function ns.Window(spec)
             footRule:SetPoint("TOPRIGHT", -(PAD + ri), -(at + height + RULE))
             current.foot:SetHeight(current.footHeight)
         end
-        -- (2026-12-11, the user's: the character's stats folded "to show the
-        -- chatbox") a docked page may fold its details to their first
+        -- (the character's stats folded "to show the chatbox") a docked page
+        -- may fold its details to their first
         -- foldedFoot: the page keeps its height, the window ends under what
         -- is left of the details, its margin gone, and stands that much up
         -- off the strip, so what is under its foot (the chat) shows
@@ -1178,8 +1173,8 @@ function ns.Window(spec)
             end
         end
         if current.band then current.band:SetShown(lift == 0) end
-        -- (2026-12-11, the user's: "A line appears through the medallion row
-        -- when collapsed") the margin's rule stands BAND up from the foot:
+        -- ("A line appears through the medallion row when collapsed") the
+        -- margin's rule stands BAND up from the foot:
         -- folded there is no margin, and it crossed the details' ribbon
         if window.bandRule then window.bandRule:SetShown(lift == 0) end
         if medal then medal:SetShown(not w.Detached() and lift == 0) end
@@ -1230,7 +1225,7 @@ function ns.Window(spec)
         end
         local text, c = head.Text()
         c = c or GOLD
-        -- (2026-12-06, the user's: the quest page's head "colour mismatching")
+        -- (the quest page's head "colour mismatching")
         -- in iron the title the band's gold, as every iron window's
         if chrome.iron then c = GOLD end
         b.headColor = c
@@ -1286,12 +1281,11 @@ function ns.Window(spec)
     end
 
     -- The look, floating or docked (the tabs follow in Tabs)
-    -- (2026-11-25, /workspace/corner-C.png, the user's pick: the macro
-    -- cards' corner) floating, the head's medallion sits in the window's
-    -- near top corner, its rim touching the top and the near side: the
-    -- corner cut away to its middle (the world through it), the frame's
-    -- edge, ink and head band from where the rim meets them, and lit gold
-    -- there, fading along the top and down the side
+    -- (the macro cards' corner) floating, the head's medallion sits in
+    -- the window's near top corner, its rim touching the top and the
+    -- near side: the corner cut away to its middle (the world through
+    -- it), the frame's edge, ink and head band from where the rim meets
+    -- them, and lit gold there, fading along the top and down the side
     local GLINT = { top = 70, side = 40 }
     -- docked, the swell round the head's medallion while it shows (floating,
     -- the cut corner instead)
@@ -1440,7 +1434,7 @@ function ns.Window(spec)
         if spec.Placed then spec.Placed(off) end
     end
     w.Place = Place
-    -- (2026-12-11) laid out again: a page's fold changed (character/paperdoll.lua)
+    -- laid out again: a page's fold changed (character/paperdoll.lua)
     function w.Relayout() if window and current then Layout() end end
 
     -- The detached place, kept: the anchor as the game left it after a drag
@@ -1482,7 +1476,7 @@ function ns.Window(spec)
             end
         end
     end
-    -- (2026-12-06, the user's report: a spec switch, PLAYER_TALENT_UPDATE)
+    -- (a spec switch, PLAYER_TALENT_UPDATE)
     -- the page can be gone between its event and Retab letting go of its
     -- events (Retab, below: none available for a moment): nothing to tell
     listener:SetScript("OnEvent", function(_, event, ...)
@@ -1567,14 +1561,14 @@ function ns.Window(spec)
         end
     end
 
-    -- A page's panel joined under the head (2026-11-19, /workspace/meld-sheet.png:
-    -- spec.under, its height): the head's span, from its foot down, its
+    -- A page's panel joined under the head (spec.under, its height): the head's
+    -- span, from its foot down, its
     -- top the head's foot line (no edge of its own there); ink with a
     -- faint gold rising from its foot, gold down its sides and along its
     -- foot; under the head's step and medallion. The page fills it.
-    -- (2026-11-26, the user's: 4b's banner, kept and refined) a matte shade
-    -- over its ink. (2026-11-29, the user's: its foot's diamond and faint
-    -- rule removed; the foot is the plain gold edge.)
+    -- (4b's banner, kept and refined) a matte shade
+    -- over its ink. (its foot's diamond and faint rule removed; the foot
+    -- is the plain gold edge.)
     function Joined(p)
         local f = CreateFrame("Frame", nil, window)
         f:SetFrameLevel(window:GetFrameLevel() + 1)
@@ -1585,7 +1579,7 @@ function ns.Window(spec)
         f.fill:SetColorTexture(ink[1], ink[2], ink[3], 1)
         -- the gold rising from its foot, gone by its top: there it is the
         -- head's step's ink, which runs over it unseen
-        -- (2026-11-26, the user's: no linen here, something neutral) a
+        -- (no linen here, something neutral) a
         -- matte shade: a faint untinted light at its top, gone by its foot
         f.shade = f:CreateTexture(nil, "BACKGROUND", nil, 2)
         f.shade:SetAllPoints()
@@ -1681,33 +1675,30 @@ function ns.Window(spec)
     end
 
     -- ------------------------------------------------------ the dropdown
-    -- The pages as one dropdown (2026-11-19, mockup A of /workspace/tabs-A.png,
-    -- its list beside the window): the head, across the row up to the
-    -- cross, the page's icon and name and a chevron; a click opens the list
-    -- beside the window, on the side its tooltips stand, its top the
-    -- window's: a row a page, the one open held, the second row's pages
+    -- The pages as one dropdown (its list beside the window): the head, across
+    -- the row up to the cross, the page's icon and name and a chevron; a click
+    -- opens the list beside the window, on the side its tooltips stand, its top
+    -- the window's: a row a page, the one open held, the second row's pages
     -- (the professions' secondaries) under a rule. A pick, a click
     -- elsewhere, the head again, Escape, the window closing shut it. A
     -- window whose pages have a head (words of their own: the quest page,
     -- the chat log) keeps its row of tabs.
-    -- (2026-11-19, mockup A of /workspace/drop-style-A.png, "Gilded": the
-    -- head a gold band fading right, lit along its top, the icon in a ring,
-    -- "1 of 6", the chevron in a cell of its own; the list a notch to the
-    -- head, a heading naming the window, ringed rows on hairlines, the open
-    -- one in a gold fade marked open)
+    -- ("Gilded": the head a gold band fading right, lit along its top, the
+    -- icon in a ring, "1 of 6", the chevron in a cell of its own; the list
+    -- a notch to the head, a heading naming the window, ringed rows on
+    -- hairlines, the open one in a gold fade marked open)
     local DROP_ROW, DROP_ICON, DROP_RULE, DROP_HEAD = 30, 18, 9, 30
     -- the head's medallion, its step's length, the slant up; docked, the
-    -- swell's radius round the medallion (2026-11-26, /workspace/swell-mock-2.png:
-    -- the inner edge swelling out round it, the step's foot running into it;
-    -- art/window/gen_swell.py draws it to these)
+    -- swell's radius round the medallion (the inner edge swelling out round it,
+    -- the step's foot running into it; art/window/gen_swell.py draws it to these)
     local MEDAL, STEP, SLANT = 46, 40, 6
     local SWELL = MEDAL / 2 + 5
     -- floating, the medallion this much up and out over its corner, so the
     -- window's top and side run into its bezel rather than touching it
-    -- (2026-11-26, the user's: they looked cut off where they met it)
+    -- (they looked cut off where they met it)
     local NUDGE = 3
     -- floating, the step's foot this far under the medallion's base: its
-    -- line clear of the bezel by a pixel (2026-11-26, the user's: not over it)
+    -- line clear of the bezel by a pixel (not over it)
     local CLEAR = 2
     local FAINT = { 0.37, 0.345, 0.29 }
     local HAIR = { 0.157, 0.137, 0.106 }
@@ -1724,12 +1715,12 @@ function ns.Window(spec)
         end
     end
     local function GoldFade(t, a, back) Fade(t, GOLD_D, a, back) end
-    -- A window on the left strip is mirrored (2026-11-19): its cross (and
+    -- A window on the left strip is mirrored: its cross (and
     -- view glyph) and the head's chevron at the left, the name and its
     -- ringed icon at the right. Every fade runs from the screen's edge
     -- towards its middle: a list row's from the side away from the window
-    -- (PlaceList). (2026-12-05, the user's: the chat log's head "a visual
-    -- mess") never in iron: its head (inventory/iron.lua's I.Head, its step
+    -- (PlaceList). (the chat log's head "a visual mess") never in iron: its
+    -- head (inventory/iron.lua's I.Head, its step
     -- at the left) is drawn one way, the medallion at the left, as the bags'
     -- and the Characters window's
     local mirror = side < 0 and not spec.iron
@@ -1794,7 +1785,7 @@ function ns.Window(spec)
         h.chevron:SetVertexColor(glyph[1], glyph[2], glyph[3])
         local split = floating and GOLD_D or BRONZE.cut
         h.split:SetColorTexture(split[1], split[2], split[3], floating and 0.8 or 1)
-        -- (2026-12-04, the user's: "remove the underline from window titles")
+        -- ("remove the underline from window titles")
         if h.under then h.under:Hide() end
         if chrome.iron then chrome.iron.Paint(h, many) end
     end
@@ -1812,7 +1803,7 @@ function ns.Window(spec)
         f:SetFrameLevel(catcher:GetFrameLevel() + 5)
         f:SetClampedToScreen(true)
         f:EnableMouse(true)
-        -- (no drop shadow, 2026-11-26, the user's: it darkened its foot and
+        -- (no drop shadow: it darkened its foot and
         -- far side)
         local edge = f:CreateTexture(nil, "BACKGROUND", nil, 1)
         edge:SetAllPoints()
@@ -1979,8 +1970,8 @@ function ns.Window(spec)
                 b:SetAttribute("spell", p.cast)
                 -- over the row by numbers, never anchored to it: a secure
                 -- button's anchor would protect the row, the list and the
-                -- catcher in combat (2026-11-20: Retab's ClearAllPoints and
-                -- Escape's Hide of the list blocked)
+                -- catcher in combat (Retab's ClearAllPoints and Escape's
+                -- Hide of the list blocked)
                 if ns.window.Over(b, r) then b:Show() else b:Hide() end
             end
         end
@@ -1991,8 +1982,8 @@ function ns.Window(spec)
     drop.Arm = Arm
 
     -- beside the window on its medallion's side, wherever the window
-    -- stands (2026-11-20: floating, it went towards the screen's middle,
-    -- away from the medallion), its top the window's; docked, that side is
+    -- stands (floating, it went towards the screen's middle, away from the
+    -- medallion), its top the window's; docked, that side is
     -- the screen's middle anyway
     local function PlaceList()
         local f = drop.list
@@ -2045,12 +2036,12 @@ function ns.Window(spec)
         end
     end
 
-    -- (2026-12-04, the user's pick B of /workspace/alts-iron-sheet.png: the
-    -- characters' window "in the new metallic style") a spec.iron window,
-    -- floating, in the bags' iron (inventory/iron.lua): the plate round it,
-    -- its band and step for the head (the medallion the shell's: the same
-    -- Glint bezel), keys for the chevron and the cross, the pages on ink
-    -- sunk in the plate (a well, the socket's art, round it), a foot plate
+    -- (the characters' window "in the new metallic style") a spec.iron
+    -- window, floating, in the bags' iron (inventory/iron.lua): the plate
+    -- round it, its band and step for the head (the medallion the shell's:
+    -- the same Glint bezel), keys for the chevron and the cross, the pages
+    -- on ink sunk in the plate (a well, the socket's art, round it), a foot
+    -- plate
     -- under the pages' margins, the grip on its end. The ink chrome parked,
     -- out of sight (Chrome and Cut still lay it out).
     local IRON_DIM = { 0.8, 0.77, 0.67 }       -- a key's glyph: cut into it (the bags' engraved words)
@@ -2075,8 +2066,8 @@ function ns.Window(spec)
         iron.ink:SetPoint("TOPLEFT", iron.page, "TOPLEFT", 3, -3)
         iron.ink:SetPoint("BOTTOMRIGHT", iron.page, "BOTTOMRIGHT", -3, 3)
         local ink = ns.colors.ink
-        -- (2026-12-04, the user's: "a bit too dark... too much seated into
-        -- the frame") a wash: the iron's grain through it, the edge shallow
+        -- ("a bit too dark... too much seated into the frame") a wash: the
+        -- iron's grain through it, the edge shallow
         iron.ink:SetColorTexture(ink[1], ink[2], ink[3], IRON_INK)
         -- cut into the iron: a dark line and a shade falling from its top
         -- and near side, a faint lit lip along its foot and far side
@@ -2125,8 +2116,8 @@ function ns.Window(spec)
         if grip then
             grip:ClearAllPoints()
             grip:SetPoint("BOTTOMRIGHT", IRON_FOOT.grip[1], IRON_FOOT.grip[2])
-            -- (2026-12-06, the user's: "improved bottom-right corner handle
-            -- style") the gold corner gone: six pits cut in the plate's end in
+            -- ("improved bottom-right corner handle style") the gold corner
+            -- gone: six pits cut in the plate's end in
             -- a triangle, each dark with a lit lip under it; gold under the
             -- pointer
             for _, t in ipairs({ grip:GetRegions() }) do Park(t) end
@@ -2145,8 +2136,8 @@ function ns.Window(spec)
         end
         iron.Corner()
         Keyed(close)
-        -- (2026-12-04, the user's: "replace this chevron with two chevrons to
-        -- cycle through horizontally, < and >") the pages before and after
+        -- ("replace this chevron with two chevrons to cycle through
+        -- horizontally, < and >") the pages before and after
         -- this one, round from the last to the first; one bar across both,
         -- seated, a groove between (the bags' views'); the title's click
         -- still opens the list
@@ -2201,14 +2192,14 @@ function ns.Window(spec)
             iron.band.step:SetShown(on)
             iron.band.hair:SetPoint("TOPLEFT", on and I.STEP_X or rimX, -(I.HEAD_H - 1))
         end
-        -- (2026-12-06, the user's: the quest page's head, "fix colour
-        -- mismatching and mouseover highlight ugliness") a page's own head
+        -- (the quest page's head, "fix colour mismatching and mouseover
+        -- highlight ugliness") a page's own head
         -- (its tab) on the band as the dropdown's: its middle the band's,
         -- short of the cross; no box, no white wash: under the pointer its
         -- words brighter; engraved
         function iron.Tab(b)
             iron.Stepped(false)
-            -- (2026-12-06, the user's: "fix cross button clipping") the tabs'
+            -- ("fix cross button clipping") the tabs'
             -- layout sets the cross as tall as their row: back to the band's key
             iron.Corner()
             local dy = I.HEAD_MID - TAB / 2
@@ -2254,7 +2245,7 @@ function ns.Window(spec)
                     t:SetColorTexture(c[1], c[2], c[3], c[4])
                     k.groove[j] = t
                 end
-                -- (2026-12-05) the head's hover a brighter title, not the
+                -- the head's hover a brighter title, not the
                 -- box's white wash across the iron band
                 Park(h.glow)
                 h:HookScript("OnEnter", function() h.label:SetTextColor(1, 0.94, 0.82) end)
@@ -2296,14 +2287,14 @@ function ns.Window(spec)
                 local name = p and (p.heading or p.tip or p.label) or ""
                 return drop.count and drop.count > 1 and format(Tr["%s. Click for the window's pages."], name) or name
             end)
-            -- (2026-11-26, pick 4b) docked, bronze (was a gold band fading
+            -- docked, bronze (was a gold band fading
             -- right, lit along its top)
             Metal(h)
-            -- (2026-11-19, mockup C3 of /workspace/medal-C3-text.png) the
-            -- page's medallion on the window's inner edge (near: the end
-            -- towards the screen's middle), half out of it, its top the
-            -- window's; the head's foot steps down to its base by it. Beside
-            -- it how far along it is; the name centred in what is left; the
+            -- the page's medallion on the window's inner edge (near: the
+            -- end towards the screen's middle), half out of it, its top
+            -- the window's; the head's foot steps down to its base by it.
+            -- Beside it how far along it is; the name centred in what is
+            -- left; the
             -- chevron in a cell of its own at the far end
             local near, far = mirror and "RIGHT" or "LEFT", mirror and "LEFT" or "RIGHT"
             local out = mirror and -1 or 1          -- inwards from the near end
@@ -2314,7 +2305,7 @@ function ns.Window(spec)
             m:SetScript("OnClick", function() drop.Toggle() end)
             m:SetScript("OnEnter", function() local f = h:GetScript("OnEnter") if f then f(h) end end)
             m:SetScript("OnLeave", function() GameTooltip:Hide() end)
-            -- (2026-11-26) the medallions' bezel (bezel.lua) round a face
+            -- the medallions' bezel (bezel.lua) round a face
             -- of ink lifted at its top; the page's icon on it, bare
             local ink = ns.colors.ink
             m.face = m:CreateTexture(nil, "BACKGROUND", nil, 1)
@@ -2360,7 +2351,7 @@ function ns.Window(spec)
             -- the step, which covers the head's foot as far as its top
             local slant = st:CreateTexture(nil, "ARTWORK")
             slant:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
-            -- (2026-12-04, the user's: floating, the step looked unrefined)
+            -- (floating, the step looked unrefined)
             -- floating, its far end drawn (art/window/gen_step.py: the wedge
             -- and the line from the foot up the slant into the rule, smooth),
             -- not a column a point wide each and a line turned, which
@@ -2465,11 +2456,11 @@ function ns.Window(spec)
         h:ClearAllPoints()
         h:SetPoint(mirror and "TOPRIGHT" or "TOPLEFT", 0, -top)
         -- the medallion and the step by it, down by the margin too
-        -- (2026-11-19) in from the edge by a quarter of it, the step and
-        -- the count with it (floating too, 2026-11-20)
+        -- in from the edge by a quarter of it, the step and
+        -- the count with it (floating too)
         local near = mirror and "RIGHT" or "LEFT"
         local out = mirror and -1 or 1
-        -- (2026-11-25) floating, in by half: its rim on the near side, the
+        -- floating, in by half: its rim on the near side, the
         -- window's corner cut round it (Cut)
         local shift = floating and MEDAL / 2 - NUDGE or MEDAL / 4
         local rise = floating and NUDGE or 0
@@ -2718,15 +2709,15 @@ function ns.Window(spec)
         edge:SetAllPoints()
         edge:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
         chrome.edge = edge
-        -- (a floating window's drop shadow gone, 2026-11-25, the user's: it
+        -- (a floating window's drop shadow gone: it
         -- squared off round the head's cut corner)
         local bg = window:CreateTexture(nil, "BACKGROUND", nil, 2)
         bg:SetPoint("TOPLEFT", side > 0 and 1 or 0, 0)          -- (docked first: Chrome)
         bg:SetPoint("BOTTOMRIGHT", side < 0 and -1 or 0, 1)
         bg:SetColorTexture(ns.colors.ink[1], ns.colors.ink[2], ns.colors.ink[3], spec.opaque and 1 or 0.94)
         chrome.bg, window.chrome = bg, chrome     -- (the harness reads them)
-        -- (2026-11-26, the user's: "woven linen in the class's colour", its
-        -- threads larger) a page's backdrop (page.linen): a plain weave over
+        -- ("woven linen in the class's colour", its threads larger) a page's
+        -- backdrop (page.linen): a plain weave over
         -- the ink, a texel a point, faint, a little stronger at the top
         -- (art/character/gen_linen.py); Dye colours it
         local linen = window:CreateTexture(nil, "BACKGROUND", nil, 3)
@@ -2752,7 +2743,7 @@ function ns.Window(spec)
         end
         chrome.Weave = Weave
         window:HookScript("OnSizeChanged", Weave)
-        -- (2026-11-28, the user's pick A, "List windows: a new look") the
+        -- ("List windows: a new look") the
         -- list pages' ground, page.leather = true: the quest log's
         -- leather (quests/log.lua) under its vignette, edge to edge
         local leather = window:CreateTexture(nil, "BACKGROUND", nil, 3)

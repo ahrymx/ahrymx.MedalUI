@@ -114,12 +114,12 @@ local function HealthValue(self, cur, max, pct)
 end
 ns.HealthValue = HealthValue        -- the overhead's undocked cells too (console/overhead.lua)
 
--- (2026-12-10, the user's pick from DandersFrames' HealthFade.lua; off by
--- default) a group member's cell veiled while their health is at or above
+-- (from DandersFrames' HealthFade.lua; off by default) a group member's
+-- cell veiled while their health is at or above
 -- groupHealthFadeAt percent, so the hurt stand out. The veil is a leaf
 -- texture nothing reads: a secret health reaches it through a colour curve
 -- (UnitHealthPercent), never the cell's alpha, which a secret would poison
--- for every frame under it (2026-11-15).
+-- for every frame under it.
 local VEIL = { 0.04, 0.04, 0.05 }
 local VEIL_A = 0.55
 local veilCurves = {}
@@ -245,8 +245,8 @@ local function PowerValue(self, cur, pct)
     end
 end
 
--- (2026-12-11, the user's: "ways to make mana stand out more on group
--- frames", picks 1, 2 and 4) a group cell's power strip: shown for all,
+-- ("ways to make mana stand out more on group frames", 2 and 4) a group
+-- cell's power strip: shown for all,
 -- mana users or healers (groupPowerShow; a member with no role counts by
 -- their mana), mana in full colour (groupManaBright), and red below
 -- groupManaLow percent. Where the mana is secret, the red comes off a
@@ -575,7 +575,7 @@ local function UpdateState(self)
 end
 
 local unitEvents = {
-    -- (2026-11-29) heals on their way, shields, heal absorbs (predict.lua)
+    -- heals on their way, shields, heal absorbs (predict.lua)
     UNIT_HEAL_PREDICTION = ns.UpdatePrediction,
     UNIT_ABSORB_AMOUNT_CHANGED = ns.UpdatePrediction,
     UNIT_HEAL_ABSORB_AMOUNT_CHANGED = ns.UpdatePrediction,
@@ -617,7 +617,7 @@ local function PartyLevel(b, side, inset)
     b.levelText:SetPoint(outer, b.power, outer, -side * inset, 0)
 end
 
--- (2026-11-27, art/console/gen_units.py B) The player's and target's level
+-- (art/console/gen_units.py B) The player's and target's level
 -- in a dark badge in the power bar's outer bottom corner, under the name:
 -- drawn round the text, so the editor moving or hiding the level takes the
 -- badge along; none while the level is blank.
@@ -717,7 +717,7 @@ local function Spawn(unit, forBox)
         local ptext = CreateFrame("Frame", nil, b.power)
         ptext:SetAllPoints(b.power)
         ptext:SetFrameLevel(ns.levels.text)
-        -- (2026-11-27) at the power bar's inner end, under the health value
+        -- at the power bar's inner end, under the health value
         b.powerValue = ns.UnitText(ptext, style.powerSize)
         b.powerValue:SetPoint(inner, ptext, inner, side * style.valueInset, 0)
         b.powerValue:SetJustifyH(inner)
@@ -836,7 +836,7 @@ end
 ns.partyPlayer = Spawn("player", true)
 ns.partyPlayer.groupCell = true
 
--- (2026-12-06) a sample target for a tour's step on your target's frame
+-- a sample target for a tour's step on your target's frame
 -- (options/tutorials.lua), while you have none: a stub as the party's,
 -- shown out of the unit watch's hands; a real target puts it away. On:
 -- whether one was put out.
@@ -993,8 +993,8 @@ ns.On("GROUP_ROSTER_UPDATE", UpdatePartyFrames)
 -- A member who joins is shown before the game knows them (no name, class
 -- or health yet), and what follows does not always reach the button as an
 -- event of its own: the party looked at again as the roster settles
--- (2026-11-11: in combat, a joiner's frame in the party frames stayed empty
--- till the fight ended). The last change's looks only.
+-- (in combat, a joiner's frame in the party frames stayed empty till the
+-- fight ended). The last change's looks only.
 local settling = 0
 ns.On("GROUP_ROSTER_UPDATE", function()
     if not (C_Timer and C_Timer.After) then return end
@@ -1119,8 +1119,8 @@ local function OnRolePollUpdate()
     Answered()
 end
 
--- An answer as it comes (2026-11-15: the marks stayed waiting on Forever,
--- which has no ROLE_POLL_UPDATE): ROLE_CHANGED_INFORM names who chose,
+-- An answer as it comes (the marks stayed waiting on Forever, which has
+-- no ROLE_POLL_UPDATE): ROLE_CHANGED_INFORM names who chose,
 -- with their realm when it is not the player's.
 local function Named(name)
     if type(name) ~= "string" or ns.IsSecret(name) then return nil end

@@ -43,14 +43,14 @@ local TOP = -(HEAD + 18)            -- the top row's top, under the head's hairs
 local LIST = TOP - ROW - 12         -- the list's top, under it
 local FOOT = 1 + ROW + 12           -- the list's foot, over the foot row
 local BINDER = 128                  -- the binder, over the foot
--- (2026-11-27, the user's: the rails' look and feel) the top row and the
+-- (the rails' look and feel) the top row and the
 -- foot each a sunk tray (ns.reskin.Recess), its cells engraved slots
 -- apart in it (ns.reskin.Slot, the window bands' look), the window open
 -- beside it and Save with changes held (ns.reskin.Held)
 local SLOT_GAP = 3                  -- between the slots, and round them in the tray
 local SLOT = ROW - 2 * SLOT_GAP     -- a slot's height (a square slot's side)
--- (2026-11-27, the user's: the macros' plates, see-through, mirrored;
--- then square ends and a square icon) a binding is a glass plate, its
+-- (the macros' plates, see-through, mirrored; then square ends and a
+-- square icon) a binding is a glass plate, its
 -- spell's icon a square closing its right end, a gold line between
 local PLATE = { top = 1, foot = 3 } -- the plate in from its line's top and foot (the gap between)
 local ICON = 40                     -- the icon: the plate's height inside its edges (from the line's, Size)
@@ -58,7 +58,7 @@ local GLASS = { fill = 0.45, head = { 0.16, 0.14, 0.11, 0.55 }, wash = 0.14 }
 local CONTROL = { size = 26, edit = 16, delete = 15, lock = 18, gap = 2 }  -- its edit, lock, delete: the button, glyphs
 local TEXT_X = 10                   -- its words, in from its left edge
 local CONTROLS = 8                  -- its edit, lock and delete, left of the icon (plus its size)
--- (2026-11-27, the user's) a binding locked: its plate tinted blue, its
+-- a binding locked: its plate tinted blue, its
 -- padlock lit, the item locks' blue (inventory/slots.lua)
 local BLUE = { 0.45, 0.75, 1 }
 local TINT = 0.10                   -- the plate's blue
@@ -145,8 +145,8 @@ function cc.Macros()
 end
 
 -- ---------------------------------------------------------------- the locks
--- (2026-11-27, the user's: "so they can't be accidentally assigned
--- elsewhere") A binding locked keeps its click: a click on its own line
+-- ("so they can't be accidentally assigned elsewhere") A binding locked
+-- keeps its click: a click on its own line
 -- (or on the binder's pad with it loaded) does not change it, and no other
 -- binding can take it (the game unbinds a clash). On this character, by
 -- the binding and its click: "type:actionID:button:modifiers". Deleting it
@@ -281,7 +281,7 @@ local function Tray(d, key, from, x1, y1, to, x2, y2)
     return t
 end
 
--- (2026-11-27, the user's: "not needed") the game's buttons for the
+-- ("not needed") the game's buttons for the
 -- windows it opens beside it (the spellbook, the macros): away, as the
 -- tutorial's (they still open with it)
 local function Away(b)
@@ -643,7 +643,7 @@ local function Line(line)
         end
         -- the mouse onto the edit or the lock leaves the line, and the game
         -- puts a custom binding's delete away: kept beside them; off the
-        -- line's square altogether, away again (2026-11-27, the lock jumped)
+        -- line's square altogether, away again (the lock jumped)
         local function Near(on)
             if del and d.data and d.data.elementType ~= DEFAULT_LINE and d.data.elementType ~= NEW_SLOT then
                 if on then
@@ -775,7 +775,7 @@ local function Line(line)
     -- the controls from the right: the delete (custom bindings), the lock,
     -- the edit; a default binding's lock in the delete's place. By the
     -- binding's kind, not the delete's being shown: the game shows it only
-    -- under the mouse (2026-11-27, the lock jumped into its place)
+    -- under the mouse (the lock jumped into its place)
     local del = line.DeleteButton
     local custom = del ~= nil and d.data ~= nil and d.data.elementType ~= DEFAULT_LINE
     local x = d.plate.size + CONTROLS

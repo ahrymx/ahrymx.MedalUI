@@ -49,7 +49,7 @@ local CONSOLES = {
     },
     {
         -- the Reticule's minimap in the screen's corner (console/minimap.lua);
-        -- (where it always is, 2026-12-01)
+        -- (where it always is)
         id = "minimap", name = Tr["Corner minimap"], label = Tr["Size"],
         frame = function() return ns.minimapBezel end,
         place = function() if ns.PlaceMinimap then ns.PlaceMinimap() end end,
@@ -86,7 +86,7 @@ local UNBOUND = {
     { "power", Tr["Class resource"] }, { "xp", Tr["Experience bar"] },
 }
 for n = 1, 8 do table.insert(UNBOUND, { "bar" .. n, format(Tr["Bar %d"], n), n }) end
--- (2026-11-29) built onto bar 1 when the bars are (console/unbound.lua): no
+-- built onto bar 1 when the bars are (console/unbound.lua): no
 -- movers of their own then
 local ON_BAR = { cast = true, power = true, xp = true }
 for _, u in ipairs(UNBOUND) do
@@ -100,12 +100,12 @@ for _, u in ipairs(UNBOUND) do
         looks = bar and function() return ns.FreeBarSpecs and ns.FreeBarSpecs(bar) end,
     })
 end
--- (2026-11-29, the user's: "group frame movers") the group frames' boxes
+-- ("group frame movers") the group frames' boxes
 -- (groups/): each its mover too, while it is empty or hidden as well. A
 -- box keeps its place as its header's drag does (a point on the screen,
 -- for every profile), not as Across and Up: dragged, not slid; the popup
 -- its Reset alone. Out of combat, as the header's drag.
--- (2026-12-06, the user's: the toasts "movable in Edit Mode") Blizzard's
+-- (the toasts "movable in Edit Mode") Blizzard's
 -- toasts, on their holder (window/toasts.lua): one place for every profile
 table.insert(CONSOLES, {
     id = "toasts", name = Tr["Toasts"],
@@ -342,8 +342,8 @@ GroupDragger = function(c)
     return d
 end
 
--- (2026-12-07, the user's: "the /mui window should be above the edit mode
--- windows") over the frames they move, as Edit Mode's own are, but under
+-- ("the /mui window should be above the edit mode windows") over the
+-- frames they move, as Edit Mode's own are, but under
 -- MedalUI's settings window while it is open: it is HIGH (a DIALOG window
 -- would hide the game's dialogs it asks for), raised as it opens
 local function Strata()

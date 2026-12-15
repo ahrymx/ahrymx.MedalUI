@@ -9,26 +9,26 @@
 -- each quest, where they stand, where its creatures and objects are. Without
 -- it the Guide has nothing to show and says so.
 --
--- (2026-11-29, the user's: "prioritize local (zone) wide-work before going
--- out of zone to do otherwise higher priority tasks") first of all, the
+-- ("prioritize local (zone) wide-work before going out of zone to do
+-- otherwise higher priority tasks") first of all, the
 -- work in the zone you stand in, every tier of it, then the rest; a quest
 -- done in both is aimed at its nearest place in this zone. A near hand-in
 -- over the border waits for this zone's work too.
 --
--- (2026-11-29, the user's) no dungeon's quest (nor a raid's) on the list,
+-- no dungeon's quest (nor a raid's) on the list,
 -- to take or in the log: the game's tag, else QuestieDB's zone a dungeon's
--- map (the map markers' "D", quests/available.lua). (2026-12-03, the
--- user's) nor one in the log, tagged or not, with an objective found only
+-- map (the map markers' "D", quests/available.lua). nor one in the log,
+-- tagged or not, with an objective found only
 -- inside an instance; its turn-in comes back once it is done, if out in the
 -- world. Quests to take are shown, a dungeon's too ("pickups are preferred
 -- to be shown on the guide", while zoneGuidePicks is on). Inside an instance
 -- the tab is the log's (strips/zone.lua), its quests all there.
 --
--- (2026-11-29, the user's) no PvP quest either, to take or in the log: the
+-- no PvP quest either, to take or in the log: the
 -- game's PvP tag, else QuestieDB's sort Battlegrounds or a battleground's
 -- zone (PVP_SORT, PVP_AREAS).
 --
--- The order (the user's, 2026-11-23), tier by tier:
+-- The order, tier by tier:
 --   0 near    quests done whose hand-in is within NEAR yards, or NEAR_CHAIN
 --             when their chain goes on after them: before anything else
 --             ("prioritise quest turn ins when they're close to the player")
@@ -42,7 +42,7 @@
 --   2 turnin  quests done, to hand in
 --   3 large   the rest: counts of kills or loot over a wide area; those with
 --             no more than zoneWidePriority counts left first (the user's,
---             2026-12-04), then those with more
+--             ), then those with more
 -- Within a tier the nearest first, in steps of STEP yards; in one step,
 -- quests to take by experience for the trip ((xp + half the chain's xp to
 -- come) / (seconds + 30)), then the order they had. The one at the head
@@ -68,8 +68,8 @@
 --                      not skipped (the Zone tab's controls; cur: the row it
 --                      is at); G.CanNext(cur), G.CanBack(cur) whether there is one
 --
--- Steps (2026-11-23, the user's: "the list should be static, but the
--- focused quest should move"): Next and Back move the waypoint a row down
+-- Steps ("the list should be static, but the focused quest should move"):
+-- Next and Back move the waypoint a row down
 -- the list or up, the list as it is. The Guide points at the one stepped
 -- to (G.Head) until it leaves the list or changes kind (its work done, it
 -- is a hand-in), or the player sets a waypoint of their own; then at the
@@ -93,8 +93,8 @@ local MOST = 60                         -- places kept of each creature or objec
 local NEAR, NEAR_CHAIN = 300, 700      -- yards to a hand-in that goes first; its chain going on
 local TIER = { pick = 1, small = 1, turnin = 2, large = 3 }
 G.TIER = TIER
--- a hand-in near enough goes ahead of every tier. (2026-12-04, the user's:
--- "a slider option for wide work priority") wide work with more counts
+-- a hand-in near enough goes ahead of every tier. ("a slider option for
+-- wide work priority") wide work with more counts
 -- left than zoneWidePriority (0: off) goes after the rest of its tier
 local function Tier(g)
     if g.near then return 0 end
@@ -248,8 +248,8 @@ local function Add(out, list)
     if list.inside then out.inside = true end
 end
 
--- (2026-12-02, the user's: the Lunar Festival Harbinger offered in
--- Orgrimmar to the Alliance) the other side's capitals, by QuestieDB's
+-- (the Lunar Festival Harbinger offered in Orgrimmar to the Alliance)
+-- the other side's capitals, by QuestieDB's
 -- area ids: a giver friendly to both sides standing in each (a festival's)
 -- is offered in yours alone
 local CITIES = {
@@ -289,9 +289,9 @@ local function People(id, key)
 end
 
 -- where a quest's work is done: its creatures, its objects, the creatures
--- and objects that drop its items, its places to reach. (2026-12-02, the
--- user's: "step 4 was taking me to the wrong place": Shizzle's Flyer's
--- scales done of one beast, its place still counted) Those of its
+-- and objects that drop its items, its places to reach. ("step 4 was
+-- taking me to the wrong place": Shizzle's Flyer's scales done of one
+-- beast, its place still counted) Those of its
 -- objectives done in the log left out: a creature, object or item whose
 -- name is in a done objective's words. q: the log's quest, or nil.
 local workOf = {}
@@ -320,8 +320,8 @@ local function Work(id, q)
     local cacheKey = id .. ":" .. sig
     if workOf[cacheKey] then return workOf[cacheKey] end
     local out = {}
-    -- (2026-12-03, the user's: "remove quests that are done in dungeons/
-    -- instances from the guide, except for their turn-ins") each objective
+    -- ("remove quests that are done in dungeons/ instances from the guide,
+    -- except for their turn-ins") each objective
     -- gathered on its own: one found only inside an instance (some place
     -- there, and every place it has on an instance's map: an instance has
     -- a continent of its own) marks the quest's work .dungeon
@@ -379,8 +379,8 @@ local function Work(id, q)
     return out
 end
 
--- (2026-12-02, the user's: "it should try to route to blizzard's before
--- fallback to questie locations") The game's own marker for each quest on
+-- ("it should try to route to blizzard's before fallback to questie
+-- locations") The game's own marker for each quest on
 -- your zone's map (its objectives' area, as the world map draws it):
 -- quest id -> a place as Spots' are. Asked once a plan.
 local function Marks(here)
@@ -481,7 +481,7 @@ local function Index(cont)
     return out
 end
 
--- (2026-11-23) handed in this session: done at once, though the game's
+-- handed in this session: done at once, though the game's
 -- flag may come a moment after the log's update (else the quest just
 -- handed in is one to take again until it does)
 local handed = {}
@@ -491,15 +491,15 @@ local function Done(id)
         or false
 end
 
--- (2026-12-02, the user's: Encroaching Corruption, Timbermaw
--- Reinforcements) a quest whose givers will not speak to you yet: it pays
+-- (Encroaching Corruption, Timbermaw Reinforcements) a quest whose givers
+-- will not speak to you yet: it pays
 -- standing with a faction you are below Neutral with, and none of its
 -- givers is friendly to your side (QuestieDB's friendlyToFaction: the
 -- tunnel's Grazle and Nafien "AH", who give Timbermaw's first quests to
 -- the Hostile; Gorn One Eye's, nil). QuestieDB marks no standing on such
 -- quests (requiredMinRep), and its newer givers carry no faction of their
 -- own. An object has no side to be friendly to (the Legashi Cauldron's,
--- 2026-12-02, the user's: Timbermaw's too); one begun from an item (a
+-- Timbermaw's too); one begun from an item (a
 -- drop: the Deadwood Ritual Totem's, to the Hostile) is left be.
 local NEUTRAL = 4
 local function Reaction(faction)
@@ -556,9 +556,9 @@ end
 
 -- Why the player may not take it now (nil: they may): done, held, its
 -- quests before it not done, one that shuts it out done or held, race and
--- class, its givers unwilling (Shunned). (2026-12-07, the user's: Mount
--- Hyjal's Cluck! Cluck!, Ewe Wandered Off, Back to the Grind, Itching for
--- a Fixing, Eyes of the Watchers shown, none of them given) and the rest of
+-- class, its givers unwilling (Shunned). (Mount Hyjal's Cluck! Cluck!, Ewe
+-- Wandered Off, Back to the Grind, Itching for a Fixing, Eyes of the
+-- Watchers shown, none of them given) and the rest of
 -- what Questie asks before it shows a quest to take (its QuestieDB.IsDoable):
 -- the quest after it done or held; a breadcrumb's quest done or held, or a
 -- breadcrumb to it held; the quest that turns it off held; the quest that
@@ -625,9 +625,9 @@ local function Why(id, held)
 end
 G.Why = Why
 
--- (2026-12-07, the user's: "If a player comes across a quest with no
--- questieDB data, don't route to the pickup and show on the pickup tooltip
--- 'no questiedb data'") a quest QuestieDB knows only by name, giver and
+-- ("If a player comes across a quest with no questieDB data, don't route
+-- to the pickup and show on the pickup tooltip 'no questiedb data'") a
+-- quest QuestieDB knows only by name, giver and
 -- level (Forever's new ones: Mount Hyjal's): nothing to do in it, nowhere to
 -- hand it in. Nothing then says whether you may take it either, so the
 -- Guide leaves it be and its marker says so.
@@ -656,7 +656,7 @@ local function Offered(id, held)
 end
 G.Offered = Offered
 
--- (2026-12-07) /mdlui questwhy <id or name>: why each such quest is or is
+-- /mdlui questwhy <id or name>: why each such quest is or is
 -- not one to take now, and what QuestieDB holds on it
 function G.Report(what)
     local function Say(t) print("|cffe0b84aMedalUI quest|r " .. t) end
@@ -666,7 +666,7 @@ function G.Report(what)
     if tonumber(what) then
         ids[1] = tonumber(what)
     elseif what ~= "" then
-        -- (2026-12-07, in game: a name found nothing by IdsByName) its exact
+        -- (a name found nothing by IdsByName) its exact
         -- name first, any case; else every quest whose name holds it
         local Q = db.quests
         if Q.IdsByName then ids = List(Try(Q.IdsByName, what)) end
@@ -701,7 +701,7 @@ function G.Report(what)
             "startedBy", "finishedBy", "objectives", "objectivesText", "triggerEnd", "extraObjectives",
             "sourceItemId", "zoneOrSort" }) do
             local v = Get(db.quests, id, k)
-            -- (2026-12-07) nested as deep as it goes, cut at 160 letters
+            -- nested as deep as it goes, cut at 160 letters
             local function Flat(x, depth)
                 if type(x) ~= "table" then return tostring(x) end
                 if depth > 4 then return "{...}" end
@@ -747,24 +747,24 @@ local function Ahead(id)
     return #c.ids - c.at, xp, top
 end
 
--- (2026-12-01) a quest in the log whose work is done, or that has none (a
+-- a quest in the log whose work is done, or that has none (a
 -- quest to go and speak to someone: the game may not call it complete),
 -- is a hand-in
 local function Handing(q)
     return q.state == 1 or (q.state == 0 and #(q.objectives or {}) == 0 and #Work(q.id) == 0)
 end
 
--- (2026-11-29) a dungeon's quest or a raid's: kept off the list. One in
+-- a dungeon's quest or a raid's: kept off the list. One in
 -- the log stays while what is left of it is all out in the world
--- (2026-12-01, the user's: Ragnar Thunderbrew, tagged a dungeon's as its
--- chain is, only a walk to Kharanos): its hand-in, else its work, known
+-- (Ragnar Thunderbrew, tagged a dungeon's as its chain is, only a walk
+-- to Kharanos): its hand-in, else its work, known
 -- and in no dungeon
 local function Indoors(q)
     local points = Handing(q) and People(q.id, "finishedBy") or Work(q.id)
     return points.inside == true or #points == 0
 end
--- (2026-12-03, the user's: "remove quests that are done in dungeons/
--- instances from the guide, except for their turn-ins") and any quest, the
+-- ("remove quests that are done in dungeons/ instances from the guide,
+-- except for their turn-ins") and any quest, the
 -- game's tag or not, with work left that is found only inside an instance;
 -- done, it comes back as a hand-in where that is out in the world
 local function Instanced(id, q)
@@ -779,7 +779,7 @@ local function Instanced(id, q)
     return f ~= nil and type(f.tag) == "string" and f.tag:find("[DR]") ~= nil
 end
 
--- (2026-11-29, the user's) a PvP quest: kept off the list too. The game's
+-- a PvP quest: kept off the list too. The game's
 -- tag first; it may not know an untaken quest's, so QuestieDB's zoneOrSort
 -- then: the Battlegrounds sort, or Alterac Valley, Warsong Gulch, Arathi Basin
 local PVP_SORT = -25
@@ -794,7 +794,7 @@ end
 local function Left(id, q) return Instanced(id, q) or PvP(id) end
 G.Instanced, G.PvP = Instanced, PvP
 
--- (2026-11-29, the user's) A set of quests to take from one giver, named
+-- A set of quests to take from one giver, named
 -- "<name> <numeral>: ..." (Feralas Mission I to XVIII, all Field Captain
 -- Arunnel's), is one pick row: "<name> (n)", aimed at the first of the set
 -- still to take (the lowest numeral: the giver's list order), ranked by the
@@ -859,8 +859,8 @@ local function Picks(cont, wx, wy, level, held, here)
         if e.need <= level and e.level <= level + ABOVE
             and (not middle or (middle >= level - ZONE_BELOW and middle <= level + ZONE_ABOVE)) then
             local at, yards, away = Aim(e.points, cont, wx, wy, here)
-            -- (2026-12-03, the user's: "pickups are preferred to be shown on
-            -- the guide") a dungeon's quest to take stays; only its work
+            -- ("pickups are preferred to be shown on the guide") a dungeon's
+            -- quest to take stays; only its work
             -- inside is left off once taken. A PvP one does not.
             if yards and yards <= REACH and Offered(e.id, held) and not PvP(e.id) and not Bare(e.id) then
                 local steps, chainXP, top = Ahead(e.id)
@@ -881,7 +881,7 @@ local function Picks(cont, wx, wy, level, held, here)
 end
 
 -- ------------------------------------------------------- the log's quests
--- (2026-12-04) the counts left to do over its objectives not done: "3/10"
+-- the counts left to do over its objectives not done: "3/10"
 -- leaves 7; one with no count, 1
 local function CountsLeft(q)
     local sum = 0
@@ -944,7 +944,7 @@ local function Held(q, cont, wx, wy, here, marks)
 end
 
 -- ------------------------------------------------------------- skipped
--- (2026-11-23, the user's) Quests to take the player has ignored
+-- Quests to take the player has ignored
 -- (Ctrl+right-click on the row). This character's, in
 -- MedalUICharDB.guideIgnored (quest id -> true).
 local function Ignores()
@@ -960,7 +960,7 @@ function G.Ignore(e)
     local t = Ignores()
     t[e.id] = not t[e.id] or nil
 end
--- (2026-11-24, the user's) passed by as an ignored one is: a quest in the
+-- passed by as an ignored one is: a quest in the
 -- log not tracked too. Both go to the list's foot, and the waypoint goes to
 -- neither by itself nor by a step; a click on the row still points at it.
 local function Skipped(e)
@@ -978,7 +978,7 @@ local function Before(a, b)
     local sa, sb = Skipped(a), Skipped(b)
     if sa ~= sb then return sb end
     local ga, gb = a.guide, b.guide
-    -- (2026-11-29) this zone's work, all of it, before any out of it
+    -- this zone's work, all of it, before any out of it
     if (ga.away == true) ~= (gb.away == true) then return gb.away == true end
     local ta, tb = Tier(ga), Tier(gb)
     if ta ~= tb then return ta < tb end
@@ -1021,7 +1021,7 @@ local function Ranked(out)
     local now, moved, kinds = {}, false, {}
     for i, e in ipairs(out) do
         now[e.id] = i
-        -- (2026-11-23) its place, or what it is: its work done (a hand-in
+        -- its place, or what it is: its work done (a hand-in
         -- now), near enough to hand in first, or skipped now or no longer
         kinds[e.id] = EntryKey(e) .. (e.guide.near and "!" or "") .. (Skipped(e) and "~" or "")
             .. (e.guide.away and ">" or "")
@@ -1138,7 +1138,7 @@ end
 function G.Next(cur) return Step(cur, 1) end
 function G.Back(cur) return Step(cur, -1) end
 
--- (2026-11-27, the user's) the route worked out afresh: the head's hold let
+-- the route worked out afresh: the head's hold let
 -- go, so the next plan ranks from where you stand as a first look would;
 -- the step back at the top, and the waypoint the Guide's again (a
 -- player's own given up, as a step does; the claim lets go of what was
@@ -1152,7 +1152,7 @@ end
 -- What the Guide set last: { quest } or { map, x, y }. The waypoint is the
 -- Guide's to move while it is that, or none; one the player set is theirs.
 --
--- (2026-11-23, a C stack overflow in game) Never written from inside a
+-- (a C stack overflow) Never written from inside a
 -- waypoint event: the game fires USER_WAYPOINT_UPDATED and
 -- SUPER_TRACKING_CHANGED while a waypoint is being set, part way through
 -- (the old one cleared, the new one not yet pointed to). Read then, the
@@ -1182,7 +1182,7 @@ local function Settle()
     pending = false
     local W = ns.waypoint
     if not (W and W.Has()) then return end
-    -- (2026-12-07, the user's) a /way pin comes before the Guide: it waits,
+    -- a /way pin comes before the Guide: it waits,
     -- its steps too, until the pin goes (quests/way.lua)
     if ns.way and ns.way.Target() then return end
     local wq, pm = W.Quest(), W.PointAt()

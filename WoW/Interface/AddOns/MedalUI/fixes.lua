@@ -74,7 +74,7 @@ ns.KnownIssue({
 })
 
 -- ------------------------------------------------------- Medalluin beside it
--- (2026-11-21) MedalUI was Medalluin until 0.63.1, a clean break: the old
+-- MedalUI was Medalluin until 0.63.1, a clean break: the old
 -- folder is not replaced by the new one, and both load if both are there,
 -- each drawing its own console over the other's. Found while Medalluin is
 -- installed and on (or running); the fix turns it off, for every
@@ -113,7 +113,7 @@ ns.KnownIssue({
 })
 
 -- --------------------------------------------------- Questie beside QuestieDB
--- (2026-11-25) Not an issue but advice: MedalUI's quest log, tracker, quest
+-- Not an issue but advice: MedalUI's quest log, tracker, quest
 -- pages, drop rates, the Zone tab's Guide and the tooltips' quests read
 -- QuestieDB themselves, so Questie running as well only doubles them, and
 -- its map pins hide the game's objective markers, which the waypoint to a

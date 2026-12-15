@@ -8,7 +8,7 @@ local L = ns.L
 -- categories, drags, the edits (InsertEntry, MoveButton, RemoveButton), Undo, who gets a radial and its
 -- key, the name popup, macros. Changes there: names and dialog keys renamed, the Gamepad UI's
 -- controller row and bar slots left out (controller work waits for 2.0), drops on the canvas.
--- Sections 11-13 are this addon's own (2026-11-16): FlareUI's layout builders were replaced by the
+-- Sections 11-13 are this addon's own: FlareUI's layout builders were replaced by the
 -- Unit Frame Editor's layout (UI/Window.lua, UI/Canvas.lua), so the layout half no longer follows
 -- FlareUI's and the scratchpad script that regenerated this file from FlareUI's no longer applies.
 --
@@ -33,7 +33,7 @@ local snapshot, dirty
 
 local function RM() return ns.RadialMenu end
 
--- (2026-11-24, the user's) the sidebar's tiles: the categories, then Unfiled (BuildSideChrome)
+-- the sidebar's tiles: the categories, then Unfiled (BuildSideChrome)
 local UNFILED = "unfiled"           -- the Unfiled tile's id, among the categories'
 -- the tiles: the categories, then Unfiled
 local function Tiles()
@@ -662,7 +662,7 @@ local function InsertEntry(entry, atIndex)
     Refresh()
 end
 
--- (2026-12-07, the user's: "Water Shield instead of Lightning Shield on resto") the chosen slot's
+-- ("Water Shield instead of Lightning Shield on resto") the chosen slot's
 -- replacement in one spec of this character's class (Radial.lua RM.AltFor): its spec, or none
 -- (the alt gone), and what stands in its well
 local function ChosenEntry()
@@ -917,7 +917,7 @@ end
 local function KeyText(key)
     return ns.KeyText(key)
 end
--- (2026-11-22) a key as the sidebar's chip says it, short, so a long one leaves the name its room:
+-- a key as the sidebar's chip says it, short, so a long one leaves the name its room:
 -- a mouse button as M3, M4, ... after its modifiers (ALT-BUTTON3: ALT-M3), in any language
 local function ShortKey(key)
     local mods, button = key:match("^(.-)BUTTON(%d+)$")
@@ -1121,7 +1121,7 @@ local function Hover(control, rowKey)
 end
 
 local function SelectRadial(id)
-    -- (2026-11-24) its tile lit, even the one open already (found by the search)
+    -- its tile lit, even the one open already (found by the search)
     Follow(id)
     if id ~= editingID or viewPreset then editingID, selectedButton, openSlot, viewPreset = id, nil, nil, nil end
     Refresh()
@@ -1160,7 +1160,7 @@ function RadialDrag.Stop(list)
     if RadialDrag.ghost then RadialDrag.ghost:Hide() end
     if not (payload and list) then return end
     local gid = payload:match("^group:(.+)$")
-    -- (2026-11-22) a radial dropped on a category's tile is put in it (a group of your own, nowhere)
+    -- a radial dropped on a category's tile is put in it (a group of your own, nowhere)
     for _, tile in ipairs(editor.tiles or {}) do
         if tile:IsShown() and tile:IsMouseOver() then
             local data = not gid and RM():GetRadial(payload)
@@ -1245,7 +1245,7 @@ function RadialRowMenu(owner, id)
     local rm = RM()
     local data = rm:GetRadial(id)
     if not data then return end
-    -- (2026-11-22) the built-in categories first, in their order, then the groups of your own
+    -- the built-in categories first, in their order, then the groups of your own
     local entries = {}
     for _, c in ipairs(rm.CATEGORIES) do
         if c.id ~= data.group then
@@ -1331,7 +1331,7 @@ local function BuildNav(win)
             cell.Key = Panel.Plain(cell, 10, UI.faint)
             cell.Key:SetPoint("RIGHT", -12, 0)
             cell.Key:SetJustifyH("RIGHT")
-            -- (2026-11-22) the key in a chip: an edge, a well inside it
+            -- the key in a chip: an edge, a well inside it
             cell.KeyBg = { Panel.Fill(cell, "BORDER", UI.lineStrong, 0), Panel.Fill(cell, "BORDER", UI.well, 1) }
             cell.KeyBg[1]:SetPoint("TOPLEFT", cell.Key, "TOPLEFT", -5, 4)
             cell.KeyBg[1]:SetPoint("BOTTOMRIGHT", cell.Key, "BOTTOMRIGHT", 5, -4)
@@ -1454,7 +1454,7 @@ local function BuildNav(win)
             for _, r in ipairs({ cell.Head, cell.Pill, cell.Glyph, cell.Elbow[1], cell.Elbow[2], cell.Bar,
                 cell.Highlight, cell.Icon, cell.Text, cell.Key, cell.KeyBg[1], cell.KeyBg[2], cell.Rule }) do r:Hide() end
             cell.Key:SetText("")
-            -- (2026-11-22) a sub-heading: a category's name (the lit tile's, or a preset's) in gold, or
+            -- a sub-heading: a category's name (the lit tile's, or a preset's) in gold, or
             -- Not filed in the body's colour, a rule to the row's end
             cell.Head:ClearAllPoints()
             if item.sub then
@@ -1535,10 +1535,10 @@ local function BuildNav(win)
     BuildSideChrome(win)
 end
 
--- (2026-11-22, mockup C) above the list: My radials | Presets, then the six categories as tiles
+-- above the list: My radials | Presets, then the six categories as tiles
 -- (2 x 3), each its glyph, name and count; one clicked shows only its radials (or presets); a
 -- radial dragged onto one is put in it. At the sidebar's foot, Every radial.
--- (2026-11-24, the user's) One is always lit: the list of every group is gone. Under the six, as
+-- One is always lit: the list of every group is gone. Under the six, as
 -- wide as two, Unfiled: the radials in no category (your own groups, and none). Each session
 -- starts on the first, Combat. win.sideTab ("mine" or "presets") and win.sideCategory last the
 -- session.
@@ -1728,7 +1728,7 @@ end
 -- The wheel's card (its key in a chip, its count at the band's right, the canvas in a well); at the
 -- right, the chosen slot's card over the Catalog's.
 --------------------------------------------------
--- (2026-12-07) SLOT_H: four rows (Instead, on the fourth)
+-- SLOT_H: four rows (Instead, on the fourth)
 local WHEEL_W, SIDE_CARD_W, SLOT_H, GAP = 452, 341, 228, 12
 
 local function BuildWheelCard(host, sheet)
@@ -1868,7 +1868,7 @@ local function BuildSlotCard(host, sheet)
     row:Hold(glyphs)
     host.glyphRow = row
 
-    -- (2026-12-07) another spell in one spec: the spec, then the spell standing in, in a well
+    -- another spell in one spec: the spec, then the spell standing in, in a well
     row = Panel.CardRow(slot, 4, L["Instead, on"], "")
     Tip(row, L["Instead, on"], L["In the spec chosen here, this slot casts the spell in the well instead (Water Shield on Restoration, say). Drag a spell onto the well from the Catalog or your spellbook; right-click the well to empty it. Other specs and classes keep the slot's own."])
     local hold = CreateFrame("Frame", nil, row)
@@ -2376,12 +2376,12 @@ local function NavItems(perRadial)
         if #out == 0 then out[1] = { head = L["Nothing matches"], faint = true } end
         return out
     end
-    -- (2026-11-24, the user's) a tile is always lit: its radials (or presets) alone; Unfiled's, the
+    -- a tile is always lit: its radials (or presets) alone; Unfiled's, the
     -- ones in no category
     local only = editor.sideCategory or rm.CATEGORIES[1].id
     local unfiled = only == UNFILED
     local category = rm.CATEGORY_BY_ID[only]
-    -- (2026-11-22) Presets (the switch): under the category's sub-heading; Unfiled's, the ones in
+    -- Presets (the switch): under the category's sub-heading; Unfiled's, the ones in
     -- none. Another class's not shown.
     if editor.sideTab == "presets" then
         if category then out[#out + 1] = { sub = category.name } end
@@ -2593,7 +2593,7 @@ function Refresh()
     if viewPreset and editor.sheet == "radial" then editor.ShowPage("radial", "wheel") return end
     local _, perRadial = rm:ResolveKeys()
 
-    -- (2026-11-22) a radial newly chosen (added from a preset, made, imported) is shown where it
+    -- a radial newly chosen (added from a preset, made, imported) is shown where it
     -- is: My radials
     if editingID and not viewPreset and editingID ~= editor.sideShown then editor.sideTab = "mine" end
     editor.sideShown = not viewPreset and editingID or nil

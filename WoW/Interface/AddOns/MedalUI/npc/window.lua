@@ -1,7 +1,7 @@
 -- The NPC windows: gossip, the quest pages and the vendor, MedalUI's
 -- own, in one box standing on the chat box (strips/chat.lua) where the
 -- quest tracker's full view stands, up to the screen's top however little
--- it shows (2026-11-27, the user's: "always span the entire length"). The tracker hides while it is open
+-- it shows ("always span the entire length"). The tracker hides while it is open
 -- (quests/tracker.lua),
 -- as it does under the character window; the box hides under that too.
 --
@@ -52,7 +52,7 @@
 --                             keys (true: its rows numbered, and picked
 --                             with the keys 1 to 0, - and =), space (Space presses the foot's primary
 --                             button, while the Space option is on; "row": its first row,
---                             the gossip's option 1, 2026-12-01), spaceClick
+--                             the gossip's option 1), spaceClick
 --                             (Space clicks this secure button by name
 --                             instead: what an addon's click cannot do,
 --                             using an item) }
@@ -81,22 +81,22 @@
 --                                        it: Shift / Ctrl clicks)
 --   { "search", hint, sorts = { { value, label } }, sort, Sort(value),
 --     filters = { { key, label, tip } }, reverse }
---                                        (2026-12-14, the user's) a search
---                                        box under the tabs, staying put, and
---                                        a Sort key beside it (sorts): the
---                                        list's rows kept to those whose
---                                        label has the words typed, each run
+--                                        a search box under the tabs, staying
+--                                        put, and a Sort key beside it
+--                                        (sorts): the list's rows kept to
+--                                        those whose label has the words
+--                                        typed, each run
 --                                        of rows ordered by the sort chosen
 --                                        ("name", or a row's own .price or
 --                                        .level; the page's order else); a
 --                                        fold left with none is left out.
 --                                        The words are the page's until the
---                                        NPC is next opened. (2026-12-14,
---                                        the user's) the key a cog: its
---                                        dialog the sorts and, under them,
---                                        the filters (each an option, on or
---                                        off; the page leaves out what they
---                                        hide); reverse turns each run's
+--                                        NPC is next opened. the key a
+--                                        cog: its dialog the sorts and,
+--                                        under them, the filters (each an
+--                                        option, on or off; the page leaves
+--                                        out what they hide); reverse
+--                                        turns each run's
 --                                        order round
 --   { "tabs", { label, selected, click } ... }
 --                                        one a page: one joined row across
@@ -226,7 +226,7 @@ end
 local function Clicks(f)
     f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     f:SetScript("OnClick", function(self, button)
-        -- (2026-11-22) an item's: Shift links it, Ctrl tries it on
+        -- an item's: Shift links it, Ctrl tries it on
         local link = self.data.link
         if type(link) == "function" then link = link() end
         if link and ns.ItemClick(link, button) then return end
@@ -872,7 +872,7 @@ local function Foot(spec)
         if d and not b then
             -- Alt+right-click: the button's alt, if it has one (it stays
             -- clickable for it, its words dim, while its click is not to be
-            -- had); 2026-12-06, the user's: was Alt+click. A right click
+            -- had): was Alt+click. A right click
             -- otherwise does nothing.
             b = ns.window.Button(foot, 60, function(self, mouse)
                 local data = self.data
@@ -1294,7 +1294,7 @@ local function Build()
     bar.ornament:Hide()
     bar.tabs = ns.window.Segments(bar, { height = TABS, size = 13 })
     bar.tabs:Hide()
-    -- (2026-12-14) the search under the tabs, the Sort key beside it
+    -- the search under the tabs, the Sort key beside it
     bar.search = CreateFrame("EditBox", "MedalUINpcSearch", bar, "SearchBoxTemplate")
     bar.search:SetHeight(SEARCH_H - 2)
     bar.search:SetAutoFocus(false)

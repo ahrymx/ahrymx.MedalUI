@@ -29,7 +29,7 @@ local Tr = ns.L
 local SLOT, PITCH, GAP = 34, 39, 6             -- the least: a slot, a row, the weapons' gap
 local SLOT_MAX, SPREAD = 46, 26                 -- the most: a slot, and room added between rows
 local HEAD = 40                                 -- the name and the class line
--- (2026-11-19, as the spellbook's tabs and the talents' console) the name
+-- (as the spellbook's tabs and the talents' console) the name
 -- and the class line in the panel the shell joins under the head: its
 -- height (page.under); the columns then start at the body's top
 local JOIN = 44
@@ -43,7 +43,7 @@ local PLAIN = { Shirt = true, Tabard = true, Ammo = true }
 local GOLD = ns.gold.light
 local GOLD_D = ns.gold.dark
 local LINE = { 0.227, 0.196, 0.141 }            -- an empty slot's edge
--- (2026-11-27, the user's pick A) the stage: no light behind the model (the
+-- the stage: no light behind the model (the
 -- class-coloured halo, gone), its rim darkened by a vignette
 -- (art/character/gen_vignette.py) and a shadow on the floor under the feet:
 -- the soft glow (art/character/gen_glow.py) tinted black, stretched flat
@@ -422,7 +422,7 @@ function ns.character.Doll(spec)
         return format(Tr["%s · Level %d"], who, UnitLevel(unit) or 0)
     end
 
-    -- (2026-12-12, the user's) another addon's badge hung past a left
+    -- another addon's badge hung past a left
     -- slot's outer edge (GearWise's seals: TOPLEFT, its x negative) runs
     -- off the screen with the window docked at its left: mirrored onto the
     -- slot's inner corner, towards the model, as the right column's are
@@ -494,15 +494,14 @@ ns.character.dollJoin = { under = JOIN, height = #LEFT * PITCH + GAP + SLOT + 2 
 -- stats' (the tallest), so the window keeps its height between them. A
 -- client without titles or sets has no button for them.
 local switch                                    -- the details' switch: joined segments
--- (2026-12-11, the user's pick A of /workspace/character-fold-mockup.png)
 -- folded on the stats: the details down to their ribbon, the window ending
 -- under it (window/shell.lua's Folded), the chat under it seen; Titles and
 -- Sets open full. The shortcuts row goes with the margin it stands over.
 local Follow                                    -- below
 local open = false                              -- the window open on this page
 local function Folded() return ns.db.characterFold == true and view == "stats" end
--- (2026-12-11, the user's: "chat shouldnt fade. it should also fit
--- seamlessly to the character window") while the window is open folded, the
+-- ("chat shouldnt fade. it should also fit seamlessly to the character
+-- window") while the window is open folded, the
 -- chat grows or shrinks to meet its foot, and stays dressed (held, as under
 -- a docked NPC window); put back as drawn when it unfolds or closes
 local function Seat()
@@ -546,8 +545,8 @@ local function Details(foot)
         table.insert(items, { key = v[1], label = v[2], group = "views", click = function() Show(v[1]) end,
             tip = function() return v[3] end })
     end
-    -- (2026-11-19, /workspace/sleek-character.png) words over a hairline,
-    -- the held one underlined, the hairline across the page
+    -- words over a hairline, the held one underlined, the hairline across
+    -- the page
     switch = ns.window.Segments(foot, { height = 26, tabs = true, items = items })
     switch:SetHeight(26)
     switch:SetPoint("TOPLEFT", foot, "TOPLEFT", 0, 0)
@@ -629,7 +628,7 @@ local function Shortcuts(band)
     row:SetPoint("BOTTOMLEFT", strip, "BOTTOMLEFT", from, ns.stripLayout.stripHeight)
     row:SetSize(ns.character.width + 2 * ns.window.pad - from, ns.window.band + 1)
     row:Hide()
-    -- (2026-11-25) engraved slots, SLOT_GAP apart in a sunk tray
+    -- engraved slots, SLOT_GAP apart in a sunk tray
     ns.reskin.Recess(row)
     local SLOT_GAP = 3
     local list = {}

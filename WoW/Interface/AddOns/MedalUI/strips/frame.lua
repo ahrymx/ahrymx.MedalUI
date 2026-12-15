@@ -55,11 +55,10 @@ local well = ns.stripWindows.well
 ns.stripWell = { x = (well[1] + well[2]) / 2, y = (well[3] + well[4]) / 2, size = well[2] - well[1] }
 ns.stripRow = art.height - L.stripHeight / 2 + L.glyphDrop
 
--- The strip's row as keys (2026-11-10, mockup B of /workspace/strips-mockups.png;
--- were joined boxed cells): a dark channel sunk in the strip from 2 short
--- of `from` (5 short of the medallion's ring, as a window's flush band) to
--- 2 short of the strip's top inner corner, KEY.channel tall; in it, raised
--- keys KEY.gap apart, KEY.inset inside the channel, each a brown well
+-- The strip's row as keys (were joined boxed cells): a dark channel sunk in the
+-- strip from 2 short of `from` (5 short of the medallion's ring, as a window's
+-- flush band) to 2 short of the strip's top inner corner, KEY.channel tall; in
+-- it, raised keys KEY.gap apart, KEY.inset inside the channel, each a brown well
 -- lighter at its top, a dark gold edge (gold under the mouse) and a lit
 -- lip along its top.
 local GOLD_D = ns.gold.dark

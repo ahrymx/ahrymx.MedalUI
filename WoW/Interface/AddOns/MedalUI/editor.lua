@@ -26,7 +26,7 @@ local E = {}
 ns.editor = E
 
 -- ------------------------------------------------------------ countdowns
--- (2026-11-30, the user's) an aura's countdown on each frame: where it
+-- an aura's countdown on each frame: where it
 -- stands on the icon (the Cooldown Manager's words), and its size.
 E.TIMER_SPOTS = {
     { "center", Tr["Centre"] }, { "top", Tr["Top"] }, { "bottom", Tr["Bottom"] },
@@ -35,7 +35,7 @@ E.TIMER_SPOTS = {
     { "below", Tr["Below"], Tr["Under the icon, off it."] },
     { "above", Tr["Above"], Tr["Over the icon, off it."] },
 }
--- (2026-12-01, the user's) a frame's countdowns untouched: shown, and
+-- a frame's countdowns untouched: shown, and
 -- where; the crowd control's and the boss debuff's everywhere, the
 -- centre's; a row's only where named here.
 E.TIMER_DEFAULTS = {
@@ -43,7 +43,7 @@ E.TIMER_DEFAULTS = {
     party = { mine = { true, "below" } },
     undocked = { buffs = { true, "above" }, mine = { true, "above" } },
 }
--- (2026-12-01, the user's) its size in points, not by the icon's: the
+-- its size in points, not by the icon's: the
 -- icon-scaled sizes came out far too large
 E.TIMER_POINTS, E.TIMER_MIN, E.TIMER_MAX = 10, 6, 18
 
@@ -77,7 +77,7 @@ local PIECES = {
     cell = { label = Tr["Cell size"], type = "cell" },
     -- the power bar's height (ns.LayPower, console/units.lua); 0 none
     power = { label = Tr["Power bar"], type = "bar" },
-    -- (2026-11-27) an undocked overhead cell's cast strip (console/overhead.lua):
+    -- an undocked overhead cell's cast strip (console/overhead.lua):
     -- a bar too, its height in its own field
     cast = { label = Tr["Cast bar"], type = "bar", field = "ch", get = function(b) return b.cast end },
     name = { label = Tr["Name"], type = "text", get = function(b) return b.name end },
@@ -164,7 +164,7 @@ E.FRAMES = {
     { id = "undocked", key = "editUndocked", name = Tr["Undocked Overhead"], buttons = OverheadCells(true),
       cell = { OA.cell.unit, OA.deck.unit - OA.cellTop - OA.cellBottom },
       pieces = { "cell", "name", "value", "power", "cast", "buffs", "mine" },
-      -- (2026-11-27) Overhead > Detached's switches
+      -- Overhead > Detached's switches
       shows = { cast = "undockedCast", buffs = "undockedBuffs", mine = "undockedDebuffs" } },
 }
 local byId = {}
@@ -427,7 +427,7 @@ function E.Matched(frame)
     return mine and mine.match and mine.out and buffs and buffs.out and true or false
 end
 
--- (2026-11-30) Whether the debuffs' countdown takes the buffs' place and
+-- Whether the debuffs' countdown takes the buffs' place and
 -- size: their Match buffs text, while both rows are outside, as above.
 function E.TextMatched(frame)
     local mine, buffs = E.Edits(frame, "mine"), E.Edits(frame, "buffs")
@@ -441,7 +441,7 @@ function E.TimerOf(frame, piece)
     if piece == "mine" and E.TextMatched(frame) then e, from = E.Edits(frame, "buffs") or {}, "buffs" end
     -- (a size kept from the scaled sizes, 0.8 to 1.75: the default)
     local size = type(e.tsize) == "number" and e.tsize >= E.TIMER_MIN and e.tsize or E.TIMER_POINTS
-    -- whether it shows: its own (2026-12-01, the user's: each frame's),
+    -- whether it shows: its own (each frame's),
     -- by default the middle's and not the rows'
     local own = E.Edits(frame, piece) or {}
     local shown = own.tcd
@@ -458,12 +458,12 @@ function E.TimerDefault(frame, piece)
     return E.PIECES[piece].type ~= "row", "center"
 end
 
--- (2026-12-01, the user's) An aura's stacks, on the icons that count them
+-- An aura's stacks, on the icons that count them
 -- (stacked: the rows, the boss debuff): where on the icon, how large (spos,
 -- ssize); the buffs' where the debuffs match their text, as the countdown.
 E.STACK_SPOT = "bottomright"
--- (2026-12-11, the user's: "move party frame debuff stacks above the icon
--- by default") a frame's stacks untouched, where named here: the party's
+-- ("move party frame debuff stacks above the icon by default") a frame's
+-- stacks untouched, where named here: the party's
 -- debuffs over the icon, off it, clear of their countdown below
 E.STACK_DEFAULTS = { party = { mine = "above" } }
 function E.StackDefault(piece) return piece == "boss" and 10 or 9 end
@@ -658,7 +658,7 @@ local function OutRow(b, frame, piece, regions, shot, e)
     -- a group frame's cell sits in its box: the row starts past the box's
     -- edge and padding, not on them
     if frame.boxed then x = x + ns.GROUP.edge + ns.GROUP.pad end
-    -- (2026-11-30) Unbound's player and target: past the face and the rim
+    -- Unbound's player and target: past the face and the rim
     -- at the window's outer end (console/unbound.lua)
     if frame.id == "unit" and ns.UnboundUnitRoom and edge == Side(b, frame) then
         x = x + ns.UnboundUnitRoom(b)
@@ -699,7 +699,7 @@ E.FROM = {
     { "all", Tr["All"], Tr["Every aura on the unit, whoever cast it."] },
 }
 
--- (2026-11-22) Whether a right click on one of the player's buffs takes it
+-- Whether a right click on one of the player's buffs takes it
 -- off: the Player · Target frame's buffs row says (its Auras tab), on
 -- unless turned off; the party frames' own row of yours follows it.
 function ns.BuffsCancel()
@@ -752,7 +752,7 @@ local function ApplyButton(frame, b)
                     -- from it, as the canvas draws it. (A room kept from
                     -- the two points it had was read 0 where the game
                     -- keeps sizes secret: a name 20 wide, drawn off its
-                    -- frame, 2026-11-12. A long name is cut by Longest name.)
+                    -- frame. A long name is cut by Longest name.)
                     local r = regions[1]
                     r:SetWidth(0)
                     r:SetJustifyH(p:match("LEFT") and "LEFT" or p:match("RIGHT") and "RIGHT" or "CENTER")
@@ -801,7 +801,7 @@ local function ApplyButton(frame, b)
     -- the power bar's height, over the room its own code gave the bars
     -- (a button that lays its own: the overhead's cells, whose health hangs from two points)
     if b.LayPower then b:LayPower() elseif b.powerDefault and ns.LayPower then ns.LayPower(b) end
-    -- (2026-11-30) Unbound's player and target: their cast strip's height
+    -- Unbound's player and target: their cast strip's height
     -- (console/unbound_units.lua)
     if b.LayCast then b:LayCast() end
 end

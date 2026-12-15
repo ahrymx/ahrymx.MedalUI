@@ -1,11 +1,10 @@
--- The gauges round the medallions (2026-11-10, mockup A of
--- /workspace/rings-mockups.png): an arc on a medallion's border, from 7
--- o'clock clockwise round to 5 (mirrored on the right), on a dark track
--- all the way round; green, amber or red by how well things stand. The
--- numbers are in the medallion's tooltip (strips/status.lua). The arcs are
--- frames of one atlas (art/strips/gen_strips.py, rings).
+-- The gauges round the medallions: an arc on a medallion's border, from
+-- 7 o'clock clockwise round to 5 (mirrored on the right), on a dark
+-- track all the way round; green, amber or red by how well things
+-- stand. The numbers are in the medallion's tooltip (strips/status.lua).
+-- The arcs are frames of one atlas (art/strips/gen_strips.py, rings).
 --
--- (2026-11-26, the user's picks) the ring is the medallions' slim bezel
+-- the ring is the medallions' slim bezel
 -- widened for a dark channel, the gauge a lit bar in it, notched at each
 -- tenth ("C · Ticked" of /workspace/gauge-mock-sheet.png; "D · Ember" first,
 -- too plain and hard to read in game, the user's): the bezel (ring-track,

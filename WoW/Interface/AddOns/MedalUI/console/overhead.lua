@@ -5,13 +5,13 @@
 --   the tray:      the stance bar, the pet bar and the totem bar, one row of
 --                  bare icons; over the pet while it holds the pet's bar,
 --                  else centred
--- (2026-12-12, the user's pick B, art/console/gen_overhead_row_mockups.py:
--- the three tiers became these two; before, focus and target of target had
--- a deck of their own over the pet's.)
--- Each deck is an inverted trapezoid; a lower one is narrower than the floor
--- above it, so the stack reads as an upside-down ziggurat. When a lower deck
--- is too wide for that, the decks above grow, and their cells stretch to fill. Every unit is one
--- cell: a gold edge, an icon column on its left that says who it is, then
+-- (art/console/gen_overhead_row_mockups.py: the three tiers became these
+-- two; before, focus and target of target had a deck of their own over the
+-- pet's.) Each deck is an inverted trapezoid; a lower one is narrower than
+-- the floor above it, so the stack reads as an upside-down ziggurat. When a
+-- lower deck is too wide for that, the decks above grow, and their cells stretch to fill. Every
+-- unit is one cell: a gold edge, an icon column on its left that says who
+-- it is, then
 -- health over a thin power strip. The geometry and the art come from the
 -- generated console/overhead_art.lua; the sums below are the generator's.
 -- Tooltips stand under the overhead, below what is hovered, out of its way
@@ -27,7 +27,7 @@ local MEDIA = ns.media .. "overhead\\"
 local KEY_TOP, KEY_FOOT = ns.Themed({ 0.341, 0.286, 0.165 }), ns.Themed({ 0.141, 0.114, 0.055 })
 local GOLD_B = ns.Themed({ 0.910, 0.788, 0.431 })   -- the percentage
 
--- (2026-12-12, the user's) at the screen's foot (overheadEdge "bottom",
+-- at the screen's foot (overheadEdge "bottom",
 -- the default) the overhead is its hanging self mirrored: each piece placed
 -- by its bottom where it was by its top, y counting up, the art turned
 -- over; the cells and icons keep their way up. Up() says which; Turn() turns a
@@ -64,8 +64,8 @@ end
 
 -- There, as the unit watch has it (SecureStateDriver.lua): it exists, or the
 -- game draws it. The layout hid what the watch, every 0.2s, showed again
--- (2026-11-11: the pet's cell flashing in a Darkmoon Faire vehicle, the pet
--- drawn but not existing).
+-- (the pet's cell flashing in a Darkmoon Faire vehicle, the pet drawn but
+-- not existing).
 local function Exists(unit)
     if UnitExists(unit) then return true end
     if not UnitIsVisible then return false end
@@ -143,14 +143,14 @@ local function DeckSlot(slot)
     d.left = plate:CreateTexture(nil, "ARTWORK", nil, slot)
     d.right = plate:CreateTexture(nil, "ARTWORK", nil, slot)
     d.mid = plate:CreateTexture(nil, "ARTWORK", nil, slot)
-    -- the dark channel the deck's keys sit in (mockup C, 2026-11-10): in by
+    -- the dark channel the deck's keys sit in: in by
     -- A.channel from its top, its floor and the floor's corners
     d.channel = plate:CreateTexture(nil, "OVERLAY", nil, slot)
     d.channel:SetColorTexture(0.031, 0.024, 0.012, 0.86)
     d.lip = plate:CreateTexture(nil, "OVERLAY", nil, slot)
     d.lip:SetColorTexture(unpack(A.edge))
     -- cx: the deck's centre off the overhead's (the bar's tier over the pet).
-    -- (2026-12-12, the tab pick C) flushL/flushR: a tab side meeting the
+    -- flushL/flushR: a tab side meeting the
     -- row's end runs straight on as the row's side (its flush piece), else
     -- it slopes down into the row (its wing)
     function d:Place(kind, y, half, id, cx, flushL, flushR)
@@ -169,7 +169,7 @@ local function DeckSlot(slot)
         self.mid:ClearAllPoints()
         self.mid:SetPoint("TOPLEFT", self.left, "TOPRIGHT")
         self.mid:SetPoint("BOTTOMRIGHT", self.right, "BOTTOMLEFT")
-        -- (2026-12-12, the tab pick C) the tab's face a sunk lane the icons
+        -- the tab's face a sunk lane the icons
         -- sit in, a gold lip along its edge by the row; the row's cells sit
         -- in wells of their own
         if kind == "tray" then
@@ -201,8 +201,8 @@ local decks = { DeckSlot(1), DeckSlot(2), DeckSlot(3) }
 ns.overheadDecks = decks
 
 -- A deck's width for n cells: the cells fit its floor, a framed side
--- (A.side) and a margin in from each end (2026-12-12, the metal pick A;
--- the sides were the deck's height, ramps).
+-- (A.side) and a margin in from each end (the metal; the sides were the
+-- deck's height, ramps).
 local function DeckWidth(kind, n)
     return n * A.cell[kind] + (n - 1) * A.gap + 2 * A.side + 2 * A.margin
 end
@@ -253,7 +253,7 @@ local function LayTexts(b)
 end
 
 -- ------------------------------------------------------------ the cast strip
--- (2026-11-27) A cell off the overhead casts on a strip under it (Overhead >
+-- A cell off the overhead casts on a strip under it (Overhead >
 -- Detached > Cast bar): a key as wide as the cell, its well the channel,
 -- the spell's name left and the time right, wholly clear while the unit
 -- casts nothing (casting.lua). Its room is kept while it is on, cast or not,
@@ -339,11 +339,11 @@ local function CreateCell(unit, kind, chip)
     b:RegisterForClicks("AnyUp")
     b:SetSize(A.cell[kind], A.deck[kind] - A.cellTop - A.cellBottom)
 
-    -- (2026-12-12, the diagonal pick A; was a well sunk in the plate) a
+    -- (the diagonal; was a well sunk in the plate) a
     -- tile inlaid in the plate: ink, its four corners cut at 45 (Corners,
     -- below), the bars filling it to a pixel of its edge (the trough and
     -- the window one rect: one dark ring, not two). No well, no gold foot,
-    -- no lit hairline (2026-12-12, the user's: a pale line under the bars).
+    -- no lit hairline (a pale line under the bars).
     local e = A.cellEdge
     local edge = b:CreateTexture(nil, "BACKGROUND", nil, 0)
     edge:SetAllPoints()
@@ -357,7 +357,7 @@ local function CreateCell(unit, kind, chip)
     icon:SetSize(c.w, c.h)
     icon:SetPoint("TOPLEFT", e, -e)
     b.chip, b.chipW = icon, c.w
-    -- (2026-11-27) off the overhead, the unit's face or class in its place
+    -- off the overhead, the unit's face or class in its place
     -- (Face, Overhead > Detached > Icon)
     b.portrait = b:CreateTexture(nil, "ARTWORK")
     b.portrait:SetPoint("TOPLEFT", e, -e)
@@ -441,7 +441,7 @@ local function CreateCell(unit, kind, chip)
         UpdateUnitStatus(self)
     end)
     -- the game's unit tooltip (a simulated one says so); the marks place it.
-    -- (2026-12-02) its key row: alt+drag moves it off the overhead or back
+    -- its key row: alt+drag moves it off the overhead or back
     -- (Drag, below), greyed in combat, when a drag is refused
     -- The game redraws a unit frame's tooltip while the mouse is on it
     -- (UnitFrame_UpdateTooltip, a new SetUnit each time, its lines gone):
@@ -452,7 +452,7 @@ local function CreateCell(unit, kind, chip)
         ns.TipKeys({ DragKey() })
         GameTooltip:Show()
     end
-    -- (2026-12-12) the entry and the redraw set the unit themselves, never
+    -- the entry and the redraw set the unit themselves, never
     -- through the game's UnitFrame_OnEnter / UnitFrame_UpdateTooltip: their
     -- GameTooltip_SetDefaultAnchor, from here (tainted, the tooltip owned by
     -- a secure cell), was refused, "anchor family connection". SetOwner is
@@ -497,7 +497,7 @@ end
 
 local petUnit = CreateCell("pet", "unit", "pet")
 
--- (2026-12-10, the user's pick from PugUnitFrames' Mood.lua) a hunter's
+-- (from PugUnitFrames' Mood.lua) a hunter's
 -- pet's mood on its cell's top right: the game's own face, green happy,
 -- yellow content, red unhappy. Where the game has no mood (retail), none.
 do
@@ -538,13 +538,13 @@ local totUnit = CreateCell("targettarget", "unit", "targettarget")
 -- cells shown, centred on the deck the last layout drew for it, each at
 -- most its drawn width, narrower when more show than that deck was drawn
 -- for. A row with a cell shown is a deck: the rows and the command row's
--- icons under it step down one when it turns up (2026-11-05: a target's
--- target over the totems), and back up when its last cell goes. The plates
+-- icons under it step down one when it turns up (a target's target over
+-- the totems), and back up when its last cell goes. The plates
 -- follow on the next frame (CombatPlates): they are textures, free in combat.
 local unitCells = { petUnit, focusUnit, totUnit }
 ns.overheadCells = unitCells        -- the editor's Overhead and Undocked Overhead frames (editor.lua)
 local ROW = { [petUnit] = 2, [focusUnit] = 1, [totUnit] = 1 }
--- (2026-12-12, the user's pick B) one unit tier: focus and target of target,
+-- one unit tier: focus and target of target,
 -- the pet at its right end; ROW says only which is the pet (2)
 for b in pairs(ROW) do b.deck = "units" end
 -- each cell's switch on the Overhead page, and its name in the detach
@@ -555,8 +555,8 @@ for i, b in ipairs(unitCells) do
     b.detach = ({ "Pet", "Focus", "ToT" })[i]
 end
 -- The header is the cells' anchor in combat: a restricted snippet may only
--- anchor to a protected frame, and the overhead is not one (2026-11-02: the
--- cells were anchored to it, refused, and vanished). It sits on the
+-- anchor to a protected frame, and the overhead is not one (the cells were
+-- anchored to it, refused, and vanished). It sits on the
 -- overhead's top centre (its foot's, standing: overheadEdge), where Layout
 -- anchors them.
 local unitRow = CreateFrame("Frame", nil, overhead, "SecureHandlerBaseTemplate")
@@ -634,7 +634,7 @@ local UNIT_ROW = [=[
 ]=]
 -- The watch shows and hides a cell from inside its walk over every watched
 -- frame, so the layout a cell asks for runs on the next frame, never inside
--- that walk (2026-11-03: run there, it disconnected the client). Asks within
+-- that walk (run there, it disconnected the client). Asks within
 -- one frame make one layout. A frame of its own: it updates while the
 -- overhead, or the whole interface (Alt+Z), is hidden.
 local soon = CreateFrame("Frame")
@@ -677,8 +677,8 @@ ns.overheadUnits = {
 -- a simulated (stubbed) unit does not exist, so the watch must let go of it,
 -- and a switched-off frame must not come back with its unit.
 --
--- The watch is registered or let go only when that CHANGES (2026-11-03: the
--- pet's return disconnected the client). Re-registering on every layout
+-- The watch is registered or let go only when that CHANGES (the pet's
+-- return disconnected the client). Re-registering on every layout
 -- rewrote the watch manager's list of frames, and a layout run from a cell's
 -- OnShow ran inside the manager's walk over that very list.
 local function SetWatched(b, on)
@@ -698,7 +698,7 @@ local function Retire(b)
 end
 
 -- ------------------------------------------------------------ the icon
--- (2026-11-27) The icon column: the docked glyph on the overhead, and off it
+-- The icon column: the docked glyph on the overhead, and off it
 -- as Overhead > Detached > Icon says: "glyph", the same; "face", the
 -- unit's portrait; "class", a player's class circle, anyone else's face.
 -- Off the overhead the column is as tall as the key's inside, and square;
@@ -790,7 +790,7 @@ function UpdateUnitStatus(b)
         b.value:SetText(DEAD)
     else
         -- through the curve when health is secret (it read 100% in combat
-        -- before, 2026-11-11): a secret percentage formats as any other; as
+        -- before): a secret percentage formats as any other; as
         -- the editor's format has it while the cell is off the overhead
         ns.HealthValue(b, cur, max, ns.HealthPercent(unit, cur, max))
     end
@@ -812,7 +812,7 @@ local stanceButtons, petButtons = {}, {}
 local totems = {}           -- the totem bar's adopted buttons, as a set
 
 -- Each icon edged in gold, as the unit cells are (variant A, chosen
--- 2026-11-01 from art/console/render/overhead-frames.png): a 1px black edge
+-- from art/console/render/overhead-frames.png): a 1px black edge
 -- inside the button, around the icon, and a 1px gold one outside it, light
 -- at the top and dark at the foot, as the art's gold gradient runs.
 local GOLD_TOP, GOLD_FOOT = ns.gold.light, ns.Themed({ 0.659, 0.510, 0.227 })  -- #f0d488, #a8823a
@@ -835,7 +835,7 @@ local function Frame(btn)
     btn.medaluiFrame = gold
 end
 
--- (2026-12-12) an icon w wide (A.icon tall): stretched across the pet's
+-- an icon w wide (A.icon tall): stretched across the pet's
 -- partition, the picture cropped top and foot to keep its shape
 local function Shape(btn, w)
     btn:SetSize(w, A.icon)
@@ -900,7 +900,7 @@ local function Flip(tex)
     if ulx then tex:SetTexCoord(ulx, urx, lly, uly) end
 end
 
--- (2026-12-07, the user's) the calls' list (Call of the Elements, of the
+-- the calls' list (Call of the Elements, of the
 -- Ancestors, of the Spirits): beside each, in a row to its right, the four
 -- totems it puts down, its page's actions in the bar's order. Pictures
 -- only: no mouse, nothing secure; kept here by the call's button, never as
@@ -965,7 +965,7 @@ end
 local function CallRows(flyout)
     for b, row in pairs(callRows) do row:Hide() end
     if flyout.type ~= "page" then return end
-    -- (2026-12-07, the user's) the call on the bar now has its totems there:
+    -- the call on the bar now has its totems there:
     -- no row of its own
     local bar = MultiCastActionBarFrame
     local current = bar and bar.currentPage
@@ -974,7 +974,7 @@ local function CallRows(flyout)
     end
 end
 
--- (2026-12-07, the user's) the calls' list leaves out the call on the bar
+-- the calls' list leaves out the call on the bar
 -- now, when it has another to show (the flyout's height is laid below,
 -- from the buttons shown).
 -- Blizzard's list shows every known call afresh each time it opens.
@@ -991,7 +991,7 @@ local function DropCurrentCall(flyout)
     if drop and others > 0 then drop:Hide() end
 end
 
--- (2026-12-12) standing at the screen's foot, they open upward again, as
+-- standing at the screen's foot, they open upward again, as
 -- Blizzard's own: laid the same way, mirrored, their art left as drawn.
 local function FlyoutDown(flyout)
     local parent = flyout.parent
@@ -1033,7 +1033,7 @@ local function FlyoutDown(flyout)
             if close.normalTexture then Flip(close.normalTexture) end
         end
     end
-    -- (2026-12-07) as tall as the buttons shown, Blizzard's spacing (4 above
+    -- as tall as the buttons shown, Blizzard's spacing (4 above
     -- the first, 2 between, 2 and the close arrow below): a call left out
     -- leaves no gap
     if used > 0 then flyout:SetHeight(used + 2 + (close and close:GetHeight() or 0)) end
@@ -1118,7 +1118,7 @@ end
 -- ACTION_USABLE_CHANGED, which a button hears only once registered in the
 -- mixin's OnShow. The totem template's own OnShow replaces that one, so an
 -- element that has hidden and shown again never hears it: it stayed grey
--- until a reload (2026-11-22). Polled here, as the bars' ticker does
+-- until a reload. Polled here, as the bars' ticker does
 -- (bars/buttons.lua), in Blizzard's colours.
 local USABLE, NO_MANA, UNUSABLE = { 1, 1, 1 }, { 0.5, 0.5, 1 }, { 0.4, 0.4, 0.4 }
 local function TintTotem(btn)
@@ -1148,7 +1148,7 @@ local function TotemRow()
         -- Blizzard updates (and hides) the summon and recall only while its
         -- bar shows, so on a class with no totem bar they keep the shown
         -- state they were made with: hidden by their bar there, not here
-        -- (2026-11-14: a warlock's two empty squares at the screen's corner)
+        -- (a warlock's two empty squares at the screen's corner)
         for _, btn in ipairs({ MultiCastSummonSpellButton, MultiCastRecallSpellButton }) do
             if btn and totems[btn] then btn:Hide() end
         end
@@ -1191,7 +1191,7 @@ local OVERHEAD_STUBS = {
     targettarget = { name = Tr["Main Tank"], health = 88, maxHealth = 100, power = 40, class = "WARRIOR" },
 }
 
--- (2026-12-06) a tour's samples (options/tutorials.lua): a unit's stub
+-- a tour's samples (options/tutorials.lua): a unit's stub
 -- while it has none, simulating or not (ns.PreviewOverhead, below)
 local samples = {}
 
@@ -1237,7 +1237,7 @@ local function CommandRow(petAway)
         if i <= forms then table.insert(stances, btn) else btn:Hide() end
     end
     -- a button hidden here while there was no pet bar comes back with one
-    -- (2026-11-11: a shaman possessing the Steam Tonk, its controls gone);
+    -- (a shaman possessing the Steam Tonk, its controls gone);
     -- one Blizzard hides (an empty slot) stays out
     local hasPetBar = PetHasActionBar and PetHasActionBar()
     for _, btn in ipairs(petButtons) do
@@ -1262,8 +1262,8 @@ end
 -- (nil, not drawn).
 local drawn = {}
 
--- (2026-12-12, the user's pick B) one unit tier and one bar tier. The pet's
--- cell is the row's right end. (2026-12-12, the user's) each cell is a
+-- one unit tier and one bar tier. The pet's
+-- cell is the row's right end. each cell is a
 -- partition of the row, a divider between; the pet's bar stands on the pet's
 -- partition, as wide as it, flush with the row's right end, and a bar too
 -- long for it grows to the left, toward the screen's centre. Stances and
@@ -1310,7 +1310,7 @@ local function Divider(i)
     local d = dividers[i]
     if d then return d end
     d = {}
-    -- (2026-12-12, the divider pick B; was a hollow pill) a stud: a faceted
+    -- (the divider; was a hollow pill) a stud: a faceted
     -- gold lozenge, a hairline above and below fading out (gen_overhead.py)
     local P = ns.overheadDivider
     d.pill = plate:CreateTexture(nil, "OVERLAY", nil, 2)
@@ -1380,7 +1380,7 @@ end
 
 -- ------------------------------------------------------------ detached cells
 -- A unit cell alt+dragged off the overhead stands on its own (mockup D3,
--- 2026-11-11: the bare key with a shadow), where it was left; alt+dragged
+-- the bare key with a shadow), where it was left; alt+dragged
 -- back onto the overhead's unit deck it rejoins the row in its place. The
 -- pet takes its bar with it, docked under it on a strip of its own, held on
 -- by two brackets. Kept per profile (detach<Unit>, detach<Unit>X/Y).
@@ -1428,7 +1428,7 @@ for _, b in ipairs(unitCells) do
     b.shadow:Hide()
 end
 
--- (2026-11-27) Off the overhead, a cell's buffs and debuffs (console/auras.lua,
+-- Off the overhead, a cell's buffs and debuffs (console/auras.lua,
 -- Overhead > Detached > Buffs, Debuffs): over its top edge, the buffs from
 -- its left corner rightward, the debuffs from its right corner leftward.
 -- The editor's Undocked Overhead frame moves them from there. On the
@@ -1543,7 +1543,7 @@ local function Place(b, h, w)
         local order = b.detachOrder - 1
         x = (UIParent:GetWidth() or 1024) / k / 2 - w / 2
         -- (100: a cell with its aura rows over it, its cast strip and the
-        -- pet's dock under it, 2026-11-27; it was 60)
+        -- pet's dock under it; it was 60)
         y = (UIParent:GetHeight() or 768) / k - 160 - order * 100
     end
     h:ClearAllPoints()
@@ -1690,7 +1690,7 @@ end
 -- The drag moves the cell itself, from wherever it hangs, and it changes
 -- hands (onto its holder, or back onto the overhead) only once it is let go:
 -- handed over under the pointer, the game stopped telling it the drag was
--- over, and it stuck to the pointer until a reload (2026-11-11). The drop is
+-- over, and it stuck to the pointer until a reload. The drop is
 -- the cell's OnDragStop, or else the button found let go by the watcher.
 local watcher = CreateFrame("Frame")
 watcher:Hide()
@@ -1757,7 +1757,7 @@ end
 -- the editor's Undocked Overhead frame: its cell size sizes the holders
 -- (editor.lua has already laid its pieces)
 ns.OnSetting("editUndocked", function() UpdateOverhead() end)
--- (2026-11-27) the detached cells' icon, cast strip and aura rows
+-- the detached cells' icon, cast strip and aura rows
 for _, key in ipairs({ "undockedIcon", "undockedCast", "undockedBuffs", "undockedDebuffs" }) do
     ns.OnSetting(key, function() UpdateOverhead() end)
 end
@@ -1914,7 +1914,7 @@ local function Layout()
     end
     laying = true
 
-    -- (2026-12-12, the user's pick B) one row: focus and target of target,
+    -- one row: focus and target of target,
     -- the pet at its right end
     local cells, pet, attached = {}, nil, 0
     for _, b in ipairs(unitCells) do
@@ -1942,7 +1942,7 @@ local function Layout()
     local trayW = #row > 0 and rowW + 2 * A.side + 2 * A.margin or nil
     local overPet = not petAway and #pets > 0 and #row > 0
     local uw, tx, tw, fl, fr = Fit(n1, pet and 1 or 0, trayW, overPet)
-    -- (2026-12-12) over the pet, a bar shorter than the pet's partition: its
+    -- over the pet, a bar shorter than the pet's partition: its
     -- icons stretched across it (to A.iconWide), no dead space in the tab.
     -- Out of combat only; a cell coming or going in combat lays the bar by
     -- Fit as it is, until this runs again.
@@ -2045,8 +2045,8 @@ end
 -- The cells and icons are secure buttons, so they are laid out out of combat
 -- only; in combat a unit watch still shows and hides each cell where it stands.
 --
--- A runaway guard (2026-11-03: the pet's return after landing, with the pet
--- frame and the pet bar both on, disconnected the client every time). A loop
+-- A runaway guard (the pet's return after landing, with the pet frame and
+-- the pet bar both on, disconnected the client every time). A loop
 -- that freezes the client within one frame is on the stack, so it shows as
 -- the layout asked for again from inside itself; Layout's own shows and hides
 -- never ask (laying), so one level is all a real change needs. Deeper asks
@@ -2089,7 +2089,7 @@ function UpdateOverhead()
 end
 ns.UpdateOverhead = UpdateOverhead
 
--- (2026-12-06) the tour's samples: each of units (pet, focus,
+-- the tour's samples: each of units (pet, focus,
 -- targettarget) that has no real one, shown as the simulation shows it;
 -- on, whether any was put out. Not in combat.
 function ns.PreviewOverhead(units, on)
@@ -2113,10 +2113,10 @@ ns.On("PLAYER_LOGIN", AdoptCommandButtons)
 -- flyout's beside the button hovered, on the side its option says, since
 -- under the overhead they would cover the flyout opening below it
 ns.On("PLAYER_LOGIN", function()
-    -- (2026-12-12) above it when it stands at the screen's foot
+    -- above it when it stands at the screen's foot
     ns.window.Mark(overhead, function() return Up() and "up" or "down" end)
     if MultiCastFlyoutFrame then
-        -- (2026-12-07) the calls' list: its tooltips on the left always, its
+        -- the calls' list: its tooltips on the left always, its
         -- right is the calls' totems
         ns.window.Mark(MultiCastFlyoutFrame, function()
             if MultiCastFlyoutFrame.type == "page" then return 1 end
@@ -2141,7 +2141,7 @@ ns.On("UPDATE_MULTI_CAST_ACTIONBAR", UpdateOverhead)
 
 ns.OnSetting("overhead", UpdateOverhead)
 -- the edge turned: placed again from it, and laid again (the art, its way up)
--- (2026-12-12) and the bottom consoles, which stand clear of it at the foot
+-- and the bottom consoles, which stand clear of it at the foot
 -- (ns.OverheadRoom), placed again as its room changes
 local function Clear()
     if ns.PlaceConsole then ns.PlaceConsole() end

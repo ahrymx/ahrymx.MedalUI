@@ -1,5 +1,4 @@
--- The meter's detail window (2026-12-03, the user's pick B of
--- /workspace/meterwin-B-two.png): every fight one by one, and a member's
+-- The meter's detail window: every fight one by one, and a member's
 -- spells, from the client's meter (C_DamageMeter, as the Meter tab).
 --
 --   FIGHTS                         30 | AHRY MEDALLUIN   4.3K · 269 per second
@@ -19,16 +18,16 @@
 -- totem's with its name after the spell's. The rows are the Meter tab's
 -- (ns.meter: gilded or steps), the owner's class colour on the spells.
 --
--- (2026-12-06, the user's pick B of /workspace/meterwin-iron-sheet.png:
--- "restyle the meter breakdown window into the new metallic style") the
--- iron window (the shell's spec.iron), its plate bare (ironBare): each list
--- a well of ink cut in it (I.Sunk), its heading engraved on the iron over
--- it; the fight chosen a raised key; the members' and spells' rows the
--- meter's iron look (strips/meter.lua): the icon in a socket, the name
+-- ("restyle the meter breakdown window into the new metallic style")
+-- the iron window (the shell's spec.iron), its plate bare (ironBare): each
+-- list a well of ink cut in it (I.Sunk), its heading engraved on the iron
+-- over it; the fight chosen a raised key; the members' and spells' rows
+-- the meter's iron look (strips/meter.lua): the icon in a socket, the
+-- name
 -- over a groove its bar fills, in the class's colour.
 --
--- (2026-12-06, the user's: "the foot should become a button row. A button
--- for each type of meter, and on the opposite side: Copy Result") the foot
+-- ("the foot should become a button row. A button for each type of meter,
+-- and on the opposite side: Copy Result") the foot
 -- plate a row of iron keys (the quest page's, ns.window.Segments' iron): a
 -- key for each of the meter's kinds (the one shown lit; the members'
 -- heading still steps them), and at the far end Copy Result: the fight,

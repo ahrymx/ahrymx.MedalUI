@@ -108,8 +108,8 @@ end
 -- N, turning the tab on a frame already shown, maximised it to the talents.
 -- The tab asked for is remembered, and its window shown, whatever tab the
 -- frame stands on (it is under the hidden parent, unseen).
--- (2026-12-13, the user's ADDON_ACTION_BLOCKED: PlayerSpellsFrame's
--- SetAttributeNoHandler from TOGGLETALENTS in combat) never turned by us:
+-- (ADDON_ACTION_BLOCKED: PlayerSpellsFrame's SetAttributeNoHandler from
+-- TOGGLETALENTS in combat) never turned by us:
 -- f:TrySetTab from here wrote the frame's tab fields under MedalUI's taint,
 -- and Blizzard's own toggle, reading them in combat, was blocked.
 -- Asked again for the tab already up (the frame left on the book, so

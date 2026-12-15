@@ -674,7 +674,7 @@ local function spellView(panel, model, more)
         end
     end
     if more then more(sections, color) end
-    -- (2026-11-27) MedalUI's key rows (the spellbook's clicks, a mouse glyph
+    -- MedalUI's key rows (the spellbook's clicks, a mouse glyph
     -- a cell) go to the footer band, a grid of their own, as its quest
     -- tooltips' do; the other lines stay in the extras
     local plain, keys = {}, {}

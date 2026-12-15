@@ -1,9 +1,8 @@
--- The top Edge Draw (2026-12-12, the user's: "a new edge draw on the top with
--- its own ledger of togglable shortcuts"; look A of /workspace/quick-mockup.png):
--- the left draw (strips/tray.lua) turned to hang from the screen's top edge.
--- Out of sight until the pointer rests at the top edge; then a rail slides
--- down there, as wide as its tabs, its ends angled back to the edge, a gold
--- rule between the tabs. A tab opens its quick-settings window
+-- The top Edge Draw ("a new edge draw on the top with its own ledger of togglable
+-- shortcuts"): the left draw (strips/tray.lua) turned to hang from the screen's
+-- top edge. Out of sight until the pointer rests at the top edge; then a rail
+-- slides down there, as wide as its tabs, its ends angled back to the edge, a
+-- gold rule between the tabs. A tab opens its quick-settings window
 -- (options/quick.lua) hanging from the rail under it, or closes it when it
 -- is open (its tab lit: the glyph gold, a wash, a gold bar along the edge).
 --

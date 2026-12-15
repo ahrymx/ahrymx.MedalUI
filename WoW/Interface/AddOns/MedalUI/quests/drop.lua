@@ -18,15 +18,14 @@
 -- abandon 2), for four seconds or until the picks change; the second click
 -- abandons them all, one after the other, and the window closes.
 --
--- (2026-11-28, the user's: "Add a Share button which re-uses the drop
--- window") Share: the same window in its other mode (drop.Open("share")),
+-- ("Add a Share button which re-uses the drop window") Share: the same
+-- window in its other mode (drop.Open("share")),
 -- its head "Share quests", its picks All and None, its ticks washed green;
 -- a quest that cannot be shared is dimmed and takes no tick. Share pushes
 -- the ticked ones to your group, one each SPACING seconds (a member gets
 -- one offer at a time), and closes; out of a group it is greyed.
 --
--- (2026-12-06, the user's pick B of /workspace/questdrop-iron-sheet.png:
--- "Give these windows the new metallic look") the iron window (the
+-- ("Give these windows the new metallic look") the iron window (the
 -- shell's spec.iron): the intro and the picks (iron keys) on the bare
 -- plate over the ink (ironShelf); each zone a raised iron key across the
 -- ink, its tick, name and count cut in it, lit while any of its quests is
@@ -258,7 +257,7 @@ function drop.Refresh()
     intro:SetText(MODES[mode].intro)
     picks:Set("grey", { shown = not sharing })
     picks:Set("failed", { shown = not sharing })
-    -- (2026-12-06, the user's: "Fix share quest text") the words first, then
+    -- ("Fix share quest text") the words first, then
     -- the keys laid out again: fitted to the words they now say, not to
     -- the ones they were made with (Share's ran off its key, and the key
     -- fitted to "Share" was lost under them)

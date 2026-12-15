@@ -7,8 +7,8 @@ ns.media = "Interface\\AddOns\\MedalUI\\media\\"
 -- the tooltips' own namespace (tooltips/, once the mdlui_Tooltips companion):
 -- their files keep their own keys apart from MedalUI's
 ns.tips = {}
--- The face, by the client's letters (2026-11-19, a player's issue: Marcellus
--- SC has no Cyrillic, so a Russian client drew squares): Forum, a serif
+-- The face, by the client's letters (Marcellus SC has no Cyrillic, so a
+-- Russian client drew squares): Forum, a serif
 -- of the same carved capitals with Cyrillic, on ruRU; the game's own on
 -- Korean and Chinese, which no bundled face covers; else Marcellus SC.
 -- On Latin clients the player may choose Forum instead (General > Font,
@@ -102,7 +102,7 @@ end)
 
 -- A part faded to nothing that the pointer cannot wake (no mouseover in its
 -- visibility) is out of the pointer's way: no tooltips under it, no clicks
--- (2026-11-15). Its keys still press, as Bar 7's do.
+-- . Its keys still press, as Bar 7's do.
 --
 -- ns.Untouchable(frames, Off, CanWake): frames, a frame or a function
 -- returning a list of them, each walked with its descendants (a subtree
@@ -133,8 +133,8 @@ end
 -- was: a frame can take one without the other (Blizzard's aura buttons
 -- take the pointer for their tooltips and let clicks through to the frame
 -- under them; the live dispel glow lies over a whole unit frame), and
--- EnableMouse(true) would give it both (2026-11-15: the player and target
--- frames stopped taking right clicks once faded out and back).
+-- EnableMouse(true) would give it both (the player and target frames
+-- stopped taking right clicks once faded out and back).
 -- Read as they come, never tested: Blizzard's aura buttons answer with
 -- secrets (and testing one is an error), so a secret is kept as it is and
 -- handed back to the game as it was.
@@ -212,7 +212,7 @@ local function Walk(f, seen)
     -- its answer tested inside the pcall: a frame with Blizzard's secret
     -- aspects (the live auras' container, console/auras.lua) answers with
     -- a secret, and testing one outside ended every walk with an error
-    -- (2026-11-15: the player and target held for good). A secret counts
+    -- (the player and target held for good). A secret counts
     -- as fading with its parent, as the container does: its auras are the
     -- player's, and skipping it left them under the pointer at nothing.
     for _, c in ipairs(ok and kids or {}) do
@@ -226,7 +226,7 @@ local function Walk(f, seen)
 end
 -- One frame that refuses (an error) is left as it is, never the end of the
 -- walk: frames after it would stay out of the pointer's way for good
--- (2026-11-15: the player frame's right click and auras' tooltips gone).
+-- (the player frame's right click and auras' tooltips gone).
 local function Safely(Do, f, o)
     local ok, done = pcall(Do, f, o)
     if ok then return done end
@@ -238,7 +238,7 @@ end
 -- Whether the game's flyout (SpellFlyout: Pet Utilities, the summons) is
 -- open from a button within `frame`: parented to the button that opened
 -- it, or anchored on it. A faded bar or console stays whole under it, so
--- the pointer can leave the bar for the flyout (the user's, 2026-11-23).
+-- the pointer can leave the bar for the flyout.
 local function Within(f, frame)
     for _ = 1, 20 do
         if not f then return false end
@@ -256,7 +256,7 @@ function ns.FlyoutFrom(frame)
 end
 -- Whether the minimap buttons' drawer (bars/drawer.lua) is open: like a
 -- flyout, it keeps the faded console and Bar 1 whole, so the pointer can
--- leave them for it (the user's, 2026-11-25).
+-- leave them for it.
 function ns.DrawerOpen()
     return ns.drawer and ns.drawer:IsShown() or false
 end
@@ -303,14 +303,14 @@ function ns.Untouchable(frames, Off, CanWake)
         if not ok then Note(o, "error: " .. tostring(err)) end
     end
     -- Off and still holding frames (none should be): given back again, once
-    -- nothing waits for combat to end (2026-11-15: the player frame kept
-    -- without its clicks, the part off).
-    -- Out of the pointer's way, looked over again once a second: a frame
-    -- that left it since (it took its own alpha: the corner strips and
-    -- minimap while the game menu put the interface away, the minimap to
+    -- nothing waits for combat to end (the player frame kept without its
+    -- clicks, the part off). Out of the pointer's way, looked over again
+    -- once a second: a frame that left it since (it took its own alpha:
+    -- the corner strips and minimap while the game menu put the
+    -- interface away, the minimap to
     -- the corner) is given back, and one that came is taken. Walked only
     -- as it went out before, a frame held then stayed without its clicks
-    -- until it showed again (2026-11-19).
+    -- until it showed again.
     local RECHECK = 1
     function o:Set(off)
         off = off and true or false
@@ -355,7 +355,7 @@ end)
 -- is tainted: a snippet run then, setting "actionpage" on Blizzard's action
 -- buttons, runs their OnAttributeChanged tainted, and what that writes on
 -- the button taints every click after it ("MedalUI has been blocked",
--- UseAction; BugSack, 2026-11-01). So the frame holds while the driver is
+-- UseAction; BugSack). So the frame holds while the driver is
 -- registered (its snippet sees ns.HOLD and returns), and its state is left
 -- at "hold", which no conditional gives: SecureStateDriverManager's next
 -- update (within 0.2 s) sets the real state, securely, and the snippet runs
@@ -389,7 +389,7 @@ ns.veil:SetAlpha(0)
 ns.veil:SetScale(0.01)
 local parkedUnder = {}                  -- a parked frame's parent, while it is parked
 --
--- (2026-12-01, the user's: ADDON_ACTION_BLOCKED, ProfessionsFrame:SetParent)
+-- (ADDON_ACTION_BLOCKED, ProfessionsFrame:SetParent)
 -- A protected frame cannot move in combat: one loaded then (Blizzard's
 -- professions, opened by its key mid-fight) is see-through until combat
 -- ends, and parked then.
@@ -603,7 +603,7 @@ end
 
 -- A tick or a cross in a line of text, as tall as the text and tinted
 -- (colour {r, g, b}, 0-1; white when nil): neither Marcellus nor the game's
--- fonts have ✔ or ✖, which drew as an empty box (2026-11-13).
+-- fonts have ✔ or ✖, which drew as an empty box.
 local function Mark(name, color, size)
     local c = color or { 1, 1, 1 }
     return ("|T%s:%d:%d:0:0:32:32:0:32:0:32:%d:%d:%d|t"):format(ns.media .. "options\\" .. name, size or 0,
@@ -612,11 +612,11 @@ end
 function ns.Tick(color, size) return Mark("tick", color, size) end
 function ns.Cross(color, size) return Mark("cross", color, size) end
 
--- (2026-12-11, the user's pick A of /workspace/lowrow-mockup.png) the lower
--- row lacquered: a fill lit at its top and deep at its foot (bar-lacquer),
--- a 1 px light along its top, the spent part a faint ghost of its colour
--- over the ink, and at the fill's edge a soft glow in its colour (with a
--- bright line, spark). The ghost and the glow follow SetStatusBarColor.
+-- the lower row lacquered: a fill lit at its top and deep at its foot
+-- (bar-lacquer), a 1 px light along its top, the spent part a faint ghost
+-- of its colour over the ink, and at the fill's edge a soft glow in its
+-- colour (with a bright line, spark). The ghost and the glow follow
+-- SetStatusBarColor.
 -- Unbound's vial puts it away (bars/free.lua: ns.Unlacquer).
 local LACQUER = ns.media .. "bar-lacquer"
 local LACQUER_GLOW = ns.media .. "character\\glow"
@@ -693,16 +693,15 @@ function ns.Outlined(fs)
 end
 
 -- the lower row's words (the cast, the class resource's spare row): the
--- profile's lowFont (the Reticule's 12, 2026-12-11), else 10
+-- profile's lowFont (the Reticule's 12), else 10
 function ns.LowFont() return ns.barArt and tonumber(ns.barArt.lowFont) or 10 end
--- (2026-12-13, the user's: "a UI scale option ... which should effect most
--- fonts except for unitframes and auras"; then, a flat 150% too large:
--- "three presets: Normal, Large, Larger. Designed to fit into the
--- elements"; /workspace/text-size-mockup.png) General's UI font scale
--- (ns.db.textSize, read once its options have loaded: a change takes a
--- reload). Points added by size, not a factor: the small lines grow most,
--- the headings hardly, so rows keep their height. Larger adds a thin
--- outline, a bold face's weight for little more size. A line of fixed
+-- ("a UI scale option... which should effect most fonts except for
+-- unitframes and auras"; then, a flat 150% too large: "three presets:
+-- Normal, Large, Larger. Designed to fit into the elements") General's UI
+-- font scale (ns.db.textSize, read once its options have loaded: a change
+-- takes a reload). Points added by size, not a factor: the small lines
+-- grow most, the headings hardly, so rows keep their height. Larger adds a
+-- thin outline, a bold face's weight for little more size. A line of fixed
 -- width that will not fit steps back down (never under its own size).
 -- keep: a size of its own (the unit frames' and auras' text, ns.UnitText).
 local TEXT_SIZES = {
@@ -825,7 +824,7 @@ function ns.MouseGlyph(button, size, color)
     local tint = color and (":%d:%d:%d"):format(f(color[1] * 255), f(color[2] * 255), f(color[3] * 255)) or ""
     return ("|T%sstrips\\mouse-%s:%d:%d:0:0:32:32:5:27:5:27%s|t"):format(ns.media, button, size, size, tint)
 end
--- a key part as its cell: "Shift + (mouse) Link". (2026-11-27) p.off: the
+-- a key part as its cell: "Shift + (mouse) Link". p.off: the
 -- key does nothing here, but keeps its place in the grid, greyed: each
 -- piece coloured apart, so the tooltips can still split the modifier
 -- from the glyph
@@ -889,7 +888,7 @@ if GameTooltip then
     GameTooltip:HookScript("OnTooltipCleared", function(self) live[self] = nil end)
 end
 
--- (2026-11-28) spec.redraw: written again, by its owner's OnEnter, when a
+-- spec.redraw: written again, by its owner's OnEnter, when a
 -- modifier key goes down or up (the party's objectives under Shift,
 -- quests/party.lua)
 do
@@ -936,7 +935,7 @@ function ns.Linking(button)
     if IsModifiedClick then return IsModifiedClick("CHATLINK") and true or false end
     return IsShiftKeyDown() and true or false
 end
--- (2026-11-22) An item's modified clicks, as the game's own item buttons
+-- An item's modified clicks, as the game's own item buttons
 -- answer them: Shift (CHATLINK) links it in chat, Ctrl (DRESSUP) tries it on
 -- in the dressing room. True when the click was one of them (the caller's
 -- own click is then left undone). A link, or an item id (its link once the

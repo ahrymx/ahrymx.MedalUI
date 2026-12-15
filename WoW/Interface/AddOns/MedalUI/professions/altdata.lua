@@ -19,9 +19,8 @@
 -- closed); the bank while it is open (as it settles, out of combat); the professions at login and
 -- as they change; the recipes when this character's own crafting has its
 -- list (never a linked one, nor another's). The mail's attachments as the
--- inbox shows them, each time it does (2026-12-04: the item tooltip's
--- counts). A note is anyone's to write.
--- What the game keeps secret is left out.
+-- inbox shows them, each time it does (the item tooltip's counts). A
+-- note is anyone's to write. What the game keeps secret is left out.
 --
 -- A recipe's cooldown (a Transmute, Mooncloth) is noted the first time its
 -- profession's list shows it cooling down (the game says nothing of one

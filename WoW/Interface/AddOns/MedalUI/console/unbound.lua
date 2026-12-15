@@ -1,4 +1,4 @@
--- Unbound (2026-11-27): the Reticule's frames and bars with no console under
+-- Unbound: the Reticule's frames and bars with no console under
 -- them. The Reticule's tables are loaded as they are (console/frame.lua's
 -- ApplyLightProfile), so every piece is drawn as it is there; then each is
 -- taken off the console onto a holder of its own, placed and scaled on its
@@ -41,7 +41,7 @@ local AT = {
     bar8 = { "LEFT", "LEFT", 90, 0 },
 }
 ns.UNBOUND_AT = AT
--- (2026-11-29) bar 1 taller by its two strips (bars/free.lua): the bars
+-- bar 1 taller by its two strips (bars/free.lua): the bars
 -- over it lifted by as much
 local LIFT = { bar2 = true, bar3 = true }
 
@@ -77,12 +77,12 @@ function ns.PlaceUnbound(id)
         if k <= 0 then k = 1 end
         h:SetScale(k)
         h:ClearAllPoints()
-        -- (2026-12-12) the pieces standing on the screen's foot rise clear
+        -- the pieces standing on the screen's foot rise clear
         -- of the overhead standing there, together, keeping their spacing
         if at[2] == "BOTTOM" and ns.OverheadRoom then lift = lift + ns.OverheadRoom() end
         local x, y = at[3] + Number(id .. "X", 0), at[4] + lift + Number(id .. "Y", 0)
         h:SetPoint(at[1], UIParent, at[2], x / k, y / k)
-        -- (2026-11-30, the user's: the box scaled, the frame did not) what
+        -- (the box scaled, the frame did not) what
         -- the holder took, laid again at its scale
         for _, ws in ipairs(TAKES[id] or {}) do
             local t = taken[ws[1]] and taken[ws[1]][ws[2]]
@@ -122,7 +122,7 @@ local function Band(f, d, w, c)
         t:SetPoint("BOTTOMRIGHT", f, e[4], e[5], e[6])
     end
 end
--- (2026-11-30, the user's) what a holder wears, the rim and the ink, on a
+-- what a holder wears, the rim and the ink, on a
 -- frame of its own: the target's goes with the target (unbound_units.lua),
 -- which a holder, the anchor of a secure window, could not do in combat
 local function Dress(f)
@@ -139,7 +139,7 @@ local function Rim(f)
     f.rimmed = true
 end
 
--- (2026-11-30, the user's) The player's and target's windows carry a face
+-- The player's and target's windows carry a face
 -- at their outer end and a cast strip under them (console/unbound_units.lua),
 -- all in the one rim: the holder spans the face, a gap, and the window over
 -- its strip. The face is as tall as the window and strip together.
@@ -203,7 +203,7 @@ function ns.UnboundOver()
     return false
 end
 
--- Lay a window on its holder, else on the console as ever. (2026-11-29)
+-- Lay a window on its holder, else on the console as ever.
 -- With the bars built, both experience halves lie on bar 1's beam
 -- (bars/free.lua), one over the other: console/xp.lua shows one of them.
 local placeOn = ns.PlaceOn
@@ -221,7 +221,7 @@ function ns.PlaceOn(region, on, name, side)
     if not t then return placeOn(region, on, name, side) end
     local x, y, w, h = ns.Rect(name, side)
     local bleed = ns.windowBleed[name] or 0
-    -- (2026-11-30) at the holder's scale: a frame takes it (its children,
+    -- at the holder's scale: a frame takes it (its children,
     -- the auras, the face, with it); a texture, its parent's, is laid in
     -- its parent's units
     local parent = region:GetParent()
@@ -273,7 +273,7 @@ function ns.Unbind()
     -- the console shows nothing of its own, and has no grid
     if ns.consoleArtFrame then ns.consoleArtFrame:Hide() end
     ns.bar7 = nil
-    -- (2026-11-29, the user's) with the action bars built, bar 1 in
+    -- with the action bars built, bar 1 in
     -- Blizzard's style carries the lower row over its buttons and one
     -- experience bar under them (bars/free.lua): no holders of their own
     ns.unboundStrips = ns.db.actionBar and true or false

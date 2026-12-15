@@ -1,4 +1,4 @@
--- The left-edge tray (mockup T1, 2026-11-11): out of sight until the
+-- The left-edge tray: out of sight until the
 -- pointer touches the screen's left edge, then a rail slides out there,
 -- where the pointer touched it, as tall as its tabs: its top and bottom angled back to the
 -- edge, a gold rule between its sections, a glyph each. A tab opens its
@@ -21,7 +21,7 @@
 --
 -- Nothing takes the world's mouse to find the edge: the pointer is read a
 -- few times a second. The rail slides out centred where the pointer touched
--- the edge (2026-11-11), anywhere from the strip up to the screen's top,
+-- the edge, anywhere from the strip up to the screen's top,
 -- kept on screen; touched again elsewhere, it moves there. It stays while
 -- the pointer is on it, and goes a moment after it leaves. Not while the game menu is open (the docked one
 -- stands on that edge), nor while something is held on the cursor. No
@@ -235,7 +235,7 @@ end
 function tray.Layout()
     if not rail then return end
     wipe(used)
-    -- (2026-12-12) the left edge's draw on its own tick (strips/traytop.lua
+    -- the left edge's draw on its own tick (strips/traytop.lua
     -- the top edge's)
     if ns.db.trayLeft ~= false then
         for _, tab in ipairs(TABS) do
@@ -368,7 +368,7 @@ local function Start()
     for _, key in ipairs({ "trayLeft", "character", "lfgWindow", "chat" }) do ns.OnSetting(key, tray.Layout) end
 end
 
--- (2026-12-06) held out for a tour, where it last stood (the screen's middle
+-- held out for a tour, where it last stood (the screen's middle
 -- at first); let go, it goes as the pointer leaves. Whether it can be (on,
 -- with a tab).
 function tray.Hold(on)

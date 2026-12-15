@@ -32,7 +32,7 @@ local DEFAULTS = {
     iconAuras = true,
     iconQuests = false,
     iconMacros = true,
-    -- (2026-11-25, the user's) every kind follows the cursor, in combat too:
+    -- every kind follows the cursor, in combat too:
     -- MedalUI already puts the tooltips out of the way where they would cover it
     cursorItems = true,
     cursorSpells = true,
@@ -58,8 +58,7 @@ local DEFAULTS = {
     -- A weapon's damage on the large line, its DPS and speed under it.
     swapDamage = false,
     itemLevelBadge = true,
-    -- (2026-12-13, the user's pick B of /workspace/bag-tips-mockup.png, as an
-    -- option) the item and the one worn in one card, side by side
+    -- (as an option) the item and the one worn in one card, side by side
     itemCompareCard = false,
     unitLevelBadge = true,
     separators = true,
@@ -67,7 +66,7 @@ local DEFAULTS = {
     disenchant = true,
     -- What herb and ore nodes and skinnable creatures give, on their panels.
     gatheringLoot = true,
-    -- (2026-12-04, the user's) how many of the item this character has, in
+    -- how many of the item this character has, in
     -- the footer, where the sell price was
     itemCounts = true,
     spellPower = true,

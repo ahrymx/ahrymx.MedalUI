@@ -26,7 +26,7 @@
 --     list:Draw()      again, at the same scroll (after the body's height changes)
 --     list.plain = true  headings a flat band with a +/- at their right,
 --                       entries bare (the quest tracker's, over the world);
---                       otherwise a ledger (2026-11-28): a heading is a
+--                       otherwise a ledger: a heading is a
 --                       bronze plate (Plate, below) with its entries' count,
 --                       a margin above it, its entries on glass hanging from
 --                       it (Card), every other one faintly lit (Thread), in
@@ -184,8 +184,8 @@ end
 ns.character.Bar = Bar
 
 -- ---------------------------------------------------------------- plate
--- (2026-11-28, the user's pick A on the canvas "List windows: a new look":
--- the quest log's ledger on leather, quests/log.lua) A heading is a bronze
+-- (on the canvas "List windows: a new look": the quest log's ledger on
+-- leather, quests/log.lua) A heading is a bronze
 -- plate with cut corners (the quest log's art), its entries on smoked glass
 -- hanging from it, in from its ends by its cut corners, its sides faintly
 -- gold; the glass fades out under the last entry. No threads: every other
@@ -222,8 +222,8 @@ local function Plate(f, title)
         t:SetTexCoord(part[1], part[2], 0, 1)
         plate.slices[k] = t
     end
-    -- (2026-11-28, the user's: the quest log's headings are the example; a
-    -- lift of light along the middle read as a faint white box, gone) its
+    -- (the quest log's headings are the example; a lift of light along the
+    -- middle read as a faint white box, gone) its
     -- fold chevron, then the title, then the count on a chip: a dark well,
     -- a lip of light under it
     plate.fold = f:CreateTexture(nil, "ARTWORK")
@@ -300,7 +300,7 @@ ns.character.Plate = Plate
 
 -- --------------------------------------------------------------- thread
 -- An entry's stripe, every other row, on the glass. (Its thread and tick,
--- down from the heading, are gone with the parchment, 2026-11-28; x is
+-- down from the heading, are gone with the parchment; x is
 -- taken and ignored.)
 local function Thread(r)
     local t = {}

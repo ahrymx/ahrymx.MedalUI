@@ -1,7 +1,7 @@
 -- The party's status on a quest, in MedalUI's own quest tooltips (the
 -- quest log's rows, the map's quests to take, a quest page's chain).
--- (2026-11-28, the user's: "add party member quest status to all quest
--- tooltips (shift expands the objectives for them)")
+-- ("add party member quest status to all quest tooltips (shift expands
+-- the objectives for them)")
 --
 -- Read by the tooltips' own reader (tooltips/Tooltips/Quest.lua,
 -- ns.tips.questParty: the game's synced progress, else Questie's party

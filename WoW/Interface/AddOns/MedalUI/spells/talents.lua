@@ -43,9 +43,9 @@
 -- forgets them). A talent's tooltip and the details say what each rank
 -- gives: "by 33% / 66% / 100%", the rank it is at in green. In the plan's
 -- mode the foot is the plan's controls instead, and it never folds. The
--- margin views the Primary or the Secondary talents, and (2026-12-06, the
--- user's: "pressing secondary button ... should cast spec switch (and vice
--- versa)") switches to them: the cast begun, the tree turned to them at
+-- margin views the Primary or the Secondary talents, and ("pressing
+-- secondary button... should cast spec switch (and vice versa)") switches
+-- to them: the cast begun, the tree turned to them at
 -- once. Until the cast is done (or in combat, where only the view turns)
 -- the ones not in use read only; their button again casts it again
 -- (Activate, which stood beside Plans for that, went: "not needed").
@@ -192,7 +192,7 @@ local function InGroup(node, id)
     return false
 end
 
--- A talent's node, its place mended. (2026-11-23, in game) Forever's
+-- A talent's node, its place mended. Forever's
 -- hunter tree has two places with a nought too many, 39300 for 3930 and
 -- 102800 for 10280: one talent far below its tree, one far right, and the
 -- one scale for all three shrinking every other talent onto one spot. On
@@ -234,8 +234,8 @@ local function NodeInfo(config, id, r)
     return n
 end
 
--- (2026-12-06, the user's: "sometimes talent tooltips do not have enough
--- information until I click on them at least once") A spell's description
+-- ("sometimes talent tooltips do not have enough information until I
+-- click on them at least once") A spell's description
 -- is the game's to load, the first time it is asked for: until then a
 -- talent's tooltip has no description line ("Passive" alone). Each
 -- talent's spell is asked for as its tree is drawn (Want), and when one
@@ -650,8 +650,8 @@ end
 -- --------------------------------------------------------------- talents
 -- The talent's own name over its rank and every rank's description: the
 -- game's own tooltip for a talent heads it with "Passive".
--- (2026-12-06, the user's: "allow dragging learned spells from the talent
--- window onto action bars") A learned talent that is a spell to cast, in
+-- ("allow dragging learned spells from the talent window onto action
+-- bars") A learned talent that is a spell to cast, in
 -- the talents in use, drags onto a bar as the spellbook's do; not in
 -- combat (picking a spell up is protected for an addon then), nor a
 -- passive, nor another's talents.
@@ -1167,9 +1167,9 @@ local function Can(b, on)
     if b.lit then b.well:SetColorTexture(unpack(b.on and b.lit or b.dark)) end
 end
 
--- The panel joined under the head (2026-11-21, mockup C of
--- https://claude.ai/artifact/3hVpaA6jqLXJxVM8ion36j): a tab per tree, as the
--- spellbook's (its role's gem, its name, its points under), the tree in
+-- The panel joined under the head
+-- (https://claude.ai/artifact/3hVpaA6jqLXJxVM8ion36j): a tab per tree, as
+-- the spellbook's (its role's gem, its name, its points under), the tree in
 -- view held (a gold wash, a gold line under its words); a click views the
 -- tree. Under them one row: the points left (or planned), large, its word
 -- after; the controls joined at the right end (what comes next is the
@@ -1291,7 +1291,7 @@ local function Panel(p, window, OnTab, TabTip)
     c.tabs:SetPoint("TOPLEFT")
     c.tabs:SetPoint("TOPRIGHT")
     c.tabs:SetHeight(TABS_H)
-    -- (2026-12-05, a BugSack report) the talents window has a Refresh of its
+    -- (a BugSack report) the talents window has a Refresh of its
     -- own; the inspect window (the shell's alone) has not: its page's then
     c.tabs:SetScript("OnSizeChanged", function()
         if not (p.console and window.Current and window.Current() == p) then return end
@@ -1376,8 +1376,8 @@ local function Points(p, body)
         W.Refresh()
     end, function() return Tr["Keep the points added as one step of the plan."] end)
     p.checkpoint.label:SetText(Tr["Checkpoint"])
-    -- (2026-12-07, the user's: "hitting save twice resets the naming
-    -- field") the box open, Save again keeps the plan under the name in it,
+    -- ("hitting save twice resets the naming field") the box open, Save
+    -- again keeps the plan under the name in it,
     -- as Enter does. The press takes the box's focus first, which closed it:
     -- a box losing its focus to Save stays open for that click.
     local function Keep()
@@ -1682,7 +1682,7 @@ local function Row(p, i)
     r:SetHeight(LINE)
     -- the next checkpoint's band, a gold wash fading to the right from a
     -- gold edge at its left (the lists' chosen entry's); under it, every
-    -- other row's stripe (2026-11-28, the user's pick A)
+    -- other row's stripe
     r.mark = r:CreateTexture(nil, "BACKGROUND", nil, 2)
     r.mark:SetPoint("TOPLEFT", GLASS_IN, 0)
     r.mark:SetPoint("BOTTOMRIGHT", -GLASS_IN, 0)
@@ -1736,8 +1736,8 @@ local function Row(p, i)
     return r
 end
 
--- The learned checkpoints, folded into one line (2026-11-28, the user's
--- pick A): a tick, the levels they span and how many, their icons in a grey
+-- The learned checkpoints, folded into one line: a tick, the levels they
+-- span and how many, their icons in a grey
 -- strip at its right. A click opens them under it, or folds them again
 -- (for the session: p.learned[plan]).
 local function Done(p, i)
@@ -1960,7 +1960,7 @@ do
     local p = { key = "plans", tabless = true, order = TREES + 1, label = Tr["Plans"], frame = "TalentsFrame" }
     p.rows, p.heads, p.labels, p.cards, p.dones, p.learned = {}, {}, {}, {}, {}, {}
     p.flex, p.height, p.bandUsed, p.bandFlush = true, 0, true, true
-    -- the quest log's leather, as the character window's lists (2026-11-28)
+    -- the quest log's leather, as the character window's lists
     p.leather = true
     p.events = { "TRAIT_CONFIG_UPDATED", "TRAIT_NODE_CHANGED", "PLAYER_TALENT_UPDATE",
         "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }

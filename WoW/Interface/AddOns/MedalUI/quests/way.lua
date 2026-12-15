@@ -1,6 +1,6 @@
--- /way (2026-12-07, the user's: "add support for /way command if no other
--- addon provides it. It should set a map pin and route to it (highest
--- priority over guide)"): the game's own map pin at a place typed, pointed
+-- /way ("add support for /way command if no other addon provides it. It
+-- should set a map pin and route to it (highest priority over guide)"):
+-- the game's own map pin at a place typed, pointed
 -- to (quests/waypoint.lua's Point), and the Zone tab's route led by it
 -- (strips/zoneroute.lua: its stop, ringed as the head, the line from you
 -- to it and its time). While it stands the Guide does not move the

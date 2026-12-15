@@ -26,9 +26,9 @@
 --
 -- A locked item (inventory/locks.lua) wears a padlock in the bottom left;
 -- Alt+right-click locks or unlocks it, and Alt+click (left) looks it up in
--- F1 Forever, when it is loaded (2026-12-06, the user's: "make alt-
--- rightclick the keybind to lock inventory items ... alt-leftclick should
--- work on items for f1-forever"). The click is hooked, never replaced: the
+-- F1 Forever, when it is loaded ("make alt- rightclick the keybind to lock
+-- inventory items... alt-leftclick should work on items for f1-forever").
+-- The click is hooked, never replaced: the
 -- template's own OnClick runs first and does nothing with Alt.
 --
 -- At a vendor the template's right click sells, and it cannot be stopped
@@ -48,18 +48,17 @@ local _, ns = ...
 local Tr = ns.L
 
 local Container = C_Container
--- (2026-12-04, the user's pick "C2b", inventory/iron.lua) each slot in bar
+-- ("C2b", inventory/iron.lua) each slot in bar
 -- 1's socket, GAP clear between them. (Then their pick "D2" of
 -- /workspace/bags-axis-sheet.png: "more compact... the categories moved onto
 -- the left side like a y-axis label on a graph") no heading rows: each group
 -- (or bag) named down an axis AXIS wide at the left of its rows, its glyph
 -- (a bag's own icon) in a socket, its count under it, its colour's line down
 -- its rows; SEP more between two groups, an engraved rule in it.
--- (Polished, 2026-12-04) each mark's socket in line with the slots' at the
+-- each mark's socket in line with the slots' at the
 -- top and the body's edge, as the last slot's is at the other edge; its
 -- colour's line GAP short of the slots.
--- (2026-12-04, the user's pick "C, improved. Larger glyphs" of
--- /workspace/bags-marks-sheet.png: "numbers should be under the glyphs and
+-- (improved. Larger glyphs": "numbers should be under the glyphs and
 -- seated in the same slot") a mark is one cutout a row tall, WELL wide,
 -- split by a groove FLOOR down: the glyph above on a floor washed in the
 -- group's colour, the count below on the dark; the colour's line beside it.
@@ -99,7 +98,7 @@ function ns.ItemGroup(itemID, quality)
     return CLASS[class] or "other"
 end
 
--- (2026-11-24, the user's) the items in New stay there until the bags close
+-- the items in New stay there until the bags close
 -- (bags.lua's Seen): the game's own slot clears an item's new mark as the
 -- pointer passes over it (ContainerFrameItemButtonMixin:OnEnter), and the
 -- next drawing sent it to its group. Kept by bag and slot, with the item.
@@ -146,7 +145,7 @@ local function Fill(b, bag, slot, info)
     if ClearItemButtonOverlay then ClearItemButtonOverlay(b) end
     if b.SetHasItem then b:SetHasItem(texture) end
     if b.SetItemButtonTexture then b:SetItemButtonTexture(texture) end
-    -- (2026-12-04) empty, the template draws its empty slot's picture into
+    -- empty, the template draws its empty slot's picture into
     -- the icon (emptyBackgroundAtlas: Classic's winged backpack); the socket
     -- is the empty slot here, so the icon goes (its keys left alone: a
     -- template's field written by an addon is tainted)

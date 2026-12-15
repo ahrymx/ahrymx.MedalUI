@@ -206,10 +206,10 @@ local function readObject(tooltip, data, game)
                     model.quests[#model.quests].title = true
                 elseif (LINE.QuestObjective and line.type == LINE.QuestObjective)
                     or (LINE.QuestPlayer and line.type == LINE.QuestPlayer) then
-                    -- (2026-12-06, the user's: a quest object's party
-                    -- members' names and progress were "split into two
-                    -- seperate sections") a member's name (QuestPlayer) with
-                    -- the quest's lines, as a unit's are: not an extra
+                    -- (a quest object's party members' names and progress
+                    -- were "split into two seperate sections") a member's
+                    -- name (QuestPlayer) with the quest's lines, as a unit's
+                    -- are: not an extra
                     tooltipData.add(model.quests, left, right)
                     model.quests[#model.quests].player = LINE.QuestPlayer and line.type == LINE.QuestPlayer or nil
                     if not isSecret(line.completed) then

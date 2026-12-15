@@ -409,7 +409,7 @@ end
 -- Reset to Default): each bound once per binding set, at the first login
 -- that has it, and only to a command with no key, on a key nothing holds; a
 -- key the player removes later stays removed. (Ctrl+M was the minimap
--- key's, 2026-11-21, until the minimap stopped moving, 2026-12-01: GONE.)
+-- key's, until the minimap stopped moving: GONE.)
 local DEFAULT_KEYS = {}
 -- the commands no more: their keys let go, once per binding set
 local GONE = { "MEDALUI_MINIMAP" }

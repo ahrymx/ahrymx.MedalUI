@@ -1,4 +1,4 @@
--- A guide's tour (2026-12-02, the user's mockup 3): the screen dimmed but
+-- A guide's tour: the screen dimmed but
 -- for the part it is about, a gold outline round that part, and a card
 -- beside it saying what it is: its title, "2 / 6", the words, Back, Next
 -- (Done at the last) and End. A step that waits for a click goes on when
@@ -10,8 +10,8 @@
 -- to them, never the reverse, and a click is heard by HookScript, which a
 -- protected frame allows.
 --
--- (2026-12-06, the user's: "Ensure elements are either simulated or visible
--- when the try it mode is active") A step may ready its part first (its
+-- ("Ensure elements are either simulated or visible when the try it mode is
+-- active") A step may ready its part first (its
 -- show, options/tutorials.lua): the side panel opened on its tab, a window
 -- opened, the Edge Draw held out, or a sample put out where there is none
 -- (a target, the overhead's pet, focus and target of target, the Cooldown

@@ -52,7 +52,7 @@ local TEXT = ns.colors.text
 local WHITE8 = "Interface\\Buttons\\WHITE8X8"
 local ROUND = ns.media .. "strips\\round"
 
--- (2026-12-01, the user's pick of the mockups: C, with D as an option)
+-- (C, with D as an option)
 --   gilded  full bars, the class's colour deepened and shaded, a bright cap
 --           where each ends; the icon in its own square beside the bar; the
 --           share of the whole at the right
@@ -68,7 +68,6 @@ local ROUND = ns.media .. "strips\\round"
 local LOOKS = {
     gilded = { floor = 12, gap = 3, font = 0.55 },
     steps = { floor = 22, gap = 2, font = 0.42 },
-    -- (2026-12-06, the user's pick B of /workspace/meterwin-iron-sheet.png)
     -- the breakdown window's, in the iron: steps' shape, the icon in a
     -- socket, the bar a groove cut in the ink (strips/meterwindow.lua)
     iron = { floor = 24, gap = 3, font = 0.42 },
@@ -414,7 +413,7 @@ local function Pilled(list)
 end
 
 -- rows enough for the body at the smallest look's height
--- (2026-12-03) a row's click: the detail window on that member, this
+-- a row's click: the detail window on that member, this
 -- fight and what the list shows (strips/meterwindow.lua)
 local function Clickable(r)
     r:EnableMouse(true)
@@ -607,10 +606,10 @@ end
 
 view.Refresh = Refresh
 
--- (2026-12-01) the panel's height dragged: the rows fitted again
+-- the panel's height dragged: the rows fitted again
 function view.Resized() shape.h = nil end
 
--- (2026-12-01, the user's) the meter emptied on entering an instance:
+-- the meter emptied on entering an instance:
 -- zoning in, or logging in inside one; not on a reload, nor walking back in
 -- as a ghost (a corpse run keeps the run's numbers)
 ns.On("PLAYER_ENTERING_WORLD", function(_, login, reload)
@@ -663,7 +662,7 @@ view.buttons = {
                 ns.db.meterColumns == 2 and Tr["Click for one list."] or Tr["Click for two lists side by side."]
         end,
     },
-    -- (2026-12-03) the detail window: last, so the others keep their places
+    -- the detail window: last, so the others keep their places
     {
         glyph = function() return "journal" end,
         lit = function() return ns.meterWindow and ns.meterWindow.Shown() or false end,
@@ -685,7 +684,7 @@ view.foot = {
 
 ns.SideView(view)
 
--- (2026-12-03) for the detail window (strips/meterwindow.lua): the rows
+-- for the detail window (strips/meterwindow.lua): the rows
 -- drawn one way, the tab's and the window's
 ns.meter = {
     METRIC = METRIC, LOOKS = LOOKS, ORDER = ORDER,

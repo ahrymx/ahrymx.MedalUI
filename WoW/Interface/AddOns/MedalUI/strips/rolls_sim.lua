@@ -37,7 +37,7 @@ local ITEMS = {
 local BOSSES = { Tr["Lucifron"], Tr["Magmadar"], Tr["Gehennas"], Tr["Garr"], Tr["Baron Geddon"],
     Tr["Shazzrah"], Tr["Sulfuron Harbinger"], Tr["Golemagg the Incinerator"], Tr["Majordomo Executus"],
     Tr["Ragnaros"] }
--- (2026-11-28) decided sources of the other kinds, there from the start:
+-- decided sources of the other kinds, there from the start:
 -- elites and trash, minutes old (ids from -1001 down)
 local OTHERS = {
     { "elite", Tr["Ancient Core Hound"], 4, 2 },

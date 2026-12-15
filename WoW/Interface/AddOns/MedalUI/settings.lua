@@ -18,41 +18,41 @@ local DEFAULTS = {
     bareIcons = false,      -- WeakAuras-style icons instead of Blizzard's button art
     artColor = "ffffffff",  -- AARRGGBB, as the colour swatch stores it; white leaves the art as drawn
     hideEmpty = true,       -- hide empty buttons on extra bars (action bars 2 and 3)
-    -- (2026-11-27) Unbound's bars, each on its own (bars/free.lua): shown,
+    -- Unbound's bars, each on its own (bars/free.lua): shown,
     -- its slots and rows, its buttons' size and the gap between them
     bar1On = true, bar2On = true, bar3On = true, bar4On = false, bar5On = false, bar6On = false, bar7On = false,
     bar8On = false,
     -- the bar's lower row, under the cast bar (bars/lowrow.lua): "resource"
     -- (the class's), "swing" (the swing timer, Forever only) or "mana"
     barLowRow = "resource",
-    -- (2026-12-07) while you cast: "cover" (the cast over the class resource)
+    -- while you cast: "cover" (the cast over the class resource)
     -- or "both" (its segments over the cast, tinted by it: bars/power.lua)
     barCastOver = "cover",
-    -- (2026-12-07) its tints in percent: the lit points toward the cast's
+    -- its tints in percent: the lit points toward the cast's
     -- colour, the empty ones
     barCastTint = 25, barCastSpent = 55,
-    -- (2026-12-07) the buffs whose stacks count as the class resource
+    -- the buffs whose stacks count as the class resource
     -- (bars/power.lua's STACKS): false, the built-in ones; else a table of
     -- each one's pick; the player's own (custom), its name or spell id and
-    -- its most stacks. (2026-12-09) barStackCustom a list of the player's
+    -- its most stacks. barStackCustom a list of the player's
     -- own, { id, name, max } each, added on the Cooldown Manager's tray
     -- (bars/power.lua's ns.StackOwns): a string, kept before, is read as a
     -- list of that one with barStackCustomMax its segments
     barStackBuffs = false, barStackCustom = "", barStackCustomMax = 5,
-    barStackMuted = false,      -- (2026-12-11) { [buff id] = true }: its sounds muted (bars/power.lua)
-    -- (2026-12-07) the swing timer under the class resource (Forever: bars/lowrow.lua)
+    barStackMuted = false,      -- { [buff id] = true }: its sounds muted (bars/power.lua)
+    -- the swing timer under the class resource (Forever: bars/lowrow.lua)
     barSwingUnder = false,
-    -- (2026-12-07, the user's: "keep resource in instances (on by default)")
+    -- ("keep resource in instances (on by default)")
     -- in a dungeon, raid, battleground or arena the class resource keeps the
     -- row out of combat too, the spare row's things not taking it
     barKeepInInstance = true,
-    barEmptySweep = true,       -- (2026-12-10) a light sweeps the empty row (bars/power.lua)
-    barStackHideCdm = true,     -- (2026-12-11) the bar's buff's Cooldown Manager icon out of sight
-    -- (2026-12-07, the user's: "Make the cast bars section of Console apply
-    -- to all profiles, with a opt-in over-ride checkbox") this profile keeps
+    barEmptySweep = true,       -- a light sweeps the empty row (bars/power.lua)
+    barStackHideCdm = true,     -- the bar's buff's Cooldown Manager icon out of sight
+    -- ("Make the cast bars section of Console apply to all profiles, with a
+    -- opt-in over-ride checkbox") this profile keeps
     -- its own Cast Bars options (CAST_KEYS) rather than every profile's
     castOwn = false,
-    -- (2026-12-05) what the row shows while it is free (bars/spare.lua), each
+    -- what the row shows while it is free (bars/spare.lua), each
     -- on its own: eating or drinking, a timed quest, a flight, a weapon's
     -- enchant running out, a hunter's pet and quiver
     barSpareFood = true, barSpareQuest = true, barSpareFlight = true, barSpareWeapon = true, barSparePet = true,
@@ -64,7 +64,7 @@ local DEFAULTS = {
     cooldownText = "auto",
     cooldownTextSize = 1,   -- cooldown numbers
     cooldownSwipe = true,   -- the dark sweep over a cooling-down icon
-    -- (2026-12-13, the user's) how it sweeps: "line" (across, going down, as
+    -- how it sweeps: "line" (across, going down, as
     -- the auras' Horizontal) or "radial" (round, the game's own)
     cooldownSweep = "line",
     cooldownEdge = false,   -- the bright line on the sweep's edge
@@ -74,10 +74,10 @@ local DEFAULTS = {
     -- units (a 1080-high screen), so a place survives a resolution change
     consoleScale = 1, consoleX = 0, consoleY = 0,
     overheadScale = 1.1, overheadX = 0, overheadY = 0,
-    -- (2026-12-12, the user's) the screen edge it stands on: "bottom", its
+    -- the screen edge it stands on: "bottom", its
     -- decks mirrored upward, the top left to enemy nameplates; or "top"
     overheadEdge = "bottom",
-    -- (2026-12-06) Blizzard's toasts: in the iron (window/toasts.lua), and their place
+    -- Blizzard's toasts: in the iron (window/toasts.lua), and their place
     toastSkin = true, toastsScale = 1, toastsX = 0, toastsY = 0,
     -- the minimap's corner (console/minimap.lua): its size and place, as
     -- the consoles' are (movers.lua)
@@ -103,18 +103,18 @@ local DEFAULTS = {
     overheadAlpha = 1, overheadFadeIn = 0.2, overheadFadeOut = 0.2,
     -- the overhead's bottom row (stances, pet bar, totems) and its deck: as an
     -- action bar's visibility (ns.VISIBILITY), its faded opacity, its fade's length.
-    -- (2026-11-21) in combat or on mouseover, faded to 45%, for every profile
+    -- in combat or on mouseover, faded to 45%, for every profile
     overheadRowVis = 4, overheadRowFaded = 0.45, overheadRowFadeTime = 0.25,
     -- Minimal OoC Mode (the Reticule): out of combat the console at Rest, the
     -- player and target at Units; combat, and what is ticked, bring it back
     consoleMinimal = false, consoleMinimalUnits = 0.2, consoleMinimalRest = 0, consoleMinimalRegen = 0,
     consoleMinimalTarget = false, consoleMinimalHurt = false, consoleMinimalGroup = false, consoleMinimalMouse = true,
     deadColor = "ff40424a", -- a dead friend's frame (dead.lua), every frame and profile
-    -- (2026-11-29, the user's) on every health bar (console/predict.lua): the
+    -- on every health bar (console/predict.lua): the
     -- heals on their way and the overheal glow; shields and heal absorbs
     healPrediction = true, absorbPrediction = true,
     visibility = 1,         -- Bar 1 visibility: see VISIBILITY
-    -- (2026-12-07, the user's) bar 1 faded part way rather than away: on,
+    -- bar 1 faded part way rather than away: on,
     -- to barFadeAlpha (0..1)
     barFade = false, barFadeAlpha = 0.3,
     extraVisibility = 1,    -- Extra bar(s) visibility (action bars 2 and 3): see VISIBILITY
@@ -143,7 +143,7 @@ local DEFAULTS = {
     -- Extensions > F1 Forever (window/f1skin.lua): its /f1 window in the iron
     f1Skin = true,
     f1SkinSeen = false,     -- F1's version at the last dress (window/f1skin.lua's notes)
-    -- (2026-12-14) its lookups (quests/f1comments.lua): Alt+click on a quest
+    -- its lookups (quests/f1comments.lua): Alt+click on a quest
     -- (tracker, log, Zone tab, map) and on an item (bags, bank)
     f1AltQuests = true,
     f1AltItems = true,
@@ -168,15 +168,15 @@ local DEFAULTS = {
     chatImmersion = false, chatBareCombat = false, chatBareDelay = 4, chatBands = 0.45,
     sideImmersion = false, sideFadedAlpha = 0.5, sideShowCombat = true, sideShowTarget = true,
     sideShowHurt = false, sideShowGroup = false, sideShowMouse = true, sideFadeIn = 0.2, sideFadeOut = 0.6,
-    -- (2026-12-01) left alone sideHideAfter seconds, the panel gone but the current tab's glyph
+    -- left alone sideHideAfter seconds, the panel gone but the current tab's glyph
     sideAutoHide = true, sideHideAfter = 10,
-    sideHideAlpha = 0,      -- (2026-12-02, the user's) how much of it shows, faded: 0 the tab's glyph alone
+    sideHideAlpha = 0,      -- how much of it shows, faded: 0 the tab's glyph alone
     sideHideExclude = false, -- the tabs it never fades on, by key (a table once one is): zone, meter, auras, loot
     -- the corner strips as drawers (strips/drawer.lua): information resting
     -- on the row, the menu keys unrolled over it by the chevron beside the medallion
     stripDrawerLeft = true, stripDrawerRight = true,
     stripAmmoFull = 2000,   -- the left drawer's ammo gauge: this many is a full one (strips/infocells.lua)
-    -- (2026-12-05) what each drawer shows, in order: { left = { ids }, right = { ids } }, an element in
+    -- what each drawer shows, in order: { left = { ids }, right = { ids } }, an element in
     -- neither off; false is the default (strips/infocells.lua's STRIP_DEFAULT)
     stripCells = false,
     meterColumns = 1,       -- 2 shows a second list beside the first
@@ -199,7 +199,7 @@ local DEFAULTS = {
     bagsView = "grid",      -- "bags": each bag under its name; "grid": every slot, bag by bag; "groups": fixed groups
     bagsColumns = 10,       -- slots across the window (not on the page: the window's corner sets it, 8 to 24)
     bagsItemLevel = true,   -- item levels on weapons and armour
-    bagsFadedAlpha = 0.35,  -- (2026-12-04, the user's) the window's opacity while the pointer is off it: 1 never fades
+    bagsFadedAlpha = 0.35,  -- the window's opacity while the pointer is off it: 1 never fades
     bagsPoint = false,      -- where the window was dragged to: { point, relativePoint, x, y } (not on the page)
     bank = true,            -- MedalUI's bank window instead of Blizzard's (Forever)
     bankView = "grid",      -- as bagsView, for the bank
@@ -217,34 +217,34 @@ local DEFAULTS = {
     rollsTextSize = 1.15,   -- their texts' size, a share of their own (Normal)
     rollsSoundOpen = true,  -- a sound when a roll pops it up
     rollsSoundLate = true,  -- a clock ticking when a roll not chosen runs short of time
-    rollsSoundChannel = "Master",   -- (2026-11-29, the user's) the channel both play on: Master, so
+    rollsSoundChannel = "Master",   -- the channel both play on: Master, so
                                     -- the Sound Effects slider does not quieten them
-    skillUpSound = true,    -- (2026-11-30, the user's) a sound as a profession's skill rises
+    skillUpSound = true,    -- a sound as a profession's skill rises
     skillUpSoundChannel = "Master", -- and the channel it plays on, as the Roll window's
-    -- (2026-11-30, the user's) each sound's file, chosen (sounds.lua)
+    -- each sound's file, chosen (sounds.lua)
     skillUpSoundFile = "skill-up", rollsSoundOpenFile = "rolls-drop", rollsSoundLateFile = "rolls-tick",
-    -- (2026-12-02, the user's) a quest's objectives: a sound as one counts
+    -- a quest's objectives: a sound as one counts
     -- up, as one is done, as all are (quests/questsounds.lua)
     questSound = true,      -- as one is done, and as all are
     questSoundProgress = true,      -- and as one counts up
     questSoundChannel = "Master",
     questSoundProgressFile = "quest-progress", questSoundObjectiveFile = "quest-objective",
     questSoundCompleteFile = "quest-complete",
-    -- (2026-12-07, the user's) the class resource's sounds (bars/power.lua):
+    -- the class resource's sounds (bars/power.lua):
     -- off until chosen; as a point is gained, and as it is full
     resourceSound = false, resourceSoundGain = true, resourceSoundChannel = "Master",
     resourceSoundGainFile = "resource-gain", resourceSoundMaxFile = "resource-max",
-    -- (2026-12-07, the user's: "add a sound effect for resource deplete as
-    -- well") and as it empties
+    -- ("add a sound effect for resource deplete as well") and as it
+    -- empties
     resourceSoundEmpty = true, resourceSoundEmptyFile = "resource-empty-sweep",
-    -- (2026-12-10, the user's) the empty sound again with the sweep's next
+    -- the empty sound again with the sweep's next
     -- passes, at most REPEATS in all, while the count is known to be 0;
     -- on by default (the user's, after the trace showed it only off)
     resourceSoundEmptyRepeat = true,
-    -- (2026-12-11) the resource sounds only in a fight or an instance
+    -- the resource sounds only in a fight or an instance
     resourceSoundBusy = true,
     character = true,       -- MedalUI's character window instead of Blizzard's
-    -- (2026-12-11) its stats folded to the ribbon, the chat shown under it
+    -- its stats folded to the ribbon, the chat shown under it
     -- (the item level's medallion: character/stats.lua)
     characterFold = false,
     inspect = true,         -- MedalUI's inspect window instead of Blizzard's
@@ -277,7 +277,7 @@ local DEFAULTS = {
     trayCharacter = true, trayQuests = true,    -- its tabs: the character window, the quest tracker,
     trayLFG = false, trayChatLog = false,       -- the group finder, the chat's log,
     trayCdm = false, trayCc = false,            -- the Cooldown Manager, Click Casting
-    -- (2026-12-12, the user's) each edge's draw on its own tick; the top's
+    -- each edge's draw on its own tick; the top's
     -- tabs the quick-settings windows (strips/traytop.lua, options/quick.lua)
     trayLeft = true, trayTop = true,
     trayTopGroups = true, trayTopOverhead = true, trayTopResource = true,
@@ -320,17 +320,17 @@ local DEFAULTS = {
     gameMenuFilterShape = "vignette", -- a vignette, or "even" (the old flat shade)
     npcWindows = true,      -- gossip, the quest pages and the vendor in a box on the chat box (npc/window.lua)
     merchantAutoRepair = false, -- a repair vendor opened repairs everything (Alt-click its Repair, npc/merchant.lua)
-    -- (2026-12-14) Overview > General > Blizzard tweaks (tweaks.lua): all off
+    -- Overview > General > Blizzard tweaks (tweaks.lua): all off
     tweakRepairGuild = false,   -- auto repair from the guild's bank first
     tweakSellJunk = false,      -- a vendor opened sells every grey
     tweakQuestSpace = false,    -- Space accepts, hands in, takes the only reward
     tweakCameraFar = false,     -- the camera's farthest distance
     tweakDragWindows = false,   -- the game's windows dragged with the left button
-    -- (2026-12-14) the vendor's and trainer's lists' order (npc/window.lua's
+    -- the vendor's and trainer's lists' order (npc/window.lua's
     -- Sort key): "vendor" / "trainer" (theirs), "name", "price" ("level")
     merchantSort = "vendor",
     trainerSort = "trainer",
-    -- (2026-12-14) and their cog's filters: all off
+    -- and their cog's filters: all off
     merchantUsable = false, merchantAfford = false, merchantReverse = false,
     trainerLevel = false, trainerAfford = false, trainerReverse = false,
     npcSpace = true,        -- Space presses a quest page's Accept, Continue or Complete Quest
@@ -355,7 +355,7 @@ local DEFAULTS = {
     -- page), shared by every profile
     partyPoint = false, raidPoint = false, bossPoint = false, arenaPoint = false,
     topPet = true,          -- player pet unit frame, its deck under focus and target of target
-    topPetMood = true,      -- (2026-12-10) a hunter's pet's mood on its frame (Forever)
+    topPetMood = true,      -- a hunter's pet's mood on its frame (Forever)
     topFocus = true,        -- focus unit frame on the top deck
     topToT = true,          -- target of target frame on the top deck
     topPetBar = true,       -- pet action bar on the bottom tier
@@ -365,7 +365,7 @@ local DEFAULTS = {
     detachPet = false, detachFocus = false, detachToT = false,
     detachPetX = false, detachPetY = false, detachFocusX = false, detachFocusY = false,
     detachToTX = false, detachToTY = false,
-    -- (2026-11-27) a detached cell's extras, off the overhead only: its icon
+    -- a detached cell's extras, off the overhead only: its icon
     -- ("glyph" as docked, "face" the unit's portrait, "class" a player's
     -- class circle and anyone else's face), a cast bar under it, its buffs
     -- and debuffs (console/overhead.lua, console/auras.lua)
@@ -384,24 +384,24 @@ local DEFAULTS = {
     -- Arena tabs; console/auras.lua), shared by every profile: the party's
     -- range and auras, the raid's out of battlegrounds and in one, the boss
     -- frames' and the arena's
-    -- (2026-12-10, the user's) the group frames' members by role, top to
+    -- the group frames' members by role, top to
     -- bottom (groups/box.lua ns.GroupRoleOrder): the party's and the raid's
     groupRoleOrder = "TANK,HEALER,DAMAGER",
-    -- (2026-12-10) group cells veiled at or above this health (off by default)
+    -- group cells veiled at or above this health (off by default)
     groupHealthFade = false, groupHealthFadeAt = 100,
-    -- (2026-12-11) group cells' power strips: "all", "mana" or "healers";
+    -- group cells' power strips: "all", "mana" or "healers";
     -- mana in full colour; red under this percent (0: never)
     groupPowerShow = "mana", groupManaBright = true, groupManaLow = 25,
-    -- (2026-12-10, the user's: "timer sweep type ... in Unit frames > [its
-    -- tab] > Auras ... By default horizontal") each frame set's aura icons'
+    -- ("timer sweep type... in Unit frames > [its tab] > Auras... By
+    -- default horizontal") each frame set's aura icons'
     -- sweep: "line" (across, going down) or "radial" (console/auras.lua)
     partySweep = "line", raidSweep = "line", bgSweep = "line", bossSweep = "line", arenaSweep = "line",
-    -- (2026-12-10) a debuff's icon outlined from this many stacks (0: never)
+    -- a debuff's icon outlined from this many stacks (0: never)
     partyStackAt = 3, raidStackAt = 3, bgStackAt = 3,
     partyPlayer = true, partyRange = 40, partyGlow = true, partyCC = true,
     partyBuffs = true, partyBoss = true, partyThreat = true, partyDebuffs = true,
     raidRange = 40, raidGlow = true, raidCC = true, raidBoss = true, raidThreat = true, raidDebuffs = true,
-    -- (2026-12-09, the user's) your buffs on the raid's members, as the party's
+    -- your buffs on the raid's members, as the party's
     raidBuffs = true, bgBuffs = true,
     bgRange = 40, bgGlow = true, bgCC = true, bgThreat = true, bgDebuffs = true,
     -- the dispel glow, type by type (console/auras.lua): on, and its colour;
@@ -410,7 +410,7 @@ local DEFAULTS = {
     dispelColorMagic = "ff3399ff", dispelColorCurse = "ffb200ff", dispelColorPoison = "ff00d11f",
     dispelColorDisease = "ffd16100", dispelColorBleed = "ffcc0f0f",
     dispelStyle = "health", -- a dispel shown as "health": the health bar in its colour (the default since
-                            -- 2026-11-21), or "glow": the border's glow
+                            -- ), or "glow": the border's glow
     threatColor = "ffe63c28",
     bossMine = true,
     arenaCC = true, arenaMine = true,
@@ -419,13 +419,13 @@ local DEFAULTS = {
     arenaMoverHover = false,
     -- what the unit-frame editor (editor.lua) changed on each frame, piece
     -- by piece: false until something is; the console's per profile, the
-    -- group frames' shared. (2026-11-27) The party's debuffs start outside
+    -- group frames' shared. The party's debuffs start outside
     -- its box on the right, running rightward (its Outside: right).
-    -- (2026-11-27) The player's and target's auras start outside the
+    -- The player's and target's auras start outside the
     -- window's outer end, running away from the screen's centre: buffs at
     -- 35, the debuffs under them at the buffs' size.
     editUnit = { buffs = { out = true, size = 35 }, mine = { out = true, match = true } },
-    -- (2026-11-30) Unbound's player and target: a cast strip under each
+    -- Unbound's player and target: a cast strip under each
     -- window (console/unbound_units.lua)
     unitCast = true,
     editParty = { mine = { out = "right" } }, editRaid = false, editBoss = false, editArena = false,
@@ -464,7 +464,7 @@ ns.CDM_VIEWERS = {
 local CDM_FIELDS = {
     Layout = "bar",         -- "bar" or "arch" (cooldowns/layout.lua)
     Orient = "across",      -- a bar's rows: "across" or "down"
-    -- (2026-12-05, the user's) a bar's growth: "middle" (centred on its
+    -- a bar's growth: "middle" (centred on its
     -- place), "right" (its left end held) or "left" (its right end held)
     Grows = "middle",
     PerRow = 0,             -- a bar's icons a row; 0, one row
@@ -476,23 +476,23 @@ local CDM_FIELDS = {
     Spacing = 4,            -- between icons
     CdSize = 1, CdPos = "center",               -- the cooldown's number: a scale (0, hidden), and where
     CountSize = 1, CountPos = "bottomright",    -- charges and stacks: the same
-    -- (2026-12-05, the user's) the texts' colours (AARRGGBB), their outline
+    -- the texts' colours (AARRGGBB), their outline
     -- ("OUTLINE", "THICKOUTLINE" or "SHADOW") and nudges in px
     CdColour = "ffffffff", CountColour = "ffffffff", Outline = "OUTLINE",
     CdX = 0, CdY = 0, CountX = 0, CountY = 0,
-    -- (2026-12-05, the user's defaults: the line sweep, inverted, its edge,
-    -- the flash, red and the throb at the end, no greying; Essential and
-    -- Utility there only while cooling, below)
+    -- (defaults: the line sweep, inverted, its edge, the flash, red and the
+    -- throb at the end, no greying; Essential and Utility there only while
+    -- cooling, below)
     Swipe = true, Desat = false, Range = true, Tips = true,
-    -- (2026-12-05, the user's) a spell's icon there only while it cools down
+    -- a spell's icon there only while it cools down
     -- (Essential and Utility: the buffs' come and go already)
     OnlyCooling = false,
-    -- (2026-12-05, the user's: the auras' Look) the sweep round ("radial")
+    -- (the auras' Look) the sweep round ("radial")
     -- or a line down ("line"), over the time gone (Invert), its darkness,
     -- its edge, the flash as it ends; the number red and the icon throbbing
     -- in the last seconds
     Sweep = "line", Invert = true, Shade = 0.7, Edge = true, Flash = true, CdColor = true, Pulse = true,
-    -- (its Visibility and Faded opacity gone, 2026-12-05, the user's: only
+    -- (its Visibility and Faded opacity gone: only
     -- Shared > Immersion Mode's Minimal OoC Mode fades it, at this pace)
     FadeTime = 0.25,
     X = 0, Y = 0,           -- moved from where it is drawn (movers.lua)
@@ -514,7 +514,7 @@ DEFAULTS.cdmMinimalGroup, DEFAULTS.cdmMinimalMouse = false, true
 -- Minimal OoC Mode for the party and raid boxes (Shared > Immersion Mode,
 -- groups/box.lua): out of combat at groupMinimalAlpha, back for what is ticked
 DEFAULTS.groupMinimal, DEFAULTS.groupMinimalAlpha = false, 0
--- (2026-11-27) the boxes' title strips in the mode: whole under the
+-- the boxes' title strips in the mode: whole under the
 -- pointer, else at this (the words always whole)
 DEFAULTS.groupMinimalTitleAlpha = 0
 DEFAULTS.groupMinimalHurt, DEFAULTS.groupMinimalMouse = true, true
@@ -529,7 +529,7 @@ local CDM_BAR_FIELDS = {
     Icon = "left",          -- the spell's icon: "left", "right" or "none"
     Shape = "round",        -- the icon's, as the other viewers': "round", "rounded", "square", "bare"
     NameSize = 1, TimeSize = 1, CountSize = 1,  -- the texts: a scale (0, hidden)
-    -- (2026-12-05) their colours, outline and nudges, as the icons'
+    -- their colours, outline and nudges, as the icons'
     NameColour = "fff2ead2", TimeColour = "fff2ead2", CountColour = "ffffffff", Outline = "OUTLINE",
     NameX = 0, NameY = 0, TimeX = 0, TimeY = 0,
     Tips = true,
@@ -565,7 +565,7 @@ for n = 1, 8 do
     -- bars 4 to 8 upright, on the screen's edges (console/unbound.lua)
     DEFAULTS["bar" .. n .. "Slots"], DEFAULTS["bar" .. n .. "Rows"] = 12, n >= 4 and 12 or 1
     -- bar 1's buttons each in a socket on its plate, plate between them
-    -- (2026-11-29, the user's "engraved")
+    -- ("engraved")
     DEFAULTS["bar" .. n .. "Size"], DEFAULTS["bar" .. n .. "Gap"] = 36, n == 1 and 4 or 2
     DEFAULTS["bar" .. n .. "Scale"], DEFAULTS["bar" .. n .. "X"], DEFAULTS["bar" .. n .. "Y"] = 1, 0, 0
 end
@@ -580,16 +580,16 @@ DEFAULTS.bar1Gryphons = true
 local PROFILES = {
     arena = {},
     reticule = { rows = 3 },
-    -- (2026-11-27) nothing docked: the frames and bars each on their own,
+    -- nothing docked: the frames and bars each on their own,
     -- moved in Edit Mode (console/unbound.lua); the minimap in its corner
-    -- (2026-11-30, the user's) its player and target with the buffs on top,
+    -- its player and target with the buffs on top,
     -- from the outer end inward, and the debuffs large outside, as tall as
     -- the window, running outward (editor.lua)
     unbound = {
         editUnit = { buffs = { h = "outer", v = "top", ph = "outer", pv = "bottom", y = 5, grow = "inner", size = 24 },
             mine = { out = true, size = 38 } } },
 }
--- Arena is set aside (2026-11-17): not chosen, and an install on it moved to
+-- Arena is set aside: not chosen, and an install on it moved to
 -- the Reticule once (Migrate), each character's bars with it at its next
 -- login (bars/skills.lua). MedalUI_ArenaOpen (the harness's, testing the
 -- console as it stands) lets it through.
@@ -664,7 +664,7 @@ for key in pairs(DEFAULTS) do
     if key:match("^bar%d%u") and not key:match("Paging") then PER_PROFILE[key] = true end
 end
 ns.PER_PROFILE = PER_PROFILE
--- (2026-12-07, the user's) Console > Cast Bars: one set for every profile
+-- Console > Cast Bars: one set for every profile
 -- (MedalUIDB.global), unless the profile in use keeps its own (castOwn, per
 -- profile: then its own, MedalUIDB.profiles[name]). A profile's own stay
 -- in it while it follows the shared ones, and come back as it opts in; a
@@ -709,7 +709,7 @@ local SHARED = {
     sharedDebuffs = { "auraDebuffs", "partyDebuffs", "raidDebuffs", "bgDebuffs", "bossMine", "arenaMine" },
     sharedBoss = { "auraBoss", "partyBoss", "raidBoss" },
 }
--- (2026-11-30) Settings > Shared > Auras, Look: how an aura icon on the
+-- Settings > Shared > Auras, Look: how an aura icon on the
 -- unit frames looks, piece by piece (console/auras.lua's StyleIcon): the
 -- rows' icons, the crowd control and the boss debuff in the middle. Each
 -- part has a shared value (look<Part>) and a piece's own (look<Piece><Part>).
@@ -720,7 +720,7 @@ ns.LOOK_PIECES = { { "row", "Row" }, { "cc", "CC" }, { "boss", "Boss" } }
 -- piece that has none
 ns.LOOK_PARTS = {
     -- (the countdown, whether it shows, its place and size, is each
-    -- frame's, in the unit-frame editor; 2026-12-01, the user's)
+    -- frame's, in the unit-frame editor)
     { "CdColor", false },                           -- red in the last seconds
     { "Sweep", "radial" },                          -- the shade's sweep: round, or a line down
     { "Invert", false },                            -- the shade over the time gone
@@ -1042,9 +1042,9 @@ local function Migrate(fresh)
     for _, store in ipairs(stores) do store.topBoss = nil end
     -- the windows' details are always open now: their folds forgotten; and
     -- the spellbook lists a spell's ranks under it, folded, not all at once;
-    -- (2026-12-08) the settings sections fold by default, the open ones kept
+    -- the settings sections fold by default, the open ones kept
     -- (optionsOpen): the old list of folded ones says nothing of them
-    -- (2026-12-11) the Roll window's Close when decided, gone with it: its cards leave as they are chosen
+    -- the Roll window's Close when decided, gone with it: its cards leave as they are chosen
     local gone = { "bankDetails", "characterDetails", "spellbookDetails", "spellbookAllRanks", "optionsFolded",
         "rollsAutoClose", "rollsCloseAfter", "rollsFolded" }
     for _, store in ipairs(stores) do
@@ -1096,7 +1096,7 @@ local function Migrate(fresh)
         end
         db.widgetsShared = true
     end
-    -- The overhead became shared by every profile (2026-11-15): its options,
+    -- The overhead became shared by every profile: its options,
     -- its frames' places and its bosses', kept per profile until then, come
     -- from the profile in use. Once, as the group frames' move was.
     if not db.overheadShared then
@@ -1107,7 +1107,7 @@ local function Migrate(fresh)
         end
         db.overheadShared = true
     end
-    -- The overhead's boss deck is gone (2026-11-23): bosses are the Boss
+    -- The overhead's boss deck is gone: bosses are the Boss
     -- frames' alone, so where they showed (bossFrames) and your debuffs on
     -- the overhead's (bossMine) go; after the moves above read them. Once:
     -- bossMine is the Boss frames' own since groupKeys, below.
@@ -1116,7 +1116,7 @@ local function Migrate(fresh)
         for name in pairs(PROFILES) do db.profiles[name].bossFrames, db.profiles[name].bossMine = nil, nil end
         db.bossDeckGone = true
     end
-    -- The party is always in its box (2026-11-24): the console's party, its
+    -- The party is always in its box: the console's party, its
     -- layout choice and its pets are gone, and the group frames' options
     -- lose "Widget" from their names. Once, after the moves above, which
     -- write the old names: the console's party options go from every
@@ -1134,7 +1134,7 @@ local function Migrate(fresh)
         end
         db.groupKeys = true
     end
-    -- (2026-12-12) the overhead's default edge became the bottom: an
+    -- the overhead's default edge became the bottom: an
     -- install that moved it keeps it hanging from the top (its offset is
     -- from there), once; an unmoved one takes the new default
     if not db.overheadEdgeSet then
@@ -1144,7 +1144,7 @@ local function Migrate(fresh)
         end
         db.overheadEdgeSet = true
     end
-    -- (2026-12-01) the minimap no longer moves: its key's keys let go, once
+    -- the minimap no longer moves: its key's keys let go, once
     -- (keybind.lua), and its switching's options gone from each profile
     if not db.minimapFixed then
         for _, p in pairs(db.profiles or {}) do
@@ -1155,7 +1155,7 @@ local function Migrate(fresh)
         end
         db.minimapCornerStart, db.minimapFixed = nil, true
     end
-    -- (2026-12-07) Cast Bars became every profile's: the profile in use's
+    -- Cast Bars became every profile's: the profile in use's
     -- choices are the shared ones, once; the others' stay in them, theirs
     -- again should they keep their own (castOwn)
     if not db.castShared then

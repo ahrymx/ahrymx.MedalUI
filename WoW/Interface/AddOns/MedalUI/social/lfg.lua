@@ -10,11 +10,10 @@
 --   Browse   [Dungeons v] [All activities (4) v] [Search]   (category, activities)
 --            [search          ]        Need: (T)(H)(D)
 --            .------------------------------------------------.  each section a pane
---            | - Groups . 2      (its title bar)              |  (2026-11-25, the
---            | Leader      Activity      Roles          Age   |  user's), its rows
---            | Ash White 26  Stockades   (T)(H)(D)(D)( )  3m  |  the ledger (mockup
---            | Competitive "the note"  new players welcome    |  B, no size)
---            '------------------------------------------------'
+--            | - Groups. 2 (its title bar) | (the | Leader Activity Roles Age |
+--            user's), its rows | Ash White 26  Stockades   (T)(H)(D)(D)( )  3m  |
+--            the ledger (mockup | Competitive "the note"  new players welcome    |
+--            B, no size) '------------------------------------------------'
 --              (every other row striped; a click opens a group: its members,
 --              [Send message])
 --            .- Players . 3 -----------------------------------.
@@ -62,8 +61,8 @@ local PAD, HEAD, TABS, BAND, CONTROL = 12, 36, 26, 28, 16
 local INNER = WIDTH - 2 * PAD                   -- a page's width
 local GUTTER = 10
 local RESULT, MEMBER, ACTIONS = 40, 20, 32      -- a result's row, a member's line under it, its buttons
--- (2026-12-01, the user's: "show more, at least 3 lines ... one activity per
--- line", smaller as they grow) a result's activities, a line each: their
+-- ("show more, at least 3 lines... one activity per line", smaller as they
+-- grow) a result's activities, a line each: their
 -- text size by how many, the most lines (the last "+3 more" past them)
 local ACT_SIZES, ACT_LINES = { 12, 11, 10, 9 }, 6
 local function ActSize(n) return ACT_SIZES[math.min(math.max(n, 1), #ACT_SIZES)] end
@@ -76,10 +75,10 @@ end
 local GO = 86                                   -- Browse's Search button, beside its pickers
 local PERSON = 34                               -- a Who row
 local ROW, PICK = 46, 22                        -- an activity's row (a plate, 6 under it), a dropdown
--- (2026-11-25, the user's picks: Browse the ledger of /workspace/lfg-mock-
--- B-ledger.png without its Size column, List me the plates of lfg-mock-A-
--- plates.png) the ledger's columns, from a row's left (each row GUTTER in
--- from the list's), its head's height; a plate's height in its row
+-- (Browse the ledger of B-ledger.png without its Size column, List me the
+-- plates of lfg-mock-A- plates.png) the ledger's columns, from a row's
+-- left (each row GUTTER in from the list's), its head's height; a plate's
+-- height in its row
 local LEDGER = { act = math.floor(0.42 * (INNER - GUTTER)), roles = math.floor(0.70 * (INNER - GUTTER)),
     left = 8, plate = 40 }
 local ENTRY_FADE = { 0.2, 0.65 }                -- an entry's own ink, left to right, over the window's fade
@@ -441,8 +440,8 @@ local function Picked(r, on, parted)
     r.sep:SetShown(parted ~= false and not on)
 end
 
--- (2026-11-25, the user's: each section its own window, its rows as they
--- are) a section's pane, drawn a row at a time as the list draws them: its
+-- (each section its own window, its rows as they are) a section's pane,
+-- drawn a row at a time as the list draws them: its
 -- head the pane's top (a gold line over a title bar fading right), every
 -- row its sides, its last row its foot; a gap (a row of its own) after it.
 local PANE = { bar = 24, cols = 18, gap = 8 }
@@ -546,11 +545,11 @@ function browse.Lines()
             if not browse.folded[s[1]] then
                 for _, r in ipairs(s[3]) do
                     table.insert(out, { result = r })
-                    -- (2026-12-10, the user's: a raid opened hid everything
-                    -- below the group before it) an open group's members
-                    -- and its buttons, rows of their own: the list scrolls
-                    -- through a forty a row at a time; as one row, taller
-                    -- than the list, it was never drawn, nor all after it
+                    -- (a raid opened hid everything below the group before
+                    -- it) an open group's members and its buttons, rows of
+                    -- their own: the list scrolls through a forty a row at
+                    -- a time; as one row, taller than the list, it was
+                    -- never drawn, nor all after it
                     if browseSel == r.id and not r.solo then
                         for i, who in ipairs(r.members) do
                             table.insert(out, { member = who, of = r, i = i })
@@ -613,8 +612,8 @@ local function SectionRow(r)
     end)
 end
 
--- a member of the open group, a row of its own under it (2026-12-10): its
--- role, name ("(leader)" kept whole while a long name is cut, 2026-11-27),
+-- a member of the open group, a row of its own under it: its
+-- role, name ("(leader)" kept whole while a long name is cut),
 -- level and class under the Activity column
 local function MemberRow(parent)
     local m = CreateFrame("Frame", nil, parent)
@@ -661,8 +660,8 @@ local function ResultRow(kind, parent)
     end
     Ground(r)
     Pane(r)
-    -- (2026-11-25, the user's: the list keeps the window's fade, the
-    -- entries much less) an entry's own ink, fading far less than the
+    -- (the list keeps the window's fade, the entries much less) an
+    -- entry's own ink, fading far less than the
     -- window's: under its words at the right too
     r.back = r:CreateTexture(nil, "BACKGROUND", nil, 0)
     r.back:SetAllPoints()
@@ -710,8 +709,8 @@ local function ResultRow(kind, parent)
         d:SetPoint("TOPLEFT", LEDGER.roles + (i - 1) * SLOT, -4)
         r.slots[i] = d
     end
-    -- (2026-12-10, the user's: "for raid groups, a player count is needed
-    -- somewhere, preferably split by roles x/x/x") a raid's members by
+    -- ("for raid groups, a player count is needed somewhere, preferably
+    -- split by roles x/x/x") a raid's members by
     -- role, tanks/healers/damage, under its role slots
     r.tally = ns.PlainText(r, 11)
     r.tally:SetPoint("TOPLEFT", LEDGER.roles, -22)
@@ -931,8 +930,8 @@ function browse.Build(page)
         tip = function() return Tr["Only these activities: none picked, every one that suits your level."] end,
     })
     browse.acts:SetPoint("TOPRIGHT", -(GO + 6), 0)
-    -- Search, beside what it searches for (2026-11-12, was the band's first
-    -- button): gold while the list waits for it, off while one is out
+    -- Search, beside what it searches for (was the band's first button):
+    -- gold while the list waits for it, off while one is out
     browse.go = ns.window.Button(page, GO, function()
         if not D.searching then Search() end
     end, function()
@@ -1113,7 +1112,7 @@ end
 local function ActivityRow(kind, parent)
     local r = CreateFrame("Button", nil, parent)
     if kind == "head" then
-        -- the pane's head (2026-11-25, the user's: each its own window):
+        -- the pane's head (each its own window):
         -- its title bar, the group's tick, word and count
         Pane(r)
         PaneBar(r)
@@ -1260,14 +1259,14 @@ local function Toggle(parent, words, tip, click)
     return b
 end
 
--- (2026-12-13, the user's: larger text ran "Healer · Damage" under New
--- players welcome) New players on a foot of its own across the plate,
--- under a hair; the roles' words the plate's width, ending in "..."
+-- (larger text ran under New players welcome) New players on a foot of
+-- its own across the plate, under a hair; the roles' words the plate's
+-- width, ending in "..."
 local ROLES_FOOT = 24
 local LIST_DOWN = 14 + ROLES_FOOT       -- (the plates) the rest under the roles' plate
 function listme.Build(page)
     -- the roles: three medallions, the words of those chosen beside them,
-    -- on a plate (2026-11-25, the plates) with New players at its right
+    -- on a plate (the plates) with New players at its right
     local roles = CreateFrame("Frame", nil, page)
     roles:SetPoint("TOPLEFT", 0, 0)
     roles:SetPoint("TOPRIGHT", 0, 0)
@@ -1545,7 +1544,7 @@ function listme.Band()
             listme.error = not ok and why or nil
             -- listed: Browse, picked as the listing is, to see who else is after
             -- it; not searched, as the game runs one restricted call a click and
-            -- this one posted (2026-11-12: the search refused)
+            -- this one posted (the search refused)
             if ok and not e then lfg.BrowseFor(ListCategory(), Listed(), true) end
             lfg.Refresh()
         end, tip = function()
@@ -1848,8 +1847,8 @@ function lfg.IsShown() return box and box:IsShown() or false end
 function lfg.Current() return lfg.IsShown() and current or nil end
 
 -- quiet: opened by the game showing its own window, which may be no
--- click of the player's (2026-11-25, the user's: /who's answer shows it,
--- and the search, restricted to a click, was blocked): not searched, the
+-- click of the player's (/who's answer shows it, and the search,
+-- restricted to a click, was blocked): not searched, the
 -- list waiting for Search
 function lfg.Open(key, quiet)
     if not box then return end
@@ -1969,7 +1968,7 @@ end
 -- ------------------------------------------------------------ the takeover
 local adopted = false
 local theirsShown = false               -- Blizzard's LFG frame, as last followed
--- (2026-11-25, the user's: /who opened Browse) a /who's answer: the
+-- (/who opened Browse) a /who's answer: the
 -- game's Who list (WhoList.lua UpdateWhoList) sets theirs to its Who tab,
 -- PanelTemplates_SetTab(LFGParentFrame, 3), then shows it; its list frame
 -- is not shown, only the tab chosen. Set while theirs was hidden: the Show

@@ -1,4 +1,4 @@
--- Quests to take, on the world map (2026-11-28): a "!" at each place a
+-- Quests to take, on the world map: a "!" at each place a
 -- quest you can take now is given, read from QuestieDB at run time (as the
 -- Zone tab's Guide reads it: quests/guide.lua). Its options are on
 -- Extensions > QuestieDB.
@@ -6,9 +6,9 @@
 -- A quest is shown when you can take it now: not done, not in your log, the
 -- quests before it done, none that shuts it out done or held, your race and
 -- class (the Guide's G.Offered), and your level at least its required one.
--- Its level by the game's own colours for it (2026-11-28, the user's: "show
--- only level suitable quests ... by default"; then "the game already sets
--- the ranges and minimum level requirement"):
+-- Its level by the game's own colours for it ("show only level suitable
+-- quests... by default"; then "the game already sets the ranges and minimum
+-- level requirement"):
 --   green, yellow   shown: near your level
 --   grey            shown while mapQuestsLevels is "all" (not by default)
 --   orange, red     higher: shown while mapQuestsHigh ("a quest marker for
@@ -22,8 +22,8 @@
 -- ones that need a trade or a standing, as in the Guide.
 --
 -- Each giver's place has one marker; its quests are listed in its tooltip.
--- (2026-11-29, look A of the mockups, the user's: "part of chain? xp reward;
--- indicate D (Dungeon), + (Elite)") a quest's line is as Questie writes it,
+-- ("part of chain? xp reward; indicate D (Dungeon), + (Elite)") a quest's
+-- line is as Questie writes it,
 -- the tag after the level ("[50+]", "[52D]", "[60R]"), its XP to the right
 -- (QuestieDB's, scaled to your level: none at the top level), and, for a
 -- step of a chain, "Chain · step 2 of 3" under it. The marker wears a badge
@@ -36,7 +36,7 @@
 -- A click puts the waypoint there (ns.waypoint.Point). A marker is drawn on
 -- the map its giver stands on (QuestieDB's area, as the game's map) and on
 -- every map that holds that one (its zone, its continent), at its place
--- there. (2026-11-28, the user's) mapQuestsZones: "all", every zone's
+-- there. mapQuestsZones: "all", every zone's
 -- (the default); "here", only those of the zone you are in (and the maps
 -- inside it).
 --
@@ -55,7 +55,7 @@ ns.mapQuests = A
 
 local ICON = "Interface\\GossipFrame\\AvailableQuestIcon"
 local DAILY = "Interface\\GossipFrame\\DailyQuestIcon"
--- (2026-12-01) the markers sit just under the game's own quest pins (its
+-- the markers sit just under the game's own quest pins (its
 -- objectives and hand-ins: the user's, "pickupable quest icons appearing
 -- on top of blizzard's objective markers/turn in markers"), over the map
 -- and its ground (fog, blobs, dungeon entrances); were at 3000, over
@@ -80,12 +80,12 @@ local function List(v) return type(v) == "table" and v or {} end
 -- map -> { [place key] = { x, y, name, ids = { id, ... } } }. Built once,
 -- the first time a map is shown; QuestieDB's places do not move. Built
 -- again only when your faction changes (a Pandaren choosing one).
--- (2026-11-28, the user's: "show only the player's faction's quests") A
+-- ("show only the player's faction's quests") A
 -- giver friendly only to the other faction (QuestieDB's friendlyToFaction
 -- "A" or "H", as Questie's own filter) is left out; one friendly to both,
 -- or neutral, or an object, stays. Its race and class are G.Offered's.
 local byMap, builtFor
-local byWho = {}        -- (2026-11-29) "n<npc>" / "o<object>" -> { quest ids }: the unit tooltip's
+local byWho = {}        -- "n<npc>" / "o<object>" -> { quest ids }: the unit tooltip's
 local OTHER = { Alliance = "H", Horde = "A" }
 local function Faction()
     return (Try(_G.UnitFactionGroup, "player"))
@@ -115,7 +115,7 @@ local function Index()
         Gives(id, t, who)
         local name = Get(t, who, "name")
         for area, list in pairs(List(Get(t, who, "spawns"))) do
-            -- (2026-12-02, the user's) none in the other side's capitals
+            -- none in the other side's capitals
             local map = type(area) == "number" and not G.EnemyCity(area) and G.AreaMap(area)
             if map then
                 local places = byMap[map] or {}
@@ -193,7 +193,7 @@ local function Suits(q, level, grey)
     return true
 end
 
--- (2026-11-29) What a quest is, kept: { tag ("R", "D", "+" or false), chain
+-- What a quest is, kept: { tag ("R", "D", "+" or false), chain
 -- ({ at, n }, false when alone) }. The game's tag first; none, and the
 -- quest's zone a dungeon's map (QuestieDB's zoneOrSort, an area): "D".
 local facts = {}
@@ -223,7 +223,7 @@ A.Facts = Facts     -- (the harness's way in)
 
 -- The quests at one place you can take now: { { id, title, level, daily, high,
 -- tag, chain } },
--- lowest first; empty when none. every (the NPC tooltip's, 2026-11-29,
+-- lowest first; empty when none. every (the NPC tooltip's,
 -- the user's: "quest giver npcs should always show their quests"): no
 -- options and no levels asked, those you are too low for with their level
 -- (early).
@@ -286,7 +286,7 @@ local function Rect(m, outer)
     if rc then return rc[1], rc[2], rc[3], rc[4] end
 end
 
--- (2026-11-29) map m's span on a map it is not inside: through the
+-- map m's span on a map it is not inside: through the
 -- nearest map holding both, a continent or under (never the world's: the
 -- continents' rects there are not one space). With OpenMap the map under
 -- the view becomes a zone as you zoom in while its neighbours stay drawn
@@ -330,7 +330,7 @@ function A.Places(map)
     local db = G.DB()
     for _, q in ipairs(ns.questSource.Log()) do
         held[q.id] = true
-        -- (2026-11-29) where a quest in the log is handed in: a turn-in icon
+        -- where a quest in the log is handed in: a turn-in icon
         -- stands there (the game's or another addon's), so no badge over it
         local by = List(Get(db.quests, q.id, "finishedBy"))
         for _, npc in ipairs(List(by[1])) do ends["n" .. npc] = true end
@@ -363,9 +363,9 @@ function A.Places(map)
     return out
 end
 
--- (2026-11-29, the user's: "mouse over a quest giver should have the
--- quests they have in the tooltip") An NPC's quests, whatever the
--- markers' options (the user's, 2026-11-29: "quest giver npcs should
+-- ("mouse over a quest giver should have the quests they have in the
+-- tooltip") An NPC's quests, whatever the
+-- markers' options (the user's: "quest giver npcs should
 -- always show their quests"): every level, repeatable ones, with the
 -- markers off; not those done, in the log or shut out (G.Offered), nor
 -- the other side's givers. Nothing without QuestieDB.
@@ -396,7 +396,7 @@ local function Hex(c)
     return ("|cff%02x%02x%02x"):format(f(c[1] * 255 + 0.5), f(c[2] * 255 + 0.5), f(c[3] * 255 + 0.5))
 end
 
--- (2026-11-29) An NPC's quests to take as tooltip rows (tooltips/Tooltips/
+-- An NPC's quests to take as tooltip rows (tooltips/Tooltips/
 -- Unit.lua's): a heading, then each quest as the marker's tooltip writes it
 -- (look A: the tag after the level, the XP at the right, the chain's step
 -- under); none when it has none.
@@ -417,7 +417,7 @@ function A.Rows(npc)
         local n = xp and (BreakUpLargeNumbers and BreakUpLargeNumbers(xp) or tostring(xp))
         rows[#rows + 1] = { left = text, right = n and Tr["%s XP"]:format(n) or "", color = Color(q.level),
             rightColor = XP_COLOR }
-        -- (2026-12-07, the user's) a quest QuestieDB knows only by name and giver
+        -- a quest QuestieDB knows only by name and giver
         if q.bare then
             rows[#rows + 1] = { left = Tr["No QuestieDB data"], right = "", color = DIM, indent = 8 }
         end
@@ -429,7 +429,7 @@ function A.Rows(npc)
     return rows
 end
 
--- (2026-11-29, the user's) XP in short: "850 xp", "1k xp", "1.1k xp"
+-- XP in short: "850 xp", "1k xp", "1.1k xp"
 local function ShortXP(xp)
     if xp < 1000 then return Tr["%s xp"]:format(tostring(xp)) end
     -- (to the nearest hundred, half up: 1450 is 1.5k)
@@ -462,21 +462,21 @@ local function Tip(pin)
         else
             spec[#spec + 1] = { "body", text, c }
         end
-        -- (2026-12-07, the user's) a quest QuestieDB knows only by name and
+        -- a quest QuestieDB knows only by name and
         -- giver: whether it is yours to take is not known, and the Guide
         -- does not lead to it
         if q.bare then spec[#spec + 1] = { "body", "    " .. Hex(DIM) .. Tr["No QuestieDB data"] .. "|r" } end
         if q.chain then
             spec[#spec + 1] = { "body", "    " .. Hex(DIM) .. Tr["Chain · step %d of %d"]:format(q.chain.at, q.chain.n)
                 .. "|r" }
-            -- (2026-11-29, the user's: "hold shift to see the chain quests")
+            -- ("hold shift to see the chain quests")
             -- its steps under the details key: done dim, this one gold
             chained = true
             if details then
                 local db = G.DB()
                 for i, step in ipairs(q.chain.ids or {}) do
-                    -- (2026-11-29, the user's) each step's tag after its
-                    -- level as the quest's own ([22D+]), its XP short at the right
+                    -- each step's tag after its level as the quest's own ([22D+]),
+                    -- its XP short at the right
                     local lvl = db and Num(Get(db.quests, step, "questLevel")) or 0
                     local tag = Facts(step).tag or ""
                     local stepHead = lvl > 0 and (tostring(lvl) .. tag) or (tag ~= "" and tag) or nil
@@ -494,7 +494,7 @@ local function Tip(pin)
                 end
             end
         end
-        -- (2026-11-28) who in the party has it already (quests/party.lua)
+        -- who in the party has it already (quests/party.lua)
         local party = ns.questParty and ns.questParty.Brief(q.id)
         if party then spec[#spec + 1] = { "body", "    " .. party } end
         high = high or q.high
@@ -511,7 +511,7 @@ local function Tip(pin)
     ns.Tip(pin, "ANCHOR_RIGHT", spec)
 end
 
--- (2026-11-29) /mdlui maptrace: what happens to the markers, for a map
+-- /mdlui maptrace: what happens to the markers, for a map
 -- addon that hides some as the pointer goes over them (the user's, with
 -- OpenMap: Blizzard's map keeps them). On: every redraw, every hide, alpha,
 -- level, parent or point not ours, and each marker's state as the pointer
@@ -607,7 +607,7 @@ local function Pin(canvas)
         pin = CreateFrame("Button", nil, canvas)
         pin.icon = pin:CreateTexture(nil, "ARTWORK")
         pin.icon:SetAllPoints()
-        -- (2026-11-29) the corner badge: a light ring, a disc, a letter or a link
+        -- the corner badge: a light ring, a disc, a letter or a link
         pin.ring = pin:CreateTexture(nil, "OVERLAY", nil, 1)
         pin.ring:SetTexture(ns.media .. "strips\\round")
         pin.disc = pin:CreateTexture(nil, "OVERLAY", nil, 2)
@@ -623,7 +623,7 @@ local function Pin(canvas)
         pin:SetScript("OnClick", function(self, button)
             local at = self.at
             if not at then return end
-            -- (2026-12-07, the user's) Shift-click: its quests linked in chat
+            -- Shift-click: its quests linked in chat
             if ns.Linking(button) then
                 local Q = ns.questSource
                 for _, q in ipairs(at.quests) do
@@ -632,7 +632,7 @@ local function Pin(canvas)
                 end
                 return
             end
-            -- (2026-12-13, the user's) Alt-click: F1 Forever's page for its
+            -- Alt-click: F1 Forever's page for its
             -- quest (the first, of a marker holding several), as a row's
             if IsAltKeyDown() and at.quests[1] then
                 ns.QuestHover(self, at.quests[1].id)
@@ -651,7 +651,7 @@ local function Pin(canvas)
     return pin
 end
 
--- (2026-11-29) a marker's badge: a dungeon's (or a raid's) first, then
+-- a marker's badge: a dungeon's (or a raid's) first, then
 -- elite, then a chain's step; none when its quests are none of those
 local BADGES = {
     D = { ring = { 0.61, 0.78, 0.93 }, disc = { 0.12, 0.24, 0.36 }, text = { 0.81, 0.90, 1 } },
@@ -798,8 +798,8 @@ local function Attach()
 end
 A.Attach = Attach
 
--- (2026-12-07, the user's: "allow shift-lftclick map objective, complete,
--- pickup markers to link to chat") the game's own quest pins, its
+-- ("allow shift-lftclick map objective, complete, pickup markers to link
+-- to chat") the game's own quest pins, its
 -- objectives and hand-ins: a Shift-click links the quest in chat too.
 -- After the game's own click (hooksecurefunc: nothing of the game's
 -- replaced), and not twice where it linked it itself. Each pin is made

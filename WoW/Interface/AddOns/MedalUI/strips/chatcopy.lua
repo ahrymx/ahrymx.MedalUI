@@ -1,6 +1,6 @@
--- Copying from the chat itself (2026-12-06, the user's: "could click drag
--- text to highlight, and ctrl-c, work directly in the chat window without
--- going into the log?"): hold Alt over a chat window and its messages turn
+-- Copying from the chat itself ("could click drag text to highlight, and
+-- ctrl-c, work directly in the chat window without going into the log?"):
+-- hold Alt over a chat window and its messages turn
 -- to text that can be selected; drag across it, Ctrl+C copies.
 --
 -- The game lets text be selected only in an edit box, and the chat's

@@ -1,7 +1,7 @@
 -- The Resource bar tray on the Cooldown Manager's settings (/cdm), its
--- Buffs tab (2026-12-09, the user's: "remove the text field, instead make
--- it fully interactive via the /cdm menu (drag and drop), for custom buffs
--- on the long resource bar"): the player's own buffs whose stacks the long
+-- Buffs tab ("remove the text field, instead make it fully interactive via
+-- the /cdm menu (drag and drop), for custom buffs on the long resource
+-- bar"): the player's own buffs whose stacks the long
 -- resource bar counts (bars/power.lua's ns.StackOwns), a medallion each.
 --
 --   Resource bar   (o)5 (o)3 (+) Drop a buff here

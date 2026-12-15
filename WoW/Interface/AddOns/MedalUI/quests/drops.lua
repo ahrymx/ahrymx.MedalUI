@@ -153,7 +153,7 @@ local function Pct(v)
 end
 qd.Pct = function(v) return Pct(v) .. "%" end
 
--- (2026-11-30, the user's: "Add drop rates to the tooltips of the npcs")
+-- ("Add drop rates to the tooltips of the npcs")
 -- The unit tooltip's lines are the game's: the quest's title, then its
 -- objectives with the count first ("0/12 Super Sticky Tar"). The quest is
 -- the log's of that title; the objective, the one of its own whose words

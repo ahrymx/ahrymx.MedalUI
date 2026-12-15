@@ -15,7 +15,7 @@
 --   ---------------------------------------------------------------
 --   [ Character ][ Talents ]                (backpack)   <- the margin
 --
--- (2026-11-29, the user's: as their own talents window) the tabs over the
+-- (as their own talents window) the tabs over the
 -- tree switch it, the talents window's own panel (ns.talents.TreePanel);
 -- the margin switches the window's pages (ns.inspect.Switch). Each
 -- inspection opens on the tree with the most points. A click on a talent reads it in the details; Shift-click

@@ -1,7 +1,7 @@
 -- Blizzard tweaks: small changes to the game's own behaviour, each its own
--- switch under Overview > General > Blizzard tweaks (2026-12-14, the user's:
--- "auto repair; spacebar to accept/turnin quests; further camera distance;
--- move blizzard windows with left-click drag").
+-- switch under Overview > General > Blizzard tweaks ("auto repair; spacebar
+-- to accept/turnin quests; further camera distance; move blizzard windows
+-- with left-click drag").
 --
 --   merchantAutoRepair  a repair vendor opened repairs everything you wear
 --   tweakRepairGuild    ... from the guild's bank first, when it may pay
@@ -122,11 +122,11 @@ local WINDOWS = {
     "ProfessionsFrame", "TradeSkillFrame", "CraftFrame", "ClassTrainerFrame", "AuctionHouseFrame",
     "AuctionFrame", "InspectFrame", "DressUpFrame", "MacroFrame", "AddonList", "ItemSocketingFrame",
     "TabardFrame", "PetStableFrame", "GuildBankFrame", "ItemTextFrame", "LootFrame",
-    -- Forever's friends window (its own, in FriendsFrame's place: /mdlui dragtrace, 2026-12-15)
+    -- Forever's friends window (its own, in FriendsFrame's place: /mdlui dragtrace)
     "SocialUIFrame",
 }
 local held = {}
--- (2026-12-15) why a window was left alone, for /mdlui dragtrace
+-- why a window was left alone, for /mdlui dragtrace
 local skipped = {}
 local function Movable(f)
     if not f or held[f] or not f.SetMovable then return end

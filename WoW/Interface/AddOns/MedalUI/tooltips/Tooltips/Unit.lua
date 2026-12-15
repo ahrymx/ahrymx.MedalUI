@@ -441,12 +441,12 @@ local function classColors()
 end
 
 -- The quest lines under a unit. The player's own: a quest, its objectives
--- under it. (2026-11-28, the user's screenshot of a party's: "The objective
--- shouldn't repeat each time, it should look like a hierarchy") A party's
+-- under it. (a party's: "The objective shouldn't repeat each time, it
+-- should look like a hierarchy") A party's
 -- (the game's lines are a member's name and then their objectives, member
 -- after member): each objective once, under the quest, and the members
 -- under it, the furthest on first, their count at the right.
--- (2026-11-30, the user's) an objective this creature drops the item for
+-- an objective this creature drops the item for
 -- has its rate at the right, dim, as the quest tracker shows it after one
 -- (quests/drops.lua: QuestieDB's, the creature's own)
 local DROP_COLOR = { 0.55, 0.52, 0.45 }
@@ -557,13 +557,13 @@ local function unitView(panel, model, healthBar)
         sections[#sections + 1] = { separator = { divider = ui.GOLD_RULE },
             kind = "rows", rows = ns.unitQuestRows(model.quests, npcID(model.guid)), style = styles.unitQuests, gap = 2 }
     end
-    -- (2026-11-29) the quests it gives that you can take (quests/available.lua)
+    -- the quests it gives that you can take (quests/available.lua)
     local offered = not model.isPlayer and medal.mapQuests and medal.mapQuests.Rows(npcID(model.guid))
     if offered and #offered > 0 then
         sections[#sections + 1] = { separator = { divider = ui.GOLD_RULE },
             kind = "rows", rows = offered, style = styles.unitQuests, gap = 2 }
     end
-    -- (2026-12-02) MedalUI's key rows (its unit frames' alt+drag, a mouse
+    -- MedalUI's key rows (its unit frames' alt+drag, a mouse
     -- glyph a cell) go to the footer band, as the spells' do
     local plain, keys = {}, {}
     for _, row in ipairs(model.extras) do
@@ -579,7 +579,7 @@ local function unitView(panel, model, healthBar)
     -- once it is drawn.
     if healthBar then
         sections[#sections + 1] = { separator = { space = HEALTH_BEFORE }, kind = "custom", draw = function(p, y)
-            -- (2026-11-22) the health in numbers, a line over the bar: room
+            -- the health in numbers, a line over the bar: room
             -- kept here, its words set once the bar is placed (renderUnit)
             local words = ui.styleOf("unitDetails")
             p.healthTextTop, p.healthTextStyle = y, words
@@ -609,7 +609,7 @@ local function unitView(panel, model, healthBar)
     }
 end
 
--- (2026-11-22) The health in numbers over the bar: the current and the most
+-- The health in numbers over the bar: the current and the most
 -- on the left, the share on the right. In combat WoW Forever may hand the
 -- addon secrets for both: they are only ever passed on, to the game's own
 -- abbreviation and to font strings that are never read or measured, and the
@@ -751,7 +751,7 @@ local function placeHealthBar()
     lent.placing = false
 end
 
--- (2026-11-22) the words go with the bar, however it goes back: the panel
+-- the words go with the bar, however it goes back: the panel
 -- hiding hands it back without the release, and a quest panel drawn next
 -- showed the last unit's health over its own rows
 local function returnHealthBar(panel)

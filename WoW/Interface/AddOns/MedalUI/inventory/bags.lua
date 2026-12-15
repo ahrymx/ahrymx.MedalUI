@@ -35,9 +35,8 @@ local _, ns = ...
 local Tr = ns.L
 
 local Container = C_Container
--- (2026-12-04, the user's pick "C2b" of /workspace/bags-C2b-iron-plates.png)
--- the window is Unbound bar 1's plate (inventory/iron.lua): its rim round
--- it, its pieces cut into it. (Round 4, their pick "D2" of
+-- ("C2b") the window is Unbound bar 1's plate (inventory/iron.lua): its rim
+-- round it, its pieces cut into it. (Round 4, their pick "D2" of
 -- /workspace/bags-axis-sheet.png: "windows head turned into medalui's house
 -- style... search bar and sort options replaces title") the head the
 -- floating window's (window/shell.lua): its medallion over the corner, a
@@ -45,12 +44,11 @@ local Container = C_Container
 -- buttons. PAD inside the rim; the body HEAD down; the foot plate FOOT tall.
 local SLOT, GAP, PAD = 37, 5, 16
 local HEAD, FOOT = 52, 44               -- (the step's foot at 45: the medallion's base and 2)
--- the head's buttons (2026-12-04, the user's pick "B/D" of
--- /workspace/bags-buttons-sheet.png: "first three grouped, sort and close
+-- the head's buttons (/D": "first three grouped, sort and close
 -- separated"): KEY tall, the views CELL wide each on one iron bar, Sort and
 -- the cross keys of their own, APART between
--- (2026-12-04, the user's pick A of /workspace/title-keys-sheet.png) seated:
--- smaller, each key in a recess cut in the band (I.Seat), RIGHT in from the rim
+-- seated: smaller, each key in a recess cut in the band (I.Seat), RIGHT in from
+-- the rim
 local MEDAL, KEY, CELL, APART, RIGHT = 46, 18, 24, 8, 11
 local STEP_R = 166                      -- the right step, under the head's keys (8 in, 142 wide): past them, its slant
 local GLYPH, CROSS = 16, 13             -- the buttons' glyphs (the cross's heavier art smaller)
@@ -169,8 +167,8 @@ local function Paint()
 end
 
 -- the foot plate: the coins in their recesses, a channel for each kind of
--- free slot, filled as far as they are used. (2026-12-04, polished: at 9
--- columns the copper ran under "Bags") laid to fit the plate: the kinds by
+-- free slot, filled as far as they are used. (polished: at 9 columns the
+-- copper ran under "Bags") laid to fit the plate: the kinds by
 -- name when there is room (full), by name on a shorter channel (short), by
 -- glyph on it (compact), and the copper left out when even that is too wide.
 local FOOT_IN, FOOT_RIGHT, FOOT_GAP = 12, 26, 10        -- the coins' start, the bars' end (clear of the dots), between
@@ -466,8 +464,8 @@ local function Drawer()
     drawer:Hide()
 end
 
--- The title: the bags' medallion (2026-12-04, the user's: "the bags text in
--- the upper-left should be replaced with a medallion"), which opens and
+-- The title: the bags' medallion ("the bags text in the upper-left should
+-- be replaced with a medallion"), which opens and
 -- closes the drawer.
 
 local function Title()
@@ -477,8 +475,8 @@ local function Title()
     b:SetFrameLevel(window:GetFrameLevel() + 10)
     b.medal = I.Medallion(b, MEDAL, "view-bags")
     b.medal.Place("CENTER", b, "CENTER")
-    -- (2026-12-13, the user's: "Remove this glow effect") no light behind
-    -- the glyph on mouseover (2026-12-04's): the glyph alone brightens
+    -- ("Remove this glow effect") no light behind
+    -- the glyph on mouseover ('s): the glyph alone brightens
     b:SetScript("OnClick", function()
         if not drawer then Drawer() end
         drawer:SetShown(not drawer:IsShown())
@@ -500,7 +498,7 @@ end
 -- The right step's ledge, under the head's keys: the Characters shortcut,
 -- its word cut into it, bold, lit as the pointer comes; a click opens the
 -- alts window on its Characters tab, the playing character shown.
--- (2026-12-04, the user's: no glyph, the word larger and bold) the house's
+-- (no glyph, the word larger and bold) the house's
 -- faces have no bold: the word twice, the second a unit along and with no
 -- shadow, its strokes thickened
 local CHARS_SIZE = 13
@@ -554,7 +552,7 @@ end
 local function Grip()
     local g = CreateFrame("Button", "MedalUIBagsGrip", window)
     g:SetSize(12, 12)
-    -- (2026-12-04, polished) on the foot plate's end, not over the rim's corner
+    -- on the foot plate's end, not over the rim's corner
     g:SetPoint("BOTTOMRIGHT", window.money.plate, "BOTTOMRIGHT", -8, 7)
     g:SetFrameLevel(window.money.plate:GetFrameLevel() + 2)
     g.dots = {}
@@ -609,7 +607,7 @@ local function Build()
     end)
     window:Hide()
     window.plate = I.Box(window)
-    -- (2026-12-04, the user's) a step at the right too, under the head's
+    -- a step at the right too, under the head's
     -- keys, its ledge the Characters shortcut (the alts window's roster:
     -- professions/alts.lua), where there is one
     local roster = ns.professions and ns.professions.OpenRoster
@@ -744,7 +742,7 @@ local function Build()
     window.head = head
 
     -- the search in a recess of its own; the template's frame put away.
-    -- (2026-12-04, the user's: "search bar could be improved") centred on
+    -- ("search bar could be improved") centred on
     -- the band as it shows (the rim over its top), its recess let the iron
     -- through a little, the glass a dim gold; held, the glass gold and a
     -- gold line along the recess's floor
@@ -863,7 +861,7 @@ local function Build()
     window:SetScript("OnHide", function()
         Seen()
         if drawer then drawer:Hide() end
-        -- (2026-12-04, the user's) the search cleared as the bags close, so
+        -- the search cleared as the bags close, so
         -- they open unfiltered: the box, and the client's search with it
         search:ClearFocus()
         if search:GetText() ~= "" then
@@ -871,7 +869,7 @@ local function Build()
             if Container.SetItemSearch then Container.SetItemSearch("") end
         end
     end)
-    -- (2026-12-04, the user's) faded to bagsFadedAlpha while the pointer is
+    -- faded to bagsFadedAlpha while the pointer is
     -- off it (or its drawer), whole while it is over it, an item is held or
     -- the search is typed in; it opens whole. The pointer has no event: it
     -- looks ten times a second while open.

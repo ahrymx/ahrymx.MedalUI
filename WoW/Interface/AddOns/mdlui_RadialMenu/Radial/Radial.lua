@@ -231,7 +231,7 @@ local function Known(spellID)
     return C_SpellBook.IsSpellKnown(spellID, Enum.SpellBookSpellBank.Pet) == true
 end
 
--- (2026-12-07, the user's: "Water Shield instead of Lightning Shield on resto") the character's
+-- ("Water Shield instead of Lightning Shield on resto") the character's
 -- spec, as a number within its class: the game's answer where it gives one, otherwise the talent
 -- tree with the most points spent (Classic's trees); nil when neither answers
 function RM.SpecCall(name, ...)
@@ -244,7 +244,7 @@ function RM.SpecCount()
     local n = RM.SpecCall("GetNumSpecializations")
     return type(n) == "number" and n or 0
 end
--- (2026-12-07, the user's: on Forever "all three specs are open to mix and match talents") a class
+-- (on Forever "all three specs are open to mix and match talents") a class
 -- the game gives fewer than two specs is told apart by its talent groups instead: Primary and
 -- Secondary (dual spec). Either way: the specs as { index, name, icon }, and what they are
 -- ("spec" or "group"), so an alt set on one is never read as the other.
@@ -346,7 +346,7 @@ function RM.MarkRank(entry)
 end
 
 -- the lookup APIs raise an error on a nil id, so id-based resolvers bail out first
--- (2026-12-01) tiers: the spells or items of one kind from the lowest to the highest (a warlock's
+-- tiers: the spells or items of one kind from the lowest to the highest (a warlock's
 -- healthstones, Minor to Major; a rogue's Instant Poisons), the button the highest one this
 -- character knows or carries. Each named apart (Classic's) or one spell's ranks (Wrath's): both.
 local function Tiered(entry, resolve)
@@ -939,7 +939,7 @@ function RM.UseAmount(id)
         end
     end
 end
--- (2026-11-23) food the Food spell did not find, seen in game: a Food & Drink item (class 0,
+-- food the Food spell did not find, seen in game: a Food & Drink item (class 0,
 -- subclass 5) is food when its Use: line restores health, drink when it restores mana (both,
 -- both), whatever its spell is called
 function RM.Restores(id)
@@ -2999,7 +2999,7 @@ end
 -- other in radialOrder, where its first one is, so the list order (and which radial a shared key
 -- opens) is the order seen. A group with no radial left is gone. Folded or open: per character
 -- (CharDB().radialGroupsClosed).
--- (2026-11-22) The built-in categories: always in the list, first and in this order, empty until
+-- The built-in categories: always in the list, first and in this order, empty until
 -- radials are put in them (radial.group = "combat", as a group's id). Nothing of them is stored, so
 -- their names follow the client's language; they cannot be renamed, moved or deleted. Each one's glyph
 -- (art/ui, the editor's tiles) is art.

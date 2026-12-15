@@ -1,6 +1,6 @@
--- Rolls (2026-11-21; split 2026-12-11, the user's: "moving the roll window
--- into the loot tab. A more minimal window instead for choosing roll
--- choice"): the rolls' state and everyone's rolls. The rolls owed are
+-- Rolls (split, "moving the roll window into the loot tab. A more minimal
+-- window instead for choosing roll choice"): the rolls' state and
+-- everyone's rolls. The rolls owed are
 -- chosen on their cards (strips/rollcards.lua); everything else stands in
 -- the side panel's Loot tab, its Rolls view (loot.lua's die switches it):
 --
@@ -32,19 +32,19 @@ local GAME = {
 }
 local api = GAME
 local WIDTH, PAD = 270, 6
--- (2026-11-28, look C "Scoreboard") the log grouped by choice under headings,
+-- ("Scoreboard") the log grouped by choice under headings,
 -- each roll a bar out of 100 (who leads or won reads off the bars)
 local TAB, XW = 20, 8                           -- an item's tab (its icon), a source's cross
 local SEG_H, TITLE_H = 22, 24                   -- the kinds' buttons; the title band over them
 local HEAD, ROW, GROUP = 18, 19, 16             -- the log's head, a member's row, a choice's heading
 local INDENT, ROLL_W, WHO_W, BAR_H = 12, 22, 88, 7  -- a row: its name's column, its roll bar's height
--- (2026-11-28, rail look B "Named pill") the item rail: rows of tiles that
+-- (rail "Named pill") the item rail: rows of tiles that
 -- wrap when full (its chevrons removed the same day); the viewed item opens into a pill
 -- with its name; each item wears your choice as a disc on its corner
 local NAV, PILL_MAX, BADGE = 16, 112, 13       -- the fold's square; a pill's widest; a corner disc
--- (2026-12-05, the user's pick B of /workspace/rolls-rail-sheet.png: "two
--- rows max before a chevron appears ... times underneath") each tile its
--- time under it; two rows, the rest behind a "+N" tile that opens them
+-- ("two rows max before a chevron appears... times underneath") each tile
+-- its time under it; two rows, the rest behind a "+N" tile that opens
+-- them
 local AGE_H, RAIL_ROWS, MORE_W = 11, 2, 36      -- the time's line; rows while folded; the "+N" tile's width
 local railOpen = false                          -- the rail opened past its two rows (for the session)
 local CROWN = "Interface\\GroupFrame\\UI-Group-LeaderIcon"
@@ -117,7 +117,7 @@ local function Secret(v) return ns.IsSecret(v) end
 
 -- The window's texts at the Text size option's share of their own size
 -- (each one's own kept as it was made), and the window at its Scale: its
--- 100% is BASE of the window as drawn (2026-11-21: 15% larger by default).
+-- 100% is BASE of the window as drawn (15% larger by default).
 local BASE = 1.15
 local texts = {}                -- font string -> its size at 100%
 local function TextSize() return tonumber(ns.db.rollsTextSize) or 1.15 end
@@ -245,8 +245,8 @@ local function GroupWord(state)
     return Word(state)
 end
 
--- the tally spelled out: glyph, count, word (2026-11-28: "…1" read as
--- nothing); short: a glyph's word left out, choosing and hidden still said
+-- the tally spelled out: glyph, count, word ("…1" read as nothing); short:
+-- a glyph's word left out, choosing and hidden still said
 local function Tally(d, short)
     local n, unknown = Counts(d)
     local out = {}
@@ -328,7 +328,7 @@ local function Items(src)
                 local link, rolling = d.itemHyperlink, Rolling(d)
                 if rolling and link and not Secret(link) and (mine[link] or 0) > 0 then
                     mine[link] = mine[link] - 1
-                -- (2026-11-22) not a decided drop right-clicked away
+                -- not a decided drop right-clicked away
                 elseif rolling or not cleared[Key(info, d) or ""] then
                     table.insert(list, { drop = d, info = info, key = Key(info, d), link = link,
                         done = not rolling })
@@ -380,7 +380,7 @@ local function Logged()
         for _, d in ipairs(api.Drops(info.encounterID) or {}) do
             local link, rolling = d.itemHyperlink, Rolling(d)
             if want and link == want and not Secret(link) and rolling then return d, info end
-            -- (2026-11-22) a decided drop cleared from the tabs is not followed
+            -- a decided drop cleared from the tabs is not followed
             if rolling or not cleared[Key(info, d) or ""] then
                 local isLatest = latest and latest[1] == info.encounterID and latest[2] == d.lootListKey
                 if isLatest then updated = { d, info } end
@@ -474,7 +474,7 @@ local function Edge(t, link, quality)
     if L.QualityColor then t:SetColorTexture(L.QualityColor(q)) end
 end
 
--- (2026-11-28) a tooltip of the window's stands outside it, never over
+-- a tooltip of the window's stands outside it, never over
 -- it: beside the window on the side towards the screen's middle, its top
 -- level with the owner's (ns.window.Beside places it). On the left it
 -- stands past the sources' menu when that is open (the menu hangs off the
@@ -484,7 +484,7 @@ local function Outside(owner)
     local m = _G.MedalUIRollsSources
     local inMenu, p = false, owner
     while m and p and not inMenu do inMenu = p == m; p = p:GetParent() end
-    -- (2026-12-11) in the side panel: the menu's beside the menu, away from
+    -- in the side panel: the menu's beside the menu, away from
     -- the panel (1: at its left), the rest as the panel's own
     if inMenu then ns.window.Beside(m, owner, m.side == "left" and 1 or -1) return end
     if ns.side and ns.side.Beside then ns.side.Beside(owner) return end
@@ -594,7 +594,7 @@ local function Tab(i)
         if not item then return end
         if ns.ItemClick(item.link, button) then return end
         if button == "RightButton" then
-            -- (2026-11-22) a decided drop cleared from the tabs; its boss
+            -- a decided drop cleared from the tabs; its boss
             -- too once none of its drops is left (one still rolling is
             -- never cleared, so it keeps the boss)
             if item.done and item.key then
@@ -812,7 +812,7 @@ local function MakeTop()
     return t
 end
 
--- (2026-11-28, head B1) the sources in three kinds, each behind a menu: a
+-- (head B1) the sources in three kinds, each behind a menu: a
 -- row of three buttons (glyph, word, your rolls owed there, a caret) under
 -- the title band (MakeTop). A button opens its kind's sources in a menu at the
 -- window's left, a notch pointing at the button: each with its items, your
@@ -828,11 +828,11 @@ local KINDS = {
 }
 -- (the head's helpers, H: declared at the top, the rail's times using them)
 
--- (2026-11-28) the window's sounds, its own files (art/sounds/gen_sounds.py):
+-- the window's sounds, its own files (art/sounds/gen_sounds.py):
 -- an item dropping as a roll pops it up; a clock's tick each second once a
--- roll not chosen has WARN seconds left. (2026-11-29, the user's) on the
--- channel rollsSoundChannel names, Master by default. (2026-11-30, the
--- user's) each the one chosen, of MedalUI's own or another addon's
+-- roll not chosen has WARN seconds left. on the
+-- channel rollsSoundChannel names, Master by default. each the one
+-- chosen, of MedalUI's own or another addon's
 -- (sounds.lua)
 H.WARN = 20
 function H.Sound(which)
@@ -951,8 +951,8 @@ function H.Cat(i)
     b.caret:SetSize(8, 8)
     b.caret:SetTexture(ns.media .. "strips\\chevron-down")
     -- a dark kind's click opens nothing: Sources shuts a menu with no source.
-    -- (2026-12-08, the user: "misc tab requires pressing misc, then doing
-    -- the same action from the drop down when it should just be one press")
+    -- ("misc tab requires pressing misc, then doing the same action from
+    -- the drop down when it should just be one press")
     -- a kind of one source shows it at a press; pressed again (shown), its
     -- menu, to clear it
     b:SetScript("OnClick", function(self)
@@ -981,7 +981,7 @@ function H.OnlySource(kind)
     return n == 1 and only or nil
 end
 
--- (2026-12-08, the user: "easier way to cycle previous/next boss") the
+-- ("easier way to cycle previous/next boss") the
 -- sources oldest first; a step of d from the one shown (none shown: the
 -- newest), or nil at either end
 function H.Ordered()
@@ -1095,7 +1095,7 @@ function H.Source(i)
     r.hover:SetAllPoints()
     r.hover:SetColorTexture(1, 0.9, 0.6, 0.05)
     r.hover:Hide()
-    -- (2026-12-11, the user's: "too small, make them more apparent") the
+    -- ("too small, make them more apparent") the
     -- cross a key: a square well, its edge, the cross in it
     r.close = CreateFrame("Button", nil, r)
     r.close:SetSize(M.X, M.X)
@@ -1204,7 +1204,7 @@ function H.FillSource(r, info, owes, decided, lit)
 end
 
 function H.MakeMenu()
-    -- (2026-12-11) the screen's, off the side panel; shut as the view hides
+    -- the screen's, off the side panel; shut as the view hides
     local f = CreateFrame("Frame", "MedalUIRollsSources", UIParent)
     f:SetFrameStrata("DIALOG")
     f:SetFrameLevel(frame:GetFrameLevel() + 20)
@@ -1297,8 +1297,8 @@ function H.FillMenu(list, decided, owes, shown)
     menu:Show()
 end
 
--- (2026-12-11, the user's: "always outside the side panel, towards the
--- center") the menu beside the side panel on the side facing the screen's
+-- ("always outside the side panel, towards the center") the menu beside
+-- the side panel on the side facing the screen's
 -- middle, its notch on that edge level with the open kind's button
 function H.PlaceMenu()
     local panel = ns.side and ns.side.panel
@@ -1380,7 +1380,7 @@ local function Sources(info)
     return h
 end
 
--- the title: the source shown, its name alone (2026-11-28: no state)
+-- the title: the source shown, its name alone (no state)
 local function Title(info)
     local name = info and info.encounterName
     if name == nil or Secret(name) then name = Tr["Rolls"] end
@@ -1415,7 +1415,7 @@ end
 
 H.Square = Square
 
--- the log's head: the item rail (2026-11-28: its fold moved to the foot)
+-- the log's head: the item rail (its fold moved to the foot)
 local function MakeHead()
     local h = CreateFrame("Button", nil, frame)
     h:SetSize(WIDTH - 2, HEAD)
@@ -1435,8 +1435,8 @@ end
 H.NavOn = NavOn
 
 -- the foot's right end: the clock while rolling (none while the card above
--- shows the same item's); decided, nothing (2026-11-28: the winner reads
--- off the ledger's gold bar, "all passed" off the tally)
+-- shows the same item's); decided, nothing (the winner reads off the
+-- ledger's gold bar, "all passed" off the tally)
 local function State(h, d, info)
     if Rolling(d) then
         local left = Left(d, info)
@@ -1581,17 +1581,17 @@ local function Draw()
     Title(info)
     y = y + Sources(info) + 4
     -- the head: the item rail, the tabs left to right, wrapping onto
-    -- another row when full (2026-11-28: its chevrons removed); lit: the
+    -- another row when full (its chevrons removed); lit: the
     -- item listed below, a pill. A row stands RAIL_GAP under the last,
     -- room for the corner discs that stand over the icons.
     local items = Items(info and info.encounterID)
-    local open = true               -- (2026-12-11, the user's) the ledger's fold removed
+    local open = true               -- the ledger's fold removed
     logHead.drop, logHead.info = d, info
     logHead:ClearAllPoints()
     logHead:SetPoint("TOPLEFT", 0, -y)
     logHead:SetWidth(WIDTH)
     H.railY = y
-    -- (2026-12-05) each tile's time under it; RAIL_ROWS rows, the last
+    -- each tile's time under it; RAIL_ROWS rows, the last
     -- slot then a "+N" tile that opens the rest (and, open, folds them)
     local x0, x1, RAIL_GAP = 3, WIDTH - 2, 7
     local STEP = TAB + AGE_H + RAIL_GAP
@@ -1650,7 +1650,7 @@ local function Draw()
     local limit = room - (d and (4 + HEAD) or 0) - ROW
     if d then
         if open then
-            -- (2026-11-28) grouped by choice, each group under its heading;
+            -- grouped by choice, each group under its heading;
             -- the leader sorts first, and always into the best choice made
             local members = Members(d)
             local key = function(m) return Secret(m.info.state) and "?" or (m.info.state or WAIT) end
@@ -1988,7 +1988,7 @@ ns.rolls = { tabs = tabs, rows = rows, owed = function() return owed end,
     steps = function() return H.prev, H.next end, shownId = function() return H.shownId end,
     rail = function() return railMore end, Attach = Attach, Open = Open, Showing = Showing, ViewRoll = ViewRoll,
     cleared = cleared, sources = sources, heads = heads, pick = function() return pick end }
--- (2026-12-11) the cards' kit: what they draw with, this file's own
+-- the cards' kit: what they draw with, this file's own
 ns.rolls.kit = { Text = Text, Forum = Forum, Plain = Plain, Resize = Resize, WindowScale = WindowScale,
     Loot = Loot, CHOICES = CHOICES, Button = Button, Paint = Paint, Fill = Fill, Fade = Fade,
     Meta = Meta, Upgrade = Upgrade, Reason = Reason, MakeIcon = MakeIcon, SetIcon = SetIcon,
@@ -1998,7 +1998,7 @@ ns.rolls.kit = { Text = Text, Forum = Forum, Plain = Plain, Resize = Resize, Win
     PANE = PANE, PANE_EDGE = PANE_EDGE, FILL_DOWN = FILL_DOWN, FILL_HOT = FILL_HOT }
 ns.On("PLAYER_LOGIN", Start)
 
--- (2026-12-11) the Rolls view: whether it shows; shown, or back to the log
+-- the Rolls view: whether it shows; shown, or back to the log
 function ns.RollsShown() return Showing() end
 
 function ns.ToggleRolls()

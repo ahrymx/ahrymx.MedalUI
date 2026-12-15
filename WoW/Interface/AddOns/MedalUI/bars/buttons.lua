@@ -304,8 +304,8 @@ local function Scale(region, base, scale)
     if base[1] then region:SetFont(base[1], math.max(1, math.floor(base[2] * scale + 0.5)), base[3]) end
 end
 
--- (2026-12-13, the user's: "add the horizontal sweep to action bars (the
--- sweep option that auras use). Make it the default") the line: a vertical
+-- ("add the horizontal sweep to action bars (the sweep option that auras
+-- use). Make it the default") the line: a vertical
 -- bar under the cooldown's frame (its numbers stay over it), filled from
 -- the bottom by the time left, its fill's top the line, as the Cooldown
 -- Manager's (cooldowns/display.lua). In combat the game's times may be
@@ -342,8 +342,8 @@ local function LineRun(btn)
             .. " shown=" .. tostring(on and true or false) .. (err and (" (" .. tostring(err) .. ")") or ""))
     end
 end
--- (2026-12-13, the user's: "only working on global cooldown out of combat,
--- never in combat or for spell cooldowns") /mdlui cdtrace: every call the
+-- ("only working on global cooldown out of combat, never in combat or for
+-- spell cooldowns") /mdlui cdtrace: every call the
 -- game makes on a bar button's cooldown, whether its times are secret, and
 -- what the line did with it
 function ns.CdTrace(btn, text)
@@ -411,8 +411,8 @@ local function Line(btn, cd)
         end
         -- (a secret is never compared)
         if not ns.IsSecret(dur) and (tonumber(dur) or 0) <= 0 then return Active(false) end
-        -- (2026-12-13, /mdlui cdtrace in combat: "Secret values are only
-        -- allowed during untainted execution" for SetTimeFromStart) secret
+        -- (/mdlui cdtrace in combat: "Secret values are only allowed
+        -- during untainted execution" for SetTimeFromStart) secret
         -- times, the game's own duration object for the button's action
         -- (or its spell) instead: one it made holds them
         if ns.IsSecret(start) or ns.IsSecret(dur) then
@@ -542,8 +542,8 @@ end)
 -- text alone, which an unbound button does not have. A friendly target
 -- out of reach (a heal) leaves the icon be. Both looks repaint on the
 -- ticker, below: range is polled, since Blizzard's range event does not
--- reach the adopted buttons (2026-11-05: with the art, the tint stuck red
--- as the player walked into range; the bare icons, polled, did not). With
+-- reach the adopted buttons (the art, the tint stuck red as the player
+-- walked into range; the bare icons, polled, did not). With
 -- Blizzard's art the tint also rides on Blizzard's own updates
 -- (UpdateUsable, the range indicator) and, red no longer, puts back the
 -- colour Blizzard's UpdateUsable gives; bare icons keep their own colours.

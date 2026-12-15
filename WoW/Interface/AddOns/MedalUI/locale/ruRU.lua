@@ -1405,7 +1405,7 @@ L["Looking for group / Who"] = "Поиск группы / Кто"
 L["The groups and players listed."] = "Записавшиеся группы и игроки."
 L["List yourself, for groups and players to find."] = "Запишитесь, чтобы вас нашли группы и игроки."
 L["Who is online."] = "Кто в сети."
--- (2026-11-25) Browse's ledger: its columns
+-- Browse's ledger: its columns
 L["Activity"] = "Занятие"
 L["Roles"] = "Роли"
 L["Age"] = "Давность"
@@ -3181,7 +3181,7 @@ L["While the Guide is shown, the waypoint follows the head of its list: a quest 
 L["Controls"] = "Управление"
 L["Coordinates"] = "Координаты"
 L["Guide lists quests to take"] = "Гид показывает задания, которые можно взять"
--- (2026-12-01) the Zone tab's route (strips/zoneroute.lua)
+-- the Zone tab's route (strips/zoneroute.lua)
 L["Route"] = "Маршрут"
 L["Hide the route's stops and line on the map."] = "Скрыть остановки и линию маршрута на карте."
 L["The Guide's quests on the zone's map, in its order, a line from you through them."] =
@@ -3279,7 +3279,7 @@ L["Raid frames"] = "Рамки рейда"
 L["Arena frames"] = "Рамки арены"
 L["Drag it where you want it. Reset puts it back."] = "Перетащите куда нужно. «Сброс» вернёт на место."
 
--- 2026-11-27: the detached overhead frames' icon, cast bar and auras
+-- the detached overhead frames' icon, cast bar and auras
 L["A bar under a detached frame while its unit casts. The target of target's is checked a few times a second, as the game says nothing of its casts."] = "Полоса под откреплённой рамкой, пока её цель произносит заклинание. Для цели цели проверяется несколько раз в секунду: игра ничего не сообщает о её заклинаниях."
 L["A detached frame's buffs, over its top edge."] = "Положительные эффекты откреплённой рамки, над её верхним краем."
 L["A detached frame's debuffs, over its top edge."] = "Отрицательные эффекты откреплённой рамки, над её верхним краем."
@@ -3384,7 +3384,7 @@ L["Hold Shift: the chain's quests."] = "Удерживайте Shift: задан
 L["%d quests of a set; the waypoint is at the first: %s."] = "Заданий в наборе: %d; точка маршрута у первого: %s."
 L["Hold Shift: the set's quests."] = "Удерживайте Shift: задания набора."
 
--- Shared > Sound Effects (2026-11-30)
+-- Shared > Sound Effects
 L["Sound Effects"] = "Звуковые эффекты"
 L["MedalUI's own sounds, each part's in one place."] = "Собственные звуки MedalUI, все в одном месте."
 L["Sound on a skill up"] = "Звук при росте навыка"
@@ -3407,7 +3407,7 @@ L["Pop-up sound"] = "Звук появления"
 L["Tick sound"] = "Звук тиканья"
 L["MedalUI's own, or one another addon shares (LibSharedMedia). The one you pick plays."] =
     "Собственный звук MedalUI или звук другого аддона (LibSharedMedia). Выбранный звук проигрывается."
--- (2026-11-30) Shared > Auras, Look
+-- Shared > Auras, Look
 L["On the icons"] = "На значках"
 L["Aura look"] = "Вид аур"
 L["As each shows"] = "Как выглядит каждый"
@@ -3440,13 +3440,13 @@ L["All sets every icon that has not chosen its own; a gold corner marks one that
     .. "The countdown's place and size are each frame's, in the unit-frame editor."] =
     "«Все» задаёт каждый значок без собственного выбора; золотой уголок отмечает значок со своим выбором. "
     .. "Каждый начинает таким, каким был нарисован. Место и размер отсчёта у каждой рамки свои, в редакторе рамок."
--- (2026-11-30) the unit-frame editor's footer
+-- the unit-frame editor's footer
 L["Aura settings"] = "Настройки аур"
 L["Unit frame settings"] = "Настройки рамок"
 L["Settings > Shared > Auras: which auras each frame shows, the dispel glows, and how the icons look."] =
     "Настройки > Общее > Ауры: какие ауры показывает каждая рамка, свечение рассеивания и вид значков."
 L["Settings > Unit Frames > General."] = "Настройки > Рамки юнитов > Общее."
--- (2026-11-30) the editor's countdown, each frame's
+-- the editor's countdown, each frame's
 L["Countdown at"] = "Место отсчёта"
 L["Countdown size"] = "Размер отсчёта"
 L["The time left's size, in points."] = "Размер оставшегося времени, в пунктах."
@@ -3747,7 +3747,7 @@ L["The book button, or a click on a member, opens the meter's window: every figh
     "Кнопка с книгой или щелчок по участнику открывает окно счётчика: слева все бои, которые хранит игра, "
     .. "под ними участники боя, справа заклинания выбранного участника. Щёлкните бой или участника, чтобы "
     .. "выбрать их. В бою игра скрывает названия заклинаний, поэтому до его конца видны только значки."
--- (2026-12-05) the Cooldown Manager's sweep and texts
+-- the Cooldown Manager's sweep and texts
 L["A bright line along the round sweep's leading edge."] = "Яркая линия на переднем крае круговой развёртки."
 L["A heavier edge: easier over a bright icon."] = "Толще край: лучше видно на ярком значке."
 L["A thin dark edge round each letter."] = "Тонкий тёмный край вокруг каждой буквы."
@@ -3803,7 +3803,7 @@ L["Which way the bar widens as icons come and go. Fill order still says where th
     "В какую сторону растёт полоса, когда значки появляются и исчезают. Где стоит первый, по-прежнему задаёт порядок заполнения."
 L["Show two rows"] = "Показать два ряда"
 L["Show all %d items"] = "Показать все предметы (%d)"
--- (2026-12-05) Interface > Corner strips: the drawers' elements
+-- Interface > Corner strips: the drawers' elements
 L["Drawers"] = "Ящики"
 L["Gauges"] = "Шкалы"
 L["From the medallion inward. An element there is nothing of (reagents a class has none of, ammo off a "
@@ -3891,7 +3891,7 @@ L["Unhappy"] = "Недоволен"
 L["Content"] = "Спокоен"
 L["Happy"] = "Доволен"
 
--- (2026-12-06) Interface > Toasts (window/toasts.lua)
+-- Interface > Toasts (window/toasts.lua)
 L["Toasts"] = "Всплывающие уведомления"
 L["Iron toasts"] = "Железные уведомления"
 L["Blizzard's toasts (loot, money, recipes, achievements, pets, mounts, toys, dungeons and the rest) on an iron plate: the icon in a socket, the label on a band, the name under it. Untick it for the game's own art."] =
@@ -4198,7 +4198,7 @@ L["Quick settings for the party and raid frames: power bars, mana, the health fa
 L["Quick settings for the overhead: its screen edge, frames and bars, its opacity."] = "Быстрые настройки верхней консоли: край экрана, рамки и панели, непрозрачность."
 L["Quick settings for the long resource bar: what it shows, its sweep and sounds."] = "Быстрые настройки длинной полосы ресурса: что она показывает, её вспышка и звуки."
 L["Rails of tabs that slide out from the screen's edges when the pointer rests there: the left edge's for the windows on the left, the top edge's for quick settings. A click opens a window, or closes it when it is open (its tab lit gold). A rail goes a moment after the pointer leaves it; not while the game menu is open."] = "Панели вкладок, выдвигающиеся от краёв экрана, когда там задерживается указатель: левая — для окон слева, верхняя — для быстрых настроек. Щелчок открывает окно или закрывает его, если оно открыто (его вкладка подсвечена золотом). Панель исчезает вскоре после ухода указателя; не при открытом игровом меню."
--- options/general.lua (2026-12-13)
+-- options/general.lua
 L["A small panel sets it"] = "Настраивается в небольшой панели"
 L["Medallion (WIP)"] = "Медальон (в работе)"
 L["Move, size and shape every unit frame."] = "Перемещение, размер и форма каждой рамки."
@@ -4206,7 +4206,7 @@ L["Point at an action button, press a key."] = "Наведите на кнопк
 L["The menu Escape opens; its buttons stay the game's own. Takes a reload."] =
     "Меню, открываемое клавишей Escape; его кнопки остаются игровыми. Нужна перезагрузка."
 L["The quick brown fox"] = "Съешь же ещё этих мягких булок"
--- (2026-12-13) Extensions > F1 Forever (window/f1skin.lua)
+-- Extensions > F1 Forever (window/f1skin.lua)
 L["F1 Forever (ext)"] = "F1 Forever (доп.)"
 L["Iron /f1 window"] = "Железное окно /f1"
 L["Enable the F1 Forever addon in your AddOns list: MedalUI dresses its /f1 window."] =
@@ -4216,7 +4216,7 @@ L["F1 Forever's window in MedalUI's iron: its frame, a bronze head, its list and
     .. "синее — золотом, выбранная строка отмечена золотой полоской. Расположение и страницы остаются как в F1; "
     .. "в его папке ничего не меняется."
 
--- Extensions > F1 Forever (2026-12-14)
+-- Extensions > F1 Forever
 L["F1 Forever"] = "F1 Forever"
 L["Open F1 Forever"] = "Открыть F1 Forever"
 L["Its window, as /f1 opens it."] = "Его окно, как его открывает /f1."
@@ -4227,7 +4227,7 @@ L["Not shown in an inn or a city."] = "Не показывается в таве
 L["Alt+click on items"] = "Alt+щелчок по предметам"
 L["Alt+left click on an item in your bags or the bank looks it up in F1 Forever."] = "Alt+щелчок левой кнопкой по предмету в сумках или банке ищет его в F1 Forever."
 
--- Overview > General > Blizzard tweaks (2026-12-14)
+-- Overview > General > Blizzard tweaks
 L["Blizzard tweaks"] = "Настройки Blizzard"
 L["Merchants"] = "Торговцы"
 L["Auto repair"] = "Авторемонт"
@@ -4243,7 +4243,7 @@ L["The camera zooms out to the farthest distance the game allows. Off, the game'
 L["Drag the game's windows"] = "Перетаскивать окна игры"
 L["Hold the left button on an empty part of one of the game's windows (character, spellbook, friends, vendors, mail and others) and drag it. It stays on screen, and opens in its usual place next time."] = "Зажмите левую кнопку на пустом месте окна игры (персонаж, книга заклинаний, друзья, торговцы, почта и другие) и перетащите его. Окно остаётся в пределах экрана и в следующий раз откроется на своём обычном месте."
 
--- the vendor's and trainer's search and Sort (2026-12-14)
+-- the vendor's and trainer's search and Sort
 L["Nothing matches."] = "Ничего не найдено."
 L["Search the items"] = "Поиск предметов"
 L["Search the skills"] = "Поиск навыков"

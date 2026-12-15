@@ -823,9 +823,8 @@ local function valueGrid(panel, rows, style)
         parts[index] = { marker, value, rest }
         if marker ~= "" then markerWidth = math.max(markerWidth, measureStyled(panel, marker, style)) end
     end
-    -- (2026-12-13, the user's pick A of /workspace/bag-tips-mockup.png) each
-    -- value flush against its name, the markers still one column: set right
-    -- in the widest's column, a short value stood off from the marker
+    -- each value flush against its name, the markers still one column: set
+    -- right in the widest's column, a short value stood off from the marker
     -- ("+1.0%" over "   +68")
     for index, row in ipairs(rows) do
         local part = parts[index]
@@ -1036,7 +1035,7 @@ local function caption(panel, y, text, style, color)
     return y + style.size + 9
 end
 
--- (2026-11-22) A section's name on a band of its colour: the panel's inner
+-- A section's name on a band of its colour: the panel's inner
 -- width, fading from left to right, a bar at its left edge, the name left in
 -- it. Without separators, the name alone. A custom color is the name's and
 -- the band's.
@@ -1166,9 +1165,8 @@ local function drawChrome(panel, tooltip, style)
     local strength = tinted and (style.strength or 1) or 0
     local suffix = ns.TYPE_SUFFIX[style.tooltipType] or ""
     local body = ns.option("backdropAlpha" .. suffix) or ns.BACKDROP_ALPHA
-    -- (2026-12-13, the user's pick A of /workspace/bag-tips-mockup.png) beside
-    -- a window of MedalUI's (the bags), and its comparisons: opaque, nothing
-    -- of the window's showing through
+    -- beside a window of MedalUI's (the bags), and its comparisons: opaque,
+    -- nothing of the window's showing through
     local owner = util.readable(util.call(tooltip.GetOwner, tooltip))
     if owner and isComparison(tooltip) and type(owner) == "table" and owner.GetOwner then
         owner = util.readable(util.call(owner.GetOwner, owner)) or owner

@@ -133,11 +133,11 @@ local function Glows(t) return playerDispels[t] and ns.db["dispel" .. t] ~= fals
 local TINT_ALPHA, LIVE_TINT_ALPHA = 0.9, 0.6
 local function Tinted() return ns.db.dispelStyle == "health" end
 
--- (2026-12-09, the user's pick D2 of the dispel mockups) The tint no
--- longer breathes: it is held, and a rolling swell of light bands and a
--- bright sweep move over it instead, so a debuff whose colour is near the
--- class's (Disease on a druid) still reads. Both are the client's
--- animations (Translation, looping): nothing is called each frame, so they
+-- The tint no longer breathes: it is held, and a rolling swell of light
+-- bands and a bright sweep move over it instead, so a debuff whose colour
+-- is near the class's (Disease on a druid) still reads. Both are the
+-- client's animations (Translation, looping): nothing is called each
+-- frame, so they
 -- run in combat on the live tint as well (LiveGlow), where this addon may
 -- not touch what it made.
 --
@@ -267,7 +267,7 @@ end
 local function Pulse(at) return 0.65 + 0.35 * math.abs(math.sin(at * 3)) end
 
 -- ------------------------------------------------------------ the look
--- (2026-11-30) Settings > Shared > Auras, Look (settings.lua's LOOK_PARTS):
+-- Settings > Shared > Auras, Look (settings.lua's LOOK_PARTS):
 -- each piece's countdown, shade and effects. The pieces: the rows' icons
 -- ("row"), the crowd control and the boss debuff in the middle ("cc",
 -- "boss"). Every icon is drawn by StyleIcon, and drawn again as an option
@@ -335,7 +335,7 @@ end
 
 local styled = setmetatable({}, { __mode = "k" })   -- every icon drawn, and its piece
 
--- (2026-12-01, the user's) The line sweep: a line across the icon going
+-- The line sweep: a line across the icon going
 -- down from its top as the aura runs, the shade under it (the time left)
 -- or, inverted, over it. A vertical bar filled from the bottom by the
 -- time left, its fill's top the line. A live icon's bar is the client's
@@ -347,7 +347,7 @@ local REMAINING = Enum and Enum.StatusBarTimerDirection and Enum.StatusBarTimerD
 local function LineSweep(btn)
     if btn.lineBar then return btn.lineBar end
     local cd = btn.cooldown
-    -- (2026-12-01) the spiral's child: shown as it is, never asked (a live
+    -- the spiral's child: shown as it is, never asked (a live
     -- icon's spiral is the client's, whether it shows secret in combat:
     -- "Secret values are only allowed during untainted execution")
     local bar = CreateFrame("StatusBar", nil, cd)
@@ -428,7 +428,7 @@ local SweepKey             -- (below) the sweep option of the frame set an icon 
 local function StyleIcon(btn, piece)
     styled[btn] = piece
     local look = ns.AuraLook(piece)
-    -- (2026-12-10, the user's) a group frame's icons sweep as its own tab
+    -- a group frame's icons sweep as its own tab
     -- says (partySweep, raidSweep...), over the shared look's
     local key = SweepKey and SweepKey(btn)
     if key then look.sweep = ns.db[key] == "radial" and "radial" or "line" end
@@ -463,7 +463,7 @@ local function StyleIcon(btn, piece)
         if btn.live then BindTime(btn, look) end
     end
     -- the stacks where and as large as the frame's editor has them
-    -- (stackSpot, stackSize; 2026-12-01), out of the countdown's way: off
+    -- (stackSpot, stackSize), out of the countdown's way: off
     -- its place to the top right (or, there, the bottom right)
     if btn.count then
         local spot = at.stackSpot or "bottomright"
@@ -489,7 +489,7 @@ function ns.AuraTimerAt(target, spot, size, shown)
     end
 end
 
--- (2026-12-01) the stacks' place and size, as the countdown's above
+-- the stacks' place and size, as the countdown's above
 function ns.AuraStacksAt(target, spot, size)
     if target.stackSpot == spot and target.stackSize == size then return end
     target.stackSpot, target.stackSize = spot, size
@@ -643,7 +643,7 @@ local function CreateDispelGlow(btn, side, window)
 end
 ns.EdgeGlow = CreateDispelGlow
 
--- (2026-12-10, the user's pick from PugUnitFrames' Threat.lua) the aggro
+-- (from PugUnitFrames' Threat.lua) the aggro
 -- glow in a fight, where the threat level comes back secret: an unseen bar
 -- from 1 to 2 is handed the level, and the glow is clipped to its fill, so
 -- the client shows it from 2 (tanking) up. Out of a fight the bar is kept
@@ -668,25 +668,25 @@ local function ThreatGlow(btn, side, window)
     return g
 end
 
--- (2026-12-11, the user's: "same for group frames?", after pick C of
--- art/console/gen_threat_mockups.py went on the player's frame) a group
+-- ("same for group frames?", after art/console/gen_threat_mockups.py
+-- went on the player's frame) a group
 -- cell's aggro is no longer a pulsing border, which read as the dispel
 -- glow's: a red light down from the top of its health, under the words, and
 -- a red line along its top edge. Clipped to the same unseen gauge as the
 -- glow, so in a fight the client still decides it from the secret level.
 -- Same face as ThreatGlow's for UpdateThreat: SetGlowColor, gauge, Show/Hide.
--- (2026-12-11, the user's: "needs to be more apparent/stronger", then
--- "doesnt appear well over health") a solid cap over the top third of the
+-- ("needs to be more apparent/stronger", then "doesnt appear well over
+-- health") a solid cap over the top third of the
 -- health in the aggro colour, a dark line under it, and the whole breathing
 -- slowly: a gradient faded into a bright class fill and was lost
--- (2026-12-11, the user's: "too obstructive now. give it the fade back") the
+-- ("too obstructive now. give it the fade back") the
 -- player's crest instead: the aggro colour fading down from a bright line
 -- along the top to nothing half way, breathing gently; no dark line
--- (2026-12-11, the user's: "slightly stronger at the top, and blend into the
--- health bars colour") two stops: full strength down a quarter of the
+-- ("slightly stronger at the top, and blend into the health bars colour")
+-- two stops: full strength down a quarter of the
 -- health to 0.6, then a long tail to nothing at 0.7 of it, so the colour
 -- holds at the top and melts into the fill under it
--- (2026-12-11, the user's: "run to 33%") the whole fade a third of the
+-- ("run to 33%") the whole fade a third of the
 -- health deep, its strong head the top eighth
 local CAP, EDGE_H = 0.33, 2
 local HEAD, MID = 0.12, 0.6               -- the first stop: its depth (of the health), its alpha
@@ -704,7 +704,7 @@ local function ThreatBand(btn)
     clip:SetPoint("TOPLEFT", btn, "TOPLEFT", 0, 0)
     clip:SetPoint("BOTTOMRIGHT", gauge:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
     local health = btn.health or btn
-    -- (2026-12-11, the user's: "Threat not appearing above health") what a
+    -- ("Threat not appearing above health") what a
     -- clipping frame holds is drawn at the clipping frame's own level: left
     -- at the cell's +1, the health's, the cap went under its fill. Over the
     -- health's fill, under its words (the text frame sits at +2)
@@ -897,7 +897,7 @@ local function RowIcon(health, size)
     return btn
 end
 
--- (2026-11-22) a right click on one of the player's buffs takes it off,
+-- a right click on one of the player's buffs takes it off,
 -- out of combat (where the client has no container, so the row is these
 -- icons): the aura it holds, by its instance
 local function CancelOnRightClick(btn)
@@ -965,7 +965,7 @@ local function CreateBossDebuffWidget(health, size)
     return btn
 end
 
--- (2026-11-30) A piece's icon for the settings (Shared > Auras, Look's
+-- A piece's icon for the settings (Shared > Auras, Look's
 -- sample row): made as the frames' are, drawn by the same look, over a
 -- ten-second aura that starts again as it runs out.
 local SAMPLE_ICONS = { row = "Interface\\Icons\\Spell_Nature_Rejuvenation",
@@ -1065,7 +1065,7 @@ SweepKey = function(btn)
     return keys and keys.sweep
 end
 
--- (2026-12-10, the user's pick from CoTankAuras) a debuff's icon outlined
+-- (from CoTankAuras) a debuff's icon outlined
 -- once it has the set's "Highlight at" stacks (0: never). Read, it is this
 -- addon's to show; on the client's live icons (combat) SetApplicationBar
 -- hands the outline over, shown by the client from that many stacks on.
@@ -1295,9 +1295,9 @@ end
 -- ------------------------------------------------------------ live rows
 -- A row of a real unit is Blizzard's aura container (Blizzard_AuraContainer,
 -- whose template is made for addons to create): the client fills it, in
--- combat too, where this addon may read no aura at all (2026-11-13, measured
--- by /mdlui probe: every read refused, "Auras cannot be accessed when secret
--- while tainted"). The row's own icons stay, hidden, as the place the row is
+-- combat too, where this addon may read no aura at all (measured by /mdlui
+-- probe: every read refused, "Auras cannot be accessed when secret while
+-- tainted"). The row's own icons stay, hidden, as the place the row is
 -- laid at (its own code's, the editor's): the container copies their first
 -- icon's corner, their way, their gap and where they wrap. The preview's
 -- auras are still those icons. A client with no such container (no
@@ -1324,12 +1324,12 @@ local function LiveIcon(row)
         local count = ns.UnitText(btn, 9)
         count:SetTextColor(1, 1, 1)
         btn:SetApplicationCount(count)
-        -- (2026-11-30) its look: the time is the client's (BindTime), as
+        -- its look: the time is the client's (BindTime), as
         -- the container's times are secret in combat
         btn.live, btn.cooldown, btn.count, btn.lookRow = true, cd, count, row
         btn.timer = ns.UnitText(cd, 10)
         StyleIcon(btn, "row")
-        -- (2026-11-22) your own buffs: a right click takes it off, as the
+        -- your own buffs: a right click takes it off, as the
         -- side panel's Auras tab does (the client's, so in combat too)
         if row.cancels then pcall(btn.SetCancelAuraButtons, btn, "RightButtonUp") end
         LiveStacks(btn)
@@ -1427,7 +1427,7 @@ end
 -- A real unit's row: its container, shown (on) with the auras of filter,
 -- at most max, the timeless left out (timeless). false where the row has
 -- no container, so reads them itself.
--- (2026-12-10, the user's: the boss's debuff on the tanks, in a fight) the
+-- (the boss's debuff on the tanks, in a fight) the
 -- boss aura where this addon may not read: one icon on the client's
 -- container, the debuffs the game calls a boss's or the unit's role's
 -- (isBossOrRoleAura: DandersFrames' and CoTankAuras' way, the game testing
@@ -1505,7 +1505,7 @@ local function HideLiveBoss(w, c)
 end
 
 local function Live(b, row, on, filter, max, timeless)
-    -- (2026-11-22) the player's buffs cancel on a right click (the
+    -- the player's buffs cancel on a right click (the
     -- Player · Target buffs' Right-click to cancel): a row whose frame is
     -- the player's for good (the console's, the party frames' own). Set
     -- before its icons are made; a change, on those made, out of combat
@@ -1528,10 +1528,10 @@ local function Live(b, row, on, filter, max, timeless)
     local c = row.live
     if not c then return false end
     -- The icons are made at the row's size, and keep it: a container's
-    -- frames are the client's, resized by no one after (2026-11-23: the
-    -- target's debuffs drawn at 15 px a 40 px step apart, once the editor's
-    -- size came after them; in combat, and wherever the client keeps their
-    -- count secret, the old resize never ran). A new size, the container
+    -- frames are the client's, resized by no one after (the target's
+    -- debuffs drawn at 15 px a 40 px step apart, once the editor's size
+    -- came after them; in combat, and wherever the client keeps their count
+    -- secret, the old resize never ran). A new size, the container
     -- whose icons are made at it (made the first time); the old one hidden
     -- and emptied, kept for its size's return: an editor's size stepped up
     -- and down makes one a size, no more.
@@ -1587,9 +1587,9 @@ local function Live(b, row, on, filter, max, timeless)
 end
 
 -- ------------------------------------------------------------ the live dispel glow
--- In combat the client refuses this addon every aura read (2026-11-13), so
--- the dispel glow went dark there (2026-11-15: poison and curse glows not
--- updating in combat, aggro still did). There it is drawn by a container of
+-- In combat the client refuses this addon every aura read, so
+-- the dispel glow went dark there (poison and curse glows not updating in
+-- combat, aggro still did). There it is drawn by a container of
 -- the client's instead: one aura frame the unit frame's size, holding the
 -- first debuff the player can dispel (LIVE_GLOW_FILTER), its edges coloured
 -- by the client from that debuff's type through the glow's colours; a type
@@ -1624,10 +1624,10 @@ end
 -- client shows what it is handed while the aura is on, whatever this addon
 -- hid, so the 45-degree cut goes only where the frame's own glow traces it
 -- (ns.ShapeDispelGlows): handed to it on a Reticule's or the party frames'
--- rectangle, it drew the medallion's cut there (2026-11-16).
+-- rectangle, it drew the medallion's cut there.
 --
 -- What this addon made on the client's aura frame is the client's in combat
--- too: a Hide on it raises ("calling 'Hide' on bad self", 2026-11-21: the
+-- too: a Hide on it raises ("calling 'Hide' on bad self": the
 -- health's tint redressed as a spell was learned mid-fight). Its
 -- IsForbidden says false all the while (a reload in combat, the same day),
 -- so nothing asks first: in combat a piece is left as it is, and out of it
@@ -1659,7 +1659,7 @@ local function DressLiveGlow(lg)
     -- the swell and sweep over it (DispelWaves): their frame shown with the
     -- tint, each texture the client's to show by type, as the tint is
     if lg.waves then
-        -- (2026-12-09) whether it shows is kept here, never asked: on the
+        -- whether it shows is kept here, never asked: on the
         -- client's frame the answer is a secret after a reload in combat
         if lg.wavesOn ~= Tinted() and ShowPiece(lg.waves, Tinted()) then lg.wavesOn = Tinted() end
         ShowPiece(lg.waves.swell, false)
@@ -1984,7 +1984,7 @@ local function ScanUnitAuras(b)
     if b.bossDebuff and liveBoss and bossBlind and not ccAura then -- luacheck: ignore 542
         -- (shown by the client's above)
     elseif b.bossDebuff then
-        -- (2026-12-10, the user's: no boss debuff on the tanks in a fight)
+        -- (no boss debuff on the tanks in a fight)
         -- where the client's container could not be had: what showed stays
         -- through the refused reads, till its time is up (its expiry, when
         -- known) or the fight ends (PLAYER_REGEN_ENABLED scans again)
@@ -2054,10 +2054,10 @@ local function UpdateThreat(b)
     local g = b.threatGlow
     if not g then return end
     local show = false
-    -- (2026-12-11) a band (group cells) shows beside the dispel glow, which
+    -- a band (group cells) shows beside the dispel glow, which
     -- has the border; a glow (the player's and target's frames) shares it
     local beside = g.band or not (b.dispelGlow and b.dispelGlow:IsShown())
-    -- (2026-12-11, pick A) the player's frame shows its threat as the crest
+    -- the player's frame shows its threat as the crest
     -- (console/frame.lua), not this border too
     if ns.units and b == ns.units.player then beside = false end
     if Shows(b, "threat") and UnitExists(b.unit) and beside then
@@ -2230,7 +2230,7 @@ function ns.AttachAuras(b, kind)
         b.bossDebuff = CreateBossDebuffWidget(b.health, 20)
         Over(b.bossDebuff, 4)
         b.mineWidgets = CreateMineWidgets(b.health, 12, "BOTTOMRIGHT", 2, "all")
-        -- (2026-12-09, the user's: "player own buffs ... the same as party")
+        -- ("player own buffs... the same as party")
         -- the party's row: your buffs on the member, top left
         b.buffWidgets = CreateBuffWidgets(b.health, -1, true)
         for _, btn in ipairs(b.buffWidgets) do Over(btn, 4) end
@@ -2239,7 +2239,7 @@ function ns.AttachAuras(b, kind)
         b.ccWidget = CreateCCWidget(b.health, 20)
         Over(b.ccWidget, 4)
     elseif kind == "overhead" then
-        -- (2026-11-27) an overhead cell's buffs and debuffs, the party's
+        -- an overhead cell's buffs and debuffs, the party's
         -- rows, shown only while it is off the overhead (b.mounted,
         -- console/overhead.lua): docked, it answers no to every kind
         local keys, none = { buffs = "undockedBuffs", mine = "undockedDebuffs" }, {}
@@ -2283,8 +2283,8 @@ end
 
 -- A listener per unit: RegisterUnitEvent keeps one unit list per frame
 -- and event, each call replacing the last, so one frame registered unit
--- by unit heard party4 only (2026-11-13: the player's and target's rows
--- showed what the last full scan found, until an option scanned again).
+-- by unit heard party4 only (the player's and target's rows showed what
+-- the last full scan found, until an option scanned again).
 local function OnAura(_, _, unit)
     local seen = probe[unit]
     if seen then
@@ -2303,7 +2303,7 @@ for _, unit in ipairs({ "player", "target", "party1", "party2", "party3", "party
     ns.RegisterUnitEvent(events, "UNIT_AURA", unit)
     events:SetScript("OnEvent", OnAura)
 end
--- (2026-11-27) the overhead's pet and focus cells, off the overhead with
+-- the overhead's pet and focus cells, off the overhead with
 -- their rows (the target's target is told nothing: console/overhead.lua
 -- asks again on a ticker)
 local function OnCarrierAura(_, _, unit)
@@ -2327,7 +2327,7 @@ threat:SetScript("OnEvent", function(_, _, unit)
     if unit == "player" and ns.partyPlayer and ns.partyPlayer.inBox then
         UpdateThreat(ns.partyPlayer)
     end
-    -- (2026-12-11, the user's: "it's not showing all the time") a raid
+    -- ("it's not showing all the time") a raid
     -- cell's unit is not always the one the event names (the game may name
     -- the member by another token), so every group cell is asked again,
     -- once a frame however many events come

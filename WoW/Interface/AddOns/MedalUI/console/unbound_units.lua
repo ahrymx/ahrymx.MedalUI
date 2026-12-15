@@ -1,4 +1,4 @@
--- Unbound's player and target (2026-11-30, the user's): a face at each
+-- Unbound's player and target: a face at each
 -- window's outer end and a cast strip under it, in the window's rim
 -- (console/unbound.lua sizes the holder round them). Built at Unbind, so
 -- the Reticule never has them.
@@ -131,7 +131,7 @@ function ns.UnboundUnits()
         frame.shows.cast = "unitCast"
         table.insert(frame.pieces, "cast")
     end
-    -- (2026-11-30, the user's) no target, nothing of its frame: its rim,
+    -- no target, nothing of its frame: its rim,
     -- ink and backing go with the window the game shows and hides (its unit
     -- watch, in combat too); the Reticule's stay, as the console's art does
     local t = ns.units.target

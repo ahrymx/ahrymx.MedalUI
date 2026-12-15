@@ -35,7 +35,7 @@ local W = ns.professions
 local GOLD = ns.gold.light
 local GOLD_D = ns.gold.dark
 local CIRCLES = ns.CLASS_CIRCLES
-local I = ns.iron           -- (2026-12-04, the user's pick B of /workspace/alts-iron-sheet.png) the window's iron
+local I = ns.iron           -- the window's iron
 
 local function Realm() return GetRealmName and GetRealmName() or "?" end
 
@@ -161,7 +161,7 @@ end
 
 local function Who(page)
     local e = shown and shown.e or {}
-    -- (2026-12-04, the user's) the head says whose page it is, but on
+    -- the head says whose page it is, but on
     -- the Characters page (everyone's): "Professions · Ahry"
     -- (every such page's at once: the head right as soon as one is picked)
     local name = shown and shown.name and shown.name:gsub("%-.*$", "")
@@ -282,12 +282,11 @@ local prof = { key = "professions", label = Tr["Professions"], glyph = "professi
     bandUsed = true, height = 120, used = {}, parts = {} }
 
 local SKILL_ROW = 116          -- a medallion's cell: its dial, name, skill and recipes under it
--- (2026-12-04, the user's pick A of /workspace/alt-medals-sheet.png: "one
--- row of medallions with radial level progress, similar to the professions
--- window") a profession a medallion, shared across the row: its icon in a
--- ring, its skill in ticks round it lit clockwise from the top (the
--- professions window's secondaries, professions/window.lua), its name,
--- skill and recipes under it; its tooltip the same
+-- ("one row of medallions with radial level progress, similar to the
+-- professions window") a profession a medallion, shared across the row:
+-- its icon in a ring, its skill in ticks round it lit clockwise from the
+-- top (the professions window's secondaries, professions/window.lua), its
+-- name, skill and recipes under it; its tooltip the same
 local MEDAL_R, MEDAL_TOP = 44, 8
 local DIAL_BOX, DIAL_STEPS = 64, 32     -- the ring's art: its box; the atlas's frames
 local function SkillRow(page)
@@ -296,8 +295,7 @@ local function SkillRow(page)
         r:SetHeight(SKILL_ROW)
         r.icon = ns.window.Ring(r, MEDAL_R)
         r.icon:SetPoint("CENTER", r, "TOP", 0, -(MEDAL_TOP + 7 + MEDAL_R / 2))
-        -- (2026-12-04, the user's pick B of /workspace/alt-rings-sheet.png: "a
-        -- more modern/clean look") a dark channel round it, notched each
+        -- ("a more modern/clean look") a dark channel round it, notched each
         -- tenth, a lit bar in it: art/window/gen_dial.py
         r.track = r:CreateTexture(nil, "ARTWORK", nil, 5)
         r.track:SetTexture(ns.media .. "window\\dial-track")
@@ -346,7 +344,7 @@ end
 local RECIPE_ROW = 25
 local function RecipeRow(page)
     return Pool(page, "recipe", function()
-        -- (2026-12-04, the user's: its words larger)
+        -- (its words larger)
         local r = CreateFrame("Button", nil, page.child)
         r:SetHeight(RECIPE_ROW - 1)
         r.edge, r.icon = Icon(r, 20)
@@ -368,7 +366,7 @@ local function RecipeRow(page)
             GameTooltip:Show()
         end)
         r:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        -- (2026-11-22) the item it makes: Shift links it, Ctrl tries it on
+        -- the item it makes: Shift links it, Ctrl tries it on
         r:SetScript("OnClick", function(self) ns.ItemClick(self.recipe and self.recipe.item) end)
         return r
     end)
@@ -404,7 +402,7 @@ local SORTS = {
     { key = "newest", label = Tr["Newest"], tip = Tr["The latest the game added, first."] },
 }
 
--- (2026-12-04, the user's) what its Hide menu can hide: a recipe grey when
+-- what its Hide menu can hide: a recipe grey when
 -- its professions were last read (no skill-up), and one whose item needs a
 -- higher level than the character has (the item's level, once loaded)
 local TRIVIAL = 3                       -- Enum.TradeskillRelativeDifficulty.Trivial
@@ -450,8 +448,8 @@ local function Sorted(list, how)
 end
 
 -- the skills, two a row, primaries first (as recorded); the block's height
--- (2026-12-04, the user's: "make the medallions clickable to shortcut to
--- their windows", the playing character's) its professions that craft, by
+-- ("make the medallions clickable to shortcut to their windows", the
+-- playing character's) its professions that craft, by
 -- name: the spell that opens each (professions/window.lua's W.Learned)
 function Crafts()
     local out = {}
@@ -630,7 +628,7 @@ function prof.Draw()
     end
     Spare(page)
     Fit(page, y + 4)
-    -- (2026-12-04, the user's: when its recipes were recorded, removed)
+    -- (when its recipes were recorded, removed)
     page.note:SetText("")
 end
 
@@ -803,7 +801,7 @@ function items.Draw()
     end
     Spare(page)
     Fit(page, y + 4)
-    -- its money (2026-12-04, the user's: when its bank was seen, removed)
+    -- its money (when its bank was seen, removed)
     local money = d.money and GetCoinTextureString and GetCoinTextureString(d.money) or nil
     page.note:SetText(money or "")
     page.filters:Fill(page.FilterItems())
@@ -839,12 +837,12 @@ local function NotesFit()
     s.To(s.target, true)
 end
 
--- (2026-12-04, the user's pick A of /workspace/notes-tabs-sheet.png: "its
--- own tabs, similar to Windows' notepad") its notes, a tab each over the
--- pad: the open one a lighter panel joined to the pad under it, a line in
--- the theme's colour along its top, the others' words dim with a hairline
--- between them; each tab's words its note's first line (NOTE_TITLE
--- characters, then an ellipsis), a cross that deletes it (asked first: the
+-- ("its own tabs, similar to Windows' notepad") its notes, a tab each
+-- over the pad: the open one a lighter panel joined to the pad under it,
+-- a line in the theme's colour along its top, the others' words dim with
+-- a hairline between them; each tab's words its note's first line
+-- (NOTE_TITLE characters, then an ellipsis), a cross that deletes it
+-- (asked first: the
 -- last one deleted leaves an empty one), and + for a new note. Too many for
 -- the row, they share it. Saved as d.notes = { text, ... } (a character's
 -- one note of before kept as its first) and d.notesAt, the open one.
@@ -1165,7 +1163,6 @@ local function Build(page)
             bar:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 0.6)
             bar:SetSize(1, TOOLBAR - 12)
             bar:SetPoint("LEFT", title, "RIGHT", 10, 0)
-            -- (2026-12-04, the user's pick B of /workspace/recipe-drops-sheet.png)
             -- its sorts in one dropdown, and what it hides in another beside it
             page.hide = I.Drop(strip, { width = 92, title = Tr["Hide recipes"], name = "MedalUIAltRecipesHide",
                 Text = function()
@@ -1479,7 +1476,7 @@ function W.AltsButton(band)
         return format(Tr["Your alts: %s."], table.concat(names, ", ")) .. "\n"
             .. Tr["Click: every character, its professions, items and notes."]
     end, nil, "engraved")
-    -- (2026-11-25) an engraved slot in the band's sunk tray
+    -- an engraved slot in the band's sunk tray
     ns.reskin.Recess(f)
     local a = f.button
     a:SetPoint("TOPLEFT", 3, -3)

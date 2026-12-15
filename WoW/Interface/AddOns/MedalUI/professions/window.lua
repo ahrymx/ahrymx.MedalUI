@@ -251,10 +251,10 @@ local function Cross(card)
     return x
 end
 
--- A secondary's skill round its ring (2026-12-04, the user's: "add the new
--- progress rings", as the characters' window's medallions, pick B of
--- /workspace/alt-rings-sheet.png): a dark channel notched each tenth, a lit
--- bar in it clockwise from the top, a frame of the atlas (art/window/gen_dial.py)
+-- A secondary's skill round its ring ("add the new progress rings", as the
+-- characters' window's medallions): a dark channel notched each tenth, a
+-- lit bar in it clockwise from the top, a frame of the atlas
+-- (art/window/gen_dial.py)
 local function Dial(c, ring)
     local d = {}
     d.track = c:CreateTexture(nil, "ARTWORK", nil, 5)
@@ -292,8 +292,8 @@ local function Card(body, pillar)
     c.rank = ns.Text(c, 12)
     c.unlearn = Cross(c)
     c.spells = {}
-    -- (2026-12-04, the user's: "make the profession medallions clickable,
-    -- which take you to their tab") a button over the medallion, for a
+    -- ("make the profession medallions clickable, which take you to their
+    -- tab") a button over the medallion, for a
     -- profession with a tab: out of combat a secure one on the layer over
     -- it casts the profession (Follow), which only a secure click opens; in
     -- combat, or with it open already, this one turns to its tab alone
@@ -609,7 +609,7 @@ local function Cooldowns(body)
 end
 
 -- -------------------------------------------------------------- Overview
--- (linen = false: its cards' art is its ground, the user's 2026-11-26)
+-- (linen = false: its cards' art is its ground,)
 overview = { key = "overview", label = Tr["Overview"], glyph = "profession", order = 0, frame = "ProfessionsFrame",
     bandUsed = true, under = W.UNDER, linen = false }
 overview.cards = {}

@@ -1,6 +1,6 @@
--- Dual gathering (2026-12-06, the user's: "a button ... to switch on dual
--- gathering mode, which automatically switches between find ore and find
--- herbs every x yards"): while it is on, Find Herbs and Find Minerals take
+-- Dual gathering ("a button... to switch on dual gathering mode, which
+-- automatically switches between find ore and find herbs every x yards"):
+-- while it is on, Find Herbs and Find Minerals take
 -- turns on the minimap, one switch every gatherYards yards (as the crow
 -- flies from where the last switch was made). The Zone tab's column has
 -- its button (strips/zone.lua); the distance is on the Zone tab's options.
@@ -11,7 +11,7 @@
 -- dead, on a flight or stealthed; one held back is made as soon as they
 -- end. In a form it is tried, and not again in that form if the game
 -- refuses it there. Tried
--- in game (2026-12-06): a switch from a timer, with no key or click, is
+-- in game: a switch from a timer, with no key or click, is
 -- allowed. A client that tracks both at once has no need of it: while both
 -- are on, the mode does nothing.
 --
@@ -76,9 +76,9 @@ local function Here()
     return me()
 end
 
--- A form is not held back by itself (2026-12-06, the user's report: held
--- "form" all the way, in a form; then "it should work in wolf/druid
--- forms"). A switch made shows as on only once its cast is done, later in
+-- A form is not held back by itself (held "form" all the way, in a form;
+-- then "it should work in wolf/druid forms"). A switch made shows as on
+-- only once its cast is done, later in
 -- a form than out of one, so it is waited for (the game's tracking event,
 -- or a look each tick) up to WAIT seconds; not on by then, it is tried
 -- again AGAIN seconds on. Refused only on the game's own error that the

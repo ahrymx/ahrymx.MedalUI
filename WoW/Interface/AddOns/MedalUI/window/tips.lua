@@ -15,7 +15,7 @@ local function PlaceTip(frame, owner, side, tip, rise, over)
     placing = true
     tip:ClearAllPoints()
     local k = frame:GetEffectiveScale() / tip:GetEffectiveScale()
-    -- (2026-11-30) a mark's own place for it: over(frame, owner) answers
+    -- a mark's own place for it: over(frame, owner) answers
     -- the point (point, region, its point, x, y; the offsets in the
     -- tooltip's scale), else it stands over them as "up"
     if side == "pin" then
@@ -28,7 +28,7 @@ local function PlaceTip(frame, owner, side, tip, rise, over)
         side, over = "up", nil
     end
     if side == "up" or side == "below" then
-        -- (2026-11-30, the user's) clear of a console: over the highest of
+        -- clear of a console: over the highest of
         -- the frame, the owner and what the mark clears (its over), or under
         -- the lowest, hung from that piece itself, its middle across moved
         -- over the owner's (in screen units, then the tooltip's)
@@ -111,7 +111,7 @@ end
 -- The marks are kept here, not on the frame: Blizzard's may be marked too
 -- (the Cooldown Manager's window), and nothing is written onto those.
 local marks = setmetatable({}, { __mode = "k" })    -- frame: { side, at, rise, over }
--- (2026-11-30) side "up" or "below": over or under the frame, clear of it
+-- side "up" or "below": over or under the frame, clear of it
 -- and of what over(frame, owner) lists (a console's pieces); a side
 -- function may answer either, or nil for the side towards the middle; at
 -- may be a function of the owner (the frame it stands for)
@@ -183,9 +183,9 @@ end)
 -- for the tooltips (tooltips/): true when the tooltip owner shows stands beside a
 -- window of ours, placed here (its cursor-following leaves it alone)
 function MedalUI_TooltipBeside(owner) return owner ~= nil and (Marked(owner)) ~= nil end
--- (2026-12-13, the user's pick A of /workspace/bag-tips-mockup.png) the side
--- of the window its tooltip stands on, "left" or "right" (nil: over, under,
--- or no window): its comparisons go on out that way, never back over it
+-- the side of the window its tooltip stands on, "left" or "right" (nil:
+-- over, under, or no window): its comparisons go on out that way, never back
+-- over it
 function MedalUI_TooltipFacing(owner)
     if owner == nil then return end
     local f, m = Marked(owner)

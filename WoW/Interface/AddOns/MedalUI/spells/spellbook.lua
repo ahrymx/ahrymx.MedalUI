@@ -22,16 +22,15 @@
 --     (the floor bare under them)
 --   [Trainer]                                            (backpack)
 --
--- (2026-11-19, /workspace/spec-tabs-B.png) A panel under the head holds a
+-- A panel under the head holds a
 -- tab for each skill line the book shows (General, then each
 -- specialisation) and Pet last while the pet has spells: its role's gem
 -- (damage red, healer green, tank blue; General and the pet the theme's
 -- brown), its name, its count; the open one held (MedalUICharDB.bookTab,
--- by name, each page its own). (2026-11-25, /workspace/spec-rows-B.png)
+-- by name, each page its own).
 -- The specialisations share its top row; General and Pet a slim strip
 -- under them, no more than three to a row. Under it that line's spells, as
--- glass cards, in two titled windows on the macros' floor (the page's) (2026-11-26, the
--- user's, mockup B of /workspace/booklist-windows-sheet.png): Not on your
+-- glass cards, in two titled windows on the macros' floor (the page's): Not on your
 -- bars and On your bars, each with its count and its own scroll, its bar
 -- out in the window's margin by the rail (Scroller's outside); the
 -- passives at the foot of On your bars under a heading (Grouped). Each
@@ -197,8 +196,8 @@ local function Hold(p, name)
 end
 
 -- The trainer's services still to learn: no slot, nothing to cast.
--- (2026-11-29, the user's: the main page's tab format, three at most to a
--- row) General and Other are glyphs, in the strip as General and the pet
+-- (the main page's tab format, three at most to a row) General and Other
+-- are glyphs, in the strip as General and the pet
 -- are on the book's; the trees share the row above.
 local OTHER_ICON = "Interface\\Icons\\INV_Misc_Book_09"
 local function Trained()
@@ -217,7 +216,7 @@ local function Trained()
     local other = { name = Tr["Other"], items = {}, icon = OTHER_ICON, glyph = true }
     for _, t in ipairs(ns.trainers.Class()) do
         local e = t.entry
-        -- (2026-12-12, the user's: a mage's 120 in Other) the tree the trainer
+        -- (a mage's 120 in Other) the tree the trainer
         -- files it under first: a spell never learned has no rank in the
         -- book to match; a list read before then has no line until the
         -- trainer is visited again
@@ -296,8 +295,8 @@ end
 
 -- ------------------------------------------------------------ on the bars
 -- The spells on the bars, by ID: each slot's spell, and the spell a
--- macro on one casts. (2026-11-29, the user's: spells on the bars listed
--- as not, until moved off and back) read from the slots themselves:
+-- macro on one casts. (spells on the bars listed as not, until moved off
+-- and back) read from the slots themselves:
 -- C_ActionBar.FindSpellActionButtons can answer none for a spell the
 -- slots hold until that slot changes, so it only adds to these.
 local function Macros()
@@ -342,11 +341,11 @@ local function Missing(item, macros)
     return true
 end
 
--- (2026-11-26, /workspace/booklist-windows-sheet.png) The open tab's
--- spells in two windows: Not on your bars (each spell Missing finds) and
--- On your bars (the rest), its passives last under a Passive heading; each
--- in the book's order. Both windows always show, an empty one saying so.
--- On the trainer's page and while Click Casting binds nothing is missing,
+-- The open tab's spells in two windows: Not on your bars (each spell
+-- Missing finds) and On your bars (the rest), its passives last under a
+-- Passive heading; each in the book's order. Both windows always show,
+-- an empty one saying so. On the trainer's page and while Click Casting
+-- binds nothing is missing,
 -- so all stands under On your bars.
 local function Grouped(p, macros, binding)
     local list = p.held and p.held.list or {}
@@ -609,7 +608,7 @@ local function Tooltip(owner, item)
             or Tr["Not on your action bars."],
             MISSING[1], MISSING[2], MISSING[3])
     end
-    -- (2026-11-27) its clicks, as a mouse glyph and a word each, in the
+    -- its clicks, as a mouse glyph and a word each, in the
     -- quest grid's fixed slots (Press, Arm): left folds the ranks, right
     -- casts (a flyout opens), Shift+Left links, Shift+Right marks for Top
     -- rank. All four always, the user's: one this spell has not, greyed
@@ -652,11 +651,11 @@ local function Press(p, item, button, down)
     end
 end
 
--- (2026-11-26, the user's, /workspace/booklist-plates-sheet.png) A spell
--- is a card: glass over the page's floor (a dark tint the hatch shows
--- through, a light falling from its top, faint gold rims, a bright line
--- under its top), SIDE in from the window's sides with SPACE over and
--- under. An unfolded spell and its ranks are one card: the spell's row has
+-- A spell is a card: glass over the page's floor (a dark tint the hatch
+-- shows through, a light falling from its top, faint gold rims, a bright
+-- line under its top), SIDE in from the window's sides with SPACE over
+-- and under. An unfolded spell and its ranks are one card: the spell's row
+-- has
 -- its top, the last rank its foot. The card is c.hit, so the secure
 -- button covers the card and nothing round it.
 --
@@ -1057,8 +1056,8 @@ local function Follow()
 end
 
 -- ------------------------------------------------------------------- tabs
--- The panel under the head (2026-11-19, /workspace/spec-tabs-B.png): a
--- tab for each section, joined across, the console's box round them; in
+-- The panel under the head: a tab for each section, joined across, the
+-- console's box round them; in
 -- each its role's gem, its name and its count under, the open one held
 -- (a gold wash, a gold line under its words).
 local function Gem(parent)
@@ -1128,10 +1127,10 @@ end
 
 -- the tabs as the sections now are, each a share of the panel's width;
 -- a name too wide drops a size or three (the gem is on the count's line).
--- (2026-11-25, /workspace/spec-rows-B.png, the user's: no more than three
--- to a row) the specs share the top row; General's and the pet's (the
--- glyphs) a slim strip under them, each half of it (or all), its icon,
--- its name and its count on one line. None: the specs the panel's height.
+-- (no more than three to a row) the specs share the top row; General's
+-- and the pet's (the glyphs) a slim strip under them, each half of it (or
+-- all), its icon, its name and its count on one line. None: the specs the
+-- panel's height.
 local function Strip(panel)
     if panel.strip then return panel.strip end
     local s = {}
@@ -1209,7 +1208,7 @@ function Tabs(p)
         local room = (x1 - x0) - 10 - (first and clear or 0) - (sec.glyph and 22 or 0)
         local size = 12
         -- (a trainer's tab: what can be learned now of all still to learn,
-        -- as "2/7"; 2026-11-22, the words were cramped)
+        -- as "2/7", the words were cramped)
         local words = p.trainer and format("%d/%d", sec.now or 0, sec.count)
             or sec.glyph and tostring(sec.count)
             or ns.Plural(sec.count, format(Tr["%d |4spell:spells;"], sec.count))
@@ -1246,16 +1245,16 @@ local function Panel(p)
     return panel
 end
 
--- (2026-11-26, /workspace/booklist-windows-sheet.png) A window of the
--- list, on the page's floor: a faint gold edge, a dark title band with its
--- name (red: Not on your bars) and its count at the right over a gold
--- rule, and under it its own scroll, its bar out by the rail beside it.
+-- A window of the list, on the page's floor: a faint gold edge, a dark
+-- title band with its name (red: Not on your bars) and its count at
+-- the right over a gold rule, and under it its own scroll, its bar out
+-- by the rail beside it.
 local function Win(p, body, key, title, red)
     local win = { key = key, title = title, rows = {}, content = 0 }
     local f = CreateFrame("Frame", nil, body)
     f:SetPoint("LEFT")
     f:SetPoint("RIGHT")
-    -- (2026-11-26, the user's) no floor of its own: the page's shows
+    -- no floor of its own: the page's shows
     -- through it and its cards; a faint gold edge round it
     ns.window.Edge(f)
     local ink = ns.colors.ink
@@ -1291,12 +1290,12 @@ local function Win(p, body, key, title, red)
 end
 
 -- The windows' heights: each fits its rows while both do, the floor bare
--- under them. When they cannot (2026-11-26, the user's: Not on your bars
--- the longer when it has a lot), Not on your bars has what it needs up to
+-- under them. When they cannot (Not on your bars the longer when it has a
+-- lot), Not on your bars has what it needs up to
 -- LEAN of the room (all it needs when On your bars is short), On your bars
 -- the rest; neither less than its title and two spells while the room
 -- holds both so, else split at LEAN.
--- (2026-11-27, the user's) The trainer's page has no such split (all of
+-- The trainer's page has no such split (all of
 -- it stands under On your bars): one window, untitled, from the page's top,
 -- as tall as its rows or the page.
 local function Titled(win, on)
@@ -1613,7 +1612,7 @@ local function Page(spec)
         -- windows, each its bar out by the rail
         Panel(p)
         p.listBody = body
-        -- (2026-11-26, the user's) the macros' floor under the whole page:
+        -- the macros' floor under the whole page:
         -- the windows and their glass cards over it
         p.surface = CreateFrame("Frame", nil, body)
         p.surface:SetAllPoints()
