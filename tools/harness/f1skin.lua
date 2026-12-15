@@ -200,3 +200,35 @@ if ns.OptionSpec then
     end
     print("f1skin page", table.concat(names, ", "))
 end
+
+-- (2026-12-15) the skin's hardening: its walk lives on the window itself
+-- (a hidden frame's OnUpdate never runs), F1's version is remembered and a
+-- change noted, and a window missing F1's parts is dressed as far as it
+-- goes, each missing part noted, with no error
+print("f1skin sweep", "on the window=" .. tostring(ui.hooked and ui.hooked.OnUpdate == true),
+    "notes so far=" .. #f1.notes)
+local metaWas = C_AddOns.GetAddOnMetadata
+C_AddOns.GetAddOnMetadata = function(name, field)
+    if name == "F1Forever" and field == "Version" then return "2.0" end
+    return metaWas(name, field)
+end
+ns.db.f1SkinSeen = "1.0"
+local bare = CreateFrame("Frame", nil, UIParent)
+bare:SetSize(800, 600)
+-- a child that breaks the walk (as an F1 frame of a kind the walk never met)
+local odd = CreateFrame("Frame", nil, bare)
+function odd.GetChildren() error("odd frame") end
+local ok = f1.Dress(bare)
+bare.scripts.OnShow(bare)
+C_AddOns.GetAddOnMetadata = metaWas
+print("f1skin bare", "dressed without error=" .. tostring(ok), "seen=" .. tostring(ns.db.f1SkinSeen))
+for _, n in ipairs(f1.notes) do print("f1skin note", n) end
+local printed = {}
+local printWas = print
+print = function(...) printed[#printed + 1] = table.concat({ ... }, " ") end
+local loadedNow = C_AddOns.IsAddOnLoaded
+C_AddOns.IsAddOnLoaded = function(n) return n == "F1Forever" or loadedNow(n) end
+f1.Report()
+C_AddOns.IsAddOnLoaded = loadedNow
+print = printWas
+print("f1skin report", #printed .. " lines", printed[1])

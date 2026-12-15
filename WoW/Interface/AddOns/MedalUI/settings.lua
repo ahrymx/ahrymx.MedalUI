@@ -142,6 +142,7 @@ local DEFAULTS = {
                             -- (over the list too; strips/zoneroute.lua, its buttons)
     -- Extensions > F1 Forever (window/f1skin.lua): its /f1 window in the iron
     f1Skin = true,
+    f1SkinSeen = false,     -- F1's version at the last dress (window/f1skin.lua's notes)
     -- (2026-12-14) its lookups (quests/f1comments.lua): Alt+click on a quest
     -- (tracker, log, Zone tab, map) and on an item (bags, bank)
     f1AltQuests = true,
@@ -1310,6 +1311,7 @@ local function OpenSettings(arg)
     arg = tostring(arg or ""):lower():match("^%s*(%S*)")
     if (arg == "taint" or arg == "debug") and ns.TaintReport then
         ns.TaintReport()
+        if arg == "debug" and ns.f1skin then ns.f1skin.Report() end
         return
     end
     -- /mdlui gather: what dual gathering sees (strips/gather.lua)

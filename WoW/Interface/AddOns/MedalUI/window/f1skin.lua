@@ -21,6 +21,26 @@ local CUT = { 0.8, 0.77, 0.67 }         -- engraved words on a key (/mui's)
 local f1 = {}
 ns.f1skin = f1
 
+-- ------------------------------------------------------------ notes
+-- The skin leans on F1's insides (its window's fields, its Style colours),
+-- which an update of F1 may change. What it meets that it did not expect
+-- (a part missing, a step that failed, F1's version changed since the last
+-- dress) is noted once, never shouted: /mdlui debug lists the notes. A
+-- missing part is left in F1's own look; the rest is dressed as before.
+f1.notes = {}
+local noted = {}
+local function Note(msg)
+    if noted[msg] then return end
+    noted[msg] = true
+    table.insert(f1.notes, msg)
+end
+f1.Note = Note
+function f1.Version()
+    local meta = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+    local v = meta and meta("F1Forever", "Version")
+    return type(v) == "string" and v ~= "" and v or nil
+end
+
 local BAGS = ns.media .. "bags\\"
 local BAND_UNITS = 120               -- the head band's tile across (gen_bags.py)
 
@@ -246,9 +266,22 @@ end
 
 local function Dress(ui)
     win = ui
+    -- F1 updated since the window was last dressed: worth a look
+    local v, db = f1.Version(), ns.db
+    if v and db then
+        if db.f1SkinSeen and db.f1SkinSeen ~= v then
+            Note("F1 Forever went from " .. db.f1SkinSeen .. " to " .. v .. ": look its window over")
+        end
+        db.f1SkinSeen = v
+    end
+    for _, part in ipairs({ "globalSearch", "globalSearchButton", "raidDiscoveries", "leftPanel", "rightPanel" }) do
+        if not ui[part] then Note("no " .. part .. ": left in F1's own look") end
+    end
+    if not (ui.nav and ui.nav["Settings & Credits"]) then Note("no Settings & Credits key: left in F1's own look") end
     ui.mdluiBox = I.Box(ui)
     ui.mdluiClose = Close(ui)
     local head = HeadOf(ui, 44)
+    if not head then Note("no header bar (44 high): the head left in F1's own look") end
     if head then
         head.mdluiClear = true
         -- (2026-12-14, the user's: "the edges don't look polished", the
@@ -340,16 +373,40 @@ local function Dress(ui)
             end
         end
     end
-    Walk(ui, 0)
-    -- caught as F1 makes them: a walk now and then while it is shown
+    -- caught as F1 makes them: a walk now and then while it is shown (the
+    -- window's own OnUpdate: a hidden frame's never runs). A walk that
+    -- fails is noted and not tried again.
+    local stopped = false
+    local function Sweep()
+        if stopped then return end
+        local ok, err = pcall(Walk, ui, 0)
+        if not ok then
+            stopped = true
+            Note("the walk over F1's frames stopped: " .. tostring(err))
+        end
+    end
+    Sweep()
     local t = 0
     ui:HookScript("OnUpdate", function(_, elapsed)
         t = t + (elapsed or 0)
         if t < 0.25 then return end
         t = 0
-        Walk(ui, 0)
+        Sweep()
     end)
-    ui:HookScript("OnShow", function() Walk(ui, 0) end)
+    ui:HookScript("OnShow", Sweep)
+end
+-- the dress, its failures noted: F1's window left as far as it got
+function f1.Dress(ui)
+    local ok, err = pcall(Dress, ui)
+    if not ok then Note("the dress stopped: " .. tostring(err)) end
+    return ok
+end
+function f1.Report()
+    local P = "|cffe0b84aMedalUI|r F1 skin"
+    if not f1.Loaded() then print(P, "F1 Forever is not loaded") return end
+    print(P, "F1 Forever " .. (f1.Version() or "(no version)") .. ", " .. (win and "dressed" or "not dressed yet")
+        .. (#f1.notes == 0 and ", nothing unexpected" or ""))
+    for _, n in ipairs(f1.notes) do print(P, n) end
 end
 
 -- ------------------------------------------------------------ waiting
@@ -362,7 +419,7 @@ function f1.Try()
     if win or not On() then return true end
     local ui = _G.ForeverDBWindow
     if not ui then return false end
-    Dress(ui)
+    f1.Dress(ui)
     return true
 end
 
