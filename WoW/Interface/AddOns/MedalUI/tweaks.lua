@@ -122,23 +122,29 @@ local WINDOWS = {
     "ProfessionsFrame", "TradeSkillFrame", "CraftFrame", "ClassTrainerFrame", "AuctionHouseFrame",
     "AuctionFrame", "InspectFrame", "DressUpFrame", "MacroFrame", "AddonList", "ItemSocketingFrame",
     "TabardFrame", "PetStableFrame", "GuildBankFrame", "ItemTextFrame", "LootFrame",
+    -- Forever's friends window (its own, in FriendsFrame's place: /mdlui dragtrace, 2026-12-15)
+    "SocialUIFrame",
 }
 local held = {}
+-- (2026-12-15) why a window was left alone, for /mdlui dragtrace
+local skipped = {}
 local function Movable(f)
     if not f or held[f] or not f.SetMovable then return end
     -- one that moves already (or a protected one in combat): left as it is
-    if f.GetScript and f:GetScript("OnDragStart") then return end
-    if f.IsProtected and f:IsProtected() and InCombatLockdown() then return end
+    if f.GetScript and f:GetScript("OnDragStart") then skipped[f] = "it had its own drag"; return end
+    if f.IsProtected and f:IsProtected() and InCombatLockdown() then skipped[f] = "protected, in combat"; return end
     held[f] = true
     f:SetMovable(true)
     if f.SetClampedToScreen then f:SetClampedToScreen(true) end
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", function(self)
+        if T.trace then print("|cffe0b84aMedalUI|r drag start", self:GetName() or "?") end
         if not On("tweakDragWindows") then return end
         if self.IsProtected and self:IsProtected() and InCombatLockdown() then return end
         self:StartMoving()
     end)
     f:SetScript("OnDragStop", function(self)
+        if T.trace then print("|cffe0b84aMedalUI|r drag stop", self:GetName() or "?", self:GetLeft(), self:GetTop()) end
         self:StopMovingOrSizing()
         -- not kept by the game's layout cache: back in its place next time
         if self.SetUserPlaced then self:SetUserPlaced(false) end
@@ -149,6 +155,57 @@ local function Catch()
     for _, name in ipairs(WINDOWS) do Movable(_G[name]) end
 end
 T.Catch, T.held = Catch, held
+
+-- /mdlui dragtrace: for each of the game's windows shown, whether it was
+-- made movable (or why not); then, while on, what is under the pointer at
+-- each left press, the drag's start and stop, and who moves a held window
+-- back (its SetPoint's caller)
+local hooked = {}
+function T.Trace()
+    T.trace = not T.trace
+    local P = "|cffe0b84aMedalUI|r drag"
+    print(P .. " trace " .. (T.trace and "on: press and drag the window, then /mdlui dragtrace again" or "off"))
+    if not T.trace then return end
+    print(P, "option=" .. tostring(On("tweakDragWindows")), "combat=" .. tostring(InCombatLockdown()))
+    for _, name in ipairs(WINDOWS) do
+        local f = _G[name]
+        if f and f.IsShown and f:IsShown() then
+            print(P, name, held[f] and "held" or ("not held: " .. (skipped[f] or "never caught")),
+                "movable=" .. tostring(f.IsMovable and f:IsMovable()),
+                "mouse=" .. tostring(f.IsMouseEnabled and f:IsMouseEnabled()))
+        end
+        if f and held[f] and not hooked[f] and hooksecurefunc then
+            hooked[f] = true
+            hooksecurefunc(f, "SetPoint", function(self)
+                if not T.trace then return end
+                local at = debugstack and debugstack(3, 2, 0) or ""
+                print(P, (self:GetName() or "?") .. " placed by", (at:gsub("\n", " | "):gsub("Interface/AddOns/", "")))
+            end)
+        end
+    end
+    if not T.watch then
+        T.watch = CreateFrame("Frame")
+        T.watch:SetScript("OnUpdate", function()
+            if not T.trace then return end
+            local down = IsMouseButtonDown and IsMouseButtonDown("LeftButton")
+            if down and not T.down then
+                local foci = GetMouseFoci and GetMouseFoci() or { GetMouseFocus and GetMouseFocus() }
+                local o = {}
+                for _, x in ipairs(foci) do
+                    local chain, r = {}, x
+                    for _ = 1, 4 do
+                        if not r then break end
+                        chain[#chain + 1] = (r.GetName and r:GetName()) or (r.GetObjectType and r:GetObjectType()) or "?"
+                        r = r.GetParent and r:GetParent()
+                    end
+                    o[#o + 1] = table.concat(chain, " < ")
+                end
+                print(P, "press on", #o > 0 and table.concat(o, " ; ") or "nothing")
+            end
+            T.down = down
+        end)
+    end
+end
 ns.On("PLAYER_LOGIN", Catch)
 ns.On("ADDON_LOADED", Catch)
 ns.On("PLAYER_REGEN_ENABLED", Catch)

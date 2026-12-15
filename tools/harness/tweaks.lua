@@ -120,13 +120,16 @@ print("tweaks camera", "on=" .. far, "off=" .. cvars.cameraDistanceMaxZoomFactor
 -- ------------------------------------------------------------ windows
 local plain = CreateFrame("Frame", "CharacterFrame", UIParent)
 local own = CreateFrame("Frame", "MailFrame", UIParent)
+-- Forever's friends window, by its own name
+local social = CreateFrame("Frame", "SocialUIFrame", UIParent)
 own:SetScript("OnDragStart", function() end)
 ns.SetOption("tweakDragWindows", true)
 local moved = false
 plain.StartMoving = function() moved = true end
 plain.scripts.OnDragStart(plain)
 print("tweaks windows", "character held=" .. tostring(T.held[plain] == true) .. " movable=" .. tostring(plain.movable)
-    .. " moved=" .. tostring(moved), "mail (moves already) held=" .. tostring(T.held[own] == true))
+    .. " moved=" .. tostring(moved), "mail (moves already) held=" .. tostring(T.held[own] == true),
+    "friends (SocialUIFrame) held=" .. tostring(T.held[social] == true))
 ns.SetOption("tweakDragWindows", false)
 moved = false
 plain.scripts.OnDragStart(plain)

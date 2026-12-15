@@ -1329,6 +1329,11 @@ local function OpenSettings(arg)
             .. "out of combat, then /mdlui cdtrace again" or "off"))
         return
     end
+    -- /mdlui dragtrace: why a game window will not move (tweaks.lua)
+    if arg == "dragtrace" and ns.tweaks and ns.tweaks.Trace then
+        ns.tweaks.Trace()
+        return
+    end
     if arg == "mapclick" then
         ns.mapClickTrace = not ns.mapClickTrace
         print("|cffe0b84aMedalUI|r map alt-click trace " .. (ns.mapClickTrace and "on" or "off"))
