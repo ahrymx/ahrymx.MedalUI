@@ -128,7 +128,8 @@
 --   Item                                          |   Price
 --   [icon] Fishing Pole                           |     23c   <- shaded
 --   [icon] Shiny Bauble                           |     50c
--- Its foot: { left = text, { label, click, enabled, tip, primary, alt, active } ... },
+-- Its foot: { left = text, leftTip = function() -> a tooltip spec (ns.Tip) shown
+-- over the text, { label, click, enabled, tip, primary, alt, active } ... },
 -- the buttons left to right: sharing the width when there is no text, else
 -- at the right; the primary one wears the deed's red.
 --
@@ -171,7 +172,7 @@ local BAND_INK = 5 / 9
 
 local pages, order = {}, {}
 local searches = {}              -- the words typed in each page's search, by its key
-local box, head, portrait, name, under, close, bar, scroll, child, dock, foot, footText, thumb
+local box, head, portrait, name, under, close, bar, scroll, child, dock, foot, footText, footHover, thumb
 local current
 local wanted                     -- the page last asked for, preferred once its frame is open
 local pools = {}
@@ -888,6 +889,8 @@ local function Foot(spec)
         if d.primary then primary = d end
     end
     footText:SetText(spec.left or "")
+    footHover.tip = spec.leftTip
+    footHover:SetShown(spec.leftTip ~= nil)
     local n = #spec
     local share = not spec.left and n > 0 and (WIDTH - 2 * PAD - (n - 1) * 6) / n
     for i = 1, math.max(#buttons, n) do
@@ -1358,6 +1361,16 @@ local function Build()
     footText:SetPoint("LEFT", PAD + 2, 0)
     footText:SetJustifyH("LEFT")
     footText:SetMaxLines(2)
+    -- the words' tooltip, where the page gives one (the vendor's currencies)
+    footHover = CreateFrame("Frame", nil, foot)
+    footHover:SetPoint("TOPLEFT", footText, "TOPLEFT", -2, 4)
+    footHover:SetPoint("BOTTOMRIGHT", footText, "BOTTOMRIGHT", 2, -4)
+    footHover:EnableMouse(true)
+    footHover:SetScript("OnEnter", function(self)
+        if self.tip then ns.Tip(self, ns.window.OutsideTop, self.tip()) end
+    end)
+    footHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    footHover:Hide()
     local footRule = foot:CreateTexture(nil, "ARTWORK")
     footRule:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], 1)
     footRule:SetHeight(1)

@@ -474,6 +474,43 @@ if pass.npc then
     harnessBeside("npc buy tips", MedalUINPC)
     shop("npc merchant")
     foot("npc merchant")
+    -- another currency: the foot's words name it after the money with how many
+    -- you have; over them, a tooltip of your money and every currency above none
+    local function purse(tag)
+        local f, words, hover
+        for _, c in ipairs(box.all_) do
+            if c.kind == "Frame" and c.points.BOTTOMLEFT and not c.scrollChild then f = c end
+        end
+        for _, c in ipairs(f.all_ or {}) do
+            if c.kind == "FontString" and c.points.LEFT and c.text and c.text ~= "" then words = c.text end
+            if c.kind == "Frame" and c.tip ~= nil then hover = c end
+        end
+        local lines = {}
+        if hover and hover.shown and hover.tip then
+            for _, p in ipairs(hover.tip()) do lines[#lines + 1] = tostring(p[2]) .. "=" .. tostring(p[3]) end
+        end
+        print(tag .. " purse", tostring(words), "hover=" .. tostring(hover and hover.shown),
+            "tip=" .. table.concat(lines, " | "))
+    end
+    purse("npc merchant")
+    local costWas, countWas, ciWas = GetMerchantItemCostItem, GetItemCount, C_CurrencyInfo
+    function GetMerchantItemCostItem() return "icon-mark", 2, "|Hitem:20558|h[Warsong Gulch Mark of Honor]|h",
+        "Warsong Gulch Mark of Honor" end
+    function GetItemCount(link) return link:find("20558", 1, true) and 14 or 0 end
+    C_CurrencyInfo = { GetCurrencyListSize = function() return 4 end, GetCurrencyListInfo = function(i)
+        return ({ { name = "Player vs. Player", isHeader = true },
+            { name = "Honor Points", quantity = 1250, iconFileID = "honor" },
+            { name = "Arena Points", quantity = 0, iconFileID = "arena" },
+            { name = "Badge of Justice", quantity = 3, iconFileID = "badge" } })[i]
+    end, GetCurrencyInfo = function() return { quantity = 0 } end }
+    fire("MERCHANT_UPDATE")
+    purse("npc merchant marks")
+    -- no link (honor, on some clients): found by its name in the currency list
+    function GetMerchantItemCostItem() return "icon-honor", 500, nil, "Honor Points" end
+    fire("MERCHANT_UPDATE")
+    purse("npc merchant honor")
+    GetMerchantItemCostItem, GetItemCount, C_CurrencyInfo = costWas, countWas, ciWas
+    fire("MERCHANT_UPDATE")
     -- the uncached item arrives
     W.items[3].name = "Light Feather"
     fire("GET_ITEM_INFO_RECEIVED", 904)

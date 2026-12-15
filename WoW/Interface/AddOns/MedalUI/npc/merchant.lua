@@ -5,7 +5,11 @@
 --   [Merchant][Sell][Buyback]
 --   [icon] Mining Pick                              10c
 --   [icon] Elemental Flux                    15s  2 [o]   <- an extended cost
---   2g 36s 55c                [Repair] [Guild] [Sell junk] [Goodbye]
+--   2g 36s 55c  14 [o]       [Repair] [Guild] [Sell junk] [Goodbye]
+--
+-- The foot's money is followed by each other currency the vendor's wares
+-- cost (a currency or an item), with how many you have; over it, a
+-- tooltip lists your money and every currency you have more than none of.
 --
 -- A click buys one (one bundle: a stack of five sells as five); Shift
 -- asks how many, up to a stack, and Shift on it again buys them (stack after stack, two
@@ -286,6 +290,86 @@ local function AutoRepair()
 end
 
 -- ------------------------------------------------------------ the foot
+-- how many of a cost you have: a currency's quantity, an item's count in
+-- the bags, by its link; without one, a currency of that name in the game's
+-- list; nil when none of them says
+local function Held(link, name)
+    if type(link) == "string" then
+        local id = link:match("currency:(%d+)")
+        local CI = C_CurrencyInfo
+        if id and CI and CI.GetCurrencyInfo then
+            local info = CI.GetCurrencyInfo(tonumber(id))
+            return info and info.quantity
+        end
+        if link:find("item:", 1, true) and GetItemCount then return GetItemCount(link) end
+    end
+    local CI = C_CurrencyInfo
+    if name and CI and CI.GetCurrencyListSize and CI.GetCurrencyListInfo then
+        for i = 1, CI.GetCurrencyListSize() or 0 do
+            local c = CI.GetCurrencyListInfo(i)
+            if c and not c.isHeader and c.name == name then return c.quantity or 0 end
+        end
+    end
+end
+
+-- each currency or item the vendor's wares cost besides money, once:
+-- { icon, name, have }
+local function Costs()
+    local out, seen = {}, {}
+    if not (GetMerchantItemCostInfo and GetMerchantItemCostItem and GetMerchantNumItems) then return out end
+    for i = 1, GetMerchantNumItems() or 0 do
+        for j = 1, GetMerchantItemCostInfo(i) or 0 do
+            local icon, _, link, name = GetMerchantItemCostItem(i, j)
+            local key = link or name or icon
+            if icon and key and not seen[key] then
+                seen[key] = true
+                table.insert(out, { icon = icon, name = name, have = Held(link, name) })
+            end
+        end
+    end
+    return out
+end
+
+local function Count(n)
+    return BreakUpLargeNumbers and BreakUpLargeNumbers(n) or tostring(n)
+end
+
+-- the foot's words: your money, then each other currency this vendor takes
+-- (one the game says nothing of how many you have is left out)
+local function Purse(costs)
+    local parts = { Money(GetMoney and GetMoney() or 0) }
+    for _, c in ipairs(costs) do
+        if c.have then table.insert(parts, format("%s |T%s:14:14|t", Count(c.have), c.icon)) end
+    end
+    return table.concat(parts, "   ")
+end
+
+-- the tooltip over them: your money and every currency you have more than
+-- none of (the game's list, under its headings as they stand), then any
+-- item the vendor takes as one
+local function Purses(costs)
+    local spec = { title = Tr["Currencies"], color = ns.gold.light,
+        { "row", Tr["Money"], Money(GetMoney and GetMoney() or 0) } }
+    local CI, listed = C_CurrencyInfo, {}
+    if CI and CI.GetCurrencyListSize and CI.GetCurrencyListInfo then
+        for i = 1, CI.GetCurrencyListSize() or 0 do
+            local c = CI.GetCurrencyListInfo(i)
+            if c and not c.isHeader and c.name and (c.quantity or 0) > 0 then
+                listed[c.name] = true
+                local icon = c.iconFileID and format("|T%s:14:14|t ", c.iconFileID) or ""
+                table.insert(spec, { "row", icon .. c.name, Count(c.quantity) })
+            end
+        end
+    end
+    for _, c in ipairs(costs) do
+        if c.name and not listed[c.name] and (c.have or 0) > 0 then
+            table.insert(spec, { "row", format("|T%s:14:14|t %s", c.icon, c.name), Count(c.have) })
+        end
+    end
+    if #spec == 1 then table.insert(spec, { "hint", Tr["No other currencies."] }) end
+    return spec
+end
+
 local function Foot()
     local close = { label = Tr["Goodbye"], click = function() CloseMerchant() end }
     if pending then
@@ -310,7 +394,8 @@ local function Foot()
                 ns.npc.Update("merchant")
             end } }
     end
-    local foot = { left = Money(GetMoney and GetMoney() or 0) }
+    local costs = Costs()
+    local foot = { left = Purse(costs), leftTip = function() return Purses(Costs()) end }
     if CanMerchantRepair and CanMerchantRepair() then
         local cost, can = GetRepairAllCost()
         local broken = can and cost and cost > 0
