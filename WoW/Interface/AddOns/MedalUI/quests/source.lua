@@ -566,7 +566,8 @@ function Q.MapAltClick()
         return false
     end
     if ns.mapClickTrace then
-        print(("|cffe0b84aMedalUI|r map alt-click: quest %d from %s"):format(id, tostring(f.GetName and f:GetName() or f)))
+        print(("|cffe0b84aMedalUI|r map alt-click: quest %d from %s"):format(id, tostring(f.GetName and f:GetName()
+            or f)))
     end
     if ns.db and ns.db.f1AltQuests == false then return false end
     if not ns.QuestTipOn() then
@@ -637,7 +638,8 @@ local function WatchMap()
     local map = WorldMapFrame
     if altWatch.hooked or not (map and map.HookScript) then return end
     altWatch.hooked = true
-    map:HookScript("OnShow", function() leftDown = IsMouseButtonDown("LeftButton") and true or false; altWatch:Show() end)
+    map:HookScript("OnShow", function() leftDown = IsMouseButtonDown("LeftButton") and true
+        or false; altWatch:Show() end)
     map:HookScript("OnHide", function() altWatch:Hide() end)
     if map:IsShown() then altWatch:Show() end
 end

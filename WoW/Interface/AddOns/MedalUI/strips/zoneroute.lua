@@ -1019,8 +1019,8 @@ local function Paint()
             local dx, dy = x - o.x, y - o.y
             local d2 = dx * dx + dy * dy
             if d2 < gap * gap then
-                local k = d2 > 0 and gap / math.sqrt(d2) or 1
-                x, y = o.x + (d2 > 0 and dx * k or gap), o.y + (d2 > 0 and dy * k or 0)
+                local push = d2 > 0 and gap / math.sqrt(d2) or 1
+                x, y = o.x + (d2 > 0 and dx * push or gap), o.y + (d2 > 0 and dy * push or 0)
             end
         end
         g.x, g.y = x, y
@@ -1081,14 +1081,14 @@ local function Paint()
     Arrow(v)
     Glow()
     -- the head's time, over its stop (not on the rim)
-    local at
+    local top
     for _, g in ipairs(groups) do
         if not g.rim then
-            for _, m in ipairs(g.members) do if m.entry == head then at = g end end
+            for _, m in ipairs(g.members) do if m.entry == head then top = g end end
         end
     end
-    if at then at.size = STOP end
-    Timer(at)
+    if top then top.size = STOP end
+    Timer(top)
 end
 
 -- The Guide's list drawn: called by zone.lua's Refresh, before its rows

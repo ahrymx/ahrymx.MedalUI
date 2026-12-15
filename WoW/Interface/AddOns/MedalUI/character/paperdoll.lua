@@ -49,7 +49,8 @@ local LINE = { 0.227, 0.196, 0.141 }            -- an empty slot's edge
 -- the soft glow (art/character/gen_glow.py) tinted black, stretched flat
 local VIGNETTE, SHADOW = "character\\vignette", "character\\glow"
 local DARK = 0.6                                -- the vignette's black at the rim
-local FEET = { y = 0.147, w = 0.66, h = 0.061, a = 0.62 }  -- the shadow: its middle up from the foot, its size, its black
+-- the shadow: its middle up from the foot, its size, its black
+local FEET = { y = 0.147, w = 0.66, h = 0.061, a = 0.62 }
 local TURN = 0.012                              -- the model's turn, in radians per pixel dragged
 local SWITCH = 26 + 10                          -- the details' switch, and the gap under it
 local VIEWS = { { "stats", Tr["Stats"], Tr["Your stats."] }, { "titles", Tr["Titles"],

@@ -65,7 +65,6 @@ local Container = C_Container
 -- group's colour, the count below on the dark; the colour's line beside it.
 local SLOT, GAP, AXIS, SEP = 37, 5, 38, 6
 local WELL, FLOOR, MARK = 28, 21, 19            -- the cutout's width, the groove's depth, the glyph
-local GOLD = ns.gold.light
 local I = ns.iron
 -- each group's colour, on its plate's stripe and in its name
 local HUES = {

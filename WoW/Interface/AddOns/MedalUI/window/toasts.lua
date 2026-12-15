@@ -21,7 +21,6 @@
 -- AlertFrame kept on it. Above the screen's middle the toasts stack down
 -- from it instead of up. Its scale is the toasts'. One for every profile.
 local _, ns = ...
-local Tr = ns.L
 
 local T = {}
 ns.toasts = T

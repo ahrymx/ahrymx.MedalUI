@@ -331,7 +331,8 @@ local function Window()
         Close = function() drop.Close() end,
         Lifted = function() return {} end,
     }
-    page = { key = "drop", label = Tr["Drop quests"], heading = Tr["Drop quests"], glyph = "quests", order = 1, flex = true, bandUsed = true,
+    page = { key = "drop", label = Tr["Drop quests"], heading = Tr["Drop quests"], glyph = "quests", order = 1,
+        flex = true, bandUsed = true,
         height = 160,
         Available = function() return true end,
         Build = function(b, _, margin)

@@ -281,7 +281,8 @@ local TIME_LATE = { 1, 0.25, 0.2 }
 -- A piece's look, as its options are now.
 function ns.AuraLook(piece)
     local k, db = "look" .. PIECE_KEY[piece], ns.db
-    return { sweep = db[k .. "Sweep"] == "line" and "line" or "radial", color = db[k .. "CdColor"] and true or false, invert = db[k .. "Invert"] and true or false,
+    return { sweep = db[k .. "Sweep"] == "line" and "line" or "radial", color = db[k .. "CdColor"] and true or false,
+        invert = db[k .. "Invert"] and true or false,
         shade = tonumber(db[k .. "Shade"]) or 0.6, edge = db[k .. "Edge"] and true or false,
         flash = db[k .. "Flash"] and true or false, pulse = db[k .. "Pulse"] and true or false }
 end
@@ -1980,7 +1981,7 @@ local function ScanUnitAuras(b)
     elseif b.bossDebuff then
         HideLiveBoss(b.bossDebuff)
     end
-    if b.bossDebuff and liveBoss and bossBlind and not ccAura then
+    if b.bossDebuff and liveBoss and bossBlind and not ccAura then -- luacheck: ignore 542
         -- (shown by the client's above)
     elseif b.bossDebuff then
         -- (2026-12-10, the user's: no boss debuff on the tanks in a fight)

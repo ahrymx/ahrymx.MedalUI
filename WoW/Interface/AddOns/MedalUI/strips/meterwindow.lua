@@ -340,7 +340,8 @@ local function DrawSpells(sources)
                 per = src.amountPerSecond
             end
         end
-        note = M.Short(b.totalAmount) .. (per and (" \194\183 " .. string.format(Tr["%s per second"], M.Short(per))) or "")
+        note = M.Short(b.totalAmount) .. (per and (" \194\183 " .. string.format(Tr["%s per second"], M.Short(per)))
+            or "")
     end
     spells.head.note:SetText(note)
     local h = RowHeight()

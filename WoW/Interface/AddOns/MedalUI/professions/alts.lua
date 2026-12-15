@@ -107,7 +107,7 @@ local roster                -- (below: the Characters page)
 local Crafts                -- (below: the playing character's crafts)
 local pages = {}
 local SEARCH, SLOT, FOLD = 20, 37, 24
-local TOOLBAR, SKILLS_TOP, COLUMN_GAP = 28, 8, 18 -- a page's strip; over the skills; between their columns
+local TOOLBAR, SKILLS_TOP = 28, 8 -- a page's strip; over the skills
 
 local function Ago(t)
     local d = (time and time() or 0) - (t or 0)
@@ -590,7 +590,8 @@ function prof.Draw()
                 local known = false
                 for _, rec in ipairs(recipes[name]) do if rec.difficulty then known = true end end
                 if not known then
-                    h.count:SetText(h.count:GetText() .. "  |cff8a8478\194\183  " .. Tr["open it once to hide its grey"] .. "|r")
+                    h.count:SetText(h.count:GetText() .. "  |cff8a8478\194\183  " .. Tr["open it once to hide its grey"]
+                        .. "|r")
                 end
             end
             y = y + FOLD + 2

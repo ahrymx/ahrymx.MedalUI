@@ -11,6 +11,9 @@ exclude_files = {
 }
 -- the generated ns.windows table and the event-handler signatures
 unused_args = false
+-- a local named as one further out (a row's own `list`, a loop's `w`) is
+-- the house style; a second local of one name in one function is not
+ignore = { "431", "432", "433" }
 
 read_globals = {
     -- heal prediction's calculator (console/predict.lua)
@@ -194,11 +197,30 @@ read_globals = {
     "GetGeneralPlaystyleString", "LFGUtil_GetFilteredActivities", "MAX_WHOS_FROM_SERVER", "UnitIsGroupAssistant",
     "UnitSetRole", "VOICE_CHAT_MODE_NONE", "VOICE_CHAT_MODE_LEGACY", "VOICE_CHAT_MODE_DISCORD",
     "VOICE_CHAT_MODE_CUSTOM",
+    -- the world and the player's state
+    "WorldFrame", "IsResting", "IsFlying", "IsSwimming", "IsIndoors", "IsStealthed", "GetPlayerFacing",
+    "GetShapeshiftForm", "GetBindLocation", "GetPhysicalScreenSize", "MouseIsOver", "C_MapExplorationInfo",
+    "UnitTokenFromGUID", "GetCVarDefault", "C_Secrets",
+    -- spells, items, auras and the bars
+    "GetSpellTexture", "GetSpellPowerCost", "IsPassiveSpell", "GetActionTexture", "GetItemCount",
+    "GetInventoryItemID", "GetInventoryItemCount", "GetWeaponEnchantInfo", "GetPetHappiness", "UnitBuff",
+    "UnitDebuff", "GetNumSpecializations", "GetActiveSpecGroup", "C_CooldownViewer", "SecureHandlerWrapScript",
+    "MultiBarLeft", "MultiBarRight", "MultiBar5", "MultiBar6", "MultiBar7",
+    -- quests, factions, the guild, the party
+    "GetQuestLogTitle", "GetQuestTimers", "GetQuestIndexForTimer", "QuestObjectiveTracker", "GetFactionInfoByID",
+    "GetGuildBankWithdrawMoney", "LE_PARTY_CATEGORY_HOME", "LE_PARTY_CATEGORY_INSTANCE",
+    -- the alert toasts, mixins, fonts and the game's own words
+    "AlertFrame", "AchievementAlertSystem", "LootAlertSystem", "MoneyWonAlertSystem", "NewRecipeLearnedAlertSystem",
+    "CreateFromMixins", "GameFontNormalSmall", "CUSTOM_CLASS_COLORS", "CLOSE", "DELETE", "WHO_LIST_FORMAT",
+    "WHO_LIST_GUILD_FORMAT",
 }
 -- the saved variables, the slash command, the reset popup's key and the
 -- tooltip spec, the locked line and the beside test the tooltips read (core.lua,
 -- inventory/locks.lua, window/shell.lua)
-globals = { "_G", "MedalUI_TooltipSpec", "MedalUI_MapQuestPage", "MedalUI_LockedLine", "MedalUI_TooltipBeside", "MedalUI_TooltipFacing", "MedalUI_ArenaOpen", "MedalUIDB", "MedalUICharDB", "MedalUIFontFace", "SLASH_MEDALUI1", "SLASH_MEDALUI2", "SLASH_MDLUI1", "SlashCmdList",
+globals = { "_G",
+    -- the minimap's shape (asked by other addons), the key binding header, /way
+    "GetMinimapShape", "BINDING_HEADER_MEDALUI", "SLASH_MEDALUI_WAY1",
+    "MedalUI_TooltipSpec", "MedalUI_MapQuestPage", "MedalUI_LockedLine", "MedalUI_TooltipBeside", "MedalUI_TooltipFacing", "MedalUI_ArenaOpen", "MedalUIDB", "MedalUICharDB", "MedalUIFontFace", "SLASH_MEDALUI1", "SLASH_MEDALUI2", "SLASH_MDLUI1", "SlashCmdList",
     "StaticPopupDialogs",
     -- the quest log key's binding (Bindings.xml, quests/log.lua)
     "MedalUIToggleQuestLog", "BINDING_NAME_MEDALUI_QUESTLOG",
@@ -306,5 +328,9 @@ files["WoW/Interface/AddOns/mdlui_RadialMenu/Radial/Editor.lua"] = {
     max_line_length = false,
 }
 files["WoW/Interface/AddOns/mdlui_RadialMenu/UI/Panel.lua"] = {
+    max_line_length = false,
+}
+-- the translations: one string a line, as the English they stand for
+files["WoW/Interface/AddOns/MedalUI/locale/ruRU.lua"] = {
     max_line_length = false,
 }

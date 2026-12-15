@@ -345,8 +345,10 @@ local GUIDES = {
                 target = Named("MedalUIConsole") },
             { title = Tr["Action bar 1"], text = Tr["Its page follows your stance or form."],
                 target = Named("ActionButton1") },
-            { title = Tr["Your frame"], text = Tr["Right-click it for its menu."], target = Named("MedalUIUnit_player") },
-            { title = Tr["Your target's"], text = Tr["Right-click it for its menu."], target = Named("MedalUIUnit_target"),
+            { title = Tr["Your frame"], text = Tr["Right-click it for its menu."],
+                target = Named("MedalUIUnit_player") },
+            { title = Tr["Your target's"], text = Tr["Right-click it for its menu."],
+                target = Named("MedalUIUnit_target"),
                 show = Target() },
         },
     },
@@ -362,10 +364,12 @@ local GUIDES = {
         tour = {
             { title = Tr["Overhead"], text = Tr["Pet, focus and target of target, and bars."],
                 target = Named("MedalUIOverhead"), show = Overhead("focus", "targettarget", "pet") },
-            { title = Tr["Focus"], text = Tr["Alt+drag it off to detach it."], target = Named("MedalUIUnit_focus"), show = Overhead("focus") },
+            { title = Tr["Focus"], text = Tr["Alt+drag it off to detach it."], target = Named("MedalUIUnit_focus"),
+                show = Overhead("focus") },
             { title = Tr["Target of target"], text = Tr["Alt+drag it off to detach it."],
                 target = Named("MedalUIUnit_targettarget"), show = Overhead("targettarget") },
-            { title = Tr["Pet"], text = Tr["Alt+drag it off: its bar goes with it."], target = Named("MedalUIUnit_pet"), show = Overhead("pet") },
+            { title = Tr["Pet"], text = Tr["Alt+drag it off: its bar goes with it."],
+                target = Named("MedalUIUnit_pet"), show = Overhead("pet") },
         },
     },
     {
@@ -381,7 +385,8 @@ local GUIDES = {
         tour = {
             { title = Tr["Your frame"], text = Tr["Click: target. Right-click: its menu."],
                 target = Named("MedalUIUnit_player") },
-            { title = Tr["Your target's"], text = Tr["Its health, power and casts."], target = Named("MedalUIUnit_target"),
+            { title = Tr["Your target's"], text = Tr["Its health, power and casts."],
+                target = Named("MedalUIUnit_target"),
                 show = Target() },
         },
     },
@@ -430,7 +435,8 @@ local function Pages()
             table.insert(names, f and f.head and f.head.name or item)
         end
         local note = CATEGORY[cat.items[1]]
-        table.insert(out, { cat.name, (note and (note .. "\n") or "") .. table.concat(names, "  ·  "), glyph = cat.glyph })
+        table.insert(out, { cat.name, (note and (note .. "\n") or "") .. table.concat(names, "  ·  "),
+            glyph = cat.glyph })
     end
     return out
 end
@@ -495,7 +501,8 @@ local function Guide(parent, g, width, back)
     link.text:SetText("‹ " .. Tr["Tutorials"])
     link:SetSize(math.ceil(link.text:GetStringWidth() or 60) + 4, 18)
     link:SetScript("OnClick", back)
-    link:SetScript("OnEnter", function(self) self.text:SetTextColor(C.goldBright[1], C.goldBright[2], C.goldBright[3]) end)
+    link:SetScript("OnEnter", function(self) self.text:SetTextColor(C.goldBright[1], C.goldBright[2],
+        C.goldBright[3]) end)
     link:SetScript("OnLeave", function(self) self.text:SetTextColor(C.gold[1], C.gold[2], C.gold[3]) end)
     f.back = link
     y = y - 28

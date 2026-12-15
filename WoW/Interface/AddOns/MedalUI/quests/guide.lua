@@ -589,7 +589,8 @@ local function Why(id, held)
         if held[q] then return "a breadcrumb to it, " .. q .. ", in your log (breadcrumbs)" end
     end
     local off = Get(db.quests, id, "disabledByQuest")
-    if type(off) == "number" and off ~= 0 and held[off] then return "turned off while " .. off .. " is in your log (disabledByQuest)" end
+    if type(off) == "number" and off ~= 0 and held[off] then return "turned off while " .. off
+        .. " is in your log (disabledByQuest)" end
     local untilDone = Get(db.quests, id, "availableUntilCompleted")
     if type(untilDone) == "number" and untilDone ~= 0 and Done(untilDone) then
         return "ended by " .. untilDone .. " done (availableUntilCompleted)"
@@ -707,7 +708,8 @@ function G.Report(what)
                 local out = {}
                 for i = 1, math.max(#x, 0) do out[#out + 1] = Flat(x[i], depth + 1) end
                 for key, y in pairs(x) do
-                    if type(key) ~= "number" or key < 1 or key > #x then out[#out + 1] = tostring(key) .. "=" .. Flat(y, depth + 1) end
+                    if type(key) ~= "number" or key < 1 or key > #x then out[#out + 1] = tostring(key) .. "="
+                        .. Flat(y, depth + 1) end
                 end
                 return "{" .. table.concat(out, ",") .. "}"
             end

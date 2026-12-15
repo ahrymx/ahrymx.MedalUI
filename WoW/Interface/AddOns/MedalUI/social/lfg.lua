@@ -735,7 +735,8 @@ local function ResultRow(kind, parent)
             { "row", res.solo and Tr["Looking for"] or Tr["Doing"], res.name, true },
             { "row", Tr["Levels"], Range(res.min, res.max), true },
             not res.solo and { "row", Tr["Members"], format("%d / %d", #res.members, res.size)
-                .. ((res.size > SLOTS or #res.members > SLOTS) and ("  " .. Hex(DIM) .. "(" .. format(Tr["%d tanks, %d healers, %d damage"],
+                .. ((res.size > SLOTS or #res.members > SLOTS) and ("  " .. Hex(DIM) .. "("
+                    .. format(Tr["%d tanks, %d healers, %d damage"],
                     lfg.Tally(res).TANK, lfg.Tally(res).HEALER, lfg.Tally(res).DAMAGER) .. ")|r") or ""), true }
                 or false,
             ps and { "row", Tr["Playstyle"], ps, true } or false,
@@ -840,17 +841,17 @@ local function FillResult(r, item, n)
     r.new:SetShown(res.newPlayers)
     -- each activity in its own difficulty's colour; past the lines, "+N more"
     local acts = res.acts and #res.acts > 0 and res.acts or { { name = res.name, max = res.max } }
-    local n = math.min(#acts, ACT_LINES)
-    local size, y = ActSize(n), -5
+    local lines = math.min(#acts, ACT_LINES)
+    local size, y = ActSize(lines), -5
     for i, t in ipairs(r.acts) do
-        t:SetShown(i <= n)
-        if i <= n then
+        t:SetShown(i <= lines)
+        if i <= lines then
             local face, _, flags = t:GetFont()
             t:SetFont(face, size, flags)
             t:ClearAllPoints()
             t:SetPoint("TOPLEFT", LEDGER.act, y)
             y = y - (size + 2)
-            local a, c = acts[i], nil
+            local a, c = acts[i]
             if i == ACT_LINES and #acts > ACT_LINES then
                 t:SetText(Tr["+%d more"]:format(#acts - ACT_LINES + 1))
                 c = DIM

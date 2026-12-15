@@ -172,7 +172,8 @@ local function Number(fn, ...)
     local ok, v = pcall(fn, ...)
     if ok and Plain(v) and type(v) == "number" then return v end
 end
-local function SpecInfo() return C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo or GetSpecializationInfo end
+local function SpecInfo() return C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo
+    or GetSpecializationInfo end
 -- the slots (each { label }), and the one the character is on now
 function ns.StackSlots()
     local n = Number(GetNumSpecializations) or 0
@@ -543,12 +544,12 @@ local function FromCdm(a)
     if not got then return end
     if Plain(text) then
         if text == "" then return 1, true end
-        local n = tonumber(text)
-        return n and math.max(1, n) or 1, true
+        local shown = tonumber(text)
+        return shown and math.max(1, shown) or 1, true
     end
-    local fine, n = pcall(CountOf, text)
+    local fine, count = pcall(CountOf, text)
     if not fine then return end
-    return n, true
+    return count, true
 end
 
 -- the stacks: the buff's own while it can be read; in combat the CDM's
@@ -1459,7 +1460,8 @@ function ns.BuildPower(tray)
     end
     for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_SPECIALIZATION_CHANGED", "UPDATE_SHAPESHIFT_FORM",
         "RUNE_POWER_UPDATE", "SPELL_UPDATE_CHARGES", "PLAYER_MOUNT_DISPLAY_CHANGED", "PLAYER_CAN_GLIDE_CHANGED",
-        "SPELLS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_REGEN_ENABLED",
+        "SPELLS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED",
+            "PLAYER_REGEN_ENABLED",
         "PLAYER_EQUIPMENT_CHANGED" }) do
         pcall(strip.RegisterEvent, strip, e)
     end

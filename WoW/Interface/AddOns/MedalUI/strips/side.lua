@@ -803,7 +803,7 @@ end
 -- (2026-12-02, the user's) what keeps the panel whole, for the background's
 -- dim and the global fade alike (Side panel > General): combat, a target,
 -- health not full, a group, the pointer where the panel is
-local function Held()
+local function KeptWhole()
     local db = ns.db
     return (db.sideShowCombat and (UnitAffectingCombat("player") or InCombatLockdown()))
         or (db.sideShowTarget and UnitExists("target"))
@@ -829,7 +829,7 @@ function ns.side.AutoHide(dt)
     -- (2026-12-02, the user's) a tab left out of the fade (sideHideExclude)
     local kept = ns.db.sideHideExclude
     local excluded = current and not closed and type(kept) == "table" and kept[current.key]
-    if Held() or excluded or (ns.side.Dragging and ns.side.Dragging()) then
+    if KeptWhole() or excluded or (ns.side.Dragging and ns.side.Dragging()) then
         idle = 0
         if veiled then Veil(false) end
         return

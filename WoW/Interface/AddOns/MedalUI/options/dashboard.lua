@@ -50,7 +50,8 @@ D.WINDOWS = {
     { id = "editor", name = Tr["Unit-frame editor"], glyph = "edit",
         can = function() return ns.OpenEditor ~= nil end, open = function() ns.OpenEditor() end, keep = true },
     { id = "cdm", name = Tr["Cooldown Manager"], glyph = "side-current",
-        can = function() return ns.OpenCooldownManager ~= nil and (C_CooldownViewer ~= nil or _G.CooldownViewerSettings ~= nil) end,
+        can = function() return ns.OpenCooldownManager ~= nil and (C_CooldownViewer ~= nil
+            or _G.CooldownViewerSettings ~= nil) end,
         open = function() ns.OpenCooldownManager() end },
     { id = "clickcast", name = Tr["Click Casting"], glyph = "mouse-left",
         can = function() return Slash("/cc") ~= nil or type(_G.ToggleClickBindingFrame) == "function" end,
@@ -323,7 +324,8 @@ local function TileMenu(i, k)
     local items = { { label = Tr["Open"], Click = function() Run(it) end } }
     for j, t in ipairs(trays) do
         if j ~= i and not Holds(t, it) then
-            table.insert(items, { label = format(Tr["Move to %s"], t.name), Click = function() D.Move(i, k, nil, j) end })
+            table.insert(items, { label = format(Tr["Move to %s"], t.name), Click = function() D.Move(i, k, nil,
+                j) end })
         end
     end
     if k > 1 then table.insert(items, { label = Tr["Move left"], Click = function() D.Move(i, k, -1) end }) end

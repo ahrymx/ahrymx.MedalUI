@@ -284,7 +284,8 @@ local SPECS = {
             local v = View()
             if v then v.Scroll(-math.huge) end
         end,
-        tip = function() return Tr["Plan again"], Tr["The route worked out afresh, the waypoint back on its first quest."] end },
+        tip = function() return Tr["Plan again"],
+            Tr["The route worked out afresh, the waypoint back on its first quest."] end },
     { text = "<", size = 13, group = 2, guide = true,
         on = function() return G() ~= nil and G().CanBack(View().Focused()) end,
         click = function() if G().Back(View().Focused()) then Again() end end,

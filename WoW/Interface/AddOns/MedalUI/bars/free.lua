@@ -191,7 +191,8 @@ end
 local BAR = ns.media .. "bar\\"
 local PLATE = BAR .. "plate"
 local PLATE_ROWS, PLATE_EDGE, PLATE_PAD = 224, 16, 6
-local PLATE_JOIN, PLATE_FADE, PLATE_TILE = 48, 8, 256   -- art columns: the end's width, the face's start in from the join, its period
+-- art columns: the end's width, the face's start in from the join, its period
+local PLATE_JOIN, PLATE_FADE, PLATE_TILE = 48, 8, 256
 -- each piece's columns (of 256): the stretched body by its middle
 local PIECES = { endp = { 0, PLATE_JOIN }, body = { 246, 250 } }
 -- the pier behind each gryphon (with the gryphons on): media/bar/pier.tga,
@@ -363,7 +364,9 @@ local function Plate(holder, shape)
     -- the graduations: each on a screen pixel's edge, whole pixels wide
     -- (the holder's scale read now: a reshape or a rescale lays them again)
     local pixel = 1
-    local pw, ph = GetPhysicalScreenSize and GetPhysicalScreenSize()
+    -- (the screen's height is its second value: "and" would keep the first alone)
+    local ph
+    if GetPhysicalScreenSize then ph = select(2, GetPhysicalScreenSize()) end
     local scale = holder.GetEffectiveScale and holder:GetEffectiveScale() or 1
     if ph and ph > 0 and scale and scale > 0 then pixel = 768 / ph / scale end
     local b0, b1 = shape.beam[4], shape.beam[3]

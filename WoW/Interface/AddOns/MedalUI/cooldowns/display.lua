@@ -730,7 +730,8 @@ local function DressBar(item, key)
     end
     if item.HookScript then
         item:HookScript("OnEnter", function(self)
-            if (not Opt(key, "Tips") or Claimed(self)) and GameTooltip and GameTooltip:GetOwner() == self then GameTooltip:Hide() end
+            if (not Opt(key, "Tips") or Claimed(self)) and GameTooltip
+                and GameTooltip:GetOwner() == self then GameTooltip:Hide() end
         end)
         local function Moved() if Opt(key, "Gaps") then Arrange(key) end end
         item:HookScript("OnShow", Moved)
@@ -780,7 +781,8 @@ local arranging = {}
 local function Ranked(key, items)
     local gaps, list = Opt(key, "Gaps"), {}
     for i, item in ipairs(items) do
-        if (not gaps or item:IsShown()) and not Claimed(item) then table.insert(list, { item, tonumber(item.layoutIndex) or i, i }) end
+        if (not gaps or item:IsShown()) and not Claimed(item) then table.insert(list, { item, tonumber(item.layoutIndex)
+            or i, i }) end
     end
     table.sort(list, function(a, b)
         if a[2] ~= b[2] then return a[2] < b[2] end

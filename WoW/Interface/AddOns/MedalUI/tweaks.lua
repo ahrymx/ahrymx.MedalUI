@@ -195,7 +195,8 @@ function T.Trace()
                     local chain, r = {}, x
                     for _ = 1, 4 do
                         if not r then break end
-                        chain[#chain + 1] = (r.GetName and r:GetName()) or (r.GetObjectType and r:GetObjectType()) or "?"
+                        chain[#chain + 1] = (r.GetName and r:GetName()) or (r.GetObjectType and r:GetObjectType())
+                            or "?"
                         r = r.GetParent and r:GetParent()
                     end
                     o[#o + 1] = table.concat(chain, " < ")

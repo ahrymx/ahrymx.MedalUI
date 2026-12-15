@@ -946,7 +946,8 @@ local function CallRow(b, page)
         if slot then
             cell:SetSize(size, size)
             cell:ClearAllPoints()
-            if prev then cell:SetPoint("LEFT", prev, "RIGHT", CALL_GAP, 0) else cell:SetPoint("LEFT", row, "LEFT", 0, 0) end
+            if prev then cell:SetPoint("LEFT", prev, "RIGHT", CALL_GAP, 0) else cell:SetPoint("LEFT", row, "LEFT", 0,
+                0) end
             cell.icon:SetTexture(tex)
             cell.icon:SetShown(tex ~= nil)
             cell:Show()
@@ -1322,7 +1323,6 @@ end
 local function Dividers(n, w, y)
     local cw = n > 1 and CellWidth("unit", n, w) or 0
     local left = -(n * cw + (n - 1) * A.gap) / 2
-    local h = A.deck.unit
     for i = 1, 2 do
         local d = Divider(i)
         if w and i < n then
@@ -1958,7 +1958,8 @@ local function Layout()
     end
     local stack = {}
     if uw then table.insert(stack, { id = "units", kind = "unit", cells = cells, w = uw, cx = 0 }) end
-    if trayW then table.insert(stack, { id = "tray", kind = "tray", w = tw, cx = tx, fl = uw and fl, fr = uw and fr }) end
+    if trayW then table.insert(stack, { id = "tray", kind = "tray", w = tw, cx = tx, fl = uw and fl, fr = uw
+        and fr }) end
     -- the detached on their holders, the pet's bar in its dock; before an
     -- emptied overhead fades, so they do not fade with it
     ns.OverheadDetached(petAway and pets or nil, uw, uw and A.deck.unit or nil)

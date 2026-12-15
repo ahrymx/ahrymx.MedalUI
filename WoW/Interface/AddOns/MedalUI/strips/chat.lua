@@ -584,7 +584,7 @@ end
 -- friends online: nobody reads it). Again whenever Blizzard sets a state's
 -- art.
 local STATES = { "Normal", "Pushed", "Disabled", "Highlight" }
-local function Bare(b)
+local function BareButton(b)
     for _, state in ipairs(STATES) do
         local get = b["Get" .. state .. "Texture"]
         local t = get and get(b)
@@ -597,10 +597,10 @@ end
 
 -- A gold glyph instead, lit under the mouse, as the quest tracker's footer
 local function Flat(b, glyph)
-    Bare(b)
+    BareButton(b)
     for _, state in ipairs(STATES) do
         for _, kind in ipairs({ "Texture", "Atlas" }) do
-            if b["Set" .. state .. kind] then hooksecurefunc(b, "Set" .. state .. kind, Bare) end
+            if b["Set" .. state .. kind] then hooksecurefunc(b, "Set" .. state .. kind, BareButton) end
         end
     end
     local g = b:CreateTexture(nil, "OVERLAY")

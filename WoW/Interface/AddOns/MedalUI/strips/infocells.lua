@@ -262,7 +262,8 @@ local function Professions(primary)
     if not (GetProfessions and GetProfessionInfo) then return out end
     -- prof1, prof2, archaeology, fishing, cooking, first aid (the last on Forever's)
     local p1, p2, arch, fish, cook, aid = GetProfessions()
-    local list = primary and { p1 or false, p2 or false } or { cook or false, aid or false, fish or false, arch or false }
+    local list = primary and { p1 or false, p2 or false } or { cook or false, aid or false, fish or false, arch
+        or false }
     for _, index in ipairs(list) do
         local s = index and Profession(index, primary)
         if s then table.insert(out, s) end

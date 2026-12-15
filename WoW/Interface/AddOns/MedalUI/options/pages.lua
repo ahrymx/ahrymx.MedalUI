@@ -1304,7 +1304,8 @@ local function Shared(list)
                     Mirror(Tr["Side panel: general"], { "sideShowCombat", "sideShowTarget", "sideShowHurt",
                         "sideShowGroup", "sideShowMouse", "sideFadeIn", "sideFadeOut" }),
                     Mirror(Tr["Side panel: background"], { "sideImmersion", "sideFadedAlpha" }),
-                    Mirror(Tr["Side panel: global fade"], { "sideAutoHide", "sideHideAfter", "sideHideAlpha", "sideHideExclude" }),
+                    Mirror(Tr["Side panel: global fade"], { "sideAutoHide", "sideHideAfter", "sideHideAlpha",
+                        "sideHideExclude" }),
                 })),
             },
             {
@@ -1359,7 +1360,8 @@ local function Shared(list)
                                 C_Timer.After(2.0, function() ns.PlaySound("questComplete") end)
                             end
                         end, Tr["Hear the three, the smallest first."])),
-                    Mirror(Tr["Class resource"], { "resourceSound", "resourceSoundBusy", "resourceSoundGain", "resourceSoundGainFile",
+                    Mirror(Tr["Class resource"], { "resourceSound", "resourceSoundBusy", "resourceSoundGain",
+                        "resourceSoundGainFile",
                         "resourceSoundMaxFile", "resourceSoundEmpty", "resourceSoundEmptyFile",
                         "resourceSoundEmptyRepeat",
                         "resourceSoundChannel" },
@@ -1923,8 +1925,8 @@ function ns.OptionPages()
                         -- (2026-12-10, the user's pick from DandersFrames)
                         Group(Tr["Health fade"],
                             Check("groupHealthFade", Tr["Fade the healthy"],
-                                Tr["Party and raid members at or above the health below are veiled, so the hurt stand out. "
-                                .. "In a fight too."]),
+                                Tr["Party and raid members at or above the health below are veiled, "
+                                .. "so the hurt stand out. In a fight too."]),
                             Needs("groupHealthFade", Slider("groupHealthFadeAt", Tr["From health"], 50, 100, 5,
                                 Tr["At 100%, only those at full health are veiled."],
                                 function(v) return string.format("%d%%", v) end))),
@@ -2473,7 +2475,8 @@ function ns.OptionPages()
                         Tr["Blizzard's toasts (loot, money, recipes, achievements, pets, mounts, toys, dungeons and "
                         .. "the rest) on an iron plate: the icon in a socket, the label on a band, the name under "
                         .. "it. Untick it for the game's own art."], true)),
-            }, Placed("toasts", Tr["Place"], Tr["Or Alt + drag a toast, or drag the Toasts mover in Edit Mode. Above the "
+            }, Placed("toasts", Tr["Place"],
+                Tr["Or Alt + drag a toast, or drag the Toasts mover in Edit Mode. Above the "
                 .. "screen's middle they stack down from it, below it up."]), {
                 Group(Tr["Test"],
                     Button(Tr["Show test toasts"], function() if ns.toasts then ns.toasts.Test() end end,
@@ -2697,6 +2700,7 @@ function ns.OptionCategories()
                 "units/arena" } },
         { name = Tr["Interface"], glyph = "view-full", scope = Tr["Shared by every profile"],
             items = { "chat", "side", "strips", "quests", "tray", "windows", "toasts", "tooltips" } },
-        { name = Tr["Extensions"], glyph = "misc", note = Tr["Other addons"], items = { "questiedb", "f1forever", "radial" } },
+        { name = Tr["Extensions"], glyph = "misc", note = Tr["Other addons"], items = { "questiedb", "f1forever",
+            "radial" } },
     }
 end

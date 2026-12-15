@@ -77,7 +77,6 @@ local PROGRESS_H = 2            -- a quest's progress hairline, at its row's foo
 local STRIPES, RULE = 0.3, 0.6      -- an untracked quest's stripes (the quest log's); the hairline's alpha
 
 local body, well, hold, list, place, counts, empty, label
-local wellSide                  -- the well's width beside the list
 local Shape                     -- the well and the list laid out (below)
 local rows, quests, lines = {}, {}, {}
 local open = {}                 -- quest ids whose objectives are shown
@@ -731,12 +730,12 @@ local function Fill(r, line, odd, top)
         local drop = not o.done and ns.questDrops and ns.questDrops.For(q.id, o.text, o.kind)
         r.rate:SetText(drop and ns.questDrops.Range(drop) or "")
         r.rate:SetShown(drop and true or false)
-        local lead = drop and (r.rate:GetStringWidth() or 0) + 5 or 0
-        r.text:SetPoint("LEFT", 20 + lead, 0)
+        local indent = drop and (r.rate:GetStringWidth() or 0) + 5 or 0
+        r.text:SetPoint("LEFT", 20 + indent, 0)
         r.text:SetPoint("RIGHT", r.count, "LEFT", -6, 0)
         r.count:SetText(o.text:match("%d+%s*/%s*%d+") and (a .. "/" .. b) or "")
         r.count:SetTextColor(unpack(DIM))
-        local room = (list:GetWidth() or 0) - 20 - lead - 6 - 3 - (r.count:GetStringWidth() or 0)
+        local room = (list:GetWidth() or 0) - 20 - indent - 6 - 3 - (r.count:GetStringWidth() or 0)
         local words, kill = Short(Words(o), room, r.text, o.kind)
         r.text:SetText(words)
         local done = o.done or (b > 0 and a >= b)
@@ -1034,7 +1033,6 @@ function view.Build(f)
     well = CreateFrame("Frame", nil, f)
     well:SetPoint("TOPLEFT")
     well:SetSize(side, side)
-    wellSide = side
     ns.window.Face(well)
     hold = CreateFrame("Frame", "MedalUIZoneMap", well)
     hold:SetPoint("TOPLEFT", 1, -1)
@@ -1146,7 +1144,8 @@ function view.Build(f)
         if ns.side.IsCurrent(view) then Refresh() end
     end
     ns.questSource.Listen(Update)
-    for _, key in ipairs({ "zoneSort", "zoneGuidePicks", "zoneFontSize", "zoneWidePriority" }) do ns.OnSetting(key, Update) end
+    for _, key in ipairs({ "zoneSort", "zoneGuidePicks", "zoneFontSize", "zoneWidePriority" }) do ns.OnSetting(key,
+        Update) end
     -- the route up or away, wide or not: the minimap lent or given back too
     for _, key in ipairs({ "zoneRoute", "zoneSort", "zoneRouteMarks" }) do
         ns.OnSetting(key, function()
@@ -1257,7 +1256,7 @@ function view.Gate() return gate end
 --           rest of the height, once there is room for it
 -- Laid again only when one of those changed: in combat the quest items'
 -- buttons hang off the list's rows.
-local GAP = 8                   -- between the well and the list
+local WELL_GAP = 8                   -- between the well and the list
 -- (2026-12-02, the user's: "always have at least one entry in the list
 -- below") under the wide map, the list's head line and a row at least: the
 -- map gives way to them, down to MAP_LEAST; the panel no shorter
@@ -1274,21 +1273,20 @@ function Shape()
     well:SetPoint("TOPLEFT")
     list:ClearAllPoints()
     if wide then
-        local side = math.max(0, math.min(w, h - GAP - ONE))
+        local side = math.max(0, math.min(w, h - WELL_GAP - ONE))
         well:SetSize(w, side)
         hold:SetSize(w - 2, side - 2)        -- (all of it: the minimap over it, in an instance)
-        list:SetPoint("TOPLEFT", well, "BOTTOMLEFT", 0, -GAP)
+        list:SetPoint("TOPLEFT", well, "BOTTOMLEFT", 0, -WELL_GAP)
         list:SetPoint("BOTTOMRIGHT")
-        list:SetSize(w, h - side - GAP)
+        list:SetSize(w, h - side - WELL_GAP)
         list:Show()
     else
-        local side = math.max(0, math.min(h, math.floor((w - GAP) / 2)))
-        wellSide = side
+        local side = math.max(0, math.min(h, math.floor((w - WELL_GAP) / 2)))
         well:SetSize(side, side)
         hold:SetSize(side - 2, side - 2)
-        list:SetPoint("TOPLEFT", well, "TOPRIGHT", GAP, 0)
+        list:SetPoint("TOPLEFT", well, "TOPRIGHT", WELL_GAP, 0)
         list:SetPoint("BOTTOMRIGHT")
-        list:SetSize(w - side - GAP, h)
+        list:SetSize(w - side - WELL_GAP, h)
         list:Show()
     end
 end
@@ -1299,7 +1297,7 @@ function view.Natural() return not ns.zoneRoute.Wide() end
 -- the panel's least height with the wide map: a band of map over one row
 function view.Least()
     if not ns.zoneRoute.Wide() then return nil end
-    return MAP_LEAST + GAP + ONE + 8         -- (the body: the panel's height less 8)
+    return MAP_LEAST + WELL_GAP + ONE + 8         -- (the body: the panel's height less 8)
 end
 
 -- (2026-12-01) the panel's height dragged: laid out again, the minimap

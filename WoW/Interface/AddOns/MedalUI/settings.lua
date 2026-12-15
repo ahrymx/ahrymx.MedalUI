@@ -427,7 +427,8 @@ local DEFAULTS = {
     -- (2026-11-30) Unbound's player and target: a cast strip under each
     -- window (console/unbound_units.lua)
     unitCast = true,
-    editParty = { mine = { out = "right" } }, editRaid = false, editBoss = false, editArena = false, editOverhead = false,
+    editParty = { mine = { out = "right" } }, editRaid = false, editBoss = false, editArena = false,
+        editOverhead = false,
     editUndocked = false,
     blizzardAuras = false,  -- Blizzard's own buff and debuff rows, top right (blizzard.lua)
     consoleProfile = "reticule", -- "reticule": the slim console, square minimap & bar 7; "arena": the medallion
@@ -625,16 +626,20 @@ local PER_PROFILE = {}
 -- the overhead's: shared by every profile since 2026-11-15 (Migrate moves
 -- what a profile held)
 local OVERHEAD_KEYS = {
-    "overhead", "overheadScale", "overheadX", "overheadY", "overheadEdge", "overheadAlpha", "overheadFadeIn", "overheadFadeOut",
+    "overhead", "overheadScale", "overheadX", "overheadY", "overheadEdge", "overheadAlpha", "overheadFadeIn",
+        "overheadFadeOut",
     "topPet", "topPetMood", "topFocus", "topToT", "topPetBar", "topStances", "topTotems", "overheadFlyoutTips",
     "detachPet", "detachFocus", "detachToT", "detachPetX", "detachPetY", "detachFocusX", "detachFocusY",
     "detachToTX", "detachToTY",
 }
 ns.OVERHEAD_KEYS = OVERHEAD_KEYS
 for _, key in ipairs({
-    "actionBar", "rows", "bareIcons", "artColor", "hideEmpty", "barLowRow", "barCastOver", "barCastTint", "barCastSpent",
-    "barStackBuffs", "barStackCustom", "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barEmptySweep", "barStackHideCdm", "barStackMuted", "barSpareFood", "barSpareQuest",
-    "barSpareFlight", "barSpareWeapon", "barSparePet", "barSpareAmmo", "visibility", "barFade", "barFadeAlpha", "extraVisibility", "drawer",
+    "actionBar", "rows", "bareIcons", "artColor", "hideEmpty", "barLowRow", "barCastOver", "barCastTint",
+        "barCastSpent",
+    "barStackBuffs", "barStackCustom", "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barEmptySweep",
+        "barStackHideCdm", "barStackMuted", "barSpareFood", "barSpareQuest",
+    "barSpareFlight", "barSpareWeapon", "barSparePet", "barSpareAmmo", "visibility", "barFade", "barFadeAlpha",
+        "extraVisibility", "drawer",
     "hotkeySize", "cooldownText", "cooldownTextSize", "cooldownSwipe", "cooldownSweep", "cooldownEdge",
     "cooldownBling", "consoleScale", "consoleX", "consoleY",
     "playerScale", "playerX", "playerY", "targetScale", "targetX", "targetY", "castScale", "castX", "castY",
@@ -665,7 +670,8 @@ ns.PER_PROFILE = PER_PROFILE
 -- profile with none starts from the shared ones (SetOption's castOwn).
 local CAST_KEYS = {
     "barLowRow", "barCastOver", "barCastTint", "barCastSpent", "barStackBuffs", "barStackCustom",
-    "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barEmptySweep", "barStackHideCdm", "barStackMuted", "barSpareFood", "barSpareQuest", "barSpareFlight",
+    "barStackCustomMax", "barSwingUnder", "barKeepInInstance", "barEmptySweep", "barStackHideCdm", "barStackMuted",
+        "barSpareFood", "barSpareQuest", "barSpareFlight",
     "barSpareWeapon", "barSparePet", "barSpareAmmo", "xpCast", "repCast", "unitCast",
 }
 local CAST = {}
@@ -680,7 +686,8 @@ PER_PROFILE.castOwn = true
 local PER_CLASS = {}
 for _, key in ipairs({ "bar1Paging", "bar1PagingCustom", "row2Paging", "row2PagingCustom", "row3Paging",
     "row3PagingCustom", "bar4Paging", "bar4PagingCustom", "bar5Paging", "bar5PagingCustom", "bar6Paging",
-    "bar6PagingCustom", "bar7Paging", "bar7PagingCustom", "bar8Paging", "bar8PagingCustom", "gridPaging", "gridPagingCustom", "gridPageFlying", "gridPageForm1", "gridPageForm2",
+    "bar6PagingCustom", "bar7Paging", "bar7PagingCustom", "bar8Paging", "bar8PagingCustom", "gridPaging",
+        "gridPagingCustom", "gridPageFlying", "gridPageForm1", "gridPageForm2",
     "gridPageForm3", "gridPageStealth" }) do PER_CLASS[key] = true end
 ns.PER_CLASS = PER_CLASS
 

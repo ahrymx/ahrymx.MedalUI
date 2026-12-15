@@ -1,7 +1,8 @@
 -- The NPC windows: gossip, the quest pages and the vendor, MedalUI's
 -- own, in one box standing on the chat box (strips/chat.lua) where the
 -- quest tracker's full view stands, up to the screen's top however little
--- it shows (2026-11-27, the user's: "always span the entire length"). The tracker hides while it is open (quests/tracker.lua),
+-- it shows (2026-11-27, the user's: "always span the entire length"). The tracker hides while it is open
+-- (quests/tracker.lua),
 -- as it does under the character window; the box hides under that too.
 --
 --   (portrait) The Defias Brotherhood                       [x]  <- the page's

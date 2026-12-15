@@ -17,7 +17,8 @@
 -- (a target, the overhead's pet, focus and target of target, the Cooldown
 -- Manager's rows). It gives back what puts it as it was, run when the tour
 -- ends, the last first; a sample says so on its card. Only a part switched
--- off (its module, its option) or that the client lacks is passed by now. Over everything (FULLSCREEN_DIALOG), its alpha
+-- off (its module, its option) or that the client lacks is passed by now. Over everything (FULLSCREEN_DIALOG), its
+-- alpha
 -- its own (the side panel's fades do not hide it).
 local _, ns = ...
 local Tr = ns.L
@@ -200,7 +201,9 @@ local function Fill(i)
     local notes = {}
     if step.sample then table.insert(notes, Tr["A sample, for the tour: it goes when the tour ends."]) end
     if passed > 0 then
-        table.insert(notes, string.format(Tr["%d step(s) passed by: their part is switched off, or not on this client."], passed))
+        -- (the key is one string: the translations look it up whole)
+        local words = Tr["%d step(s) passed by: their part is switched off, or not on this client."] -- luacheck: ignore 631
+        table.insert(notes, string.format(words, passed))
     end
     if #notes > 0 then
         card.note:SetText(table.concat(notes, "\n"))

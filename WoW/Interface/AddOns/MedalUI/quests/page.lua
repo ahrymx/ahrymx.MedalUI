@@ -764,19 +764,22 @@ local function Window()
                     return qp.quest and Q.CanShare(qp.quest) and Tr["Offer it to your group."]
                         or Tr["Only in a group, and only a quest that can be shared."]
                 end },
-                { key = "map", label = Tr["Map"], tipTitle = Tr["View on map"], glyph = "side-zone", group = "do", click = function()
+                { key = "map", label = Tr["Map"], tipTitle = Tr["View on map"], glyph = "side-zone", group = "do",
+                    click = function()
                     if qp.quest then Q.ShowOnMap(qp.quest) end
                 end, tip = function()
                     return qp.quest and Q.CanMap(qp.quest) and Tr["Open the world map at it."]
                         or Tr["Neither the game nor Questie knows where it is."]
                 end },
-                { key = "waypoint", label = Tr["Pin"], tipTitle = Tr["Waypoint"], glyph = "waypoint", group = "do", click = function()
+                { key = "waypoint", label = Tr["Pin"], tipTitle = Tr["Waypoint"], glyph = "waypoint", group = "do",
+                    click = function()
                     if qp.quest then WP.Toggle(qp.quest) end
                 end, tip = function()
                     return qp.quest and WP.Is(qp.quest.id) and Tr["Clear the waypoint."]
                         or Tr["Set the waypoint to it."]
                 end },
-                { key = "abandon", label = Tr["Abandon"], glyph = "close", group = "abandon", color = RED, click = Abandon,
+                { key = "abandon", label = Tr["Abandon"], glyph = "close", group = "abandon", color = RED,
+                    click = Abandon,
                     tip = function()
                         return armed and Tr["Click again to abandon it."] or Tr["Abandon it. It asks once more first."]
                     end },

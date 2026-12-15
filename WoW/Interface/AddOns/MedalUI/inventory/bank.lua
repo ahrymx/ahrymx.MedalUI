@@ -32,7 +32,8 @@ local Tr = ns.L
 
 local Container = C_Container
 local GOLD = ns.gold.light
-local GUTTER, STEP = 10, 42 * 2         -- the scroll bar's room, a wheel's step (two rows: a slot and its gap, inventory/slots.lua)
+-- the scroll bar's room, a wheel's step (two rows: a slot and its gap, inventory/slots.lua)
+local GUTTER, STEP = 10, 42 * 2
 local BAG, BAR = 30, 24                 -- a bag slot, the purchase line
 local LOCK = "Interface\\Buttons\\LockButton-Locked-Up"
 local EMPTY = "Interface\\PaperDoll\\UI-PaperDoll-Slot-Bag"

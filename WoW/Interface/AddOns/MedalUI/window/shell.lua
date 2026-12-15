@@ -477,7 +477,8 @@ ns.window.Button = Button
 local SEG_PAD, SEG_MIN, BREAK = 20, 36, 4       -- a fit button's room past its word, its least; the gap between groups
 local ICON_PAD = 12                              -- a fit button's room past its icon
 local SLOT_GAP = 3                               -- engraved: between slots, and round them
-local IRON_GLYPH, IRON_GLYPH_GAP = 14, 5         -- iron: a key's glyph, and from it to its word (pick 3 of questfoot-type-sheet.png)
+-- iron: a key's glyph, and from it to its word (pick 3 of questfoot-type-sheet.png)
+local IRON_GLYPH, IRON_GLYPH_GAP = 14, 5
 -- (iron) the held border round the key
 local function KeyGlow(b)
     local g = b.mark.glow
@@ -563,7 +564,8 @@ local function Segments(parent, spec)
         end
         local share, k = total - icons, 0
         for i, b in ipairs(shown) do
-            local inner = b.data.icon and (spec.iconSize or 24) + ICON_PAD or math.ceil(b.label:GetStringWidth()) + (spec.room or SEG_PAD)
+            local inner = b.data.icon and (spec.iconSize or 24) + ICON_PAD
+                or math.ceil(b.label:GetStringWidth()) + (spec.room or SEG_PAD)
             if b.glyphed then
                 b.compact = nil
                 b.label:Show()
@@ -728,7 +730,8 @@ local function Segments(parent, spec)
                     local d = self.data
                     local tip = d.tip and d.tip()
                     if d.tipTitle or self.compact then
-                        ns.Tip(self, spec.tipAt or OutsideTop, { title = d.tipTitle or self.label:GetText(), color = GOLD, wrap = true,
+                        ns.Tip(self, spec.tipAt or OutsideTop, { title = d.tipTitle or self.label:GetText(),
+                            color = GOLD, wrap = true,
                             tip and { "body", tip } or nil })
                     elseif d.icon and d.label then
                         ns.Tip(self, spec.tipAt or OutsideTop, { title = d.label, color = GOLD, wrap = true,

@@ -90,10 +90,13 @@ local PIECES = {
     -- (timed: an aura's, with a countdown whose place and size its Look tab
     -- sets: tpos, tsize; ns.AuraTimerAt, console/auras.lua)
     cc = { label = Tr["Crowd control"], type = "icon", timed = true, get = function(b) return b.ccWidget end },
-    boss = { label = Tr["Boss debuff"], type = "icon", timed = true, stacked = true, get = function(b) return b.bossDebuff end },
+    boss = { label = Tr["Boss debuff"], type = "icon", timed = true, stacked = true,
+        get = function(b) return b.bossDebuff end },
     -- (a row's From: whose auras, yours or all; E.FROM, ns.RowFrom)
-    buffs = { label = Tr["Buffs"], type = "row", timed = true, stacked = true, get = function(b) return b.buffWidgets end },
-    mine = { label = Tr["Debuffs"], type = "row", timed = true, stacked = true, get = function(b) return b.mineWidgets end },
+    buffs = { label = Tr["Buffs"], type = "row", timed = true, stacked = true,
+        get = function(b) return b.buffWidgets end },
+    mine = { label = Tr["Debuffs"], type = "row", timed = true, stacked = true,
+        get = function(b) return b.mineWidgets end },
 }
 E.PIECES = PIECES
 

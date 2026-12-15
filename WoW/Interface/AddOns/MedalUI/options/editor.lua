@@ -542,7 +542,8 @@ local function List(i)
         if not self.piece or self.piece == piece then return end
         self.lift:Show()
         self.text:SetTextColor(C.text[1], C.text[2], C.text[3])
-        UI.Tip(self, E.PIECES[self.piece].label, E.Changed(frame, self.piece) and Tr["Changed: Reset piece puts it back."]
+        UI.Tip(self, E.PIECES[self.piece].label, E.Changed(frame, self.piece)
+            and Tr["Changed: Reset piece puts it back."]
             or Tr["As its frame draws it."])
     end)
     row:SetScript("OnLeave", function(self)
@@ -703,8 +704,6 @@ ns.On("PLAYER_REGEN_ENABLED", function() if window and window:IsShown() then Key
 -- Settings window's segmented control, each name at its left: Glow, the
 -- dispel types' (one at a time), each with its colour's swatch; Show, the
 -- rest, the aggro's with its swatch. A chip on is lit with a gold foot.
-local DISPEL = {}
-for _, p in ipairs(E.PREVIEWS) do if p.dispel then DISPEL[p[1]] = true end end
 
 local function ChipTip(p)
     if p.dispel then

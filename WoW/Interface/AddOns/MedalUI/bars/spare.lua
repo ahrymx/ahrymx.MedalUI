@@ -252,7 +252,8 @@ function Things.weapon()
     if not GetWeaponEnchantInfo then return end
     local hasMain, mainMs, _, mainId, hasOff, offMs, _, offId = GetWeaponEnchantInfo()
     local best
-    for _, hand in ipairs({ { 16, hasMain, mainMs, mainId, Tr["Main hand"] }, { 17, hasOff, offMs, offId, Tr["Off hand"] } }) do
+    for _, hand in ipairs({ { 16, hasMain, mainMs, mainId, Tr["Main hand"] }, { 17, hasOff, offMs, offId,
+        Tr["Off hand"] } }) do
         local slot, has, ms, id, word = hand[1], hand[2], hand[3], hand[4], hand[5]
         if has and Plain(ms) then
             weaponHad[slot] = true

@@ -616,7 +616,7 @@ local function Build()
     window.band = I.Head(window, roster and STEP_R)
     if roster then Characters(roster) end
 
-    local title = Title()
+    Title()
     window.rule = window.band.hair
 
     -- the head's buttons on the band: the views, Sort, and (apart) the

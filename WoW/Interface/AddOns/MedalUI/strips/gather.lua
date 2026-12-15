@@ -214,7 +214,8 @@ G.Run = Run
 function G.Toggle()
     if not G.Can() then
         if UIErrorsFrame then
-            UIErrorsFrame:AddMessage("MedalUI: " .. Tr["dual gathering needs Find Herbs and Find Minerals."], 1, 0.82, 0)
+            UIErrorsFrame:AddMessage("MedalUI: " .. Tr["dual gathering needs Find Herbs and Find Minerals."], 1, 0.82,
+                0)
         end
         return
     end
