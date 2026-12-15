@@ -313,11 +313,13 @@ local function Held(link, name)
 end
 
 -- each currency or item the vendor's wares cost besides money, once:
--- { icon, name, have }
+-- { icon, name, have }; and whether any ware costs money
 local function Costs()
-    local out, seen = {}, {}
-    if not (GetMerchantItemCostInfo and GetMerchantItemCostItem and GetMerchantNumItems) then return out end
+    local out, seen, money = {}, {}, false
+    if not (GetMerchantItemCostInfo and GetMerchantItemCostItem and GetMerchantNumItems) then return out, true end
     for i = 1, GetMerchantNumItems() or 0 do
+        local ware = Item(i)
+        if ware and ware.price > 0 then money = true end
         for j = 1, GetMerchantItemCostInfo(i) or 0 do
             local icon, _, link, name = GetMerchantItemCostItem(i, j)
             local key = link or name or icon
@@ -327,7 +329,7 @@ local function Costs()
             end
         end
     end
-    return out
+    return out, money
 end
 
 local function Count(n)
@@ -335,11 +337,16 @@ local function Count(n)
 end
 
 -- the foot's words: your money, then each other currency this vendor takes
--- (one the game says nothing of how many you have is left out)
-local function Purse(costs)
-    local parts = { Money(GetMoney and GetMoney() or 0) }
+-- (one the game says nothing of how many you have is left out). A vendor
+-- whose wares cost only another currency (Merchant's Favor) shows that one
+-- alone: the money only where a ware costs it or the vendor repairs.
+local function Purse(costs, money)
+    local parts = {}
     for _, c in ipairs(costs) do
         if c.have then table.insert(parts, format("%s |T%s:14:14|t", Count(c.have), c.icon)) end
+    end
+    if money or #parts == 0 or (CanMerchantRepair and CanMerchantRepair()) then
+        table.insert(parts, 1, Money(GetMoney and GetMoney() or 0))
     end
     return table.concat(parts, "   ")
 end
@@ -394,8 +401,8 @@ local function Foot()
                 ns.npc.Update("merchant")
             end } }
     end
-    local costs = Costs()
-    local foot = { left = Purse(costs), leftTip = function() return Purses(Costs()) end }
+    local costs, money = Costs()
+    local foot = { left = Purse(costs, money), leftTip = function() return Purses(Costs()) end }
     if CanMerchantRepair and CanMerchantRepair() then
         local cost, can = GetRepairAllCost()
         local broken = can and cost and cost > 0

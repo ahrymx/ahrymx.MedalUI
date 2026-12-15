@@ -509,6 +509,22 @@ if pass.npc then
     function GetMerchantItemCostItem() return "icon-honor", 500, nil, "Honor Points" end
     fire("MERCHANT_UPDATE")
     purse("npc merchant honor")
+    -- a vendor whose wares cost only that currency, who does not repair:
+    -- the currency alone, no money; repairing again, the money back
+    local prices, repairWas = {}, W.canRepair
+    for i, it in ipairs(W.items) do prices[i], it.price = it.price, 0 end
+    W.canRepair = false
+    fire("MERCHANT_UPDATE")
+    purse("npc merchant honor only")
+    W.canRepair = true
+    fire("MERCHANT_UPDATE")
+    purse("npc merchant honor only, repairs")
+    -- some wares for money again, no repairs: the money shows for them
+    for i, it in ipairs(W.items) do it.price = prices[i] end
+    W.canRepair = false
+    fire("MERCHANT_UPDATE")
+    purse("npc merchant honor and money, no repairs")
+    W.canRepair = repairWas
     GetMerchantItemCostItem, GetItemCount, C_CurrencyInfo = costWas, countWas, ciWas
     fire("MERCHANT_UPDATE")
     -- the uncached item arrives
