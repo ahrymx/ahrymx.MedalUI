@@ -178,6 +178,16 @@ Companions appear under the **MedalUI** category in the AddOn List, each with it
 |:---|:---|:---|
 | **[`mdlui_RadialMenu`](https://github.com/ahrymx/ahrymx.MedalUI/blob/main/WoW/Interface/AddOns/mdlui_RadialMenu/README.md)** | Radial menus: hold a key, sweep the mouse towards a button and let go, in combat too. Spells, items, mounts, macros, markers, emotes and nested radials, built in an editor window, with presets such as Consumables, a shaman's Totem Bars and a hunter's Pet Utility. Forever. Based on [FlareUI](https://github.com/malkkav/FlareUI)'s radial menu by Malkkav. | [README](https://github.com/ahrymx/ahrymx.MedalUI/blob/main/WoW/Interface/AddOns/mdlui_RadialMenu/README.md) · [MIT](https://github.com/ahrymx/ahrymx.MedalUI/blob/main/WoW/Interface/AddOns/mdlui_RadialMenu/LICENSE) |
 
+## Extensions
+
+Addons by other authors that MedalUI works with when they are installed. They are not part of it: install each one separately from CurseForge. QuestieDB and F1 Forever have their own pages under **Extensions** in `/mui`.
+
+| Addon | What MedalUI does with it | Clients |
+|:---|:---|:---|
+| **[QuestieDB](https://www.curseforge.com/wow/addons/questiedb)** | Reads its quest database for the Zone tab's Guide, quest chains, drop rates, quest items and quest tooltips (see below), and marks the quests you can take on the world map. | Forever |
+| **[F1 Forever](https://www.curseforge.com/wow/addons/f1-forever)** | Dresses its `/f1` window in MedalUI's style. Alt+click a quest (tracker, quest log, quest pages, Zone tab, map) or an item wherever its tooltip shows to look it up, and Alt+Shift+click an NPC, in the world or on its unit frame (the keys can be changed). | Forever |
+| **[F1 Comments](https://www.curseforge.com/wow/addons/f1-comments-wowhead-style-quest-tips-for-questie)** | Without F1 Forever, Alt+click on a quest shows its tip from F1 Comments instead. | Forever |
+
 ## Recommended addons
 
 > [!TIP]
@@ -192,18 +202,6 @@ Companions appear under the **MedalUI** category in the AddOn List, each with it
 > Questie itself isn't needed: QuestieDB works on its own. Without it, these features are hidden and everything else works as usual.
 >
 > **Running Questie alongside it isn't recommended.** MedalUI already has Questie's features, improved, so Questie only doubles them. Its map pins also hide the game's objective markers, which waypoints to quests need. When both are loaded, MedalUI offers once to turn Questie off and leave QuestieDB on.
-
-These addons are by other authors and pair well with MedalUI. They are not part of it: install each one separately from CurseForge.
-
-| Addon | What it adds | Clients |
-|:---|:---|:---|
-| **[PlateSCT](https://www.curseforge.com/wow/addons/platesct)** | Scrolling damage and healing numbers above enemy nameplates or in movable screen areas. | Forever · Retail |
-| **[Shadowflare](https://www.curseforge.com/wow/addons/shadowflare)** | On-screen alerts for spell procs: when your next spell is instant, faster, free or usable. | Forever |
-| **[MF Nameplates](https://www.curseforge.com/wow/addons/mf-nameplates)** | Customizable nameplates with a live visual designer. | Forever · Retail |
-| **[LootOptimizer Forever](https://www.curseforge.com/wow/addons/lootoptimizer-forever)** | Frees bag space for new loot when your bags are full, and compares gear upgrades for you and your alts. | Forever |
-| **[F1 Forever](https://www.curseforge.com/wow/addons/f1-forever)** | An in-game database of items, creatures and quests, with guides, best-in-slot lists and quest tips. Press F1 over an item, a creature or a quest to look it up, or Alt+click an item wherever its tooltip shows (MedalUI's bags and bank, the character window, other addons' lists), or a quest in its quest log, quest pages, tracker or Zone tab. It includes F1 Comments' tips. | Forever |
-| **[F1 Comments](https://www.curseforge.com/wow/addons/f1-comments-wowhead-style-quest-tips-for-questie)** | Reviewed tips for quests, such as where a cave entrance is or what a quest needs first. Press F1 over a quest, or Alt+click one, in MedalUI's quest log, quest pages, tracker or Zone tab. | Forever |
-| **[Keep or Toss: Forever](https://www.curseforge.com/wow/addons/keep-or-toss-forever)** | A tooltip section saying whether an item is useful to your character, and why. | Forever |
 
 ---
 
