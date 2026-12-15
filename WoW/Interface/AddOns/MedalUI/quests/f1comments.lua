@@ -66,12 +66,16 @@ ns.QuestTipOn = On
 
 -- F1 Forever's lookup of what is under the mouse (Alt+click on an item in
 -- the bags or the bank, inventory/slots.lua, or anywhere an item's tooltip
--- shows, below): its key's button, which reads the item from the game's
--- tooltip. False without it. One press looks up once: the bags' own click
--- comes after the press below, and is answered without a second lookup.
+-- shows, below; on an NPC's unit frame, by the unit "mouseover" the frame
+-- makes): its key's button, which reads the item or the creature from the
+-- game's tooltip and the mouseover. False without it, or with that kind's
+-- lookups off ("units": f1AltUnits, else f1AltItems). One press looks up
+-- once: the bags' own click comes after the press below, and is answered
+-- without a second lookup.
 local looked = 0
-function ns.F1Lookup()
-    if ns.db and ns.db.f1AltItems == false then return false end
+function ns.F1Lookup(kind)
+    local key = kind == "units" and "f1AltUnits" or "f1AltItems"
+    if ns.db and ns.db[key] == false then return false end
     local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
     local help = _G.ForeverDBHelpButton
     if not (loaded and loaded("F1Forever") and help and help.Click) then return false end
@@ -82,22 +86,67 @@ function ns.F1Lookup()
     return true
 end
 
--- Alt+left press over anything showing an item's tooltip (another addon's
--- list, the character window, a link's tooltip): the item looked up. The
--- tooltip's owner must be under the pointer, so a tooltip left over from
--- before is not the one looked up. Nothing else of the press is touched:
--- the frame pressed still gets its click.
-ns.On("GLOBAL_MOUSE_DOWN", function(_, button)
-    if button ~= "LeftButton" or not (IsAltKeyDown and IsAltKeyDown()) then return end
-    if IsShiftKeyDown() or IsControlKeyDown() or (CursorHasItem and CursorHasItem()) then return end
-    if not (ns.db and ns.db.f1AltItems ~= false) then return end
+-- an item's tooltip showing for a frame under the pointer (a tooltip left
+-- over from before is not)
+local function ItemUnder()
     local tip = GameTooltip
-    if not (tip and tip:IsShown() and tip.GetItem) then return end
+    if not (tip and tip:IsShown() and tip.GetItem) then return false end
     local _, link = tip:GetItem()
-    if not link then return end
+    if not link then return false end
     local owner = tip.GetOwner and tip:GetOwner()
-    if owner and owner.IsMouseOver and not owner:IsMouseOver() then return end
-    ns.F1Lookup()
+    return not (owner and owner.IsMouseOver and not owner:IsMouseOver())
+end
+
+-- a creature, not a player, under the pointer: in the world (the pointer on
+-- the world, over the unit "mouseover"), or on a unit frame, ours or any
+-- addon's, by its "unit" attribute (or .unit), on the frame pressed or a
+-- few parents up. A secret answer counts as no.
+local function Plain(v) return not (issecretvalue and issecretvalue(v)) and v end
+local function Npc(unit) return Plain(UnitExists(unit)) and Plain(UnitIsPlayer(unit)) == false end
+local function NpcUnder()
+    local foci = GetMouseFoci and GetMouseFoci() or { GetMouseFocus and GetMouseFocus() }
+    for _, f in ipairs(foci) do
+        if f == WorldFrame then return Npc("mouseover") end
+        local walk, depth = f, 0
+        while walk and walk ~= UIParent and depth < 4 do
+            local unit = walk.GetAttribute and walk:GetAttribute("unit") or walk.unit
+            if type(unit) == "string" then return Npc(unit) end
+            walk, depth = walk.GetParent and walk:GetParent(), depth + 1
+        end
+    end
+    return false
+end
+
+-- the modifiers the NPC lookup's click may take (f1UnitMods): which
+-- of Alt, Ctrl and Shift are held, exactly; always one at least, so a plain
+-- click (a right one opens the unit's menu) is never taken
+local MODS = {
+    alt = { true, false, false }, ctrl = { false, true, false }, shift = { false, false, true },
+    altctrl = { true, true, false }, altshift = { true, false, true }, ctrlshift = { false, true, true },
+}
+ns.F1_UNIT_MODS = { "alt", "ctrl", "shift", "altctrl", "altshift", "ctrlshift" }
+-- (a key's answer is true or nil on some clients: held or not is compared)
+local function Down(down) return down and true or false end
+local function Held(mods)
+    local m = MODS[mods] or MODS.alt
+    return Down(IsAltKeyDown()) == m[1] and Down(IsControlKeyDown()) == m[2] and Down(IsShiftKeyDown()) == m[3]
+end
+
+-- Alt+left press over anything showing an item's tooltip (another addon's
+-- list, the character window, a link's tooltip): the item looked up; the
+-- NPC lookup's click (Alt+Shift+left unless changed) over an NPC in the
+-- world or on its unit frame (target, focus, a boss, a pet's): the creature. Nothing else of the
+-- press is touched: the frame pressed still gets its click (a unit frame's
+-- Alt+click still targets, or casts its binding).
+ns.On("GLOBAL_MOUSE_DOWN", function(_, button)
+    local db = ns.db
+    if not db or (CursorHasItem and CursorHasItem()) then return end
+    if button == "LeftButton" and db.f1AltItems ~= false and Held("alt") and ItemUnder() then
+        ns.F1Lookup()
+    elseif db.f1AltUnits ~= false and button == (db.f1UnitButton or "LeftButton") and Held(db.f1UnitMods)
+        and NpcUnder() then
+        ns.F1Lookup("units")
+    end
 end)
 
 -- id: the quest the frame shows, or nil for none

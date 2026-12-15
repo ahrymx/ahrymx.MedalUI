@@ -4233,6 +4233,12 @@ L["Alt+left click on a quest in the tracker, the quest log, the Zone tab or on t
 L["Not shown in an inn or a city."] = "Не показывается в таверне или городе."
 L["Alt+click on items"] = "Alt+щелчок по предметам"
 L["Alt+left click on an item looks it up in F1 Forever: in your bags, the bank, and anywhere its tooltip shows, other addons' lists included."] = "Alt+щелчок левой кнопкой по предмету ищет его в F1 Forever: в сумках, в банке и везде, где видна его подсказка, в том числе в списках других аддонов."
+L["Click on NPCs"] = "Щелчок по NPC"
+L["The click below (Alt+Shift+left unless changed) on a creature, in the world or on its unit frame (your target, focus, a boss), looks it up in F1 Forever."] = "Щелчок, заданный ниже (по умолчанию Alt+Shift+левая кнопка), по существу — в мире или на его рамке (цель, фокус, босс) — ищет его в F1 Forever."
+L["NPC keys"] = "Клавиши для NPC"
+L["The keys held for the NPC lookup. The click still does what it does too: targeting, or what Click Casting binds to it."] = "Клавиши, которые нужно удерживать для поиска NPC. Щелчок по-прежнему делает своё: выбирает цель или то, что на него назначено в «Заклинаниях по щелчку»."
+L["NPC button"] = "Кнопка для NPC"
+L["The mouse button for the NPC lookup. A right click also opens a unit frame's menu, or talks to the creature."] = "Кнопка мыши для поиска NPC. Правый щелчок также открывает меню рамки или начинает разговор с существом."
 
 -- Overview > General > Blizzard tweaks
 L["Blizzard tweaks"] = "Настройки Blizzard"

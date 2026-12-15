@@ -212,6 +212,68 @@ press("then the bags' click", true, "LeftButton", true)
 press("no alt", false, "LeftButton", true)
 press("alt right", true, "RightButton", true)
 press("owner elsewhere", true, "LeftButton", false)
+-- the NPC lookup (Alt+Shift+left by default), no item tooltip: a creature's
+-- unit frame looked up, also pressed on its child (the health bar), a
+-- player's not; nor without Shift, nor with the option off, nor over nothing
+GameTooltip.GetItem = function() return nil end
+local cell = CreateFrame("Button", nil, UIParent)
+local bar = CreateFrame("StatusBar", nil, cell)
+local focusWas, existsWas, playerWas = GetMouseFoci, UnitExists, UnitIsPlayer
+local ctrlWas, shiftWas = IsControlKeyDown, IsShiftKeyDown
+local ctrl, shift = false, true
+IsControlKeyDown, IsShiftKeyDown = function() return ctrl end, function() return shift end
+local under, who, over = cell, "npc", nil
+GetMouseFoci = function() return { under } end
+UnitExists = function(u)
+    if u == "mouseover" then return over ~= nil end
+    return u == "target" or existsWas(u)
+end
+UnitIsPlayer = function(u)
+    if u == "mouseover" then return over == "player" end
+    return u == "target" and who == "player" or u ~= "target" and playerWas(u)
+end
+cell:SetAttribute("unit", "target")
+press("unit npc", true, "LeftButton", true)
+under = bar
+press("unit npc child", true, "LeftButton", true)
+who = "player"
+press("unit player", true, "LeftButton", true)
+who = "npc"
+shift = false
+press("unit npc alt only", true, "LeftButton", true)
+shift = true
+press("unit npc no alt", false, "LeftButton", true)
+ns.db.f1AltUnits = false
+press("unit npc off", true, "LeftButton", true)
+ns.db.f1AltUnits = true
+under = UIParent
+press("unit none", true, "LeftButton", true)
+-- in the world: the creature under the pointer (mouseover) looked up, a
+-- player there not, nor the bare ground
+local worldWas = WorldFrame
+WorldFrame = WorldFrame or CreateFrame("Frame")
+under, over = WorldFrame, "npc"
+press("world npc", true, "LeftButton", true)
+over = "player"
+press("world player", true, "LeftButton", true)
+over = nil
+press("world ground", true, "LeftButton", true)
+WorldFrame = worldWas
+-- the click changed to Ctrl+Shift+middle: that one looks up; Alt+Shift+left,
+-- or Ctrl+middle without Shift, no longer
+under = cell
+ns.db.f1UnitMods, ns.db.f1UnitButton = "ctrlshift", "MiddleButton"
+ctrl, shift = true, true
+press("unit ctrl+shift+middle", false, "MiddleButton", true)
+press("unit ctrl+shift+left", false, "LeftButton", true)
+shift = false
+press("unit ctrl+middle", false, "MiddleButton", true)
+ctrl, shift = false, true
+press("unit alt+shift+left now", true, "LeftButton", true)
+ns.db.f1UnitMods, ns.db.f1UnitButton = "altshift", "LeftButton"
+IsControlKeyDown, IsShiftKeyDown = ctrlWas, shiftWas
+GetMouseFoci, UnitExists, UnitIsPlayer = focusWas, existsWas, playerWas
+print("f1skin unit mods", table.concat(ns.F1_UNIT_MODS, " "))
 GetTime, IsAltKeyDown = timeWas, altWas
 GameTooltip.IsShown, GameTooltip.GetItem, GameTooltip.GetOwner = tipWas[1], tipWas[2], tipWas[3]
 ns.db.f1AltItems = false

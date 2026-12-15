@@ -147,6 +147,9 @@ local DEFAULTS = {
     -- (tracker, log, Zone tab, map) and on an item (bags, bank)
     f1AltQuests = true,
     f1AltItems = true,
+    f1AltUnits = true,      -- and on an NPC (its unit frame, or it in the world), by this click:
+    f1UnitMods = "altshift", -- its modifiers (quests/f1comments.lua's MODS)
+    f1UnitButton = "LeftButton",
     -- Extensions > QuestieDB (quests/available.lua): quests to take on the world map
     mapQuests = true,       -- a "!" at each giver of a quest you can take now
     mapQuestsZones = "all", -- every zone's ("all"), or only the zone you are in's ("here")

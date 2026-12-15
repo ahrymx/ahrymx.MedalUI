@@ -7,6 +7,21 @@ local K = ns.optionKit
 local Button, Check, Choice, Group = K.Button, K.Check, K.Choice, K.Group
 local Needs, Slider, Tr = K.Needs, K.Slider, K.Tr
 
+-- the NPC lookup's modifiers (quests/f1comments.lua), in the game's
+-- own words for the keys
+local function UnitMods()
+    local name = { alt = ALT_KEY_TEXT or "Alt", ctrl = CTRL_KEY_TEXT or "Ctrl", shift = SHIFT_KEY_TEXT or "Shift" }
+    local out = {}
+    for _, v in ipairs(ns.F1_UNIT_MODS or { "alt" }) do
+        local parts = {}
+        for _, k in ipairs({ "alt", "ctrl", "shift" }) do
+            if v:find(k, 1, true) then parts[#parts + 1] = name[k] end
+        end
+        out[#out + 1] = { v, table.concat(parts, " + ") }
+    end
+    return out
+end
+
 ns.optionPageParts = ns.optionPageParts or {}
 function ns.optionPageParts.extensions(v)
     return {
@@ -75,7 +90,19 @@ function ns.optionPageParts.extensions(v)
                         .. "opens its page in F1 Forever: its tips and chain."]),
                     Check("f1AltItems", Tr["Alt+click on items"],
                         Tr["Alt+left click on an item looks it up in F1 Forever: in your bags, the bank, and "
-                            .. "anywhere its tooltip shows, other addons' lists included."])
+                            .. "anywhere its tooltip shows, other addons' lists included."]),
+                    Check("f1AltUnits", Tr["Click on NPCs"],
+                        Tr["The click below (Alt+Shift+left unless changed) on a creature, in the world or on its "
+                            .. "unit frame (your target, focus, a boss), looks it up in F1 Forever."]),
+                    Needs("f1AltUnits", Choice("f1UnitMods", Tr["NPC keys"], UnitMods(),
+                        Tr["The keys held for the NPC lookup. The click still does what it does too: "
+                            .. "targeting, or what Click Casting binds to it."])),
+                    Needs("f1AltUnits", Choice("f1UnitButton", Tr["NPC button"], {
+                        { "LeftButton", Tr["Left click"] },
+                        { "RightButton", Tr["Right click"] },
+                        { "MiddleButton", Tr["Middle click"] },
+                    }, Tr["The mouse button for the NPC lookup. A right click also opens a unit frame's menu, "
+                        .. "or talks to the creature."]))
                 ),
             },
         },

@@ -38,7 +38,7 @@ read_globals = {
     "GetMerchantNumItems", "GetNumActiveQuests", "GetNumAvailableQuests", "GetNumBuybackItems", "GetNumQuestChoices",
     "GetNumQuestItems", "GetNumQuestRewards", "GetObjectiveText", "GetProgressText", "GetQuestItemInfo",
     "GetQuestMoneyToGet", "GetQuestReward", "GetQuestText", "GetRepairAllCost", "GetRewardMoney", "GetRewardText",
-    "GetQuestID",
+    "GetQuestID", "ALT_KEY_TEXT", "CTRL_KEY_TEXT", "SHIFT_KEY_TEXT",
     "GetRewardXP", "GetTitleText", "IsQuestCompletable", "MERCHANT_HIGH_PRICE_COST", "RETRIEVING_ITEM_INFO", "QuestGetAutoAccept", "QuestInfoFrame",
     "QuestInfo_ShowRewards", "GetNumTrainerServices", "GetTrainerServiceInfo", "GetTrainerServiceCost",
     "NumTaxiNodes", "TaxiNodeName", "TaxiNodeGetType", "TaxiNodePosition", "TaxiNodeCost", "GetNumRoutes",
