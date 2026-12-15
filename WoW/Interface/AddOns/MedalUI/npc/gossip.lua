@@ -12,8 +12,9 @@
 --                                        [Goodbye]
 --
 -- The quests and options are numbered, and the keys 1 to 0, - and = pick
--- them (npc/window.lua, the keys); Space picks the first, while the Space
--- option is on.
+-- them (npc/window.lua, the keys); Space, while the Space option is on,
+-- picks the first quest to take that is not in the log, else the first
+-- ready to hand in, else the first row; that row wears a gold wash.
 --
 -- Everything is asked of C_GossipInfo; a click picks the quest or option
 -- there, and the game answers with the next page (a quest's opens the
@@ -32,15 +33,20 @@ end
 
 local function Blocks()
     local out = { { "text", G.GetText() or "" } }
-    local quests = {}
+    local quests, offered, ready = {}, {}, {}
     for _, q in ipairs(G.GetActiveQuests and G.GetActiveQuests() or {}) do
-        table.insert(quests, { "row", label = q.title, badge = Mark(q, q.isComplete, true), dim = q.isTrivial,
-            click = function() G.SelectActiveQuest(q.questID) end })
+        local r = { "row", label = q.title, badge = Mark(q, q.isComplete, true), dim = q.isTrivial,
+            click = function() G.SelectActiveQuest(q.questID) end }
+        table.insert(quests, r)
+        if q.isComplete then table.insert(ready, r) end
     end
     for _, q in ipairs(G.GetAvailableQuests and G.GetAvailableQuests() or {}) do
-        table.insert(quests, { "row", label = q.title, badge = Mark(q), dim = q.isTrivial,
-            click = function() G.SelectAvailableQuest(q.questID) end })
+        local r = { "row", label = q.title, badge = Mark(q), dim = q.isTrivial, questID = q.questID,
+            click = function() G.SelectAvailableQuest(q.questID) end }
+        table.insert(quests, r)
+        table.insert(offered, r)
     end
+    ns.npc.MarkSpace(offered, ready)
     if #quests > 0 then
         table.insert(out, { "heading", Tr["Quests"] })
         for _, r in ipairs(quests) do table.insert(out, r) end

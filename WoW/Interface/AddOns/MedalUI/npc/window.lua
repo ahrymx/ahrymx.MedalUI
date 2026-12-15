@@ -135,7 +135,11 @@
 -- The keys: while a page with keys is in front, its first twelve rows wear
 -- their key ("1." in grey) and the keys 1 to 0, - and = pick them; on a page
 -- with space, Space presses the primary button (Accept, Continue, Complete
--- Quest), or picks row 1 (a gossip window's first choice). They are priority override bindings of the box's own, so the
+-- Quest), or, where space is "row" (a gossip window, a quest greeting),
+-- picks the row the page marks { space = true } (the first quest to take),
+-- else row 1; that row wears a gold wash while Space is bound to it. While
+-- the page has keys but none can be bound (combat), the head says so in
+-- red: "Keybinds unavailable". They are priority override bindings of the box's own, so the
 -- action bar buttons on those keys do nothing meanwhile. Bindings cannot
 -- change in combat: they are cleared as it begins (PLAYER_REGEN_DISABLED,
 -- still allowed), so a fight always has its bars, and set again after.
@@ -176,8 +180,12 @@ local edits = {}                 -- this draw's boxes in order, for Tab
 local KEYS = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=" }
 local numbering                  -- this draw's rows are numbered (the page's keys)
 local keyed = {}                 -- this draw's numbered rows, in order
+local keyedRows = {}             -- their frames, in the same order
+local spaceRow                   -- the row this draw marks for Space ({ space = true }), or nil
 local primary                    -- the foot's primary button, for Space
 local KEY = 18                   -- a row's key's room
+local SPACE_WASH = 0.16          -- the gold over Space's row, at its left
+local UNBOUND = { 1, 0.32, 0.26 }    -- "Keybinds unavailable"
 local KEY_GREY = { 0.62, 0.62, 0.62 }
 
 ns.npc = { pages = pages }
@@ -395,6 +403,19 @@ local make = {
         r.rule = r:CreateTexture(nil, "BORDER")
         r.rule:SetWidth(1)
         r.rule:SetColorTexture(GOLD_D[1], GOLD_D[2], GOLD_D[3], RULE)
+        -- Space's row: a gold wash fading right, and a gold edge on its left
+        r.spaced = CreateFrame("Frame", nil, r)
+        r.spaced:SetAllPoints()
+        r.spaced:SetFrameLevel(r:GetFrameLevel())
+        local wash = r.spaced:CreateTexture(nil, "BACKGROUND", nil, 3)
+        wash:SetAllPoints()
+        Fade(wash, GOLD, SPACE_WASH)
+        local edge = r.spaced:CreateTexture(nil, "BORDER")
+        edge:SetPoint("TOPLEFT")
+        edge:SetPoint("BOTTOMLEFT")
+        edge:SetWidth(2)
+        edge:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.9)
+        r.spaced:Hide()
         Clicks(r)
         return r
     end,
@@ -630,8 +651,11 @@ local function Lay(blocks, width, col, parent)
             local x = 4
             local key = numbering and KEYS[#keyed + 1]
             r.key:SetText(key and key .. "." or "")
+            r.spaced:Hide()
             if key then
                 table.insert(keyed, b)
+                table.insert(keyedRows, r)
+                if b.space and not spaceRow then spaceRow = b end
                 x = x + KEY
             end
             r.icon:SetShown(b.icon ~= nil)
@@ -1000,6 +1024,8 @@ function ns.npc.Refresh()
         end
         wipe(edits)
         wipe(keyed)
+        wipe(keyedRows)
+        spaceRow = nil
         if find then body = ns.npc.Sift(body, searches[current.key], find.sort, find.reverse) end
         local col = current.price and Column(body, current.price)
         -- a shop's heading over each run of its rows
@@ -1039,23 +1065,73 @@ end
 -- ------------------------------------------------------------ the keys
 -- What the keys are bound to now: the rows' keys, Space, or nothing; set
 -- again only when that changes, and never in combat.
-local keyer, bound
-function ns.npc.Keys()
-    if not keyer or InCombatLockdown() then return end
-    local shown = box:IsShown() and current
-    local rows = shown and #keyed > 0
-    local space = shown and current.space and ns.db.npcSpace
-        and (current.space == "row" and rows or current.space ~= "row" and primary ~= nil) or false
-    -- (a secure button of the page's, by name, takes Space instead)
-    local target = space and current.spaceClick or keyer:GetName()
-    local want = (rows and "rows" or "") .. (space and " space " .. target or "")
-    if want == bound then return end
-    ClearOverrideBindings(keyer)
-    if rows then
-        for _, key in ipairs(KEYS) do SetOverrideBindingClick(keyer, true, key, keyer:GetName(), key) end
+local keyer, bound, notice
+
+-- the page's Space: "row" (a row picked), true (the primary pressed), or nil
+local function SpaceMode()
+    local s = current and current.space
+    if type(s) == "function" then s = s() end
+    return s
+end
+
+-- the row Space picks: the one the page marks, else row 1
+local function SpaceTarget()
+    return spaceRow or keyed[1]
+end
+
+-- what the keys show: Space's row washed while Space is bound to it; the
+-- red notice while the page has keys and none are bound (combat)
+-- a quest already in the player's log (a quest offered again, as some
+-- clients list one taken): by its id; false without one or the API
+function ns.npc.InLog(id)
+    if type(id) ~= "number" or not C_QuestLog then return false end
+    local index = C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetLogIndexForQuestID(id)
+    if index and index > 0 then return true end
+    return C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(id) or false
+end
+
+-- Space's row among a page's quest rows: the first offered that is not in
+-- the log, else the first ready to hand in; marked { space = true }
+function ns.npc.MarkSpace(offered, ready)
+    for _, r in ipairs(offered) do
+        if not ns.npc.InLog(r.questID) then r.space = true return end
     end
-    if space then SetOverrideBindingClick(keyer, true, "SPACE", target, "SPACE") end
-    bound = want
+    if ready[1] then ready[1].space = true end
+end
+
+local function Hint()
+    if not box then return end
+    local shown = box:IsShown() and current
+    local mode = shown and SpaceMode()
+    local spaced = bound and bound:find("space", 1, true) and mode == "row"
+    local target = spaced and SpaceTarget()
+    for i, r in ipairs(keyedRows) do r.spaced:SetShown(target ~= nil and keyed[i] == target) end
+    local wants = shown and (#keyed > 0 or (mode and ns.db.npcSpace and (mode == "row" or primary ~= nil)))
+    if notice then notice:SetShown((wants and (bound or "") == "") and true or false) end
+end
+ns.npc.Hint = Hint
+
+function ns.npc.Keys()
+    if not keyer then return end
+    if not InCombatLockdown() then
+        local shown = box:IsShown() and current
+        local rows = shown and #keyed > 0
+        local mode = shown and SpaceMode()
+        local space = mode and ns.db.npcSpace
+            and (mode == "row" and rows or mode ~= "row" and primary ~= nil) or false
+        -- (a secure button of the page's, by name, takes Space instead)
+        local target = space and current.spaceClick or keyer:GetName()
+        local want = (rows and "rows" or "") .. (space and " space " .. target or "")
+        if want ~= bound then
+            ClearOverrideBindings(keyer)
+            if rows then
+                for _, key in ipairs(KEYS) do SetOverrideBindingClick(keyer, true, key, keyer:GetName(), key) end
+            end
+            if space then SetOverrideBindingClick(keyer, true, "SPACE", target, "SPACE") end
+            bound = want
+        end
+    end
+    Hint()
 end
 
 -- a key pressed: its row picked, or the primary button pressed, while bound
@@ -1063,8 +1139,8 @@ local function Press(_, key)
     if not bound then return end
     if key == "SPACE" then
         if not bound:find("space") then return end
-        if current and current.space == "row" then
-            local row = keyed[1]
+        if current and SpaceMode() == "row" then
+            local row = SpaceTarget()
             if row and row.click then row.click("LeftButton") end
             return
         end
@@ -1087,6 +1163,7 @@ local function Keyer()
     ns.On("PLAYER_REGEN_DISABLED", function()
         ClearOverrideBindings(keyer)
         bound = nil
+        Hint()
     end)
     ns.On("PLAYER_REGEN_ENABLED", ns.npc.Keys)
     ns.OnSetting("npcSpace", ns.npc.Keys)
@@ -1250,6 +1327,13 @@ local function Build()
     under = ns.Text(head, 13)
     under:SetPoint("TOPLEFT", portrait, "RIGHT", 12, -3)
     under:SetTextColor(ns.colors.dim[1], ns.colors.dim[2], ns.colors.dim[3])
+    -- the keys the page has, not bound: in combat
+    notice = ns.Text(head, 12)
+    notice:SetPoint("BOTTOMRIGHT", -PAD, 6)
+    notice:SetTextColor(UNBOUND[1], UNBOUND[2], UNBOUND[3])
+    notice:SetText(Tr["Keybinds unavailable"])
+    notice:Hide()
+    ns.npc.notice = notice
     close = ns.window.Button(head, CONTROL + 8, function()
         if current and current.Close then current.Close() end
     end, function() return Tr["Close."] end)

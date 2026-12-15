@@ -235,6 +235,24 @@ if pass.npc then
     end
     numbers("npc gossip")
     bound("npc gossip")
+    -- Space's row washed gold (the first quest to take), the red notice
+    -- while the keys cannot be bound
+    local function hint(tag)
+        local washed = {}
+        for _, r in ipairs(page(tag)) do
+            if r.c.spaced and r.c.spaced:IsShown() then washed[#washed + 1] = r.c.data.label end
+        end
+        print(tag .. " hint", "washed=" .. (#washed > 0 and table.concat(washed, ",") or "none"),
+            "notice=" .. tostring(ns.npc.notice and ns.npc.notice:IsShown()))
+    end
+    hint("npc gossip")
+    -- the quest offered already in the log: Space falls back to the one ready to hand in
+    local logIndex = C_QuestLog.GetLogIndexForQuestID
+    C_QuestLog.GetLogIndexForQuestID = function(id) return id == 202 and 3 or nil end
+    fire("GOSSIP_SHOW")
+    hint("npc gossip taken already")
+    C_QuestLog.GetLogIndexForQuestID = logIndex
+    fire("GOSSIP_SHOW")
     local keyer = _G.MedalUINPCKeys
     local function key(k) keyer.scripts.OnClick(keyer, k) end
     key("2"); key("4"); key("9"); key("SPACE")
@@ -245,6 +263,7 @@ if pass.npc then
     calls("npc gossip space")
     ns.SetOption("npcSpace", false)
     bound("npc gossip space off")
+    hint("npc gossip space off")
     key("SPACE")
     calls("npc gossip space off")
     ns.SetOption("npcSpace", true)
@@ -253,6 +272,7 @@ if pass.npc then
     inCombat = true
     fire("PLAYER_REGEN_DISABLED")
     bound("npc gossip combat")
+    hint("npc gossip combat")
     key("2")
     calls("npc gossip combat key")
     fire("GOSSIP_SHOW")
@@ -260,6 +280,7 @@ if pass.npc then
     inCombat = false
     fire("PLAYER_REGEN_ENABLED")
     bound("npc gossip combat over")
+    hint("npc gossip combat over")
     -- /mdlui questtrace: the gossip's events, its quests, each pick and the
     -- game's error printed while on; nothing once off
     ns.npc.Trace()

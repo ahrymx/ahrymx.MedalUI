@@ -345,10 +345,11 @@ function ns.optionPageParts.interface(v)
                     {
                         Group(Tr["Keys"], Check("npcSpace", Tr["Spacebar for quests and gossip"],
                             Tr["Space presses a quest's Accept, Continue or Complete Quest while its page is open, "
-                            .. "and picks a gossip window's first choice, instead of jumping. A gossip window's "
-                            .. "choices are numbered either way: the keys 1 to "
-                            .. "0, - and = pick them, and the action bar buttons on those keys wait until it "
-                                .. "closes."])),
+                            .. "and in a gossip window picks the first quest you have not taken yet (else one "
+                            .. "ready to hand in, else the first choice), shown in gold, instead of jumping. A "
+                            .. "gossip window's choices are numbered either way: the keys 1 to 0, - and = pick "
+                            .. "them, and the action bar buttons on those keys wait until it closes. In combat "
+                            .. "the keys are the bars' again: the window says Keybinds unavailable."])),
                         Group(Tr["Quests"], Check("npcQuestItems", Tr["Open quest items"],
                             Tr["When you get an item that begins a quest, the box opens on it: Read the quest (or "
                                 .. "Space, "

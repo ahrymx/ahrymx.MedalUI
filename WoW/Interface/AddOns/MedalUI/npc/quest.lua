@@ -77,23 +77,28 @@ end
 
 -- the greeting's quests, by index, with the tracker's marks
 local function Greeting(out)
-    local quests = {}
+    local quests, offered, ready = {}, {}, {}
     for i = 1, GetNumActiveQuests and GetNumActiveQuests() or 0 do
         local done = false
         if GetActiveQuestID and C_QuestLog and C_QuestLog.IsComplete then
             done = C_QuestLog.IsComplete(GetActiveQuestID(i))
         end
-        table.insert(quests, { "row", label = GetActiveTitle(i),
+        local r = { "row", label = GetActiveTitle(i),
             badge = ns.QuestMark and ns.QuestMark({ state = done and 1 or 0, incomplete = not done }, MARK),
-            click = function() SelectActiveQuest(i) end })
+            click = function() SelectActiveQuest(i) end }
+        table.insert(quests, r)
+        if done then table.insert(ready, r) end
     end
     for i = 1, GetNumAvailableQuests and GetNumAvailableQuests() or 0 do
-        local trivial, frequency = false, 0
-        if GetAvailableQuestInfo then trivial, frequency = GetAvailableQuestInfo(i) end
-        table.insert(quests, { "row", label = GetAvailableTitle(i), dim = trivial,
+        local trivial, frequency, id = false, 0, nil
+        if GetAvailableQuestInfo then trivial, frequency, _, _, id = GetAvailableQuestInfo(i) end
+        local r = { "row", label = GetAvailableTitle(i), dim = trivial, questID = id,
             badge = ns.QuestMark and ns.QuestMark({ daily = (frequency or 0) > 0 }, MARK),
-            click = function() SelectAvailableQuest(i) end })
+            click = function() SelectAvailableQuest(i) end }
+        table.insert(quests, r)
+        table.insert(offered, r)
     end
+    ns.npc.MarkSpace(offered, ready)
     if #quests > 0 then
         table.insert(out, { "heading", Tr["Quests"] })
         for _, r in ipairs(quests) do table.insert(out, r) end
@@ -199,8 +204,9 @@ end
 ns.npc.Page{
     key = "quest", frame = "QuestFrame",
     -- the greeting's quests numbered for the keys (the other pages have no
-    -- rows to pick); Space accepts, continues, completes
-    keys = true, space = true,
+    -- rows to pick); Space on the greeting picks a quest as on a gossip
+    -- page, on the others accepts, continues, completes
+    keys = true, space = function() return page == "greeting" and "row" or true end,
     Blocks = Blocks, Foot = Foot, Title = Title, Close = Close,
     Start = function()
         ns.On("QUEST_GREETING", To("greeting"))
