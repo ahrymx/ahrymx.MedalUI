@@ -1546,6 +1546,37 @@ do
         end
     end
     each("radial consumables")
+    -- Recently Bandaged on you: the bandage button's cooldown is its wait; gone, none; the potion's
+    -- button never takes it
+    do
+        local cdWas, auraWas = C_Item.GetItemCooldown, C_UnitAuras
+        C_Item.GetItemCooldown = function() return 0, 0, true end
+        local debuff
+        C_UnitAuras = setmetatable({ GetPlayerAuraBySpellID = function(id)
+            return id == 11196 and debuff or nil
+        end }, { __index = auraWas })
+        -- drawn on the sample wheel, which shows the first radial with buttons: its buttons
+        -- swapped for a bandage and a potion meanwhile
+        local store = ns.db.global.radialmenu
+        local shown
+        for _, id in ipairs(store.radialOrder) do
+            local data = store.radials[id]
+            if data and data.buttons and #data.buttons > 0 and RM:IsRadialAvailable(id) then shown = data break end
+        end
+        local keep = shown.buttons
+        shown.buttons = { { kind = "consumable", want = "bandage" }, { kind = "consumable", want = "health" } }
+        local function drawn(tag)
+            cooldowns = {}
+            RM.DrawWheelSample(sample.wheel)
+            print("radial bandage wait " .. tag, "cooldowns=" .. table.concat(cooldowns, ","))
+        end
+        debuff = { expirationTime = 160, duration = 60 }
+        drawn("debuffed")
+        debuff = nil
+        drawn("clear")
+        shown.buttons = keep
+        C_Item.GetItemCooldown, C_UnitAuras = cdWas, auraWas
+    end
     -- the Catalog's Items: the five after Quest Items and Camp Kits, each with how many it holds
     local questLog = C_QuestLog
     C_QuestLog = { GetNumQuestWatches = function() return 0 end, GetNumQuestLogEntries = function() return 0 end }

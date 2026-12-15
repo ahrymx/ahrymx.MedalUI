@@ -1023,9 +1023,11 @@ ACTIONS.consumable = function(entry)
             C_Item.RequestLoadItemDataByID(id)
         end
         local icon = C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)
-        -- each child an item of its own, so it shows its cooldown and count like one
+        -- each child an item of its own, so it shows its cooldown and count like one (a bandage
+        -- marked, for the Recently Bandaged wait as its cooldown)
         children[#children + 1] = { name = name or L["Item"], icon = { texture = icon or kind.icon },
-            entry = { kind = "item", id = id }, attributes = { type = "item", item = "item:" .. id } }
+            entry = { kind = "item", id = id, bandage = entry.want == "bandage" or nil },
+            attributes = { type = "item", item = "item:" .. id } }
     end
     if #children == 0 then return nil end
     local first = children[1]
@@ -1361,6 +1363,18 @@ local function Readable(value)
     return ns.CanAccess(value) and value ~= nil
 end
 
+-- Recently Bandaged (11196) on you: a bandage's real wait, as a cooldown's start and length; nil
+-- without it, or where the aura cannot be read (in combat on some clients)
+RM.RECENTLY_BANDAGED = 11196
+function RM.BandageWait()
+    local get = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
+    local aura = get and get(RM.RECENTLY_BANDAGED)
+    if not aura then return nil end
+    local ends, length = aura.expirationTime, aura.duration
+    if not (Readable(ends) and Readable(length)) or length <= 0 then return nil end
+    return ends - length, length
+end
+
 local function ApplyButtonState(button, info)
     if not (button and info) then return end
     local action = info.children and info.children[info.childIndex or 1] or info
@@ -1403,7 +1417,10 @@ local function ApplyButtonState(button, info)
         if Readable(start) and Readable(duration) and Readable(enabled) and enabled and duration > 0 then
             cooldown:SetCooldown(start, duration)
         else
-            cooldown:Clear()
+            -- a bandage has no cooldown of its own: the debuff that stops the next is its wait
+            local waitStart, wait
+            if entry and entry.bandage then waitStart, wait = RM.BandageWait() end
+            if waitStart then cooldown:SetCooldown(waitStart, wait) else cooldown:Clear() end
         end
         local isUsable, isNoMana = C_Item.IsUsableItem(id)
         if Readable(isUsable) then usable, noMana = isUsable, Readable(isNoMana) and isNoMana end
