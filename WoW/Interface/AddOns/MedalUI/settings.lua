@@ -1338,6 +1338,11 @@ local function OpenSettings(arg)
             .. "out of combat, then /mdlui cdtrace again" or "off"))
         return
     end
+    -- /mdlui questtrace: who picks, hands in or closes at a quest giver (npc/trace.lua)
+    if arg == "questtrace" and ns.npc and ns.npc.Trace then
+        ns.npc.Trace()
+        return
+    end
     -- /mdlui dragtrace: why a game window will not move (tweaks.lua)
     if arg == "dragtrace" and ns.tweaks and ns.tweaks.Trace then
         ns.tweaks.Trace()

@@ -260,6 +260,17 @@ if pass.npc then
     inCombat = false
     fire("PLAYER_REGEN_ENABLED")
     bound("npc gossip combat over")
+    -- /mdlui questtrace: the gossip's events, its quests, each pick and the
+    -- game's error printed while on; nothing once off
+    ns.npc.Trace()
+    fire("GOSSIP_SHOW")
+    click(page("npc gossip trace"), "WANTED: Gath'Ilzogg")
+    fire("UI_ERROR_MESSAGE", 51, "You don't meet the requirements for that quest.")
+    fire("QUEST_COMPLETE")
+    GetQuestReward(0)
+    ns.npc.Trace()
+    click(page("npc gossip trace off"), "WANTED: Gath'Ilzogg")
+    calls("npc gossip trace")
     -- more choices than keys: the first twelve are numbered, = picks the twelfth
     local options = W.gossip.options
     W.gossip.options = {}

@@ -74,7 +74,8 @@ function ns.optionPageParts.extensions(v)
                         Tr["Alt+left click on a quest in the tracker, the quest log, the Zone tab or on the map "
                         .. "opens its page in F1 Forever: its tips and chain."]),
                     Check("f1AltItems", Tr["Alt+click on items"],
-                        Tr["Alt+left click on an item in your bags or the bank looks it up in F1 Forever."])
+                        Tr["Alt+left click on an item looks it up in F1 Forever: in your bags, the bank, and "
+                            .. "anywhere its tooltip shows, other addons' lists included."])
                 ),
             },
         },

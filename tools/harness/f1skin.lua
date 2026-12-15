@@ -6,6 +6,7 @@
 local env = ...
 local ns = env.medalui
 local f1 = ns.f1skin
+local fire = env.fire
 
 local function backdrop(f)
     f.bd, f.fill, f.edge = nil, { 1, 1, 1, 1 }, { 1, 1, 1, 1 }
@@ -184,6 +185,35 @@ C_AddOns.IsAddOnLoaded = function(n) return n == "F1Forever" or (loadedWas and l
 local clicks = 0
 _G.ForeverDBHelpButton = { Click = function() clicks = clicks + 1 end }
 lookups("loaded")
+-- an Alt+left press over another addon's row showing an item's tooltip: looked
+-- up once, the row's own click after it answered without a second; nothing
+-- without Alt, with the right button, or once the tooltip's owner is elsewhere
+local clock = 100
+local timeWas, altWas = GetTime, IsAltKeyDown
+GetTime = function() return clock end
+local row = CreateFrame("Button", nil, UIParent)
+row.IsMouseOver = function() return row.over end
+local tipWas = { GameTooltip.IsShown, GameTooltip.GetItem, GameTooltip.GetOwner }
+GameTooltip.IsShown = function() return true end
+GameTooltip.GetItem = function() return "Pearly Circlet", "|Hitem:4044|h[Pearly Circlet]|h" end
+GameTooltip.GetOwner = function() return row end
+local function press(tag, alt, button, over)
+    clock = clock + 1
+    IsAltKeyDown = function() return alt end
+    row.over = over
+    local before = clicks
+    fire("GLOBAL_MOUSE_DOWN", button)
+    local after = clicks
+    if tag == "then the bags' click" then ns.F1Lookup() end
+    print("f1skin press " .. tag, "looked up=" .. (after - before), "then=" .. (clicks - after))
+end
+press("alt left", true, "LeftButton", true)
+press("then the bags' click", true, "LeftButton", true)
+press("no alt", false, "LeftButton", true)
+press("alt right", true, "RightButton", true)
+press("owner elsewhere", true, "LeftButton", false)
+GetTime, IsAltKeyDown = timeWas, altWas
+GameTooltip.IsShown, GameTooltip.GetItem, GameTooltip.GetOwner = tipWas[1], tipWas[2], tipWas[3]
 ns.db.f1AltItems = false
 lookups("loaded, items off")
 print("f1skin help clicks", clicks)

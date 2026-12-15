@@ -4225,7 +4225,7 @@ L["Alt+click on quests"] = "Alt+щелчок по заданиям"
 L["Alt+left click on a quest in the tracker, the quest log, the Zone tab or on the map opens its page in F1 Forever: its tips and chain."] = "Alt+щелчок левой кнопкой по заданию в списке отслеживания, журнале, на вкладке «Зона» или на карте открывает его страницу в F1 Forever: подсказки и цепочку."
 L["Not shown in an inn or a city."] = "Не показывается в таверне или городе."
 L["Alt+click on items"] = "Alt+щелчок по предметам"
-L["Alt+left click on an item in your bags or the bank looks it up in F1 Forever."] = "Alt+щелчок левой кнопкой по предмету в сумках или банке ищет его в F1 Forever."
+L["Alt+left click on an item looks it up in F1 Forever: in your bags, the bank, and anywhere its tooltip shows, other addons' lists included."] = "Alt+щелчок левой кнопкой по предмету ищет его в F1 Forever: в сумках, в банке и везде, где видна его подсказка, в том числе в списках других аддонов."
 
 -- Overview > General > Blizzard tweaks
 L["Blizzard tweaks"] = "Настройки Blizzard"

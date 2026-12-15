@@ -6975,7 +6975,7 @@ if pass.tooltips then
 end
 -- (2026-12-13) F1 Forever's window in the iron (window/f1skin.lua)
 if args[2] == "f1skin" then
-    assert(loadfile("tools/harness/f1skin.lua"))({ medalui = ns })
+    assert(loadfile("tools/harness/f1skin.lua"))({ medalui = ns, fire = fire })
 end
 -- (2026-12-14) Overview > General > Blizzard tweaks (tweaks.lua)
 if args[2] == "tweaks" then

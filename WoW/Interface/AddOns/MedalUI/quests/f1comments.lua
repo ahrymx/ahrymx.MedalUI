@@ -65,16 +65,40 @@ end
 ns.QuestTipOn = On
 
 -- F1 Forever's lookup of what is under the mouse (Alt+click on an item in
--- the bags or the bank, inventory/slots.lua): its key's button, which reads
--- the item from the game's tooltip the slot shows. False without it.
+-- the bags or the bank, inventory/slots.lua, or anywhere an item's tooltip
+-- shows, below): its key's button, which reads the item from the game's
+-- tooltip. False without it. One press looks up once: the bags' own click
+-- comes after the press below, and is answered without a second lookup.
+local looked = 0
 function ns.F1Lookup()
     if ns.db and ns.db.f1AltItems == false then return false end
     local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
     local help = _G.ForeverDBHelpButton
     if not (loaded and loaded("F1Forever") and help and help.Click) then return false end
+    local now = GetTime and GetTime() or 0
+    if now - looked < 0.4 then return true end
+    looked = now
     pcall(help.Click, help, "LeftButton")
     return true
 end
+
+-- Alt+left press over anything showing an item's tooltip (another addon's
+-- list, the character window, a link's tooltip): the item looked up. The
+-- tooltip's owner must be under the pointer, so a tooltip left over from
+-- before is not the one looked up. Nothing else of the press is touched:
+-- the frame pressed still gets its click.
+ns.On("GLOBAL_MOUSE_DOWN", function(_, button)
+    if button ~= "LeftButton" or not (IsAltKeyDown and IsAltKeyDown()) then return end
+    if IsShiftKeyDown() or IsControlKeyDown() or (CursorHasItem and CursorHasItem()) then return end
+    if not (ns.db and ns.db.f1AltItems ~= false) then return end
+    local tip = GameTooltip
+    if not (tip and tip:IsShown() and tip.GetItem) then return end
+    local _, link = tip:GetItem()
+    if not link then return end
+    local owner = tip.GetOwner and tip:GetOwner()
+    if owner and owner.IsMouseOver and not owner:IsMouseOver() then return end
+    ns.F1Lookup()
+end)
 
 -- id: the quest the frame shows, or nil for none
 function ns.QuestHover(f, id)
