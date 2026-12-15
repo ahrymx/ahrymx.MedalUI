@@ -9,7 +9,7 @@ local L = ns.L
 -- a ring of its emotes (ACTIONS.category in Radial/Radial.lua). Camping: a slice for each camp kit
 -- you carry (ACTIONS.campkits), the Cozy Sleeping Bag while you carry it, and Sit
 -- (by the fire a minute: the camp's full buff). Consumables:
--- the best health and mana potions or stones, food and drink in your bags (ACTIONS.consumable).
+-- the best health and mana potions or stones, food, drink and bandages in your bags (ACTIONS.consumable).
 -- A preset with a class (class = "SHAMAN") is shown to that class only, and its copy is for every
 -- character of it. Totem Bars: a category for each of the shaman's Calls, standing for its spell
 -- (gone until it is learned), its ring the Call and the four totems on its page of the totem bar,
@@ -104,11 +104,12 @@ ns.PRESETS = {
         { kind = "item", id = 211527 },   -- Cozy Sleeping Bag (Unroll Bag)
         { kind = "emote", emote = "SIT" },
     } },
-    -- the best potion or stone for health and for mana, the best food and drink, from your bags
+    -- the best potion or stone for health and for mana, the best food, drink and bandage, from your bags
     -- (ACTIONS.consumable); each one's ring the rest of its kind you carry
     consumables = { name = L["Consumables"], icon = { texture = "Interface\\Icons\\INV_Potion_54" }, buttons = {
         { kind = "consumable", want = "health" }, { kind = "consumable", want = "mana" },
         { kind = "consumable", want = "food" }, { kind = "consumable", want = "drink" },
+        { kind = "consumable", want = "bandage" },
     } },
     -- the shaman's: Call of the Elements, of the Ancestors, of the Spirits
     totems = { name = L["Totem Bars"], class = "SHAMAN", icon = { texture = CALLS_ICON }, buttons = {

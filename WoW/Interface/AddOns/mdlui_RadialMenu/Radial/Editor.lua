@@ -436,7 +436,7 @@ AddCategory("items", L["Items"], function()
     -- first: the buttons that fill themselves: your quests' items, camp kits and the consumables
     local out, seen = { { kind = "questitems" }, { kind = "campkits" }, { kind = "consumable", want = "health" },
         { kind = "consumable", want = "mana" }, { kind = "consumable", want = "food" },
-        { kind = "consumable", want = "drink" } }, {}
+        { kind = "consumable", want = "drink" }, { kind = "consumable", want = "bandage" } }, {}
     if not C_Container then return out end
     for bag = 0, 5 do
         for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do

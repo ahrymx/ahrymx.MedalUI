@@ -890,13 +890,15 @@ ACTIONS.campkits = function()
     return L["Camp Kits"], { texture = RM.CAMP_KITS_ICON }, first.attributes, { spread = spread }
 end
 
--- Consumables: { kind = "consumable", want = "health" | "mana" | "food" | "drink" }, the best of
+-- Consumables: { kind = "consumable", want = "health" | "mana" | "food" | "drink" | "bandage" }, the best of
 -- that kind in your bags as one button, the rest its choices (LB / RB or the mouse wheel step
 -- through them, best first). Gone while you carry none. Health and mana are the potions,
 -- healthstones, mana gems and runes of RM.CONSUMABLES, by the average they restore (Classic's
 -- figures: no client API says what an item restores, nor sorts a potion from an elixir). Food and
 -- drink are any item whose use is the Food or Drink spell (433, 430, by name, so every food counts),
--- by the largest number on its Use: line. An item above your level is left out.
+-- by the largest number on its Use: line. Bandages likewise: any item whose use is First Aid (746,
+-- by name: every bandage's spell is called so), by what it heals; one your First Aid is too low for
+-- (the game calls it unusable) is left out. An item above your level is left out.
 RM.CONSUMABLES = {
     health = {
         [118] = 80, [858] = 160, [4596] = 160, [929] = 320, [1710] = 520, [3928] = 800, [13446] = 1400,
@@ -912,13 +914,21 @@ RM.CONSUMABLES = {
         -- mana gems, then the runes
         [5514] = 400, [5513] = 600, [8007] = 850, [8008] = 1100, [12662] = 1200, [20520] = 1200,
     },
+    -- what each heals, should its tooltip not be read yet: linen to heavy runecloth, and the
+    -- battlegrounds' own
+    bandage = {
+        [1251] = 66, [2581] = 114, [3530] = 161, [3531] = 301, [6450] = 400, [6451] = 640, [8544] = 800,
+        [8545] = 1104, [14529] = 1360, [14530] = 2000,
+        [19068] = 400, [19067] = 800, [19066] = 1360, [20067] = 400, [20066] = 800, [20065] = 1360, [19307] = 2000,
+    },
 }
-RM.CONSUMABLE_SPELLS = { food = 433, drink = 430 }
+RM.CONSUMABLE_SPELLS = { food = 433, drink = 430, bandage = 746 }
 RM.CONSUMABLE_KINDS = {
     health = { name = L["Health"], icon = "Interface\\Icons\\INV_Potion_54" },
     mana = { name = L["Mana"], icon = "Interface\\Icons\\INV_Potion_76" },
     food = { name = L["Food"], icon = "Interface\\Icons\\INV_Misc_Food_14" },
     drink = { name = L["Drink"], icon = "Interface\\Icons\\INV_Drink_07" },
+    bandage = { name = L["Bandages"], icon = "Interface\\Icons\\INV_Misc_Bandage_15" },
 }
 RM.useAmounts = {}
 -- the largest number on an item's Use: line ("Restores 874.8 health over 27 sec."); German and
@@ -966,6 +976,7 @@ function RM.Consumables(want)
     if not (table_ or spell) or not C_Container then return {} end
     local spellName = spell and C_Spell.GetSpellName(spell)
     local itemSpell = (C_Item and C_Item.GetItemSpell) or GetItemSpell
+    local usable = (C_Item and C_Item.IsUsableItem) or IsUsableItem
     local level = UnitLevel("player") or 0
     local amount, found = {}, {}
     for bag = 0, 5 do
@@ -977,7 +988,7 @@ function RM.Consumables(want)
                 if spell and itemSpell then
                     local used, usedID = itemSpell(id)
                     if (usedID ~= nil and usedID == spell) or (used ~= nil and used == spellName) then
-                        worth = RM.UseAmount(id) or 0
+                        worth = RM.UseAmount(id) or worth or 0
                     end
                 end
                 if spell and not worth then
@@ -985,6 +996,8 @@ function RM.Consumables(want)
                     if restores and restores[want] then worth = RM.UseAmount(id) or 0 end
                 end
                 local minLevel = worth and C_Item.GetItemInfo and select(5, C_Item.GetItemInfo(id))
+                -- (a bandage past your First Aid: the game says it is not usable)
+                if worth and want == "bandage" and usable and usable(id) == false then worth = nil end
                 if worth and not (type(minLevel) == "number" and minLevel > level) then
                     amount[id] = worth
                     found[#found + 1] = id

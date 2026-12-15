@@ -1495,21 +1495,27 @@ end
 do
     local bag = { { itemID = 929 }, { itemID = 3928 }, { itemID = 13446 }, { itemID = 5509 }, { itemID = 929 },
         { itemID = 3827 }, { itemID = 8008 }, { itemID = 9101 }, { itemID = 9102 }, { itemID = 9103 },
-        { itemID = 9201 }, { itemID = 9301 }, { itemID = 9202 } }
+        { itemID = 9201 }, { itemID = 9301 }, { itemID = 9202 }, { itemID = 8545 }, { itemID = 1251 },
+        { itemID = 14530 }, { itemID = 9501 } }
     local names = { [929] = "Healing Potion", [3928] = "Superior Healing Potion", [13446] = "Major Healing Potion",
         [5509] = "Healthstone", [3827] = "Mana Potion", [8008] = "Mana Ruby", [9101] = "Roasted Boar",
-        [9102] = "Bread", [9103] = "Feast", [9201] = "Moonberry Juice", [9202] = "Sweet Nectar", [9301] = "Elixir of Fortitude" }
+        [9102] = "Bread", [9103] = "Feast", [9201] = "Moonberry Juice", [9202] = "Sweet Nectar", [9301] = "Elixir of Fortitude",
+        [8545] = "Heavy Mageweave Bandage", [1251] = "Linen Bandage", [14530] = "Heavy Runecloth Bandage",
+        [9501] = "Field Dressing" }
     local spells = { [9101] = "Food", [9102] = "Food", [9103] = "Food", [9201] = "Drink", [9202] = "Drink", [9301] = "Elixir",
-        [929] = "Healing Potion" }
+        [929] = "Healing Potion", [8545] = "First Aid", [1251] = "First Aid", [14530] = "First Aid", [9501] = "First Aid" }
     local uses = { [9101] = "Use: Restores 874.8 health over 27 sec. If you spend at least 10 seconds eating "
         .. "you will become well fed and gain 12 Stamina for 15 min.", [9102] = "Use: Restores 243 health over 21 sec.",
         [9103] = "Use: Restores 1,344 health over 30 sec.", [9201] = "Use: Restores 1344.6 mana over 30 sec.",
         -- the time first, as German has it ("Stellt im Verlauf von 24 Sek. 835 Mana wieder her.")
         [9202] = "Use: Over 24 sec. restores 835 mana.",
-        [9301] = "Use: Increases your maximum health by 120." }
+        [9301] = "Use: Increases your maximum health by 120.",
+        -- a bandage: by what it heals, not by its seconds; one not in the table, by its line alone
+        [8545] = "Use: Heals 1104 damage over 8 sec.", [1251] = "Use: Heals 66 damage over 6 sec.",
+        [14530] = "Use: Heals 2000 damage over 8 sec.", [9501] = "Use: Heals 500 damage over 8 sec." }
     local levels = { [929] = 12, [3928] = 35, [13446] = 45, [3827] = 22 }
     local was = { C_Container, C_Item.GetItemNameByID, C_Item.GetItemSpell, C_Item.GetItemIconByID, C_Item.GetItemInfo,
-        C_TooltipInfo, C_Spell.GetSpellName, UnitLevel, ITEM_SPELL_TRIGGER_ONUSE }
+        C_TooltipInfo, C_Spell.GetSpellName, UnitLevel, ITEM_SPELL_TRIGGER_ONUSE, C_Item.IsUsableItem }
     C_Container = { GetContainerNumSlots = function(b) return b == 0 and #bag or 0 end,
         GetContainerItemInfo = function(b, slot) return b == 0 and bag[slot] or nil end }
     C_Item.GetItemNameByID = function(id) return names[id] end
@@ -1519,7 +1525,9 @@ do
     C_TooltipInfo = { GetItemByID = function(id)
         return { lines = { { leftText = names[id] }, { leftText = uses[id] or "" } } }
     end }
-    C_Spell.GetSpellName = function(id) return ({ [433] = "Food", [430] = "Drink" })[id] end
+    C_Spell.GetSpellName = function(id) return ({ [433] = "Food", [430] = "Drink", [746] = "First Aid" })[id] end
+    -- heavy runecloth past this character's First Aid: the game calls it unusable
+    C_Item.IsUsableItem = function(id) return id ~= 14530 end
     UnitLevel = function() return 40 end
     ITEM_SPELL_TRIGGER_ONUSE = "Use:"
     RM.useAmounts = {}
@@ -1538,12 +1546,12 @@ do
         end
     end
     each("radial consumables")
-    -- the Catalog's Items: the four after Quest Items and Camp Kits, each with how many it holds
+    -- the Catalog's Items: the five after Quest Items and Camp Kits, each with how many it holds
     local questLog = C_QuestLog
     C_QuestLog = { GetNumQuestWatches = function() return 0 end, GetNumQuestLogEntries = function() return 0 end }
     category("Items")
     local out = {}
-    for i = 1, 6 do
+    for i = 1, 7 do
         local e, cell = host.browseList.data[i], host.browseList.cells[i]
         out[#out + 1] = tostring(e and (e.want or e.kind)) .. "=" .. tostring(cell and cell.Text and cell.Text.text)
     end
@@ -1581,6 +1589,7 @@ do
     C_Container, C_Item.GetItemNameByID, C_Item.GetItemSpell, C_Item.GetItemIconByID, C_Item.GetItemInfo,
         C_TooltipInfo, C_Spell.GetSpellName, UnitLevel, ITEM_SPELL_TRIGGER_ONUSE =
         was[1], was[2], was[3], was[4], was[5], was[6], was[7], was[8], was[9]
+    C_Item.IsUsableItem = was[10]
     RM.useAmounts = {}
 end
 -- Totem Bars (a shaman's): a category per Call, gone until it is learned, named and pictured as it;
