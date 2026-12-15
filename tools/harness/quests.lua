@@ -1169,4 +1169,14 @@ if pass.quest and not pass.questLog then
         if reachWas then ns.chat.Reach = reachWas end
     end
 end
+-- the scroll bars built so far: an iron window's (the quest log's, the
+-- drop quests') with the steel pill, the others with the gold line
+-- (window/scroller.lua asks window/shell.lua which it is building)
+if pass.quest then
+    local iron, gold = 0, 0
+    for _, sc in ipairs(ns.window.harnessBars or {}) do
+        if sc.bar and sc.bar.pill then iron = iron + 1 else gold = gold + 1 end
+    end
+    print("scroll bars", "iron=" .. iron, "gold=" .. gold)
+end
 return true

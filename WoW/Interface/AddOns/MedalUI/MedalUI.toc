@@ -87,6 +87,9 @@ inventory\iron.lua
 inventory\slots.lua
 inventory\bags.lua
 window\shell.lua
+window\tips.lua
+window\choices.lua
+window\scroller.lua
 strips\chatlog.lua
 strips\chatcopy.lua
 character\window.lua
@@ -222,6 +225,10 @@ tooltips\PrettyTooltip.lua
 
 options\controls.lua
 options\pages.lua
+options\pages\console.lua
+options\pages\units.lua
+options\pages\interface.lua
+options\pages\extensions.lua
 options\window.lua
 options\editor.lua
 options\canvas.lua

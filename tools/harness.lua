@@ -6381,6 +6381,17 @@ for line in io.lines(ADDON .. "MedalUI.toc") do
                 return on(e, fn)
             end
         end
+        -- every scroll bar built, kept for the checks (window/scroller.lua's
+        -- list holds the outside ones only)
+        if file == "window\\scroller.lua" then
+            local make = ns.window.Scroller
+            ns.window.harnessBars = {}
+            ns.window.Scroller = function(...)
+                local sc = make(...)
+                table.insert(ns.window.harnessBars, sc)
+                return sc
+            end
+        end
     end
 end
 -- (2026-11-19) the face for the client's letters, when a locale is asked
